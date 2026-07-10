@@ -16,11 +16,9 @@ binding = "AI"
 # Chat generation runs on Workers AI's Qwen model (see worker/src/routes/chat.ts) —
 # free, included in this binding. No external API key/secret needed.
 
-# [[routes]]
-# pattern = "fs.stsys.co/api/*"
-# zone_name = "stsys.co"
-# ^ scoped to /api/* only (not the whole domain) so this Worker only intercepts
+[[routes]]
+pattern = "fs.stsys.co/api/*"
+zone_name = "stsys.co"
+# Scoped to /api/* only (not the whole domain) so this Worker only intercepts
 # API calls — the Pages project (fengshui-advisor-portal) serves everything else
-# on fs.stsys.co. Leave commented until the owner adds the fs.stsys.co custom
-# domain to the Pages project in the dashboard; uncommenting + redeploying this
-# Worker is the second half of that step.
+# on fs.stsys.co. Enabled 2026-07-10 once the custom domain went Active.
