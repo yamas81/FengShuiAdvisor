@@ -12,6 +12,35 @@ structured **calculator/report tools** — e.g. 個人吉方 (personal auspiciou
 paid app the owner subscribes to (four systems: 八字/风水/奇门/易经, each with
 individually gated tools there; ours is invite-only so no gating needed).
 
+**Progress as of 2026-07-10 (evening): 4 calculators built, all in `calculators/`.**
+- `personal_directions.py` — 個人吉方, both halves (贵人/驿马/桃花/文昌 + the 8-direction
+  compass chart) validated against real samples/photos, exact matches.
+- `bazi_chart.py` — 八字圖表 (four pillars + Ten Gods), validated against 樣本A's chart.
+- `bazi_luck_cycles.py` — 八字流年大運圖表, two parts: 大運 (major luck cycles, calculated
+  per standard method but NOT yet cross-checked against a real example) + 流年太岁
+  (yearly Tai Sui check — 值太岁/冲太岁/刑太岁/害太岁 — internally verified, answers the
+  original "yearly 犯太歲 for family members" ask).
+- `liuyao_casting.py` — all 4 易经 casting methods (現時/報數/電話/指定起卦), classical
+  梅花易数 method, sanity-checked but not yet cross-checked against a real example.
+
+**Parked, needs more research before building:** QiMen tools (奇门命盘 and the other
+QiMen-system items) and the remaining advanced FengShui tools (玄空擇日飛星, 宅運風水).
+The one QiMen sample checked (`03. 奇门盘/奇门命盘 樣本A 2023.pdf`) has a garbled/unreadable
+text layer (font-encoding issue), so there's no way to validate against it, and QiMen
+chart construction is meaningfully more complex than BaZi. Don't guess at these —
+revisit once a readable reference turns up or the owner explicitly accepts building on
+the classical formulas alone without a real-example check.
+
+**八字終生報告 / 八字分析圖表 / 八字事業與財富報告書 also parked** — these are long
+interpretive reports (15-16 pages of written analysis in the real samples), not
+calculations. Needs an owner decision on how much interpretation to encode vs. keep
+to structured facts before attempting.
+
+Separately: full-batch processing of all remaining course video/PDF/PPTX content
+started 2026-07-10 (`pipeline/run_all.py`, running continuously) and the 36 encrypted
+PDFs' passwords were supplied by the owner and wired into `pipeline/config.toml`
+(gitignored) — `extract_pdf.py` now decrypts them automatically.
+
 **First prototype target (agreed 2026-07-10): 個人吉方 (Personal Auspicious Directions).**
 Chosen because real ground-truth samples exist to validate output against, not because
 it's simplest — see [[reference_sample_folder]] below.

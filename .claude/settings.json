@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -n \"Overall Progress\\\\|CONTINUITY\\\\|Handover</\\\\|id=\\\\\"handover\\\\\"\" \"/c/Users/Yama/Google Drive/My Drive/88.Source_Code/FengShuiAdvisor/Docs/documentation.html\")",
+      "Bash(../.venv/Scripts/python.exe liuyao_casting.py)",
+      "Skill(fewer-permission-prompts)",
+      "Skill(fewer-permission-prompts:*)",
+      "Bash(find 'C:\\\\Users\\\\Yama/.claude/projects/' -name *.jsonl -printf '%T@ %p\\\\n')",
+      "Bash(awk '{print $2}')",
+      "Bash(./.venv/Scripts/python.exe -c ' *)"
+    ]
+  }
+}
