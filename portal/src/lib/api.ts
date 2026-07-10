@@ -135,3 +135,38 @@ export async function getLuckCycles(
     check_years: checkYears,
   }) as Promise<LuckCyclesResponse>;
 }
+
+export interface Hexagram {
+  upper: string;
+  lower: string;
+  movingLine: number;
+  changedUpper: string;
+  changedLower: string;
+}
+
+export async function castHexagramNow(): Promise<{ hexagram: Hexagram }> {
+  return authedFetch("/api/tools/liuyao-casting", { method: "now" }) as Promise<{ hexagram: Hexagram }>;
+}
+
+export async function castHexagramFromNumbers(n1: number, n2: number, n3?: number): Promise<{ hexagram: Hexagram }> {
+  return authedFetch("/api/tools/liuyao-casting", { method: "numbers", n1, n2, n3 }) as Promise<{
+    hexagram: Hexagram;
+  }>;
+}
+
+export async function castHexagramFromPhone(phone: string): Promise<{ hexagram: Hexagram }> {
+  return authedFetch("/api/tools/liuyao-casting", { method: "phone", phone }) as Promise<{ hexagram: Hexagram }>;
+}
+
+export async function castHexagramManual(
+  upper: string,
+  lower: string,
+  movingLine: number
+): Promise<{ hexagram: Hexagram }> {
+  return authedFetch("/api/tools/liuyao-casting", {
+    method: "manual",
+    upper,
+    lower,
+    moving_line: movingLine,
+  }) as Promise<{ hexagram: Hexagram }>;
+}
