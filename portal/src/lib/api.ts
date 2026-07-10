@@ -234,3 +234,42 @@ export async function deleteMember(id: number): Promise<void> {
 export async function reorderMembers(ids: number[]): Promise<void> {
   await authedFetch("/api/members/reorder", "PUT", { ids });
 }
+
+export interface MonthlyPillar {
+  monthLabel: string;
+  ganzhi: string;
+  tenGod: string;
+}
+
+export interface PillarCombination {
+  pillarLabel: string;
+  type: string;
+  natal: string;
+  flowing: string;
+  resultElement: string | null;
+}
+
+export interface YearlyFortuneResponse {
+  baziChart: BaziChart;
+  targetYear: number;
+  yearGanzhi: string;
+  yearTenGod: string;
+  monthlyPillars: MonthlyPillar[];
+  currentLuckCycle: LuckCyclePillar | null;
+  taiSuiLabels: string[];
+  combinations: PillarCombination[];
+  narrative: string;
+  narrativeCitations: Citation[];
+}
+
+export async function getYearlyFortune(
+  birthDatetime: string,
+  isMale: boolean,
+  year?: number
+): Promise<YearlyFortuneResponse> {
+  return authedFetch("/api/tools/yearly-fortune", "POST", {
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+    year,
+  }) as Promise<YearlyFortuneResponse>;
+}

@@ -9,7 +9,7 @@
 //   - 地支藏干 (hidden stems per branch): standard textbook table
 import { Solar } from "lunar-javascript";
 
-const STEM_ELEMENT: Record<string, string> = {
+export const STEM_ELEMENT: Record<string, string> = {
   甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土",
   己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水",
 };
