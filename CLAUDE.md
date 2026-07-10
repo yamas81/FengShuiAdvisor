@@ -1,0 +1,75 @@
+# FengShuiAdvisor
+
+## Introduction
+
+FengShuiAdvisor (product brand: **诸葛测**) is a **private, invite-only web portal
+with an AI chat bot** that answers questions grounded in the owner's purchased
+course materials on 风水 (fengshui), 八字 (bazi), 奇门 (qimen), and 易经 (yijing).
+~404GB of lecture video and 讲义 (course handouts) get converted into a structured,
+searchable knowledge base, then served through a retrieval-augmented chat interface
+on a new StSys.co subdomain (pattern shared with the sibling Finance Advisor and
+Health Advisor apps).
+
+**Scope (expanded 2026-07-09/10):** not chat-only — also includes structured
+calculator/report tools (个人吉方, 八字终身报告, 现时起卦, etc.) modeled on an
+existing app the owner uses, plus the course teacher's own analytical frameworks
+that should ground the chat's reasoning. Full detail in `PROJECT_BRIEF.md` §11 and
+[`.claude/memory/calculator_tools_scope.md`](.claude/memory/calculator_tools_scope.md).
+
+**Access model (corrected 2026-07-09):** this is multi-user, not single-user —
+the owner will invite a small, trusted circle (family/friends), similar to the
+Finance Advisor app's invite-code registration. It is still a closed, access-locked
+portal, NOT public sign-up — this matters for constraint #2 below, since the
+source material stays copyrighted regardless of how many trusted users share it.
+
+The full architecture, tech-stack rationale, data schema, and phased plan live in
+[`PROJECT_BRIEF.md`](PROJECT_BRIEF.md) — read it first for any implementation work.
+This file covers only the constraints and conventions Claude Code must follow in
+every session.
+
+## CRITICAL CONSTRAINTS — never violate these
+
+1. **Source files are STRICTLY READ-ONLY.** The course material folder has moved
+   twice — originally `G:\My Drive\00. Courses\羅一鳴`, then (2026-07-05)
+   `C:\Users\Yama\My Drive\00. Courses\羅一鳴`, and now (confirmed 2026-07-09)
+   `C:\Users\Yama\Google Drive\My Drive\00. Courses\羅一鳴` — verify the current
+   path before running anything, see
+   [`.claude/memory/drive_sync.md`](.claude/memory/drive_sync.md)) is the owner's
+   ONLY copy of paid course material. Never edit, rename, move, or delete anything
+   under that path. Every pipeline step reads a file, works on a temp copy
+   elsewhere, and writes output to a separate location.
+2. **Copyrighted content must never leave the private pipeline.** No processed
+   transcript, chunk, embedding-adjacent text, or extracted image derived from the
+   course material may be committed to GitHub, published, or exposed outside the
+   invite-only, access-locked portal (a small trusted circle, not public sign-up).
+3. **No course content in git — code/schema/config only.** Anything under `data/`
+   (manifest DB, transcripts, extracted text/images, audio temp files) must stay
+   gitignored, per the `.gitignore` list in `PROJECT_BRIEF.md` §8.
+4. **Recommend, don't assume, an independent backup of the 404GB source** before any
+   large batch automation runs against it — pending owner action, not a pipeline
+   responsibility.
+
+## Project structure
+
+- `PROJECT_BRIEF.md` — architecture, tech stack decisions, data schema, phased plan.
+  Source of truth for *how* the pipeline and portal are built.
+- `.claude/memory/` — persistent memory (constraints, decisions, feedback) — see
+  [`.claude/memory/MEMORY.md`](.claude/memory/MEMORY.md) for the index.
+- `Docs/documentation.html` — human-readable project documentation (open in a
+  browser). Contains a **Handover** section that is the continuity reference across
+  conversations and developers. Note: this lives in the same `Docs/` folder as the
+  topic-reference subfolders below (Windows folder names are case-insensitive, so
+  a separate lowercase `docs/` collapses into this one — don't create it).
+- `Docs/fengshui/`, `Docs/bazhi/`, `Docs/qimen/` — reference material folders
+  (non-source-code notes by topic; check contents before treating as authoritative).
+- `pipeline/`, `schema/`, `worker/`, `portal/`, `data/` — proposed structure per
+  `PROJECT_BRIEF.md` §8; created as implementation begins (not all exist yet).
+
+## Handover discipline
+
+`Docs/documentation.html` has a `#handover` section (Done / In progress / Next
+steps / Change log). Whenever meaningful progress happens in a conversation — a
+pipeline stage built, a decision made, a schema change, a pilot run completed —
+**update that section** before ending the turn, so the next conversation (or
+another contributor) can resume from it without re-deriving context. At the start
+of a new conversation about this project, read that section first.

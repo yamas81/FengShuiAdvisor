@@ -1,0 +1,8 @@
+pypdf>=4.0
+cryptography>=3.1
+faster-whisper>=1.0
+python-pptx>=0.6
+pymupdf>=1.24
+paddlepaddle
+paddleocr
+sentence-transformers
