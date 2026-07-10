@@ -98,3 +98,40 @@ export async function getPersonalDirections(
     is_male: isMale,
   }) as Promise<PersonalDirectionsResponse>;
 }
+
+export interface LuckCyclePillar {
+  ageStart: number;
+  ageEnd: number;
+  ganzhi: string;
+  tenGod: string;
+}
+
+export interface LuckCycles {
+  forward: boolean;
+  startAge: number;
+  pillars: LuckCyclePillar[];
+}
+
+export interface TaiSuiYear {
+  year: number;
+  yearBranch: string;
+  labels: string[];
+}
+
+export interface LuckCyclesResponse {
+  luckCycles: LuckCycles;
+  personYearBranch: string;
+  taiSuiByYear: TaiSuiYear[];
+}
+
+export async function getLuckCycles(
+  birthDatetime: string,
+  isMale: boolean,
+  checkYears?: number[]
+): Promise<LuckCyclesResponse> {
+  return authedFetch("/api/tools/luck-cycles", {
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+    check_years: checkYears,
+  }) as Promise<LuckCyclesResponse>;
+}

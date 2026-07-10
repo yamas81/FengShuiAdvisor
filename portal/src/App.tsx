@@ -2,9 +2,10 @@ import { useState } from "react";
 import Chat from "./components/Chat";
 import Login from "./components/Login";
 import PersonalDirections from "./components/PersonalDirections";
+import LuckCycles from "./components/LuckCycles";
 import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
 
-type Tab = "chat" | "personal-directions";
+type Tab = "chat" | "personal-directions" | "luck-cycles";
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => (getToken() ? getUser() : null));
@@ -18,27 +19,23 @@ export default function App() {
     );
   }
 
+  function tabClass(t: Tab) {
+    return "text-sm px-3 py-1.5 rounded-lg " + (tab === t ? "bg-ink text-paper" : "opacity-60 hover:opacity-100");
+  }
+
   return (
     <div className="min-h-full bg-paper text-ink flex flex-col">
       <header className="border-b border-black/10 px-6 py-4 flex items-center justify-between">
         <h1 className="text-lg font-semibold">诸葛测</h1>
         <nav className="flex gap-1">
-          <button
-            onClick={() => setTab("chat")}
-            className={
-              "text-sm px-3 py-1.5 rounded-lg " + (tab === "chat" ? "bg-ink text-paper" : "opacity-60 hover:opacity-100")
-            }
-          >
+          <button onClick={() => setTab("chat")} className={tabClass("chat")}>
             问答
           </button>
-          <button
-            onClick={() => setTab("personal-directions")}
-            className={
-              "text-sm px-3 py-1.5 rounded-lg " +
-              (tab === "personal-directions" ? "bg-ink text-paper" : "opacity-60 hover:opacity-100")
-            }
-          >
+          <button onClick={() => setTab("personal-directions")} className={tabClass("personal-directions")}>
             個人吉方
+          </button>
+          <button onClick={() => setTab("luck-cycles")} className={tabClass("luck-cycles")}>
+            流年大運
           </button>
         </nav>
         <button
@@ -52,7 +49,13 @@ export default function App() {
         </button>
       </header>
       <main className="flex-1 min-h-0">
-        {tab === "chat" ? <Chat /> : <div className="h-full overflow-y-auto"><PersonalDirections /></div>}
+        {tab === "chat" ? (
+          <Chat />
+        ) : (
+          <div className="h-full overflow-y-auto">
+            {tab === "personal-directions" ? <PersonalDirections /> : <LuckCycles />}
+          </div>
+        )}
       </main>
     </div>
   );

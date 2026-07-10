@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
-import { handlePersonalDirections } from "./routes/tools";
+import { handlePersonalDirections, handleLuckCycles } from "./routes/tools";
 import { requireAuth } from "./lib/authMiddleware";
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -22,5 +22,6 @@ app.post("/api/chat", requireAuth, handleChat);
 
 // Calculator tools (see PROJECT_BRIEF.md §11) — same auth gate as chat.
 app.post("/api/tools/personal-directions", requireAuth, handlePersonalDirections);
+app.post("/api/tools/luck-cycles", requireAuth, handleLuckCycles);
 
 export default app;

@@ -13,7 +13,7 @@ const STEM_ELEMENT: Record<string, string> = {
   甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土",
   己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水",
 };
-const STEM_YANG: Record<string, boolean> = {
+export const STEM_YANG: Record<string, boolean> = {
   甲: true, 乙: false, 丙: true, 丁: false, 戊: true,
   己: false, 庚: true, 辛: false, 壬: true, 癸: false,
 };
