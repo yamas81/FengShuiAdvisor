@@ -39,7 +39,23 @@ export async function askChat(question: string, course?: string): Promise<ChatRe
   return authedFetch("/api/chat", { question, course }) as Promise<ChatResponse>;
 }
 
-export interface PersonalDirectionsResponse {
+export interface Pillar {
+  stem: string;
+  branch: string;
+  stemTenGod: string;
+  hiddenStems: { stem: string; tenGod: string }[];
+}
+
+export interface BaziChart {
+  lunarDateStr: string;
+  zodiac: string;
+  year: Pillar;
+  month: Pillar;
+  day: Pillar;
+  hour: Pillar;
+}
+
+export interface PersonalDirections {
   yearPillar: string;
   dayPillar: string;
   guiRen: string[];
@@ -47,7 +63,30 @@ export interface PersonalDirectionsResponse {
   taoHua: string;
   wenChang: string;
   gua: number;
+  guaStarName: string;
+  guaTrigram: string;
   directions: Record<string, string>;
+}
+
+export interface DirectionMeta {
+  star: string;
+  severity: string;
+  isGood: boolean;
+  explanation: string;
+}
+
+export interface NineStarMeta {
+  isGood: boolean;
+  element: string;
+  meaning: string;
+}
+
+export interface PersonalDirectionsResponse {
+  baziChart: BaziChart;
+  personalDirections: PersonalDirections;
+  twentyFourMountains: Record<string, string[]>;
+  directionMeta: Record<string, DirectionMeta>;
+  nineStars: Record<string, NineStarMeta>;
 }
 
 export async function getPersonalDirections(

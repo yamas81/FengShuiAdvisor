@@ -36,6 +36,14 @@ const TRIGRAM_DIRECTION: Record<string, string> = {
 
 const GUA_TRIGRAM: Record<number, string> = { 1: "坎", 2: "坤", 3: "震", 4: "巽", 6: "乾", 7: "兑", 8: "艮", 9: "离" };
 
+// 命卦 star name (e.g. gua 1 -> "一白"), matching the standard Nine Star Ki naming.
+export const GUA_STAR_NAME: Record<number, string> = {
+  1: "一白", 2: "二黑", 3: "三碧", 4: "四綠", 6: "六白", 7: "七赤", 8: "八白", 9: "九紫",
+};
+export const GUA_TRIGRAM_DISPLAY: Record<number, string> = {
+  1: "坎", 2: "坤", 3: "震", 4: "巽", 6: "乾", 7: "兌", 8: "艮", 9: "離",
+};
+
 const DIFF_TO_LABEL: Record<string, string> = {
   "false,false,false": "伏位",
   "true,false,false": "生氣",
