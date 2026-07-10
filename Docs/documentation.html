@@ -248,24 +248,24 @@
 
       <div class="ho-block" style="border: 2px solid #a6392c;">
         <h3>📊 Overall Progress (video/PDF/PPTX processing)</h3>
-        <p style="margin:4px 0 12px; font-size:0.85em; color:#666;">Snapshot as of 2026-07-10 — the background job updates these numbers continuously as it runs; ask for a refresh any time you want the latest count.</p>
+        <p style="margin:4px 0 12px; font-size:0.85em; color:#666;">Snapshot as of 2026-07-11 — the background job updates these numbers continuously as it runs; ask for a refresh any time you want the latest count.</p>
         <table style="border-collapse: collapse; width:100%; max-width:600px;">
           <tr style="border-bottom:1px solid #ccc;"><th style="text-align:left; padding:4px 12px 4px 0;">Type</th><th style="text-align:left; padding:4px 12px;">Done</th><th style="text-align:left; padding:4px 12px;">Total</th><th style="text-align:left; padding:4px 12px;">Left</th><th style="text-align:left; padding:4px 12px;">%</th></tr>
-          <tr><td style="padding:4px 12px 4px 0;">Videos</td><td style="padding:4px 12px;">4</td><td style="padding:4px 12px;">227</td><td style="padding:4px 12px;">223</td><td style="padding:4px 12px; font-weight:700;">1.8%</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;">PDFs</td><td style="padding:4px 12px;">19</td><td style="padding:4px 12px;">225</td><td style="padding:4px 12px;">206</td><td style="padding:4px 12px; font-weight:700;">8.4%</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;">Videos</td><td style="padding:4px 12px;">9</td><td style="padding:4px 12px;">227</td><td style="padding:4px 12px;">218</td><td style="padding:4px 12px; font-weight:700;">4.0%</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;">PDFs</td><td style="padding:4px 12px;">23</td><td style="padding:4px 12px;">225</td><td style="padding:4px 12px;">202</td><td style="padding:4px 12px; font-weight:700;">10.2%</td></tr>
           <tr><td style="padding:4px 12px 4px 0;">PPTX</td><td style="padding:4px 12px;">1</td><td style="padding:4px 12px;">25</td><td style="padding:4px 12px;">24</td><td style="padding:4px 12px; font-weight:700;">4.0%</td></tr>
-          <tr style="border-top:2px solid #a6392c; font-weight:700;"><td style="padding:6px 12px 4px 0;">Overall</td><td style="padding:6px 12px 4px;">24</td><td style="padding:6px 12px 4px;">477</td><td style="padding:6px 12px 4px;">453</td><td style="padding:6px 12px 4px;">5.0%</td></tr>
+          <tr style="border-top:2px solid #a6392c; font-weight:700;"><td style="padding:6px 12px 4px 0;">Overall</td><td style="padding:6px 12px 4px;">33</td><td style="padding:6px 12px 4px;">477</td><td style="padding:6px 12px 4px;">444</td><td style="padding:6px 12px 4px;">6.9%</td></tr>
         </table>
         <p style="margin:12px 0 4px;"><strong>By topic (videos):</strong></p>
         <ul style="margin-top:4px;">
           <li>风水: 4 / 73 done</li>
-          <li>八字: 0 / 57 done</li>
+          <li>八字: 0 / 57 done (but see below — the 超越命运 course is being processed out of the normal queue order, priority-jumped ahead)</li>
           <li>奇门遁甲: 0 / 34 done</li>
           <li>九运: 0 / 27 done</li>
-          <li>Life Momentum: 0 / 36 done</li>
+          <li>Life Momentum: 5 / 36 done</li>
         </ul>
-        <p style="margin:12px 0 0;">Total searchable text pieces ("chunks") stored so far: <strong>447</strong>.</p>
-        <p style="margin:8px 0 0; font-size:0.85em; color:#666;">Status (re-checked 2026-07-10, later): still 4/227 videos done — numbers haven't moved since the last check, but the job is confirmed alive and actively using CPU (checked via process monitor, not just this log). It's still working through program 1 of 36 (Life Momentum/2024, 5 videos) — individual long lecture videos can take hours each to transcribe on this machine, so long stretches with no visible change are expected, not a sign of a problem.</p>
+        <p style="margin:12px 0 0;">Total searchable text pieces ("chunks") stored so far: <strong>928</strong> (447 pushed live to the real site + Vectorize; 481 embedded/chunked locally but not yet pushed).</p>
+        <p style="margin:8px 0 0; font-size:0.85em; color:#666;">Status (2026-07-11): the main batch job (<code>run_all.py</code>) advanced from program 1 to program 3 of 36 since the last check — Life Momentum/2024 finished (5 videos), Life Momentum/2025's transcription step crashed once (exit code 3221225478, a Windows-level crash, likely one problem file) but the job correctly logged it and moved on to Life Momentum/2026 rather than stopping; worth a look eventually but not urgent since nothing else was affected. <strong>Separately</strong>, a second background job is running in parallel: the owner asked specifically for the <code>2022 超越命运和终极班 USD2197</code> course (八字) to be processed ahead of its normal turn in the queue, to ground the new 流年运势分析 tool's AI narrative in real teaching content — see <code>data/priority_run_chaoyue.log</code>. That course's audio extraction is complete (18 videos) and transcription is in progress (2 of 18 transcripts done so far) — this is the slow step and will likely take many more hours. Confirmed both jobs are alive via live process check, not just log inspection. Safe to leave the computer on and running overnight.</p>
       </div>
 
       <div class="ho-block" style="border: 2px solid #ad8a46;">
@@ -396,7 +396,7 @@
           <li>Decide whether/when to expand the crawl beyond the five scoped folders (八字/风水/奇门遁甲/九运/Life Momentum) to the rest of 羅一鳴.</li>
           <li>Recommend the owner take an independent backup of the ~761GB source before any large batch automation (see <a class="link" href="#openquestions">Open Questions</a>).</li>
           <li>Consider structured-JSON capture for flying-star grids in PPTX (2D layout, not flattened text) before the real batch run.</li>
-          <li><strong>Local BGE-M3 embedding is broken</strong> (segfaults in <code>sentence-transformers</code>' <code>.encode()</code> on this machine — reproduces even single-threaded, so it's not CPU contention with the transcription job; model *loading* works fine, only inference crashes). Unresolved, parked — see <code>pipeline/embedder.py</code>. Worth revisiting with a different embedding backend (e.g. <code>FlagEmbedding</code> instead of <code>sentence-transformers</code>) or just deferring to the rented GPU/Linux environment where this class of Windows-CPU-build bug is less likely.</li>
+          <li><strong>Pick up here tomorrow:</strong> (1) keep monitoring <code>run_all.py</code> and the priority 超越命运 job — both confirmed alive as of 2026-07-11, no action needed unless one stalls; (2) once 超越命运 finishes transcribing+chunking, embed it (<code>pipeline/embedder.py</code>) and push it live (<code>pipeline/push_to_cloudflare.py</code>, then manual <code>wrangler d1 execute</code> / <code>wrangler vectorize insert</code> — the script's own subprocess call to wrangler doesn't work on this Windows machine, do those two steps by hand) so the 流年运势分析 tool's AI narrative has real BaZi content to draw on; (3) Life Momentum/2025's transcription crashed once (exit 3221225478) — worth a look if there's time, not urgent since the batch skipped past it correctly; (4) still parked, unchanged: QiMen tools, 玄空擇日飛星/宅運風水, 测名, and the three interpretive BaZi report tools — see the Open Doubts table above for what's needed to unblock each.</li>
         </ul>
       </div>
 
