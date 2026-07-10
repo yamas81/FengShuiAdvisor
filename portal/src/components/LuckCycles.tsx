@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { getLuckCycles, type LuckCyclesResponse } from "../lib/api";
+import { getLuckCycles, type LuckCyclesResponse, type FamilyMember } from "../lib/api";
+import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 
 export default function LuckCycles() {
   const [date, setDate] = useState("");
@@ -28,6 +29,14 @@ export default function LuckCycles() {
     }
   }
 
+  function handleMemberSelect(member: FamilyMember | null) {
+    if (!member) return;
+    const { date: d, time: t } = splitBirthDatetime(member.birthDatetime);
+    setDate(d);
+    setTime(t);
+    setGender(member.isMale ? "male" : "female");
+  }
+
   return (
     <div className="max-w-3xl mx-auto w-full px-6 py-7">
       <h2 className="text-base font-semibold mb-1">八字流年大運圖表</h2>
@@ -37,6 +46,7 @@ export default function LuckCycles() {
       </p>
 
       <div className="bg-white border border-black/10 rounded-lg p-5 space-y-3">
+        <MemberPicker onSelect={handleMemberSelect} />
         <div className="flex gap-3">
           <div className="flex-1">
             <label className="block text-xs opacity-60 mb-1">出生日期</label>

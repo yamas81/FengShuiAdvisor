@@ -1,13 +1,13 @@
 import { clearSession, getToken } from "./auth";
 
-async function authedFetch(path: string, body: unknown): Promise<unknown> {
+async function authedFetch(path: string, method: "GET" | "POST" | "DELETE", body?: unknown): Promise<unknown> {
   const res = await fetch(path, {
-    method: "POST",
+    method,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${getToken()}`,
     },
-    body: JSON.stringify(body),
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (res.status === 401) {
     clearSession();
@@ -36,7 +36,7 @@ export interface ChatResponse {
 }
 
 export async function askChat(question: string, course?: string): Promise<ChatResponse> {
-  return authedFetch("/api/chat", { question, course }) as Promise<ChatResponse>;
+  return authedFetch("/api/chat", "POST", { question, course }) as Promise<ChatResponse>;
 }
 
 export interface Pillar {
@@ -93,7 +93,7 @@ export async function getPersonalDirections(
   birthDatetime: string,
   isMale: boolean
 ): Promise<PersonalDirectionsResponse> {
-  return authedFetch("/api/tools/personal-directions", {
+  return authedFetch("/api/tools/personal-directions", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
   }) as Promise<PersonalDirectionsResponse>;
@@ -129,7 +129,7 @@ export async function getLuckCycles(
   isMale: boolean,
   checkYears?: number[]
 ): Promise<LuckCyclesResponse> {
-  return authedFetch("/api/tools/luck-cycles", {
+  return authedFetch("/api/tools/luck-cycles", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
     check_years: checkYears,
@@ -145,17 +145,19 @@ export interface Hexagram {
 }
 
 export async function castHexagramNow(): Promise<{ hexagram: Hexagram }> {
-  return authedFetch("/api/tools/liuyao-casting", { method: "now" }) as Promise<{ hexagram: Hexagram }>;
+  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "now" }) as Promise<{ hexagram: Hexagram }>;
 }
 
 export async function castHexagramFromNumbers(n1: number, n2: number, n3?: number): Promise<{ hexagram: Hexagram }> {
-  return authedFetch("/api/tools/liuyao-casting", { method: "numbers", n1, n2, n3 }) as Promise<{
+  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "numbers", n1, n2, n3 }) as Promise<{
     hexagram: Hexagram;
   }>;
 }
 
 export async function castHexagramFromPhone(phone: string): Promise<{ hexagram: Hexagram }> {
-  return authedFetch("/api/tools/liuyao-casting", { method: "phone", phone }) as Promise<{ hexagram: Hexagram }>;
+  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "phone", phone }) as Promise<{
+    hexagram: Hexagram;
+  }>;
 }
 
 export async function castHexagramManual(
@@ -163,10 +165,34 @@ export async function castHexagramManual(
   lower: string,
   movingLine: number
 ): Promise<{ hexagram: Hexagram }> {
-  return authedFetch("/api/tools/liuyao-casting", {
+  return authedFetch("/api/tools/liuyao-casting", "POST", {
     method: "manual",
     upper,
     lower,
     moving_line: movingLine,
   }) as Promise<{ hexagram: Hexagram }>;
+}
+
+export interface FamilyMember {
+  id: number;
+  name: string;
+  birthDatetime: string;
+  isMale: boolean;
+}
+
+export async function listMembers(): Promise<FamilyMember[]> {
+  const res = (await authedFetch("/api/members", "GET")) as { members: FamilyMember[] };
+  return res.members;
+}
+
+export async function createMember(name: string, birthDatetime: string, isMale: boolean): Promise<FamilyMember> {
+  return authedFetch("/api/members", "POST", {
+    name,
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+  }) as Promise<FamilyMember>;
+}
+
+export async function deleteMember(id: number): Promise<void> {
+  await authedFetch(`/api/members/${id}`, "DELETE");
 }
