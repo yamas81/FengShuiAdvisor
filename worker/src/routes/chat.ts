@@ -6,8 +6,11 @@ const EMBEDDING_MODEL = "@cf/baai/bge-m3"; // same model as pipeline/embedder.py
 
 // Chosen over Llama-family Workers AI models for its stronger Chinese-language
 // ability — a better fit for 风水/八字 terminology. Free (Workers AI included
-// quota), decided 2026-07-10 over paying for the Claude API.
-const CHAT_MODEL = "@cf/qwen/qwen1.5-14b-chat-awq";
+// quota), decided 2026-07-10 over paying for the Claude API. (Note: qwen1.5-14b-chat-awq
+// doesn't exist in the current Workers AI catalog — verified via `wrangler ai models list`
+// after it caused a 500 in production — qwen3-30b-a3b-fp8 is the current general-purpose
+// Qwen model.)
+const CHAT_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
 
 const TOP_K = 6;
 
@@ -85,10 +88,12 @@ export async function handleChat(c: Context<{ Bindings: Bindings }>) {
       { role: "user", content: buildPrompt(question, chunks) },
     ],
     max_tokens: 1024,
-  })) as { response: string };
+  })) as { choices: { message: { content: string } }[] };
+
+  const answer = aiRes.choices?.[0]?.message?.content ?? "";
 
   return c.json({
-    answer: aiRes.response,
+    answer,
     citations: chunks.map((c) => ({
       course: c.course,
       program: c.program,
