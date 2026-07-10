@@ -242,7 +242,7 @@
 
     <section id="handover">
       <div class="eyebrow">📋 Handover / Continuity Notes</div>
-      <div class="updated">Last updated: 2026-07-10 (later) — all 3 validated calculators now live: 個人吉方, 流年大運, 易經起卦</div>
+      <div class="updated">Last updated: 2026-07-11 — 5 calculator tools live: 個人吉方, 流年大運, 易經起卦, 流年运势分析, 家庭成员</div>
       <h2 style="margin-top:0;">Pick up here in the next conversation</h2>
       <p>This section is the single source of truth for "where things stand." It is updated every time meaningful progress happens, so a new contributor — human or AI — can read just this block and continue without re-deriving context.</p>
 
@@ -446,6 +446,18 @@
 
       <div class="ho-block">
         <h3>📝 Change log</h3>
+        <div class="log-entry">
+          <div class="date">2026-07-11 — owner shared 4 real 易經起卦 samples + 1 real yearly-fortune sample</div>
+          <p style="margin:4px 0 0;"><strong>易經起卦 got a major correctness pass.</strong> Cross-checking against 4 real sample reports (指定/報數/現時/電話起卦) found and fixed two real bugs: (1) <code>castFromDatetime</code> ("現時起卦") — the Python-ported formula (upper trigram from year+month+day) never matched; corrected to exclude year from the upper/moving-line sum but include it for lower. (2) <code>castFromNumbers</code> ("報數起卦" with two arbitrary numbers) needed each input digit-summed first, unlike the phone-number method whose inputs are already pre-summed — conflating the two silently broke the plain two-number case. Also added what was missing entirely: 互卦 (mutual hexagram) calculation, 體/用 five-element relationship grading (克出→吉/克入→兇 confirmed via 12 cross-checks), and the full 64-hexagram naming table + original interpretations for all 64 (classical facts, written independently — not copied from the reports, which are another commercial product's text). All 4 samples now match end-to-end. Also fixed a UI bug the owner caught immediately after deploy: the hexagram line bars had gone invisible (an <code>items-center</code> added for the new moving-line dot silently collapsed the empty bar divs' height — fixed with an explicit <code>h-full</code>).
+          <br><br>
+          <strong>個人吉方 gained direction labels + annual 九星飛星圖.</strong> Owner asked for compass direction labels on the 24-mountain grid (added) and the annual Nine Star Flying Chart (also added) — verified the flying-chart math (a fixed <code>元旦盤</code> sequence from a year-based center-star anchor) against a real 2024 sample, exact match on all 8 outer palaces.
+          <br><br>
+          <strong>流年运势分析 (yearly fortune analysis) is the 5th calculator tool.</strong> Owner shared a real 27-page "Growth Valley" branded sample report and confirmed scope after review: classical facts + AI narrative only, explicitly excluding the report's proprietary scoring systems (personality radar, ability %, opportunity % — undocumented formulas, and the report carries an explicit legal notice against reproduction), the QiMen natal-vs-annual chart, and the Feng Shui direction layouts (separate, already-parked backlog items). Built and verified against the report's real data: 流月 (12 monthly pillars), 流年十神 (matched the report's own 正官 label), and 合化 relationships (found and correctly handled a 三合/半合 case the report includes that plain 六合 wouldn't catch — all 4 of the report's listed relationships confirmed exactly). Deliberately did not attempt the report's "两个字/一柱太岁" counting technique — traced it to a separately-constructed 太歲符 symbolic chart, not something confidently reverse-engineerable from one example. AI narrative section reuses the same Qwen RAG pipeline as chat (extracted into a shared <code>lib/ragGenerate.ts</code>), grounded in whatever course content exists — currently limited since the relevant 八字 course is still processing (see below), but will improve automatically as more content is pushed live.
+          <br><br>
+          <strong>Family member profiles</strong> (家庭成员 tab) also went in this session: add/edit/delete/reorder saved birth profiles per user account, with a confirm-before-delete prompt (owner accidentally deleted one without it) and a shared member-picker wired into 個人吉方/流年大運/流年运势分析 so birth data doesn't need re-entering.
+          <br><br>
+          <strong>Background: owner asked for the 超越命运八字班/终极班 course content specifically</strong> to ground 流年运势分析's interpretation method — jumped that program to the front of the processing queue (<code>data/priority_run_chaoyue.log</code>); as of this entry, audio extraction is done (18 videos) and transcription is in progress (the slow step). Will push this content live once transcribed+chunked, at which point the AI narrative's grounding quality should improve noticeably for BaZi-related queries.</p>
+        </div>
         <div class="log-entry">
           <div class="date">2026-07-10 (later, third calculator + backlog checkpoint)</div>
           <p style="margin:4px 0 0;"><strong>易經起卦 (hexagram casting) is live — the third calculator tool, all four classical casting methods.</strong> Ported <code>calculators/liuyao_casting.py</code> to TypeScript, matched the Python output exactly (both the 報數起卦 sanity case and the 現時起卦 real-date example), new tab with a rendered 6-line hexagram showing 本卦/变卦.
