@@ -1,6 +1,6 @@
 import { clearSession, getToken } from "./auth";
 
-async function authedFetch(path: string, method: "GET" | "POST" | "DELETE", body?: unknown): Promise<unknown> {
+async function authedFetch(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown): Promise<unknown> {
   const res = await fetch(path, {
     method,
     headers: {
@@ -187,6 +187,19 @@ export async function listMembers(): Promise<FamilyMember[]> {
 
 export async function createMember(name: string, birthDatetime: string, isMale: boolean): Promise<FamilyMember> {
   return authedFetch("/api/members", "POST", {
+    name,
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+  }) as Promise<FamilyMember>;
+}
+
+export async function updateMember(
+  id: number,
+  name: string,
+  birthDatetime: string,
+  isMale: boolean
+): Promise<FamilyMember> {
+  return authedFetch(`/api/members/${id}`, "PATCH", {
     name,
     birth_datetime: birthDatetime,
     is_male: isMale,

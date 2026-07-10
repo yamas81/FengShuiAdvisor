@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { listMembers, createMember, deleteMember, type FamilyMember } from "../lib/api";
+import { listMembers, createMember, updateMember, deleteMember, type FamilyMember } from "../lib/api";
 import { splitBirthDatetime } from "./MemberPicker";
 
 export default function FamilyMembers() {
   const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
@@ -19,6 +20,24 @@ export default function FamilyMembers() {
 
   useEffect(refresh, []);
 
+  function resetForm() {
+    setEditingId(null);
+    setName("");
+    setDate("");
+    setTime("12:00");
+    setGender("male");
+  }
+
+  function startEdit(m: FamilyMember) {
+    const { date: d, time: t } = splitBirthDatetime(m.birthDatetime);
+    setEditingId(m.id);
+    setName(m.name);
+    setDate(d);
+    setTime(t);
+    setGender(m.isMale ? "male" : "female");
+    setError(null);
+  }
+
   async function submit() {
     if (!name || !date) {
       setError("请输入姓名与出生日期");
@@ -27,14 +46,16 @@ export default function FamilyMembers() {
     setError(null);
     setLoading(true);
     try {
-      await createMember(name, `${date}T${time}:00`, gender === "male");
-      setName("");
-      setDate("");
-      setTime("12:00");
-      setGender("male");
+      const birthDatetime = `${date}T${time}:00`;
+      if (editingId !== null) {
+        await updateMember(editingId, name, birthDatetime, gender === "male");
+      } else {
+        await createMember(name, birthDatetime, gender === "male");
+      }
+      resetForm();
       refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "新增失败");
+      setError(e instanceof Error ? e.message : editingId !== null ? "保存失败" : "新增失败");
     } finally {
       setLoading(false);
     }
@@ -43,6 +64,7 @@ export default function FamilyMembers() {
   async function remove(id: number) {
     try {
       await deleteMember(id);
+      if (editingId === id) resetForm();
       refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "删除失败");
@@ -55,6 +77,7 @@ export default function FamilyMembers() {
       <p className="text-xs opacity-60 mb-6">保存家人的出生资料，之后在個人吉方、流年大運中可直接选择，无需重复输入。</p>
 
       <div className="bg-white border border-black/10 rounded-lg p-5 space-y-3">
+        {editingId !== null && <p className="text-xs text-seal">正在编辑：{name}</p>}
         <input
           type="text"
           placeholder="姓名 / 称呼"
@@ -99,13 +122,23 @@ export default function FamilyMembers() {
 
         {error && <p className="text-xs text-red-600">{error}</p>}
 
-        <button
-          onClick={submit}
-          disabled={loading}
-          className="w-full bg-seal text-white rounded-lg py-2.5 text-sm font-medium disabled:opacity-50"
-        >
-          {loading ? "保存中…" : "新增成员"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={submit}
+            disabled={loading}
+            className="flex-1 bg-seal text-white rounded-lg py-2.5 text-sm font-medium disabled:opacity-50"
+          >
+            {loading ? "保存中…" : editingId !== null ? "保存修改" : "新增成员"}
+          </button>
+          {editingId !== null && (
+            <button
+              onClick={resetForm}
+              className="px-4 rounded-lg py-2.5 text-sm border border-black/10 opacity-70 hover:opacity-100"
+            >
+              取消
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mt-6 space-y-2">
@@ -122,9 +155,14 @@ export default function FamilyMembers() {
                   {d} {t} · {m.isMale ? "男" : "女"}
                 </p>
               </div>
-              <button onClick={() => remove(m.id)} className="text-xs text-red-600 opacity-70 hover:opacity-100">
-                删除
-              </button>
+              <div className="flex gap-3">
+                <button onClick={() => startEdit(m)} className="text-xs opacity-60 hover:opacity-100">
+                  编辑
+                </button>
+                <button onClick={() => remove(m.id)} className="text-xs text-red-600 opacity-70 hover:opacity-100">
+                  删除
+                </button>
+              </div>
             </div>
           );
         })}
