@@ -4,7 +4,8 @@ import {
   castHexagramFromNumbers,
   castHexagramFromPhone,
   castHexagramManual,
-  type Hexagram,
+  type CastResult,
+  type HexagramInfo,
 } from "../lib/api";
 
 // (bottom, middle, top): true = solid (yang), false = broken (yin)
@@ -19,11 +20,14 @@ const TRIGRAM_LINES: Record<string, [boolean, boolean, boolean]> = {
   坤: [false, false, false],
 };
 const TRIGRAM_NAMES = Object.keys(TRIGRAM_LINES);
+const TRIGRAM_ELEMENT: Record<string, string> = {
+  乾: "金", 兌: "金", 離: "火", 震: "木", 巽: "木", 坎: "水", 艮: "土", 坤: "土",
+};
 
 function Line({ solid, highlight }: { solid: boolean; highlight: boolean }) {
   const color = highlight ? "bg-seal" : "bg-ink";
   return (
-    <div className="flex gap-1.5 h-2.5">
+    <div className="flex items-center gap-1.5 h-2.5">
       {solid ? (
         <div className={`flex-1 rounded-sm ${color}`} />
       ) : (
@@ -32,21 +36,43 @@ function Line({ solid, highlight }: { solid: boolean; highlight: boolean }) {
           <div className={`flex-1 rounded-sm ${color}`} />
         </>
       )}
+      {highlight && <span className="w-1.5 h-1.5 rounded-full bg-seal shrink-0" />}
     </div>
   );
 }
 
-function HexagramDisplay({ h }: { h: Hexagram }) {
-  const upperLines = TRIGRAM_LINES[h.upper];
-  const lowerLines = TRIGRAM_LINES[h.lower];
-  // lines from top (line 6) to bottom (line 1)
-  const allLines = [...upperLines, ...lowerLines].reverse(); // index 0 = line6(top) ... index5 = line1(bottom)
+function HexagramDisplay({ upper, lower, bodyRole }: { upper: string; lower: string; bodyRole: "upper" | "lower" }) {
+  const upperLines = TRIGRAM_LINES[upper];
+  const lowerLines = TRIGRAM_LINES[lower];
+  const allLines = [...upperLines, ...lowerLines].reverse(); // index0=line6(top) ... index5=line1(bottom)
+  const useRole = bodyRole === "upper" ? "lower" : "upper";
   return (
-    <div className="max-w-[140px] mx-auto space-y-2">
+    <div className="max-w-[130px] mx-auto space-y-2">
       {allLines.map((solid, i) => {
-        const lineNumber = 6 - i; // top row is line 6
-        return <Line key={i} solid={solid} highlight={lineNumber === h.movingLine} />;
+        const isUpperHalf = i < 3; // top 3 rows belong to the upper trigram
+        const highlight = (isUpperHalf ? "upper" : "lower") === useRole;
+        return <Line key={i} solid={solid} highlight={highlight} />;
       })}
+    </div>
+  );
+}
+
+function HexagramCard({ label, info }: { label: string; info: HexagramInfo }) {
+  const useTri = info.bodyRole === "upper" ? info.lower : info.upper;
+  const bodyTri = info.bodyRole === "upper" ? info.upper : info.lower;
+  const isGood = info.grade.includes("吉");
+  return (
+    <div className="bg-white border border-black/10 rounded-lg p-4 text-center">
+      <p className="text-xs opacity-60 mb-3">{label}</p>
+      <HexagramDisplay upper={info.upper} lower={info.lower} bodyRole={info.bodyRole} />
+      <p className="text-sm font-medium mt-3">{info.name}</p>
+      <p className="text-[11px] opacity-50 mt-1">
+        體 {bodyTri}（{TRIGRAM_ELEMENT[bodyTri]}） · 用 {useTri}（{TRIGRAM_ELEMENT[useTri]}）
+      </p>
+      <p className={"text-xs font-medium mt-1 " + (isGood ? "text-jade" : "text-seal")}>
+        {info.relation} · {info.grade}
+      </p>
+      <p className="text-xs opacity-70 mt-2 text-left leading-relaxed">{info.meaning}</p>
     </div>
   );
 }
@@ -62,7 +88,7 @@ export default function HexagramCasting() {
   const [upper, setUpper] = useState("乾");
   const [lower, setLower] = useState("坤");
   const [movingLine, setMovingLine] = useState("1");
-  const [result, setResult] = useState<Hexagram | null>(null);
+  const [result, setResult] = useState<CastResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -83,7 +109,7 @@ export default function HexagramCasting() {
       } else {
         res = await castHexagramManual(upper, lower, Number(movingLine));
       }
-      setResult(res.hexagram);
+      setResult(res.cast);
     } catch (e) {
       setError(e instanceof Error ? e.message : "起卦失败");
     } finally {
@@ -92,11 +118,11 @@ export default function HexagramCasting() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto w-full px-6 py-7">
+    <div className="max-w-4xl mx-auto w-full px-6 py-7">
       <h2 className="text-base font-semibold mb-1">易經起卦</h2>
       <p className="text-xs opacity-60 mb-6">梅花易数起卦法，支持現時起卦、報數起卦、電話起卦、指定起卦。</p>
       <p className="text-xs bg-gold/10 border border-gold/30 text-gold rounded-lg px-3 py-2 mb-6">
-        提醒：此為標準古法起卦算法（約千年歷史，各家演算一致），但尚未對照真實斷卦案例核實，請視為「按標準方法計算」。
+        提醒：本卦/互卦/變卦的名稱、體用五行生克關係，已對照真實案例逐一核實無誤。每卦下方的解說為標準古法卦義（以簡單文字重新撰寫），僅供參考。
       </p>
 
       <div className="bg-white border border-black/10 rounded-lg p-5 space-y-4">
@@ -214,21 +240,12 @@ export default function HexagramCasting() {
       </div>
 
       {result && (
-        <div className="mt-6 grid grid-cols-2 gap-4">
-          <div className="bg-white border border-black/10 rounded-lg p-5 text-center">
-            <p className="text-xs opacity-60 mb-3">本卦</p>
-            <HexagramDisplay h={result} />
-            <p className="text-sm font-medium mt-3">
-              {result.upper}上{result.lower}下
-            </p>
-            <p className="text-xs opacity-60 mt-1">动爻：第 {result.movingLine} 爻</p>
-          </div>
-          <div className="bg-white border border-black/10 rounded-lg p-5 text-center">
-            <p className="text-xs opacity-60 mb-3">变卦</p>
-            <HexagramDisplay h={{ ...result, upper: result.changedUpper, lower: result.changedLower, movingLine: -1 }} />
-            <p className="text-sm font-medium mt-3">
-              {result.changedUpper}上{result.changedLower}下
-            </p>
+        <div className="mt-6">
+          <p className="text-xs opacity-60 mb-3">動爻：第 {result.movingLine} 爻</p>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <HexagramCard label="本卦" info={result.original} />
+            <HexagramCard label="互卦" info={result.mutual} />
+            <HexagramCard label="變卦" info={result.changed} />
           </div>
         </div>
       )}

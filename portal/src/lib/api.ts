@@ -85,12 +85,20 @@ export interface NineStarMeta {
   meaning: string;
 }
 
+export interface AnnualFlyingStars {
+  year: number;
+  center: number;
+  centerName: string;
+  palaces: Record<string, { number: number; name: string }>;
+}
+
 export interface PersonalDirectionsResponse {
   baziChart: BaziChart;
   personalDirections: PersonalDirections;
   twentyFourMountains: Record<string, string[]>;
   directionMeta: Record<string, DirectionMeta>;
   nineStars: Record<string, NineStarMeta>;
+  annualFlyingStars: AnnualFlyingStars;
 }
 
 export async function getPersonalDirections(
@@ -140,27 +148,36 @@ export async function getLuckCycles(
   }) as Promise<LuckCyclesResponse>;
 }
 
-export interface Hexagram {
+export interface HexagramInfo {
   upper: string;
   lower: string;
+  name: string;
+  meaning: string;
+  bodyRole: "upper" | "lower";
+  relation: string;
+  grade: string;
+}
+
+export interface CastResult {
   movingLine: number;
-  changedUpper: string;
-  changedLower: string;
+  original: HexagramInfo;
+  mutual: HexagramInfo;
+  changed: HexagramInfo;
 }
 
-export async function castHexagramNow(): Promise<{ hexagram: Hexagram }> {
-  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "now" }) as Promise<{ hexagram: Hexagram }>;
+export async function castHexagramNow(): Promise<{ cast: CastResult }> {
+  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "now" }) as Promise<{ cast: CastResult }>;
 }
 
-export async function castHexagramFromNumbers(n1: number, n2: number, n3?: number): Promise<{ hexagram: Hexagram }> {
+export async function castHexagramFromNumbers(n1: number, n2: number, n3?: number): Promise<{ cast: CastResult }> {
   return authedFetch("/api/tools/liuyao-casting", "POST", { method: "numbers", n1, n2, n3 }) as Promise<{
-    hexagram: Hexagram;
+    cast: CastResult;
   }>;
 }
 
-export async function castHexagramFromPhone(phone: string): Promise<{ hexagram: Hexagram }> {
+export async function castHexagramFromPhone(phone: string): Promise<{ cast: CastResult }> {
   return authedFetch("/api/tools/liuyao-casting", "POST", { method: "phone", phone }) as Promise<{
-    hexagram: Hexagram;
+    cast: CastResult;
   }>;
 }
 
@@ -168,13 +185,13 @@ export async function castHexagramManual(
   upper: string,
   lower: string,
   movingLine: number
-): Promise<{ hexagram: Hexagram }> {
+): Promise<{ cast: CastResult }> {
   return authedFetch("/api/tools/liuyao-casting", "POST", {
     method: "manual",
     upper,
     lower,
     moving_line: movingLine,
-  }) as Promise<{ hexagram: Hexagram }>;
+  }) as Promise<{ cast: CastResult }>;
 }
 
 export interface FamilyMember {
