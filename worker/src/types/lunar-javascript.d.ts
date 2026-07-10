@@ -1,10 +1,15 @@
 declare module "lunar-javascript" {
   interface EightChar {
     getYear(): string;
+    getMonth(): string;
     getDay(): string;
+    getTime(): string;
   }
   interface Lunar {
     getEightChar(): EightChar;
+    getYearInGanZhi(): string;
+    getMonthInChinese(): string;
+    getDayInChinese(): string;
   }
   interface Solar {
     getLunar(): Lunar;

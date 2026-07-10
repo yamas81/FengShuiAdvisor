@@ -1,6 +1,8 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
-import { calculatePersonalDirections } from "../lib/personalDirections";
+import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "../lib/personalDirections";
+import { calculateBaziChart } from "../lib/baziChart";
+import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
 
 export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean }>();
@@ -13,6 +15,18 @@ export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }
     return c.json({ error: "birth_datetime is not a valid date" }, 400);
   }
 
-  const result = calculatePersonalDirections(birthDt, body.is_male);
-  return c.json(result);
+  const personalDirections = calculatePersonalDirections(birthDt, body.is_male);
+  const baziChart = calculateBaziChart(birthDt);
+
+  return c.json({
+    baziChart,
+    personalDirections: {
+      ...personalDirections,
+      guaStarName: GUA_STAR_NAME[personalDirections.gua],
+      guaTrigram: GUA_TRIGRAM_DISPLAY[personalDirections.gua],
+    },
+    twentyFourMountains: TWENTY_FOUR_MOUNTAINS,
+    directionMeta: DIRECTION_META,
+    nineStars: NINE_STARS,
+  });
 }
