@@ -9,7 +9,7 @@ function nowIso() {
 export async function handleListMembers(c: Context<{ Bindings: Bindings }>) {
   const user = c.get("user" as never) as AuthedUser;
   const { results } = await c.env.DB.prepare(
-    "SELECT id, name, birth_datetime, is_male FROM family_members WHERE user_id = ? ORDER BY created_at"
+    "SELECT id, name, birth_datetime, is_male FROM family_members WHERE user_id = ? ORDER BY sort_order, created_at"
   )
     .bind(user.id)
     .all<{ id: number; name: string; birth_datetime: string; is_male: number }>();
@@ -29,10 +29,16 @@ export async function handleCreateMember(c: Context<{ Bindings: Bindings }>) {
     return c.json({ error: "birth_datetime is not a valid date" }, 400);
   }
 
-  const result = await c.env.DB.prepare(
-    "INSERT INTO family_members (user_id, name, birth_datetime, is_male, created_at) VALUES (?, ?, ?, ?, ?)"
+  const maxOrder = await c.env.DB.prepare(
+    "SELECT COALESCE(MAX(sort_order), 0) as max_order FROM family_members WHERE user_id = ?"
   )
-    .bind(user.id, body.name, body.birth_datetime, body.is_male ? 1 : 0, nowIso())
+    .bind(user.id)
+    .first<{ max_order: number }>();
+
+  const result = await c.env.DB.prepare(
+    "INSERT INTO family_members (user_id, name, birth_datetime, is_male, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  )
+    .bind(user.id, body.name, body.birth_datetime, body.is_male ? 1 : 0, (maxOrder?.max_order ?? 0) + 1, nowIso())
     .run();
 
   return c.json({
@@ -41,6 +47,26 @@ export async function handleCreateMember(c: Context<{ Bindings: Bindings }>) {
     birthDatetime: body.birth_datetime,
     isMale: body.is_male,
   });
+}
+
+export async function handleReorderMembers(c: Context<{ Bindings: Bindings }>) {
+  const user = c.get("user" as never) as AuthedUser;
+  const body = await c.req.json<{ ids?: number[] }>();
+  if (!Array.isArray(body.ids) || body.ids.length === 0) {
+    return c.json({ error: "ids (array of member ids in desired order) is required" }, 400);
+  }
+
+  await c.env.DB.batch(
+    body.ids.map((id, index) =>
+      c.env.DB.prepare("UPDATE family_members SET sort_order = ? WHERE id = ? AND user_id = ?").bind(
+        index,
+        id,
+        user.id
+      )
+    )
+  );
+
+  return c.json({ ok: true });
 }
 
 export async function handleUpdateMember(c: Context<{ Bindings: Bindings }>) {

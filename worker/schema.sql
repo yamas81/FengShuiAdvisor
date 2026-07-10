@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS family_members (
   name            TEXT NOT NULL,
   birth_datetime  TEXT NOT NULL,       -- ISO string, local birth date+time as entered
   is_male         INTEGER NOT NULL,
+  sort_order      INTEGER NOT NULL DEFAULT 0,  -- user-controlled display order
   created_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_family_members_user ON family_members(user_id);
