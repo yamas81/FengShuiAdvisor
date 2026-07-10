@@ -1,0 +1,102 @@
+import type { Context } from "hono";
+import type { Bindings } from "../types";
+import { calculateBaziChart, tenGod } from "../lib/baziChart";
+import { calculateLuckCycles, checkYearBranch, yearBranchFor } from "../lib/luckCycles";
+import { calculateMonthlyPillars } from "../lib/monthlyPillars";
+import { findCombinations } from "../lib/combinations";
+import { retrieveChunks, formatExcerpts, generateWithQwen } from "../lib/ragGenerate";
+import { Solar } from "lunar-javascript";
+
+const NARRATIVE_SYSTEM_PROMPT = `You are a knowledgeable assistant writing a plain-language annual
+BaZi fortune summary (流年运势分析) in Chinese. You are given a person's structured chart facts
+(four pillars, Ten Gods, current Major Luck period, this year's Ten God relationship, Tai Sui
+status, and any combination/合 relationships with the flowing year) plus retrieved course excerpts.
+Write 3-5 short paragraphs in plain, simple Chinese explaining what this year's chart facts mean in
+practical terms (career, relationships, health, general caution points) — ground your reasoning in
+the retrieved excerpts where relevant and cite them with [n] markers. If the excerpts don't cover a
+point you want to make, reason from the structured facts alone rather than inventing claims. This is
+for personal reference only, not licensed professional advice — say so briefly at the end.`;
+
+interface YearlyFortuneRequestBody {
+  birth_datetime?: string;
+  is_male?: boolean;
+  year?: number;
+}
+
+export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<YearlyFortuneRequestBody>();
+  if (!body.birth_datetime || typeof body.is_male !== "boolean") {
+    return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
+  }
+
+  const birthDt = new Date(body.birth_datetime);
+  if (Number.isNaN(birthDt.getTime())) {
+    return c.json({ error: "birth_datetime is not a valid date" }, 400);
+  }
+  const targetYear = body.year ?? new Date().getFullYear();
+
+  const baziChart = calculateBaziChart(birthDt);
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male);
+  const monthlyPillars = calculateMonthlyPillars(targetYear, baziChart.day.stem);
+
+  const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
+  const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
+  const flowingStem = yearGanzhi[0];
+  const flowingBranch = yearGanzhi[1];
+
+  const personYearBranch = yearBranchFor(birthDt.getFullYear());
+  const taiSuiLabels = checkYearBranch(personYearBranch, flowingBranch);
+
+  const combinations = findCombinations(
+    [
+      { label: "年", stem: baziChart.year.stem, branch: baziChart.year.branch },
+      { label: "月", stem: baziChart.month.stem, branch: baziChart.month.branch },
+      { label: "日", stem: baziChart.day.stem, branch: baziChart.day.branch },
+      { label: "時", stem: baziChart.hour.stem, branch: baziChart.hour.branch },
+    ],
+    flowingStem,
+    flowingBranch
+  );
+
+  const approxAge = targetYear - birthDt.getFullYear();
+  const currentLuckCycle = luckCycles.pillars.find((p) => approxAge >= p.ageStart && approxAge < p.ageEnd) ?? null;
+
+  const yearTenGod = tenGod(baziChart.day.stem, flowingStem);
+
+  const query = `${targetYear}年${yearGanzhi}年流年运势分析 事业 健康 财运 感情`;
+  const chunks = await retrieveChunks(c, query);
+  const factsSummary = `本命四柱：${baziChart.year.stem}${baziChart.year.branch}(${baziChart.year.stemTenGod}) ${baziChart.month.stem}${baziChart.month.branch}(${baziChart.month.stemTenGod}) ${baziChart.day.stem}${baziChart.day.branch}(日主) ${baziChart.hour.stem}${baziChart.hour.branch}(${baziChart.hour.stemTenGod})
+${targetYear}年流年：${yearGanzhi}
+流年十神（对日主）：${yearTenGod}
+当前大運：${currentLuckCycle ? `${currentLuckCycle.ganzhi}（${currentLuckCycle.tenGod}，${currentLuckCycle.ageStart}-${currentLuckCycle.ageEnd}岁）` : "无（尚未起運或超出計算範圍）"}
+流年太岁：${taiSuiLabels.length ? taiSuiLabels.join("、") : "无太岁交涉"}
+合化关系：${combinations.length ? combinations.map((cb) => `${cb.pillarLabel}柱${cb.type}(${cb.natal}${cb.flowing}${cb.resultElement ? "合" + cb.resultElement : "合"})`).join("、") : "无"}`;
+
+  let narrative = "";
+  if (chunks.length > 0) {
+    narrative = await generateWithQwen(
+      c,
+      NARRATIVE_SYSTEM_PROMPT,
+      `结构化命理资料：\n${factsSummary}\n\n检索到的课程内容：\n${formatExcerpts(chunks)}`,
+      1200
+    );
+  }
+
+  return c.json({
+    baziChart,
+    targetYear,
+    yearGanzhi,
+    yearTenGod,
+    monthlyPillars,
+    currentLuckCycle,
+    taiSuiLabels,
+    combinations,
+    narrative,
+    narrativeCitations: chunks.map((ch) => ({
+      course: ch.course,
+      program: ch.program,
+      locator: ch.locator,
+      content_kind: ch.content_kind,
+    })),
+  });
+}

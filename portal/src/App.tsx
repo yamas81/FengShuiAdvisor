@@ -5,9 +5,10 @@ import PersonalDirections from "./components/PersonalDirections";
 import LuckCycles from "./components/LuckCycles";
 import HexagramCasting from "./components/HexagramCasting";
 import FamilyMembers from "./components/FamilyMembers";
+import YearlyFortune from "./components/YearlyFortune";
 import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
 
-type Tab = "chat" | "personal-directions" | "luck-cycles" | "hexagram" | "members";
+type Tab = "chat" | "personal-directions" | "luck-cycles" | "hexagram" | "yearly-fortune" | "members";
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => (getToken() ? getUser() : null));
@@ -35,6 +36,8 @@ export default function App() {
         return <LuckCycles />;
       case "hexagram":
         return <HexagramCasting />;
+      case "yearly-fortune":
+        return <YearlyFortune />;
       case "members":
         return <FamilyMembers />;
     }
@@ -56,6 +59,9 @@ export default function App() {
           </button>
           <button onClick={() => setTab("hexagram")} className={tabClass("hexagram")}>
             易經起卦
+          </button>
+          <button onClick={() => setTab("yearly-fortune")} className={tabClass("yearly-fortune")}>
+            流年运势分析
           </button>
           <button onClick={() => setTab("members")} className={tabClass("members")}>
             家庭成员
