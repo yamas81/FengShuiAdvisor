@@ -3,7 +3,7 @@ import type { Bindings } from "./types";
 import { handleChat } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
 import { handlePersonalDirections, handleLuckCycles, handleLiuyaoCasting } from "./routes/tools";
-import { handleListMembers, handleCreateMember, handleDeleteMember } from "./routes/members";
+import { handleListMembers, handleCreateMember, handleUpdateMember, handleDeleteMember } from "./routes/members";
 import { requireAuth } from "./lib/authMiddleware";
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -29,6 +29,7 @@ app.post("/api/tools/liuyao-casting", requireAuth, handleLiuyaoCasting);
 // Saved family-member birth profiles, scoped per-user.
 app.get("/api/members", requireAuth, handleListMembers);
 app.post("/api/members", requireAuth, handleCreateMember);
+app.patch("/api/members/:id", requireAuth, handleUpdateMember);
 app.delete("/api/members/:id", requireAuth, handleDeleteMember);
 
 export default app;
