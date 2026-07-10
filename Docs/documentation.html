@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FengShuiAdvisor — Project Documentation</title>
+<style>
+  :root{
+    --brand:#7c3aed;
+    --brand-dark:#6d28d9;
+    --brand-light:#f5f3ff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --radius:12px;
+    --shadow:0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+  .layout{display:flex;max-width:1200px;margin:0 auto;min-height:100vh;}
+
+  /* sidebar */
+  nav.side{
+    width:240px;flex-shrink:0;background:var(--card);border-right:1px solid var(--line);
+    padding:24px 16px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--brand-dark);margin-bottom:24px;padding:0 8px;}
+  .brand .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--brand),#db2777);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;}
+  nav.side a{
+    display:block;padding:9px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:2px;
+  }
+  nav.side a:hover{background:var(--brand-light);color:var(--brand-dark);}
+  nav.side a.handover-link{color:#b45309;}
+  nav.side .group-label{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#94a3b8;margin:18px 8px 6px;font-weight:700;}
+
+  main{flex:1;padding:36px 48px 80px;max-width:840px;}
+  section{margin-bottom:56px;}
+  section h1{font-size:24px;margin:0 0 8px;}
+  section h2{font-size:19px;margin:0 0 6px;}
+  section .eyebrow{font-size:12px;color:var(--brand);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;}
+  p{line-height:1.6;color:#334155;font-size:14.5px;}
+  ul{line-height:1.7;color:#334155;font-size:14.5px;padding-left:20px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px;margin:14px 0;}
+  code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px;}
+  a.link{color:var(--brand);text-decoration:none;font-weight:600;}
+  a.link:hover{text-decoration:underline;}
+
+  .status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;}
+  .status-pill.done{background:#f0fdf4;color:#16a34a;}
+  .status-pill.progress{background:#eff6ff;color:#2563eb;}
+  .status-pill.todo{background:#f8fafc;color:#64748b;border:1px solid var(--line);}
+  .status-pill.warn{background:#fef2f2;color:#dc2626;}
+
+  .warn-box{background:#fef2f2;border:1px solid #fecaca;border-radius:var(--radius);padding:16px 20px;margin:14px 0;}
+  .warn-box strong{color:#b91c1c;}
+
+  /* handover */
+  #handover{
+    background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:24px 28px;margin-top:-8px;
+  }
+  #handover .eyebrow{color:#b45309;}
+  #handover .updated{font-size:12px;color:#92400e;background:#fef3c7;display:inline-block;padding:4px 10px;border-radius:999px;margin-bottom:16px;font-weight:700;}
+  .ho-block{margin-bottom:20px;}
+  .ho-block h3{font-size:14px;margin:0 0 8px;color:#78350f;}
+  .ho-block ul{margin:0;}
+  .log-entry{border-left:3px solid #f59e0b;padding-left:14px;margin-bottom:16px;}
+  .log-entry .date{font-size:12px;color:#92400e;font-weight:700;}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:14px 0;}
+  th{text-align:left;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--line);font-size:12px;text-transform:uppercase;}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <nav class="side">
+    <div class="brand"><span class="logo">風</span> FengShuiAdvisor</div>
+    <a href="#introduction">Introduction</a>
+    <a href="#constraints">Critical Constraints</a>
+    <a href="#context">Context &amp; Goals</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#stack">Tech Stack</a>
+    <a href="#schema">Data Schema</a>
+    <a href="#structure">Repo Structure</a>
+    <a href="#phases">Phased Plan</a>
+    <a href="#openquestions">Open Questions</a>
+    <a href="#decisions">Decisions Log</a>
+    <div class="group-label">Continuity</div>
+    <a href="#handover" class="handover-link">📋 Handover</a>
+  </nav>
+
+  <main>
+
+    <section id="introduction">
+      <div class="eyebrow">Introduction</div>
+      <h1>FengShuiAdvisor</h1>
+      <p>FengShuiAdvisor is a <strong>private, invite-only web portal with an AI chat bot</strong> that answers questions grounded in the owner's purchased course materials on 风水 (fengshui), 八字 (bazi), and 奇门 (qimen). Source material (~404GB of lecture video and 讲义 course handouts) is converted into a structured, searchable knowledge base, then served through a retrieval-augmented chat interface on a new StSys.co subdomain — the same pattern already running for the sibling Finance Advisor and Health Advisor apps.</p>
+      <p><strong>Access model (corrected 2026-07-09):</strong> multi-user, not single-user — the owner will invite a small, trusted circle (family/friends), similar to the Finance Advisor app's invite-code registration. Still closed and access-locked, never public sign-up.</p>
+      <p>The full planning detail (architecture, tech-stack rationale, data schema, phased plan) lives in <code>PROJECT_BRIEF.md</code> at the repo root. This page is the human-readable project reference plus a running <a class="link" href="#handover">Handover</a> log, so any contributor — or any future conversation with Claude — can pick up exactly where things left off.</p>
+    </section>
+
+    <section id="constraints">
+      <div class="eyebrow">⚠️ Critical Constraints</div>
+      <h2>Read before writing any pipeline code</h2>
+      <div class="warn-box">
+        <p style="margin:0 0 8px;"><strong>1. Source files are STRICTLY READ-ONLY.</strong> The course material folder is the owner's ONLY copy. Never edit, rename, move, or delete anything in it. Every pipeline step reads a file, works on a temp copy elsewhere, and writes output to a separate location.</p>
+        <p style="margin:0 0 8px;"><strong>2. All source material is copyrighted</strong> (paid courses). Processed content must never be published, shared, committed to GitHub, or exposed publicly. The portal is invite-only, locked to a small trusted circle the owner personally admits — never open/public registration. Auth mechanism (Cloudflare Access allowlist vs. app-level invite auth) is still an open decision — see <code>PROJECT_BRIEF.md</code> §5.</p>
+        <p style="margin:0 0 8px;"><strong>3. No course content in the Git repo.</strong> Only code, schema, and configuration go to GitHub. All data folders are gitignored.</p>
+        <p style="margin:0;"><strong>4. Recommend an independent backup</strong> of the 404GB source (second Drive account or external HDD) before running any large batch automation — standard hygiene, pending owner action.</p>
+      </div>
+    </section>
+
+    <section id="context">
+      <div class="eyebrow">Context &amp; Goals</div>
+      <h2>Problem</h2>
+      <p>The owner has ~404GB of paid lecture recordings and course handouts on fengshui/bazi/qimen, currently unsearchable — locating a specific technique or chart means scrubbing through hours of video.</p>
+      <h2>Goal</h2>
+      <p>Turn the raw source material into a grounded chat experience:</p>
+      <ul>
+        <li>Crawl and catalog every source file into a manifest</li>
+        <li>Transcribe video (Whisper), OCR PDFs/PPTX/images, extract structured charts (e.g. flying-star grids)</li>
+        <li>Chunk + embed everything with course/day/session/topic metadata</li>
+        <li>Serve hybrid search (keyword + vector) grounding a Claude-powered chat bot with citations back to course/day/topic/timestamp</li>
+      </ul>
+    </section>
+
+    <section id="architecture">
+      <div class="eyebrow">Architecture</div>
+      <h2>Overview</h2>
+      <div class="card">
+        <p style="margin:0;"><strong>Local / rented GPU (heavy batch, one-time-ish):</strong> Crawler → manifest (SQLite) → queue + parallel workers (video: ffmpeg + faster-whisper + keyframe vision; PDF: pikepdf/qpdf decrypt + PaddleOCR; PPTX: python-pptx; images: PaddleOCR/vision) → chunker + metadata tagger → embedder (BGE-M3).</p>
+      </div>
+      <div class="card">
+        <p style="margin:0;"><strong>Cloudflare (existing StSys.co account):</strong> D1 (chunks/metadata/FTS) + Vectorize (embeddings) + R2 (optional key images) + Workers (retrieval API → Claude API for grounded answers) + Pages (portal frontend, e.g. <code>fengshui.stsys.co</code>) + Access (Zero Trust, owner's email only).</p>
+      </div>
+      <div class="card">
+        <p style="margin:0;"><strong>GitHub (private repo):</strong> code, schema, config only — no data, ever.</p>
+      </div>
+      <p>Full ASCII diagram and rationale: <code>PROJECT_BRIEF.md</code> §4.</p>
+    </section>
+
+    <section id="stack">
+      <div class="eyebrow">Tech Stack</div>
+      <h2>Key choices</h2>
+      <table>
+        <thead><tr><th>Component</th><th>Choice</th></tr></thead>
+        <tbody>
+          <tr><td>Transcription</td><td>Whisper large-v3 via <code>faster-whisper</code></td></tr>
+          <tr><td>GPU strategy</td><td>Rent burst (RunPod/Vast.ai/Lambda) for the full batch, ~US$20–60 total</td></tr>
+          <tr><td>OCR</td><td>PaddleOCR (Traditional/Simplified Chinese)</td></tr>
+          <tr><td>PDF decrypt</td><td>pikepdf / qpdf (owner has passwords)</td></tr>
+          <tr><td>Embeddings</td><td>BGE-M3 (multilingual, strong Chinese)</td></tr>
+          <tr><td>Vector store</td><td>Cloudflare Vectorize</td></tr>
+          <tr><td>Metadata/FTS</td><td>Cloudflare D1 (SQLite), hybrid search with Vectorize</td></tr>
+          <tr><td>Backend / Frontend</td><td>Cloudflare Workers / Pages</td></tr>
+          <tr><td>Auth</td><td>Cloudflare Access (Zero Trust), single user</td></tr>
+        </tbody>
+      </table>
+      <p>Full rationale per row: <code>PROJECT_BRIEF.md</code> §5.</p>
+    </section>
+
+    <section id="schema">
+      <div class="eyebrow">Data Schema</div>
+      <h2>Draft shapes</h2>
+      <p><strong>Local manifest</strong> (SQLite, batch phase) — <code>source_files</code>: path, size, ext, mtime, parsed course/day/session/topic, <code>status</code> (pending/processing/done/failed).</p>
+      <p><strong>Chunk store</strong> (Cloudflare D1) — <code>chunks</code>: id (uuid), source_file_id, course/day/session/topic, locator (<code>ts=00:41:23</code> / <code>page=12</code> / <code>slide=5</code>), content, content_kind (speech/document/slide/diagram_json), lang. Plus an FTS5 virtual table for keyword search; vector per chunk in Vectorize keyed by <code>chunks.id</code>.</p>
+      <p>Full DDL: <code>PROJECT_BRIEF.md</code> §7 (to be materialized as <code>schema/manifest.sql</code> and <code>schema/d1.sql</code>).</p>
+    </section>
+
+    <section id="structure">
+      <div class="eyebrow">Repo Structure</div>
+      <h2>Proposed layout (not all created yet)</h2>
+      <div class="card">
+        <p style="margin:0;"><code>PROJECT_BRIEF.md</code>, <code>CLAUDE.md</code>, <code>.gitignore</code>,
+        <code>pipeline/</code> (crawler.py, queue_worker.py, extract_audio.py, transcribe.py, ocr_pdf.py, parse_pptx.py, chunker.py, embedder.py, push_to_cloudflare.py, config.example.toml),
+        <code>schema/</code> (manifest.sql, d1.sql),
+        <code>worker/</code> (Cloudflare Worker retrieval API),
+        <code>portal/</code> (Pages frontend),
+        <code>.claude/memory/</code> (persistent memory — see <a class="link" href="../.claude/memory/MEMORY.md">MEMORY.md</a>),
+        <code>Docs/documentation.html</code> (this file, alongside the topic-reference subfolders below — Windows folder names are case-insensitive, so this shares the one <code>Docs/</code> folder rather than a separate lowercase <code>docs/</code>),
+        <code>Docs/fengshui|bazhi|qimen/</code> (reference notes, currently empty),
+        <code>data/</code> — <strong>ALL GITIGNORED</strong> (manifest.db, audio_tmp/, transcripts/, extracted/).</p>
+      </div>
+    </section>
+
+    <section id="phases">
+      <div class="eyebrow">Phased Plan</div>
+      <h2>Phase 0 — Scaffold + pilot (current phase)</h2>
+      <ul>
+        <li>Verify source-folder sync mode and free space on the drive used for temp files</li>
+        <li>Write <code>crawler.py</code> + <code>manifest.sql</code>; run crawl of full source tree → review manifest counts by type/course</li>
+        <li>Pick one day-folder; run full pipeline on it (audio → transcribe → OCR → chunk); inspect output quality manually</li>
+        <li>Iterate on path parsing + chunking rules based on pilot results</li>
+      </ul>
+      <h2>Phase 1 — Full batch</h2>
+      <ul>
+        <li>Pass A: extract all audio locally</li>
+        <li>Pass B: rent GPU, transcribe everything, pull transcripts back</li>
+        <li>Pass C: OCR all PDFs/PPTX/images; batch AI triage of flagged files</li>
+        <li>Chunk + embed everything (BGE-M3)</li>
+      </ul>
+      <h2>Phase 2 — Cloud + portal</h2>
+      <ul>
+        <li><code>wrangler d1 create</code> + <code>wrangler vectorize create</code>; push chunks + vectors</li>
+        <li>Build Worker retrieval API (hybrid search → Claude API, citations)</li>
+        <li>Build portal frontend on Pages at a new StSys.co subdomain; lock with Cloudflare Access</li>
+      </ul>
+      <p>Full detail: <code>PROJECT_BRIEF.md</code> §6 and §10.</p>
+    </section>
+
+    <section id="openquestions">
+      <div class="eyebrow">Open Questions</div>
+      <h2>To resolve before/during implementation</h2>
+      <table>
+        <thead><tr><th>Question</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Drive sync mode (Mirror vs Stream) for the source folder — <strong>partially resolved 2026-07-05:</strong> the owner switched Google Drive for Desktop from the virtual <code>G:\My Drive</code> mount to a genuine local folder at <code>C:\Users\Yama\My Drive</code> (offline copy). This should mean files are fully present on disk rather than streamed on demand, removing the "opening a 6.78GB file triggers a full download" risk from <code>PROJECT_BRIEF.md</code> §3. <strong>Still open:</strong> confirm the course folder itself (<code>00. Courses\羅一鳴</code>, ~404GB) has finished re-syncing to the new location before crawling — the switch triggers a full account re-sync that was still in progress (<code>.tmp.drivedownload</code> staging folder observed) as of this entry. <code>PROJECT_BRIEF.md</code> §3/§9 still say <code>G:\My Drive</code> and need updating once the path is confirmed stable.</td><td><span class="status-pill progress">Partially resolved</span></td></tr>
+          <tr><td>Independent backup of the 404GB source before batch automation — recommended, not yet confirmed done by owner.</td><td><span class="status-pill todo">Open</span></td></tr>
+          <tr><td>GPU rental provider/account for the transcription burst (RunPod / Vast.ai / Lambda) — not yet chosen.</td><td><span class="status-pill todo">Open</span></td></tr>
+          <tr><td>Exact StSys.co subdomain name for the portal (e.g. <code>fengshui.stsys.co</code>) — proposed in the brief, not confirmed.</td><td><span class="status-pill todo">Open</span></td></tr>
+          <tr><td>Passwords for password-protected PDFs — owner has them, not yet handed off/stored (should go in a gitignored local config, never in the repo).</td><td><span class="status-pill todo">Open</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="decisions">
+      <div class="eyebrow">Decisions Log</div>
+      <h2>Decisions made so far</h2>
+      <table>
+        <thead><tr><th>Decision</th><th>Date</th></tr></thead>
+        <tbody>
+          <tr><td>Full architecture, tech stack, schema, and phased plan captured in <code>PROJECT_BRIEF.md</code> as the planning handoff document.</td><td>2026-07-05</td></tr>
+          <tr><td>Local filesystem crawl (not Google Drive API) is sufficient — the source is a local Drive sync, and the owner confirmed a full local/offline copy exists, so no Drive API read permission is needed for this project.</td><td>2026-07-05</td></tr>
+          <tr><td>Project documentation lives in HTML (this file) rather than Markdown, so it can be opened and read directly like a webpage — matches the convention used in the sibling Health Advisor and Finance Advisor apps.</td><td>2026-07-05</td></tr>
+          <tr><td><code>CLAUDE.md</code> + <code>.claude/memory/</code> scaffold created at the repo root, mirroring the sibling apps' pattern, with the four critical source-handling constraints recorded as a standing memory entry.</td><td>2026-07-05</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="handover">
+      <div class="eyebrow">📋 Handover / Continuity Notes</div>
+      <div class="updated">Last updated: 2026-07-10 (个人吉方 calculator: 4 of 8+ fields validated against real ground truth)</div>
+      <h2 style="margin-top:0;">Pick up here in the next conversation</h2>
+      <p>This section is the single source of truth for "where things stand." It is updated every time meaningful progress happens, so a new contributor — human or AI — can read just this block and continue without re-deriving context.</p>
+
+      <div class="ho-block">
+        <h3>✅ Done</h3>
+        <ul>
+          <li><code>PROJECT_BRIEF.md</code> written and finalized: goals, critical constraints, source data notes, architecture, tech stack decisions with rationale, processing strategy, draft data schema, proposed repo structure, environment notes, and phased plan.</li>
+          <li>Project scaffold created: <code>CLAUDE.md</code> (constraints + conventions for Claude Code), <code>.claude/memory/</code> (index + <code>critical_constraints.md</code> + <code>drive_sync.md</code>).</li>
+          <li>This documentation file created at <code>Docs/documentation.html</code>.</li>
+          <li><strong>Discovered mid-session (2026-07-05):</strong> the owner switched Google Drive for Desktop from the virtual <code>G:\My Drive</code> mount to a local folder at <code>C:\Users\Yama\My Drive</code> (making a full offline copy). Confirmed via Explorer screenshot and filesystem checks — <code>G:\My Drive.lnk</code> is now a leftover shortcut, real files (including this repo) live under the new path. A full account re-sync was in progress at the time (<code>.tmp.drivedownload</code> staging folder observed downloading). This project's own small files synced through fine; the ~404GB course folder's re-sync status was not verified to completion in this session.</li>
+          <li>Confirmed with owner: no separate Google Drive API/connector permission is needed for this project — direct filesystem access to the local Drive sync is sufficient.</li>
+          <li><strong>Phase 0 crawler built and run (2026-07-09).</strong> <code>pipeline/crawler.py</code> walks the four scoped course folders (see below) read-only, classifies every file by extension (with magic-byte sniffing as a fallback for extensionless files), flags PDFs that are password-protected, and writes everything to <code>data/manifest.db</code> (SQLite, gitignored) per <code>schema/manifest.sql</code>. Python 3.12 + a venv (<code>.venv/</code>, gitignored) were set up for this, plus <code>pypdf</code>/<code>cryptography</code> in <code>pipeline/requirements.txt</code>. Local git repo initialized (not yet committed, no remote connected).</li>
+          <li><strong>First manifest results</strong> — scope limited to <code>01. 八字</code>, <code>02. 风水</code>, <code>03. 奇门遁甲</code>, <code>05. Life Momentum</code> (the other course folders under 羅一鳴, e.g. Wallpaper/净化磁场盘, were intentionally left out of scope by the owner): 3,354 files, 0 stat errors. By kind: 200 videos (~500GB — the highest-value content), 221 PDFs (36 password-protected, 1 confirmed 0-byte/corrupt), 24 PPTX, 2,773 images (mostly lecture screenshots), 10 audio-only recordings, 11 Google-native stub files (.gdoc/.gsheet/.gslides — no local content, would need Drive API export, out of scope for now), 109 system files (desktop.ini etc., excluded), 1 HTML file (a saved 八字 report — real content). Folder structure is confirmed genuinely inconsistent (mixed "Day 1"/"Day01.mp4"/"backup" naming, personal client-output PDFs mixed with lecture material) — manifest stores full relative path + a best-effort "day" regex guess rather than trying to force a strict course/day/session schema.</li>
+          <li><strong>Phase 0 step 3 pilot complete (2026-07-09)</strong> — ran the full pipeline end-to-end on 风水/<code>创富风水学习营 3 day FREE</code> (10.5GB: 4 videos, 19 PDFs, 1 PPTX, no encrypted PDFs). Built <code>pipeline/extract_audio.py</code> (ffmpeg), <code>transcribe.py</code> (faster-whisper), <code>extract_pdf.py</code> (PyMuPDF text layer + PaddleOCR fallback for scanned pages), <code>parse_pptx.py</code> (python-pptx), <code>chunker.py</code>, plus a shared <code>pipeline/common.py</code> and a new <code>chunks</code> table (<code>schema/chunks.sql</code>) in the same local manifest.db — all chunks stay local/gitignored, nothing pushed to Cloudflare yet. Installed ffmpeg + Python ML deps (faster-whisper, python-pptx, pymupdf, paddlepaddle, paddleocr) via winget/pip.
+            <br><br>
+            <strong>Results:</strong> PDF extraction was better than expected — of the two ~50-60 page scanned-looking manuals, only 1-3 pages per file actually needed OCR (cover/section-divider pages); the rest had real embedded text layers already, extracted cleanly via PyMuPDF alone. PaddleOCR needed one environment fix (<code>enable_mkldnn=False</code> + <code>FLAGS_enable_pir_api=0</code> — a known PaddlePaddle 3.x CPU/PIR-executor bug, not a code issue) and then read a scanned cover page correctly. PPTX extraction surfaced genuinely valuable content: personalized flying-star (飞星) grid annotations tied to named clients — flagged as a real limitation, since flattening slide shapes to text loses the 2D grid layout (matches <code>PROJECT_BRIEF.md</code> §4's existing note that flying-star charts should eventually be captured as structured JSON, not prose). Video transcription hit a snag first: the local NVIDIA T500 GPU lacks the cuBLAS runtime DLL faster-whisper/CTranslate2 needs, so the pilot ran on CPU (int8) instead — transcribed the 29-minute clip in ~33 minutes (roughly 1.15× realtime), high-confidence Chinese (p=1.00), coherent on-topic content (a 罗盘/compass-measurement lecture segment). End-to-end chunking produced 236 chunks total (speech + document + slide) with correct locators (<code>ts=00:41:23</code>-style / <code>page=12</code>-style) — the full pipeline shape is validated. One cosmetic rough edge found: the sentence-chunker occasionally inserts a stray "。" when rejoining text that originally broke on a newline rather than punctuation — content isn't lost, just a minor join artifact to clean up later.
+            <br><br>
+            <strong>Not yet done in the pilot:</strong> the other 3 (long, ~2.5-3h each) videos in this same pilot folder haven't been transcribed — CPU-only would cost roughly 8-10 more hours of local compute, so this was intentionally paused for the owner's input rather than run unattended. Also created a first UI preview artifact (chat portal concept, in-world name "羅盤") to visualize the end product — not committed to the repo, just a design preview.</li>
+        </ul>
+      </div>
+
+      <div class="ho-block">
+        <h3>🔄 In progress / awaiting input</h3>
+        <ul>
+          <li><strong>Scope note:</strong> Drive sync path is stable at <code>C:\Users\Yama\Google Drive\My Drive\00. Courses\羅一鳴</code> (moved twice before settling here — see <code>.claude/memory/drive_sync.md</code>). The crawl only targets the four folders above; other subfolders under 羅一鳴 haven't been surveyed and aren't in scope unless the owner says otherwise.</li>
+          <li><strong>36 password-protected PDFs — parked, revisit later</strong> (owner decision 2026-07-09: not blocking, come back to it). Full list with paths recorded at <code>Docs/encrypted_pdfs.md</code> (1 in Life Momentum, 21 in 八字, 6 in 奇门遁甲, 8 in 风水). Needs the owner's passwords before these can be decrypted/OCR'd.</li>
+          <li><strong>0-byte PDF — resolved, no data loss (2026-07-09):</strong> <code>02. 风水/02_风水小贴士合集-居家外局FA.pdf</code> (the root-level copy) is confirmed empty, but 3 identical intact duplicates exist elsewhere in the tree (46,175,954 bytes each, including the one inside the pilot folder — which is why it extracted fine during the pilot run). Nothing to re-source; source files are read-only so no fix was applied to the corrupt copy itself.</li>
+          <li><strong>Local GPU transcription is broken</strong> (missing <code>cublas64_12.dll</code> — no CUDA Toolkit/cuBLAS runtime installed for the T500). Fixable via the lightweight <code>nvidia-cublas-cu12</code>/<code>nvidia-cudnn-cu12</code> pip wheels if local GPU speed matters, but since production transcription is planned for a rented cloud GPU anyway (see <code>PROJECT_BRIEF.md</code> §5), this may not be worth fixing locally.</li>
+          <li><strong>3 of 4 pilot videos transcribing now</strong> (~8.7 hours of audio, CPU int8, owner chose "run overnight" on 2026-07-09) — background job in progress: extract_audio → transcribe → chunker chained for the whole <code>创富风水学习营 3 day FREE</code> folder. Check <code>data/manifest.db</code> chunk counts / <code>data/transcripts/风水/</code> next session to see how far it got.</li>
+          <li>git repo is initialized locally only — no commit made yet, no GitHub remote connected (pending owner request).</li>
+          <li><strong>Auth mechanism</strong> for the invite-only multi-user portal is still an open decision (Cloudflare Access allowlist vs. app-level invite auth) — see <code>PROJECT_BRIEF.md</code> §5.</li>
+        </ul>
+      </div>
+
+      <div class="ho-block">
+        <h3>➡️ Next steps</h3>
+        <ul>
+          <li><strong>Owner decision needed:</strong> finish transcribing the remaining 3 pilot videos locally on CPU (~8-10 hrs, unattended/overnight), attempt the cuBLAS fix for local GPU speed, or treat the pilot as validated already and move straight to planning the GPU rental batch (RunPod/Vast.ai/Lambda per <code>PROJECT_BRIEF.md</code> §5) for the full ~500GB.</li>
+          <li>Decide how to handle the 36 encrypted PDFs (collect passwords from the owner vs. skip for now) before the OCR pass.</li>
+          <li>Decide whether/when to expand the crawl beyond the four scoped folders to the rest of 羅一鳴.</li>
+          <li>Recommend the owner take an independent backup of the ~761GB source before any large batch automation (see <a class="link" href="#openquestions">Open Questions</a>).</li>
+          <li>Consider structured-JSON capture for flying-star grids in PPTX (2D layout, not flattened text) before the real batch run.</li>
+          <li><strong>Local BGE-M3 embedding is broken</strong> (segfaults in <code>sentence-transformers</code>' <code>.encode()</code> on this machine — reproduces even single-threaded, so it's not CPU contention with the transcription job; model *loading* works fine, only inference crashes). Unresolved, parked — see <code>pipeline/embedder.py</code>. Worth revisiting with a different embedding backend (e.g. <code>FlagEmbedding</code> instead of <code>sentence-transformers</code>) or just deferring to the rented GPU/Linux environment where this class of Windows-CPU-build bug is less likely.</li>
+        </ul>
+      </div>
+
+      <div class="ho-block">
+        <h3>🧮 To-do: Calculator/Report Tools (new scope, added 2026-07-09/10)</h3>
+        <p style="margin:4px 0 12px;">The portal is not chat-only — see <code>PROJECT_BRIEF.md</code> §11 for full detail. Below is the working backlog; nothing here is built yet except the decision on what to prototype first.</p>
+        <ul>
+          <li><strong>[Next up]</strong> Prototype <strong>個人吉方 (Personal Auspicious Directions)</strong> as the first calculator — chosen because real ground-truth samples exist to validate against (see reference folder below).</li>
+          <li><strong>Reference/validation folder found (2026-07-10):</strong> <code>C:\Users\Yama\Google Drive\My Drive\00. Courses\99. 分析盘</code> — a sibling folder to 羅一鳴 (same read-only constraint applies), containing real sample output reports for nearly every planned tool:
+            <ul>
+              <li><code>01. 八字盘</code> — 7 個人吉方 samples (樣本E/樣本B/樣本F/樣本C/樣本D/樣本A/樣本O), 4 八字终身报告 samples, 2026 丙午年 annual fortune analyses, and phone-number numerology reports ("Mobile No ... SIMBA.pdf")</li>
+              <li><code>02. 风水盘</code> — real property fengshui analyses re-done annually ([地址已移除]: 2024/2025/2026 versions), flying-star chart images</li>
+              <li><code>03. 奇门盘</code> — 奇门命盘 (Qimen natal charts) + "周流神数" phone-number Qimen analysis with a companion video <em>and</em> text transcript (a rare case where we have the transcript already)</li>
+              <li><code>04. 测名</code> — name-auspiciousness testing samples, including multiple name-spelling variants tested per person</li>
+              <li>Plus individual named client case-study folders with property photos/floor plans/multiple report iterations over time</li>
+            </ul>
+          </li>
+          <li><strong>Calculator backlog (from the owner's reference app, gated by tier/credits there — ours is invite-only, no gating needed):</strong>
+            <ul>
+              <li>八字系统: 八字圖表, 八字分析圖表, 八字終生報告, 八字流年大運圖表, 八字事業與財富報告書</li>
+              <li>风水系统: 個人吉方 (next up), 玄空擇日飛星, 宅運風水</li>
+              <li>奇门系统: 三勝宮, 奇門學霸會, 奇門預測, 奇門全科, 奇門時盤PRO</li>
+              <li>易經系统: 現時起卦, 報數起卦, 指定起卦, 電話起卦</li>
+              <li><strong>New tool types discovered from the 分析盘 samples, not in the original reference app:</strong> phone-number numerology (both BaZi/SIMBA-style and QiMen 周流神数-style) and 测名 (name-auspiciousness testing)</li>
+            </ul>
+          </li>
+          <li><strong>易经 (Yijing) added as a 5th knowledge topic.</strong> Real source material already inside the scoped <code>03. 奇门遁甲</code> crawl: a full <code>奇门易经</code> subfolder (3 lecture videos ~3-4h each + 9 PDFs incl. <code>64卦.pdf</code>) — already in <code>data/manifest.db</code>, just needs tagging as its own topic when processed. Plus <code>05. Life Momentum/2025/丰盛人生讲义_易经六十四卦 yijing2025.pdf</code> (currently in the encrypted-PDF backlog).</li>
+          <li><strong>Encode the master's own analytical frameworks into chat reasoning</strong> (full detail in <code>PROJECT_BRIEF.md</code> §11): his 13-step BaZi analysis method, his 6-method QiMen framework (盘算/策劃/清局/定神/戰略/出擊), and the FengShui topic taxonomy (风水布局 → 三元钩气/天龙八局/七星打劫/玄空六法 etc.) — these should shape the chat's system prompt so answers follow his actual method, not a generic template, and double as the scoping reference for future calculator tools.</li>
+        </ul>
+      </div>
+
+      <div class="ho-block">
+        <h3>📝 Change log</h3>
+        <div class="log-entry">
+          <div class="date">2026-07-10 (overnight)</div>
+          <p style="margin:4px 0 0;"><strong>个人吉方 calculator started — 4 of 8+ fields fully validated.</strong> New <code>calculators/personal_directions.py</code> computes 贵人 (Nobleman), 驿马 (Travel Horse), 桃花 (Peach Blossom), and 文昌 (Scholar Star) from a birth date/time, using classical BaZi stem/branch lookup tables (public-domain traditional formulas — 天乙贵人, 文昌贵人, 三合-group based 驿马/桃花). Cross-checked against 5 real ground-truth reports in <code>99. 分析盘/01. 八字盘/個人吉方 - *.pdf</code> (樣本A + 4 others) — exact match on all 5. Uses <code>cnlunar</code> (new dep, <code>calculators/requirements.txt</code>) for accurate BaZi pillar calculation from Gregorian birthdate/time; verified its four-pillar output matches the reference PDFs exactly.
+          <br><br>
+          <strong>Not yet done:</strong> the fuller 個人吉凶方配24山 (8-mansion / 24-mountain compass mapping — 生氣/天醫/延年/伏位 good directions and 絕命/五鬼/六煞/禍害 bad ones, mapped to actual compass headings) requires either positional OCR reconstruction of the source diagrams (tried once — PaddleOCR reads all the label vocabulary correctly but the page's 2D grid layout doesn't survive flattening to linear text, so which-label-goes-with-which-direction couldn't be reliably reconstructed for this specific person) or manual review against the source diagram. Deliberately left unbuilt rather than guessing at unvalidated output — this is the clear next step.
+          <br><br>
+          Also: found the teacher's real name embedded directly in the source diagram artwork during OCR testing — reconfirms the "never let this propagate into product surfaces" rule already in <code>.claude/memory/critical_constraints.md</code>; nothing from that name made it into the calculator code.
+          <br><br>
+          Separately: disabled system sleep/lid-sleep (owner request, working overnight) — worth re-enabling normal power settings once no longer needed for long unattended runs. Also fixed a real gap: <code>sites.google.com/</code> (the owner's own personal wget2 mirror of their zhugece reference site) had landed inside the git repo, untracked but not yet gitignored — added to <code>.gitignore</code> before it could be accidentally committed.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-10</div>
+          <p style="margin:4px 0 0;"><strong>Scope expanded: calculator/report tools + Yijing, reference sample folder found.</strong> The owner shared screenshots of an existing paid app (four systems: 八字/风水/奇门/易经, each with individually gated calculator/report tools) as a feature reference, and asked to add these tools alongside the RAG chat rather than instead of it — first prototype target agreed: 個人吉方. Also shared 罗一鸣's own teaching frameworks (13-step BaZi method, 6-method QiMen framework, FengShui topic taxonomy) which should ground the chat's reasoning, not just the tool roadmap. Separately found real sample output reports at <code>C:\Users\Yama\Google Drive\My Drive\00. Courses\99. 分析盘</code> (sibling to 羅一鳴, same read-only rule) — genuine ground-truth examples for nearly every planned calculator, plus two tool types not in the original reference app (phone-number numerology, 测名 name testing). Documented everything in <code>PROJECT_BRIEF.md</code> §11 and this handover's new "To-do: Calculator/Report Tools" block. Nothing built yet — this was a scope/planning session, no code changes.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-09</div>
+          <p style="margin:4px 0 0;"><strong>Pilot cleanup: chunker join-artifact fixed, 0-byte PDF confirmed harmless.</strong> While the remaining 3 pilot videos transcribe in the background, fixed <code>chunker.py</code>'s sentence-splitter — it discarded the original 。/!/?/\n delimiter and always re-inserted a synthetic "。" when merging, producing occasional "，。" artifacts; now preserves the original delimiter via a capturing-group split and normalizes internal whitespace instead. Deleted and regenerated all 236 existing chunks with the fix (verified 0 chunks now contain the artifact). Also traced the earlier 0-byte <code>02_风水小贴士合集-居家外局FA.pdf</code> finding: confirmed 3 intact 46MB duplicates exist elsewhere in the tree (including the copy inside the pilot folder itself, which is why pilot extraction was unaffected) — no data loss, no owner action needed.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-09</div>
+          <p style="margin:4px 0 0;"><strong>Phase 0 step 3 pilot run: full pipeline validated end-to-end.</strong> See the "Done" section above for the complete write-up — audio extraction, transcription (CPU fallback), PDF text/OCR extraction, PPTX extraction, and chunking all working and producing a 236-chunk local dataset from one real course folder. Also produced a UI preview artifact of the end-product concept.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-09</div>
+          <p style="margin:4px 0 0;"><strong>Phase 0 crawler built; first manifest run complete.</strong> Set up Python 3.12 (via winget) + venv + <code>pypdf</code>/<code>cryptography</code>; wrote <code>pipeline/crawler.py</code> and <code>schema/manifest.sql</code>; scoped the crawl to the four folders the owner named (八字/风水/奇门遁甲/Life Momentum). Ran it twice — the second run added the <code>cryptography</code> package after the first run showed 11 AES-encrypted PDFs couldn't be checked without it (ended up finding 36 encrypted PDFs total once fixed) — and added <code>.html</code> as a recognized content type after finding one real report file miscategorized as "unrecognized". Result: 3,354 files cataloged, 0 stat errors, manifest stored at <code>data/manifest.db</code> (gitignored). Initialized the local git repo (no commit yet). Full breakdown in the "Done" section above.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-09</div>
+          <p style="margin:4px 0 0;"><strong>Scope correction: portal is multi-user, not single-user.</strong> The owner corrected the original single-user framing — the portal will be invited to a small trusted circle (family/friends), not the owner alone. Updated <code>CLAUDE.md</code>, <code>PROJECT_BRIEF.md</code> (§1, §2, §4 architecture diagram, §5 Auth row, §7 build steps), and this page's intro/constraints to say invite-only/multi-user instead of single-user. Left the auth <em>mechanism</em> as an open decision in <code>PROJECT_BRIEF.md</code> §5 — either a Cloudflare Access multi-email allowlist (simplest) or app-level invite-code auth like the sibling Finance Advisor portal (self-service add/remove, more code). Revisit once the trusted-circle size is known.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-09</div>
+          <p style="margin:4px 0 0;"><strong>Drive path moved a second time; sync looks essentially complete.</strong> Re-verified the course source folder while catching up on project state: it's now at <code>C:\Users\Yama\Google Drive\My Drive\00. Courses\羅一鳴</code> (the prior <code>C:\Users\Yama\My Drive</code> path is gone entirely — confirmed by the project's own folder having moved there too). File count is 4,631 files / ~761GB, up from 13 files/1.09GB at the last check, and above the original ~404GB estimate. Updated <code>PROJECT_BRIEF.md</code> §3/§5/§9 and <code>.claude/memory/drive_sync.md</code> to the new path. Have not yet cross-checked against the Drive desktop app's own sync-status UI — do that before the first crawl run, since the path has now moved twice in under a week.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-05</div>
+          <p style="margin:4px 0 0;"><strong>Sync status re-verified: still catching up, confirmed actively running.</strong> Filesystem spot-check of the course folder found only 13 files/1.09GB present (vs. ~404GB expected) — a sampled Video subfolder was empty except <code>desktop.ini</code>. This briefly looked stalled (no <code>.tmp.drivedownload</code> activity at that instant), but the owner checked the Drive desktop app directly and it shows an active sync in progress ("Syncing... 60,945 files, 9 minutes left", account-wide). Lesson: filesystem heuristics alone can misread an idle moment between download bursts as "stalled" — check the Drive app's own sync UI instead. C: drive has ~558GB free, sufficient headroom. Next session should re-check sync status before running the crawler.</p>
+        </div>
+        <div class="log-entry">
+          <div class="date">2026-07-05</div>
+          <p style="margin:4px 0 0;"><strong>Project scaffold created.</strong> Added <code>CLAUDE.md</code>, <code>.claude/memory/</code> (index + critical-constraints + drive-sync entries), and this documentation file with Handover tracking, mirroring the convention used in the sibling Health Advisor / Finance Advisor apps. Mid-session, discovered the owner had switched Google Drive for Desktop from <code>G:\My Drive</code> to a local <code>C:\Users\Yama\My Drive</code> folder (full offline copy) — confirmed via screenshot and filesystem inspection while a full Drive re-sync was in progress. Confirmed with owner that no separate Google Drive API permission is needed since the project reads the local filesystem directly. No pipeline code written yet — Phase 0 (crawler + manifest) is the next real work.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>
