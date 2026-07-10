@@ -15,6 +15,8 @@ declare module "lunar-javascript" {
     getDayInChinese(): string;
     getNextJie(): JieQi;
     getPrevJie(): JieQi;
+    getMonth(): number; // lunar month number (negative = leap month)
+    getDay(): number; // lunar day-of-month number
   }
   interface Solar {
     getLunar(): Lunar;
