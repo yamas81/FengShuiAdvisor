@@ -249,11 +249,12 @@
       <div class="ho-block" style="border: 2px solid #a6392c;">
         <h3>📊 Overall Progress (video/PDF/PPTX processing)</h3>
         <p style="margin:4px 0 12px; font-size:0.85em; color:#666;">Snapshot as of 2026-07-10 — the background job updates these numbers continuously as it runs; ask for a refresh any time you want the latest count.</p>
-        <table style="border-collapse: collapse; width:100%; max-width:520px;">
-          <tr style="border-bottom:1px solid #ccc;"><th style="text-align:left; padding:4px 12px 4px 0;">Type</th><th style="text-align:left; padding:4px 12px;">Done</th><th style="text-align:left; padding:4px 12px;">Total</th><th style="text-align:left; padding:4px 12px;">Left</th></tr>
-          <tr><td style="padding:4px 12px 4px 0;">Videos</td><td style="padding:4px 12px;">4</td><td style="padding:4px 12px;">227</td><td style="padding:4px 12px;">223</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;">PDFs</td><td style="padding:4px 12px;">19</td><td style="padding:4px 12px;">225</td><td style="padding:4px 12px;">206</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;">PPTX</td><td style="padding:4px 12px;">1</td><td style="padding:4px 12px;">25</td><td style="padding:4px 12px;">24</td></tr>
+        <table style="border-collapse: collapse; width:100%; max-width:600px;">
+          <tr style="border-bottom:1px solid #ccc;"><th style="text-align:left; padding:4px 12px 4px 0;">Type</th><th style="text-align:left; padding:4px 12px;">Done</th><th style="text-align:left; padding:4px 12px;">Total</th><th style="text-align:left; padding:4px 12px;">Left</th><th style="text-align:left; padding:4px 12px;">%</th></tr>
+          <tr><td style="padding:4px 12px 4px 0;">Videos</td><td style="padding:4px 12px;">4</td><td style="padding:4px 12px;">227</td><td style="padding:4px 12px;">223</td><td style="padding:4px 12px; font-weight:700;">1.8%</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;">PDFs</td><td style="padding:4px 12px;">19</td><td style="padding:4px 12px;">225</td><td style="padding:4px 12px;">206</td><td style="padding:4px 12px; font-weight:700;">8.4%</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;">PPTX</td><td style="padding:4px 12px;">1</td><td style="padding:4px 12px;">25</td><td style="padding:4px 12px;">24</td><td style="padding:4px 12px; font-weight:700;">4.0%</td></tr>
+          <tr style="border-top:2px solid #a6392c; font-weight:700;"><td style="padding:6px 12px 4px 0;">Overall</td><td style="padding:6px 12px 4px;">24</td><td style="padding:6px 12px 4px;">477</td><td style="padding:6px 12px 4px;">453</td><td style="padding:6px 12px 4px;">5.0%</td></tr>
         </table>
         <p style="margin:12px 0 4px;"><strong>By topic (videos):</strong></p>
         <ul style="margin-top:4px;">
@@ -308,9 +309,9 @@
             <td style="padding:8px 10px;">How much interpretation/writing should these include vs. staying to structured facts only?</td>
           </tr>
           <tr style="border-bottom:1px solid #ddd;">
-            <td style="padding:8px 10px 8px 0;"><strong>Local embedding (BGE-M3) is broken</strong> — crashes on this machine, unresolved.</td>
-            <td style="padding:8px 10px;">Try a different embedding library, or just wait until we're on a rented cloud GPU.</td>
-            <td style="padding:8px 10px;">Your call — worth more debugging time now, or fine to defer?</td>
+            <td style="padding:8px 10px 8px 0;"><strong>✅ RESOLVED (2026-07-10, later):</strong> Local embedding (BGE-M3) was broken (segfaults) using <code>sentence-transformers</code>.</td>
+            <td style="padding:8px 10px;">Switched <code>pipeline/embedder.py</code> to <code>FlagEmbedding</code> (BAAI's own library) instead — loads and encodes cleanly, no crash. All 447 pilot chunks now embedded. Built <code>pipeline/local_search.py</code> to test semantic search locally (no cloud resources needed) — asked "沙发要靠墙吗" (should the sofa be against the wall?) and the #1 result (score 0.77) was the exact passage discussing that topic, with 2 other genuinely related results. Core retrieval concept confirmed working on real content.</td>
+            <td style="padding:8px 10px;">Nothing needed — resolved.</td>
           </tr>
           <tr style="border-bottom:1px solid #ddd;">
             <td style="padding:8px 10px 8px 0;"><strong>Login/auth method</strong> for the portal still undecided — Cloudflare's built-in login vs. our own invite-code system.</td>

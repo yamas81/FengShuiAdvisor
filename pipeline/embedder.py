@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Embed chunks with BGE-M3 (dense vectors), stored locally for validation before any Cloudflare Vectorize push."""
+"""Embed chunks with BGE-M3 (dense vectors), stored locally for validation before any Cloudflare Vectorize push.
+
+Uses FlagEmbedding (BAAI's own library), not sentence-transformers — the latter
+segfaults during .encode() on this machine (reproduces even single-threaded, so
+it's a real environment/library incompatibility, not a code bug). FlagEmbedding
+loads and encodes BGE-M3 cleanly here (verified: 1024-dim output, no crash).
+"""
 import argparse
 import sys
 from datetime import datetime, timezone
@@ -40,8 +46,8 @@ def main():
         return
 
     print(f"Loading {args.model} ...")
-    from sentence_transformers import SentenceTransformer
-    model = SentenceTransformer(args.model)
+    from FlagEmbedding import BGEM3FlagModel
+    model = BGEM3FlagModel(args.model, use_fp16=False)
 
     ids = [r[0] for r in rows]
     texts = [r[1] for r in rows]
@@ -51,8 +57,9 @@ def main():
     for i in range(0, len(texts), args.batch_size):
         batch_ids = ids[i:i + args.batch_size]
         batch_texts = texts[i:i + args.batch_size]
-        vecs = model.encode(batch_texts, normalize_embeddings=True)
-        dim = len(vecs[0])
+        out = model.encode(batch_texts, return_dense=True, return_sparse=False, return_colbert_vecs=False)
+        vecs = out["dense_vecs"]
+        dim = vecs.shape[1]
         for cid, vec in zip(batch_ids, vecs):
             conn.execute(
                 "UPDATE chunks SET embedding=?, embed_model=?, embedded_at=? WHERE id=?",
