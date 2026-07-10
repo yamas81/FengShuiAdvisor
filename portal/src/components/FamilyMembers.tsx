@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { listMembers, createMember, updateMember, deleteMember, type FamilyMember } from "../lib/api";
+import {
+  listMembers,
+  createMember,
+  updateMember,
+  deleteMember,
+  reorderMembers,
+  type FamilyMember,
+} from "../lib/api";
 import { splitBirthDatetime } from "./MemberPicker";
 
 export default function FamilyMembers() {
@@ -61,13 +68,28 @@ export default function FamilyMembers() {
     }
   }
 
-  async function remove(id: number) {
+  async function remove(id: number, name: string) {
+    if (!window.confirm(`确定要删除「${name}」吗？此操作无法撤销。`)) return;
     try {
       await deleteMember(id);
       if (editingId === id) resetForm();
       refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "删除失败");
+    }
+  }
+
+  async function move(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= members.length) return;
+    const reordered = [...members];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    setMembers(reordered);
+    try {
+      await reorderMembers(reordered.map((m) => m.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "排序失败");
+      refresh();
     }
   }
 
@@ -142,24 +164,42 @@ export default function FamilyMembers() {
       </div>
 
       <div className="mt-6 space-y-2">
-        {members.map((m) => {
+        {members.map((m, i) => {
           const { date: d, time: t } = splitBirthDatetime(m.birthDatetime);
           return (
             <div
               key={m.id}
               className="bg-white border border-black/10 rounded-lg px-4 py-3 flex items-center justify-between"
             >
-              <div>
-                <p className="text-sm font-medium">{m.name}</p>
-                <p className="text-xs opacity-60">
-                  {d} {t} · {m.isMale ? "男" : "女"}
-                </p>
+              <div className="flex items-center gap-3">
+                <div className="flex flex-col">
+                  <button
+                    onClick={() => move(i, -1)}
+                    disabled={i === 0}
+                    className="text-xs leading-none py-0.5 opacity-50 hover:opacity-100 disabled:opacity-20"
+                  >
+                    ▲
+                  </button>
+                  <button
+                    onClick={() => move(i, 1)}
+                    disabled={i === members.length - 1}
+                    className="text-xs leading-none py-0.5 opacity-50 hover:opacity-100 disabled:opacity-20"
+                  >
+                    ▼
+                  </button>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">{m.name}</p>
+                  <p className="text-xs opacity-60">
+                    {d} {t} · {m.isMale ? "男" : "女"}
+                  </p>
+                </div>
               </div>
               <div className="flex gap-3">
                 <button onClick={() => startEdit(m)} className="text-xs opacity-60 hover:opacity-100">
                   编辑
                 </button>
-                <button onClick={() => remove(m.id)} className="text-xs text-red-600 opacity-70 hover:opacity-100">
+                <button onClick={() => remove(m.id, m.name)} className="text-xs text-red-600 opacity-70 hover:opacity-100">
                   删除
                 </button>
               </div>

@@ -1,6 +1,10 @@
 import { clearSession, getToken } from "./auth";
 
-async function authedFetch(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown): Promise<unknown> {
+async function authedFetch(
+  path: string,
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
+  body?: unknown
+): Promise<unknown> {
   const res = await fetch(path, {
     method,
     headers: {
@@ -208,4 +212,8 @@ export async function updateMember(
 
 export async function deleteMember(id: number): Promise<void> {
   await authedFetch(`/api/members/${id}`, "DELETE");
+}
+
+export async function reorderMembers(ids: number[]): Promise<void> {
+  await authedFetch("/api/members/reorder", "PUT", { ids });
 }
