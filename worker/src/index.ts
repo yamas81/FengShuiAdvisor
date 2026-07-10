@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
-import { handlePersonalDirections, handleLuckCycles, handleLiuyaoCasting } from "./routes/tools";
+import { handlePersonalDirections, handleLuckCycles, handleLiuyaoCasting, handleAnnualFlyingStars } from "./routes/tools";
 import {
   handleListMembers,
   handleCreateMember,
@@ -31,6 +31,7 @@ app.post("/api/chat", requireAuth, handleChat);
 app.post("/api/tools/personal-directions", requireAuth, handlePersonalDirections);
 app.post("/api/tools/luck-cycles", requireAuth, handleLuckCycles);
 app.post("/api/tools/liuyao-casting", requireAuth, handleLiuyaoCasting);
+app.post("/api/tools/annual-flying-stars", requireAuth, handleAnnualFlyingStars);
 
 // Saved family-member birth profiles, scoped per-user.
 app.get("/api/members", requireAuth, handleListMembers);

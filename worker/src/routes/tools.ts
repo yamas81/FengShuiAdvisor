@@ -4,7 +4,8 @@ import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from 
 import { calculateBaziChart } from "../lib/baziChart";
 import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
 import { calculateLuckCycles, checkYearBranch, yearBranchFor } from "../lib/luckCycles";
-import { castFromNumbers, castFromPhoneNumber, castManual, castFromDatetime, type Hexagram } from "../lib/liuyaoCasting";
+import { castFromNumbers, castFromPhoneNumber, castManual, castFromDatetime, type CastResult } from "../lib/liuyaoCasting";
+import { calculateAnnualFlyingStars } from "../lib/annualFlyingStars";
 
 export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean }>();
@@ -30,6 +31,7 @@ export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }
     twentyFourMountains: TWENTY_FOUR_MOUNTAINS,
     directionMeta: DIRECTION_META,
     nineStars: NINE_STARS,
+    annualFlyingStars: calculateAnnualFlyingStars(new Date().getFullYear()),
   });
 }
 
@@ -74,28 +76,28 @@ interface LiuyaoRequestBody {
 
 export async function handleLiuyaoCasting(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<LiuyaoRequestBody>();
-  let hexagram: Hexagram;
+  let cast: CastResult;
 
   try {
     switch (body.method) {
       case "now":
-        hexagram = castFromDatetime(new Date());
+        cast = castFromDatetime(new Date());
         break;
       case "numbers":
         if (typeof body.n1 !== "number" || typeof body.n2 !== "number") {
           return c.json({ error: "n1 and n2 are required for method=numbers" }, 400);
         }
-        hexagram = castFromNumbers(body.n1, body.n2, body.n3);
+        cast = castFromNumbers(body.n1, body.n2, body.n3);
         break;
       case "phone":
         if (!body.phone) return c.json({ error: "phone is required for method=phone" }, 400);
-        hexagram = castFromPhoneNumber(body.phone);
+        cast = castFromPhoneNumber(body.phone);
         break;
       case "manual":
         if (!body.upper || !body.lower || typeof body.moving_line !== "number") {
           return c.json({ error: "upper, lower, and moving_line are required for method=manual" }, 400);
         }
-        hexagram = castManual(body.upper, body.lower, body.moving_line);
+        cast = castManual(body.upper, body.lower, body.moving_line);
         break;
       default:
         return c.json({ error: "method must be one of: now, numbers, phone, manual" }, 400);
@@ -104,5 +106,11 @@ export async function handleLiuyaoCasting(c: Context<{ Bindings: Bindings }>) {
     return c.json({ error: e instanceof Error ? e.message : "casting failed" }, 400);
   }
 
-  return c.json({ hexagram });
+  return c.json({ cast });
+}
+
+export async function handleAnnualFlyingStars(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ year?: number }>();
+  const year = body.year ?? new Date().getFullYear();
+  return c.json(calculateAnnualFlyingStars(year));
 }

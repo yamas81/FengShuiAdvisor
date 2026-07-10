@@ -5,6 +5,9 @@ import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 const COMPASS_AREAS: Record<string, string> = {
   NW: "nw", N: "n", NE: "ne", W: "w", E: "e", SW: "sw", S: "s", SE: "se",
 };
+const DIRECTION_LABELS: Record<string, string> = {
+  N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北",
+};
 
 function PillarColumn({ label, pillar }: { label: string; pillar: Pillar }) {
   return (
@@ -180,6 +183,7 @@ export default function PersonalDirections() {
                       (meta?.isGood ? "border-jade/40 bg-jade/5" : "border-seal/30 bg-seal/5")
                     }
                   >
+                    <p className="text-[11px] font-medium opacity-70">{DIRECTION_LABELS[dir]}</p>
                     <p className="text-[11px] opacity-50">{mountains?.join(" ")}</p>
                     <p className={"text-sm font-medium mt-0.5 " + (meta?.isGood ? "text-jade" : "text-seal")}>
                       {label}
@@ -197,6 +201,40 @@ export default function PersonalDirections() {
                   <br />
                   {result.personalDirections.guaTrigram}
                 </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 流年九星飛星圖 */}
+          <div className="bg-white border border-black/10 rounded-lg p-5">
+            <p className="text-xs opacity-60 mb-3">
+              {result.annualFlyingStars.year}年 流年九星飛星圖（中宮：{result.annualFlyingStars.centerName}
+              {result.annualFlyingStars.center}）
+            </p>
+            <div
+              className="grid gap-2 max-w-md mx-auto"
+              style={{
+                gridTemplateAreas: '"nw n ne" "w center e" "sw s se"',
+                gridTemplateColumns: "1fr 1fr 1fr",
+              }}
+            >
+              {Object.entries(result.annualFlyingStars.palaces).map(([dir, star]) => (
+                <div
+                  key={dir}
+                  style={{ gridArea: COMPASS_AREAS[dir] }}
+                  className="rounded-lg p-2.5 text-center border border-black/10"
+                >
+                  <p className="text-[11px] font-medium opacity-70">{DIRECTION_LABELS[dir]}</p>
+                  <p className="text-lg font-semibold text-gold">{star.number}</p>
+                  <p className="text-[11px] opacity-60">{star.name}</p>
+                </div>
+              ))}
+              <div
+                style={{ gridArea: "center" }}
+                className="rounded-lg p-2.5 text-center border border-gold/40 bg-gold/5 grid place-items-center"
+              >
+                <p className="text-lg font-semibold text-gold">{result.annualFlyingStars.center}</p>
+                <p className="text-[11px] opacity-60">{result.annualFlyingStars.centerName}</p>
               </div>
             </div>
           </div>
