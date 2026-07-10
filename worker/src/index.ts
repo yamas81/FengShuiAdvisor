@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
+import { handlePersonalDirections } from "./routes/tools";
 import { requireAuth } from "./lib/authMiddleware";
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -18,5 +19,8 @@ app.post("/api/auth/invite", requireAuth, handleInvite);
 // Chat is gated — no public unauthenticated access to the copyrighted course
 // content, per the owner's explicit requirement (2026-07-10).
 app.post("/api/chat", requireAuth, handleChat);
+
+// Calculator tools (see PROJECT_BRIEF.md §11) — same auth gate as chat.
+app.post("/api/tools/personal-directions", requireAuth, handlePersonalDirections);
 
 export default app;
