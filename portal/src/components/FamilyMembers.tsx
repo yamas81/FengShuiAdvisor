@@ -1,0 +1,135 @@
+import { useEffect, useState } from "react";
+import { listMembers, createMember, deleteMember, type FamilyMember } from "../lib/api";
+import { splitBirthDatetime } from "./MemberPicker";
+
+export default function FamilyMembers() {
+  const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("12:00");
+  const [gender, setGender] = useState<"male" | "female">("male");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  function refresh() {
+    listMembers()
+      .then(setMembers)
+      .catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
+  }
+
+  useEffect(refresh, []);
+
+  async function submit() {
+    if (!name || !date) {
+      setError("请输入姓名与出生日期");
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      await createMember(name, `${date}T${time}:00`, gender === "male");
+      setName("");
+      setDate("");
+      setTime("12:00");
+      setGender("male");
+      refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "新增失败");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function remove(id: number) {
+    try {
+      await deleteMember(id);
+      refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "删除失败");
+    }
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto w-full px-6 py-7">
+      <h2 className="text-base font-semibold mb-1">家庭成员</h2>
+      <p className="text-xs opacity-60 mb-6">保存家人的出生资料，之后在個人吉方、流年大運中可直接选择，无需重复输入。</p>
+
+      <div className="bg-white border border-black/10 rounded-lg p-5 space-y-3">
+        <input
+          type="text"
+          placeholder="姓名 / 称呼"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
+        />
+        <div className="flex gap-3">
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="flex-1 border border-black/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
+          />
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            className="flex-1 border border-black/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
+          />
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setGender("male")}
+            className={
+              "flex-1 rounded-lg py-2 text-sm border " +
+              (gender === "male" ? "bg-seal text-white border-seal" : "border-black/10")
+            }
+          >
+            男
+          </button>
+          <button
+            onClick={() => setGender("female")}
+            className={
+              "flex-1 rounded-lg py-2 text-sm border " +
+              (gender === "female" ? "bg-seal text-white border-seal" : "border-black/10")
+            }
+          >
+            女
+          </button>
+        </div>
+
+        {error && <p className="text-xs text-red-600">{error}</p>}
+
+        <button
+          onClick={submit}
+          disabled={loading}
+          className="w-full bg-seal text-white rounded-lg py-2.5 text-sm font-medium disabled:opacity-50"
+        >
+          {loading ? "保存中…" : "新增成员"}
+        </button>
+      </div>
+
+      <div className="mt-6 space-y-2">
+        {members.map((m) => {
+          const { date: d, time: t } = splitBirthDatetime(m.birthDatetime);
+          return (
+            <div
+              key={m.id}
+              className="bg-white border border-black/10 rounded-lg px-4 py-3 flex items-center justify-between"
+            >
+              <div>
+                <p className="text-sm font-medium">{m.name}</p>
+                <p className="text-xs opacity-60">
+                  {d} {t} · {m.isMale ? "男" : "女"}
+                </p>
+              </div>
+              <button onClick={() => remove(m.id)} className="text-xs text-red-600 opacity-70 hover:opacity-100">
+                删除
+              </button>
+            </div>
+          );
+        })}
+        {members.length === 0 && <p className="text-xs opacity-50 text-center py-4">尚未新增任何家庭成员</p>}
+      </div>
+    </div>
+  );
+}
