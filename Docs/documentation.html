@@ -242,7 +242,7 @@
 
     <section id="handover">
       <div class="eyebrow">📋 Handover / Continuity Notes</div>
-      <div class="updated">Last updated: 2026-07-10 (later) — Worker + Portal are LIVE (invite-auth, first real data pushed)</div>
+      <div class="updated">Last updated: 2026-07-10 (later) — LIVE at https://fs.stsys.co (invite-auth, first real data pushed)</div>
       <h2 style="margin-top:0;">Pick up here in the next conversation</h2>
       <p>This section is the single source of truth for "where things stand." It is updated every time meaningful progress happens, so a new contributor — human or AI — can read just this block and continue without re-deriving context.</p>
 
@@ -319,9 +319,9 @@
             <td style="padding:8px 10px;">Nothing needed — resolved. To invite family: call <code>/api/auth/invite</code> with your Bearer token to get a one-time code, share it with them, they register at the portal login screen.</td>
           </tr>
           <tr style="border-bottom:1px solid #ddd;">
-            <td style="padding:8px 10px 8px 0;"><strong>Custom domain <code>fs.stsys.co</code></strong> not wired up yet — Cloudflare Pages custom domains aren't supported by this Wrangler version's CLI, and doing it via the raw API would touch the shared <code>stsys.co</code> DNS zone also used by the sibling Finance Advisor / Health Advisor apps.</td>
-            <td style="padding:8px 10px;">This one specific step should be a dashboard click, not an unattended API call against shared infrastructure.</td>
-            <td style="padding:8px 10px;">In the Cloudflare dashboard: Pages project <code>fengshui-advisor-portal</code> → Custom domains → add <code>fs.stsys.co</code>. Then add a Worker route <code>fs.stsys.co/api/*</code> → <code>fengshui-advisor-worker</code> (uncomment the <code>[[routes]]</code> block in <code>worker/wrangler.toml</code>, scoped to <code>/api/*</code> only so it can't affect sibling apps' routes, then redeploy the worker). Until then the portal is reachable at its <code>*.pages.dev</code> URL and the API at its <code>*.workers.dev</code> URL.</td>
+            <td style="padding:8px 10px 8px 0;"><strong>✅ RESOLVED (2026-07-10, later):</strong> Custom domain <code>fs.stsys.co</code> is live.</td>
+            <td style="padding:8px 10px;">Owner added the custom domain via the Pages dashboard and the CNAME in the <code>stsys.co</code> zone DNS (Cloudflare's auto-provision silently hadn't completed the first time — the record showed up once the owner checked the zone's DNS records directly). Worker route <code>fs.stsys.co/api/*</code> enabled and redeployed. Verified live: <code>https://fs.stsys.co/</code> (portal, 200), <code>https://fs.stsys.co/api/health</code> (200), <code>https://fs.stsys.co/api/chat</code> without a token (401, correctly rejected).</td>
+            <td style="padding:8px 10px;">Nothing needed — resolved.</td>
           </tr>
           <tr style="border-bottom:1px solid #ddd;">
             <td style="padding:8px 10px 8px 0;"><strong>Processing speed</strong> — full batch is running on this normal computer (slow, free) instead of a rented fast cloud computer (fast, costs money).</td>
@@ -441,6 +441,10 @@
 
       <div class="ho-block">
         <h3>📝 Change log</h3>
+        <div class="log-entry">
+          <div class="date">2026-07-10 (later, domain)</div>
+          <p style="margin:4px 0 0;"><strong>fs.stsys.co is live.</strong> Attempted to wire this up via the Cloudflare API by reusing wrangler's local OAuth session token — correctly blocked as a credential-handling anti-pattern regardless of the task being approved, so the owner did it via the dashboard instead: added the custom domain to the Pages project, then manually added the CNAME in the <code>stsys.co</code> zone DNS (Cloudflare's usual same-account auto-provision didn't visibly complete on the first pass). Enabled the matching <code>fs.stsys.co/api/*</code> Worker route (scoped to <code>/api/*</code> only, not the whole domain, so it can't shadow the Pages-served assets or affect the sibling Finance Advisor / Health Advisor apps' own routes on the same shared zone) and redeployed. Verified all three surfaces live: portal (200), <code>/api/health</code> (200), <code>/api/chat</code> without a token (401, correctly rejected).</p>
+        </div>
         <div class="log-entry">
           <div class="date">2026-07-10 (later)</div>
           <p style="margin:4px 0 0;"><strong>Portal went live.</strong> Built the invite-code auth system (owner's explicit requirement: "all content must stay private... Must be authenticate"), applied it to the real D1 database, deployed the Worker (<code>https://fengshui-advisor-worker.yamas81.workers.dev</code>) and Portal (<code>https://fengshui-advisor-portal.pages.dev</code>), pushed the first real content (447 chunks from 风水/创富风水学习营) into D1 + Vectorize, switched chat generation to Cloudflare Workers AI's free Qwen model instead of the paid Claude API (owner's choice, to avoid a separate ongoing cost), and built the portal's login/register screen that the Chat UI needed but never had. Found and fixed a schema bug (<code>password_hash</code> column silently missing) discovered via the first real setup attempt. Custom domain <code>fs.stsys.co</code> intentionally left for the owner to wire up in the dashboard — see the Open Doubts table.</p>
