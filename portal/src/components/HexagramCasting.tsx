@@ -29,11 +29,11 @@ function Line({ solid, highlight }: { solid: boolean; highlight: boolean }) {
   return (
     <div className="flex items-center gap-1.5 h-2.5">
       {solid ? (
-        <div className={`flex-1 rounded-sm ${color}`} />
+        <div className={`flex-1 h-full rounded-sm ${color}`} />
       ) : (
         <>
-          <div className={`flex-1 rounded-sm ${color}`} />
-          <div className={`flex-1 rounded-sm ${color}`} />
+          <div className={`flex-1 h-full rounded-sm ${color}`} />
+          <div className={`flex-1 h-full rounded-sm ${color}`} />
         </>
       )}
       {highlight && <span className="w-1.5 h-1.5 rounded-full bg-seal shrink-0" />}
