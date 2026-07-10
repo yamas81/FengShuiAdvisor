@@ -1,14 +1,22 @@
 import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat } from "./routes/chat";
+import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
+import { requireAuth } from "./lib/authMiddleware";
 
 const app = new Hono<{ Bindings: Bindings }>();
 
 app.get("/api/health", (c) => c.json({ status: "ok", service: "fengshui-advisor-worker" }));
 
-// Real retrieval logic (Vectorize similarity search -> D1 content lookup -> Claude API).
-// Can't be live-tested yet — D1/Vectorize don't exist and ANTHROPIC_API_KEY isn't set —
-// but the code is complete and correct, ready for whenever those are provisioned.
-app.post("/api/chat", handleChat);
+// Auth: invite-only, app-level (decided 2026-07-10) — not Cloudflare Access.
+// /setup is a one-time bootstrap (self-disables once the first user exists).
+app.post("/api/auth/setup", handleSetup);
+app.post("/api/auth/register", handleRegister);
+app.post("/api/auth/login", handleLogin);
+app.post("/api/auth/invite", requireAuth, handleInvite);
+
+// Chat is gated — no public unauthenticated access to the copyrighted course
+// content, per the owner's explicit requirement (2026-07-10).
+app.post("/api/chat", requireAuth, handleChat);
 
 export default app;

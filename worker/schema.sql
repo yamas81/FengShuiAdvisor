@@ -32,14 +32,30 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
   content_rowid='rowid'
 );
 
--- Users / invite-only auth (mechanism still undecided — see PROJECT_BRIEF.md §5 and
--- the handover's Open Doubts table; this shape works for either Cloudflare Access
--- allowlist metadata or app-level invite auth, so it's not wasted either way).
+-- Users / invite-only auth. Decided 2026-07-10: app-level invite-code system
+-- (matching the sibling Finance Advisor portal's approach), not Cloudflare Access.
 CREATE TABLE IF NOT EXISTS users (
   id              INTEGER PRIMARY KEY,
   email           TEXT NOT NULL UNIQUE,
+  password_hash   TEXT NOT NULL,       -- PBKDF2, see worker/src/lib/crypto.ts
   display_name    TEXT,
   is_admin        INTEGER NOT NULL DEFAULT 0,
   invited_by      INTEGER REFERENCES users(id),
   created_at      TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS invite_codes (
+  code            TEXT PRIMARY KEY,
+  created_by      INTEGER REFERENCES users(id),
+  used_by         INTEGER REFERENCES users(id),
+  expires_at      TEXT,
+  created_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token           TEXT PRIMARY KEY,    -- random 256-bit hex, sent as a Bearer token
+  user_id         INTEGER NOT NULL REFERENCES users(id),
+  created_at      TEXT NOT NULL,
+  expires_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
