@@ -4,6 +4,11 @@ import type { Bindings } from "../types";
 const EMBEDDING_MODEL = "@cf/baai/bge-m3"; // same model as pipeline/embedder.py's FlagEmbedding —
 // vectors from both are comparable, since it's the same underlying weights.
 
+// Chosen over Llama-family Workers AI models for its stronger Chinese-language
+// ability — a better fit for 风水/八字 terminology. Free (Workers AI included
+// quota), decided 2026-07-10 over paying for the Claude API.
+const CHAT_MODEL = "@cf/qwen/qwen1.5-14b-chat-awq";
+
 const TOP_K = 6;
 
 const SYSTEM_PROMPT = `You are a knowledgeable assistant answering questions about 风水 (fengshui),
@@ -74,40 +79,16 @@ export async function handleChat(c: Context<{ Bindings: Bindings }>) {
     });
   }
 
-  if (!c.env.ANTHROPIC_API_KEY) {
-    // Retrieval works even without the secret configured — return the raw excerpts
-    // so the pipeline can still be tested end-to-end before the key is set.
-    return c.json({
-      answer: null,
-      note: "ANTHROPIC_API_KEY not configured — returning raw retrieved excerpts instead of a generated answer.",
-      citations: chunks,
-    });
-  }
-
-  const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": c.env.ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model: "claude-sonnet-5",
-      max_tokens: 1024,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: buildPrompt(question, chunks) }],
-    }),
-  });
-
-  if (!claudeRes.ok) {
-    return c.json({ error: `Claude API error: ${claudeRes.status}` }, 502);
-  }
-
-  const claudeJson = await claudeRes.json<{ content: { type: string; text: string }[] }>();
-  const answer = claudeJson.content.find((b) => b.type === "text")?.text ?? "";
+  const aiRes = (await c.env.AI.run(CHAT_MODEL, {
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: buildPrompt(question, chunks) },
+    ],
+    max_tokens: 1024,
+  })) as { response: string };
 
   return c.json({
-    answer,
+    answer: aiRes.response,
     citations: chunks.map((c) => ({
       course: c.course,
       program: c.program,

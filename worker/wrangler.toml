@@ -13,13 +13,11 @@ index_name = "fengshui-advisor-chunks"
 
 [ai]
 binding = "AI"
-
-# ANTHROPIC_API_KEY is a secret, not a var — the owner sets it themselves via
-# `wrangler secret put ANTHROPIC_API_KEY` in their own terminal, never through
-# Claude or committed to this file.
+# Chat generation runs on Workers AI's Qwen model (see worker/src/routes/chat.ts) —
+# free, included in this binding. No external API key/secret needed.
 
 # [[routes]]
-# pattern = "fengshui.stsys.co/*"
+# pattern = "fs.stsys.co/*"
 # zone_name = "stsys.co"
 # ^ leave commented until the owner wants this live on the real domain —
 # uncommenting + deploying makes it reachable at that URL.
