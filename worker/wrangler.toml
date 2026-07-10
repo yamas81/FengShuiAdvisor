@@ -1,0 +1,25 @@
+name = "fengshui-advisor-worker"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+# TODO before first deploy — none of these resources have been created yet.
+# Do NOT run `wrangler d1 create` / `wrangler vectorize create` / `wrangler deploy`
+# without the owner's explicit go-ahead — these create real, billable resources
+# in the Cloudflare account. See PROJECT_BRIEF.md §5/§11 for the auth-mechanism
+# decision that's still open too.
+
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "fengshui-advisor-db"
+# database_id = "TODO-after-wrangler-d1-create"
+
+# [[vectorize]]
+# binding = "VECTORIZE"
+# index_name = "fengshui-advisor-chunks"
+
+# [vars]
+# ENVIRONMENT = "production"
+
+# [[routes]]
+# pattern = "fengshui.stsys.co/*"
+# zone_name = "stsys.co"

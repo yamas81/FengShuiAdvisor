@@ -233,6 +233,7 @@ node_modules/
 - Owner has existing Cloudflare account (StSys.co + subdomains) and GitHub (`yamas81`)
 - Prior pain point: Claude Code VS Code **extension** had recurring EPERM/corruption issues → prefer running Claude Code and long batch jobs from the **terminal**; edit in VS Code as usual
 - Wrangler CLI: `npm install -g wrangler`, then `wrangler login` (links to existing CF account)
+- **`npm install` fails inside `worker/` (2026-07-10)** — Google Drive's sync client fights with npm over rapidly-changing `node_modules` files (`ENOTEMPTY`/`EPERM`/`EBADF` errors, reproduced twice identically). Same root cause as the VS Code extension EPERM issue above — this whole project folder is inside actively-synced Drive storage. Workaround confirmed working: copy `package.json`/`tsconfig.json`/`src/` to a non-synced folder (e.g. the OS temp dir), `npm install` + `tsc --noEmit` there to verify the code, then delete the copy — `node_modules` itself is gitignored and disposable, only the source files matter. Do this for any future `worker/` dependency work rather than retrying `npm install` in place.
 
 ---
 

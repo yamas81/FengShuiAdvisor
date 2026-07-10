@@ -246,6 +246,27 @@
       <h2 style="margin-top:0;">Pick up here in the next conversation</h2>
       <p>This section is the single source of truth for "where things stand." It is updated every time meaningful progress happens, so a new contributor — human or AI — can read just this block and continue without re-deriving context.</p>
 
+      <div class="ho-block" style="border: 2px solid #a6392c;">
+        <h3>📊 Overall Progress (video/PDF/PPTX processing)</h3>
+        <p style="margin:4px 0 12px; font-size:0.85em; color:#666;">Snapshot as of 2026-07-10 — the background job updates these numbers continuously as it runs; ask for a refresh any time you want the latest count.</p>
+        <table style="border-collapse: collapse; width:100%; max-width:520px;">
+          <tr style="border-bottom:1px solid #ccc;"><th style="text-align:left; padding:4px 12px 4px 0;">Type</th><th style="text-align:left; padding:4px 12px;">Done</th><th style="text-align:left; padding:4px 12px;">Total</th><th style="text-align:left; padding:4px 12px;">Left</th></tr>
+          <tr><td style="padding:4px 12px 4px 0;">Videos</td><td style="padding:4px 12px;">4</td><td style="padding:4px 12px;">227</td><td style="padding:4px 12px;">223</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;">PDFs</td><td style="padding:4px 12px;">19</td><td style="padding:4px 12px;">225</td><td style="padding:4px 12px;">206</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;">PPTX</td><td style="padding:4px 12px;">1</td><td style="padding:4px 12px;">25</td><td style="padding:4px 12px;">24</td></tr>
+        </table>
+        <p style="margin:12px 0 4px;"><strong>By topic (videos):</strong></p>
+        <ul style="margin-top:4px;">
+          <li>风水: 4 / 73 done</li>
+          <li>八字: 0 / 57 done</li>
+          <li>奇门遁甲: 0 / 34 done</li>
+          <li>九运: 0 / 27 done</li>
+          <li>Life Momentum: 0 / 36 done</li>
+        </ul>
+        <p style="margin:12px 0 0;">Total searchable text pieces ("chunks") stored so far: <strong>447</strong>.</p>
+        <p style="margin:8px 0 0; font-size:0.85em; color:#666;">Status: just started (2026-07-10), working through 风水's folders first. This will take many days of continuous running on this computer — slow progress is expected, not a problem.</p>
+      </div>
+
       <div class="ho-block">
         <h3>✅ Done</h3>
         <ul>
@@ -261,6 +282,7 @@
             <strong>Results:</strong> PDF extraction was better than expected — of the two ~50-60 page scanned-looking manuals, only 1-3 pages per file actually needed OCR (cover/section-divider pages); the rest had real embedded text layers already, extracted cleanly via PyMuPDF alone. PaddleOCR needed one environment fix (<code>enable_mkldnn=False</code> + <code>FLAGS_enable_pir_api=0</code> — a known PaddlePaddle 3.x CPU/PIR-executor bug, not a code issue) and then read a scanned cover page correctly. PPTX extraction surfaced genuinely valuable content: personalized flying-star (飞星) grid annotations tied to named clients — flagged as a real limitation, since flattening slide shapes to text loses the 2D grid layout (matches <code>PROJECT_BRIEF.md</code> §4's existing note that flying-star charts should eventually be captured as structured JSON, not prose). Video transcription hit a snag first: the local NVIDIA T500 GPU lacks the cuBLAS runtime DLL faster-whisper/CTranslate2 needs, so the pilot ran on CPU (int8) instead — transcribed the 29-minute clip in ~33 minutes (roughly 1.15× realtime), high-confidence Chinese (p=1.00), coherent on-topic content (a 罗盘/compass-measurement lecture segment). End-to-end chunking produced 236 chunks total (speech + document + slide) with correct locators (<code>ts=00:41:23</code>-style / <code>page=12</code>-style) — the full pipeline shape is validated. One cosmetic rough edge found: the sentence-chunker occasionally inserts a stray "。" when rejoining text that originally broke on a newline rather than punctuation — content isn't lost, just a minor join artifact to clean up later.
             <br><br>
             <strong>Not yet done in the pilot:</strong> the other 3 (long, ~2.5-3h each) videos in this same pilot folder haven't been transcribed — CPU-only would cost roughly 8-10 more hours of local compute, so this was intentionally paused for the owner's input rather than run unattended. Also created a first UI preview artifact (chat portal concept, in-world name "羅盤") to visualize the end product — not committed to the repo, just a design preview.</li>
+          <li><strong>Worker scaffold started (2026-07-10, evening).</strong> <code>worker/</code> now has a basic Cloudflare Worker skeleton (Hono framework, matching PROJECT_BRIEF.md §5's tech choice): <code>package.json</code>, <code>wrangler.toml</code> (bindings commented out — D1/Vectorize don't exist yet), <code>tsconfig.json</code>, <code>src/index.ts</code> with a health-check route and a placeholder <code>/api/chat</code> that returns 501 until retrieval is wired up. <strong>Deliberately did NOT run</strong> <code>wrangler d1 create</code> / <code>vectorize create</code> / <code>deploy</code> — those create real, billable resources in the owner's Cloudflare account, which is a call only the owner should make. Not yet run through <code>npm install</code>/typecheck to confirm it actually builds — that's the immediate next step once resumed.</li>
         </ul>
       </div>
 
@@ -280,9 +302,10 @@
       <div class="ho-block">
         <h3>➡️ Next steps</h3>
         <ul>
-          <li><strong>Owner decision needed:</strong> finish transcribing the remaining 3 pilot videos locally on CPU (~8-10 hrs, unattended/overnight), attempt the cuBLAS fix for local GPU speed, or treat the pilot as validated already and move straight to planning the GPU rental batch (RunPod/Vast.ai/Lambda per <code>PROJECT_BRIEF.md</code> §5) for the full ~500GB.</li>
-          <li>Decide how to handle the 36 encrypted PDFs (collect passwords from the owner vs. skip for now) before the OCR pass.</li>
-          <li>Decide whether/when to expand the crawl beyond the four scoped folders to the rest of 羅一鳴.</li>
+          <li><strong>Full-batch processing IN PROGRESS (started 2026-07-10):</strong> owner chose to process everything locally on CPU rather than wait on a GPU-rental decision. <code>pipeline/run_all.py</code> is running continuously over all 36 program folders (~227 videos + all PDFs/PPTX), one at a time, skipping anything already done and logging (not stopping) on any per-program failure — see <code>data/run_all.log</code> for live progress. Expected to take many days of continuous runtime on this machine; safe to interrupt/restart any time, safe to leave the computer on and unattended (system sleep disabled for this).
+            <br>To check progress at any time, run: <code>.venv/Scripts/python.exe pipeline/status.py</code> — shows videos/PDFs/PPTX done vs. left, broken down by topic, plus the tail of the log. (Deliberately not hand-tracked as a number in this doc — it changes constantly and would go stale immediately; the script always shows the current truth.)</li>
+          <li><strong>36 encrypted PDFs — passwords received from owner (2026-07-10).</strong> Stored in <code>pipeline/config.toml</code> (gitignored — never commit real passwords). <code>extract_pdf.py</code> now automatically decrypts using this file when it reaches these PDFs in the full-batch run. Verified working on one sample file.</li>
+          <li>Decide whether/when to expand the crawl beyond the five scoped folders (八字/风水/奇门遁甲/九运/Life Momentum) to the rest of 羅一鳴.</li>
           <li>Recommend the owner take an independent backup of the ~761GB source before any large batch automation (see <a class="link" href="#openquestions">Open Questions</a>).</li>
           <li>Consider structured-JSON capture for flying-star grids in PPTX (2D layout, not flattened text) before the real batch run.</li>
           <li><strong>Local BGE-M3 embedding is broken</strong> (segfaults in <code>sentence-transformers</code>' <code>.encode()</code> on this machine — reproduces even single-threaded, so it's not CPU contention with the transcription job; model *loading* works fine, only inference crashes). Unresolved, parked — see <code>pipeline/embedder.py</code>. Worth revisiting with a different embedding backend (e.g. <code>FlagEmbedding</code> instead of <code>sentence-transformers</code>) or just deferring to the rented GPU/Linux environment where this class of Windows-CPU-build bug is less likely.</li>
@@ -291,9 +314,20 @@
 
       <div class="ho-block">
         <h3>🧮 To-do: Calculator/Report Tools (new scope, added 2026-07-09/10)</h3>
-        <p style="margin:4px 0 12px;">The portal is not chat-only — see <code>PROJECT_BRIEF.md</code> §11 for full detail. Below is the working backlog; nothing here is built yet except the decision on what to prototype first.</p>
+        <p style="margin:4px 0 12px;">The portal is not chat-only — see <code>PROJECT_BRIEF.md</code> §11 for full detail. Below is the working backlog.</p>
         <ul>
-          <li><strong>[Next up]</strong> Prototype <strong>個人吉方 (Personal Auspicious Directions)</strong> as the first calculator — chosen because real ground-truth samples exist to validate against (see reference folder below).</li>
+          <li><strong>個人吉方 (Personal Auspicious Directions) — DONE (2026-07-10).</strong> <code>calculators/personal_directions.py</code>. Both halves built and validated against real ground truth: (1) 贵人/驿马/桃花/文昌 — matched all 5 sample reports exactly; (2) the fuller 8-direction/24-mountain compass chart (個人吉凶方配24山) — the owner shared a photo of a real chart, which confirmed the life-number (命卦) formula and let the 8-direction table be derived directly from real data (not recalled from memory) and cross-checked for internal consistency. Both parts pass their regression tests.</li>
+          <li><strong>八字圖表 — DONE (2026-07-10).</strong> <code>calculators/bazi_chart.py</code>. Four pillars (年月日時) + Ten Gods (十神) for each stem, relative to the Day Master. Validated against 林祥卫's real chart (already extracted earlier in this project) — all 4 pillars' Ten God labels match exactly.</li>
+          <li><strong>八字流年大運圖表 — DONE (2026-07-10), two parts with different confidence levels.</strong> <code>calculators/bazi_luck_cycles.py</code>.
+            <ul>
+              <li><strong>大運 (Major Luck cycles):</strong> starting age + ~10-year pillar sequence, using the standard classical method (direction from gender + Year Stem Yin/Yang, starting age from real solar-term ephemeris dates via <code>cnlunar</code>, cycling through the 60 stem-branch combinations). Calculated correctly per the standard formula, but <strong>not yet cross-checked against one of the owner's real 八字终身报告 samples</strong> — flagging as a to-do rather than guessing at confirmation.</li>
+              <li><strong>流年太岁 (yearly Tai Sui check):</strong> for any given year, checks 值太岁/本命年, 冲太岁, 刑太岁, 害太岁 — only the relationships that are consistent across every classical school were included; 破太岁 was deliberately left out because different schools define it differently. This directly answers the original ask ("yearly 犯太歲 for family members"). Internally consistent, logic double-checked by hand for a few sample years.</li>
+            </ul>
+          </li>
+          <li><strong>NEEDS OWNER INPUT — not blocking, parked:</strong> the remaining 八字 backlog items (八字終生報告, 八字分析圖表, 八字事業與財富報告書) are long <em>interpretive reports</em> (15-16 pages of written analysis in the real samples), not simple calculations like the tools above. Turning these into safe, correctly-scoped tools needs a decision from the owner on how much of the interpretation to encode vs. keep to structured facts — deliberately not guessed at. Moving on to other backlog items in the meantime (see below).</li>
+          <li><strong>易經系統 casting, all 4 methods — DONE (2026-07-10).</strong> <code>calculators/liuyao_casting.py</code>. Classical 梅花易数 (Plum Blossom Numerology) hexagram-casting method — a ~1000-year-old public-domain algorithm with essentially universal agreement across sources (lower ambiguity than some BaZi conventions used elsewhere). Covers all four: 現時起卦 (from current date/time), 報數起卦 (from two user numbers), 電話起卦 (from a phone number, split in half and summed per the classical method), 指定起卦 (manually specify the two trigrams + moving line directly). Sanity-checked by hand-computable examples; not yet cross-checked against a real worked example from the owner's materials (none seen yet).</li>
+          <li><strong>full_bazi_report.py — DONE (2026-07-10).</strong> Combines the 3 validated 八字 calculators (八字圖表, 個人吉方, 八字流年大運圖表/流年太岁) into one report from a single birth date/time/gender input, instead of running 3 separate scripts. No new calculations — just ties together what's already confirmed. Run: <code>python calculators/full_bazi_report.py --birth "1981-10-20 16:49" --male --check-years 2024 2030</code>.</li>
+          <li><strong>NEEDS MORE RESEARCH before building — QiMen tools (奇门命盘/三勝宮/奇門學霸會/奇門預測/奇門全科/奇門時盤PRO) and the remaining advanced FengShui tools (玄空擇日飛星, 宅運風水).</strong> Checked the real sample <code>03. 奇门盘/奇门命盘 Dave 2023.pdf</code> — its text layer is garbled (a font-encoding issue, same class of problem as a couple of the 個人吉方 samples earlier), so it can't be used to check calculations against. QiMen chart construction is also substantially more complex than BaZi (precise solar-period/局数 tables, three-layer plate placement) — building it without a way to validate risks producing confidently-wrong output. Parked until either a readable reference sample turns up or the owner wants to proceed on trust with the classical formulas alone.</li>
           <li><strong>Reference/validation folder found (2026-07-10):</strong> <code>C:\Users\Yama\Google Drive\My Drive\00. Courses\99. 分析盘</code> — a sibling folder to 羅一鳴 (same read-only constraint applies), containing real sample output reports for nearly every planned tool:
             <ul>
               <li><code>01. 八字盘</code> — 7 個人吉方 samples (何建国/曾丽映/林丽冠/林楷哲/林楷婷/林祥卫/郑紫高), 4 八字终身报告 samples, 2026 丙午年 annual fortune analyses, and phone-number numerology reports ("Mobile No ... SIMBA.pdf")</li>
