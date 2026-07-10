@@ -2,24 +2,24 @@ name = "fengshui-advisor-worker"
 main = "src/index.ts"
 compatibility_date = "2026-01-01"
 
-# TODO before first deploy — none of these resources have been created yet.
-# Do NOT run `wrangler d1 create` / `wrangler vectorize create` / `wrangler deploy`
-# without the owner's explicit go-ahead — these create real, billable resources
-# in the Cloudflare account. See PROJECT_BRIEF.md §5/§11 for the auth-mechanism
-# decision that's still open too.
+[[d1_databases]]
+binding = "DB"
+database_name = "fengshui-advisor-db"
+database_id = "1062ca2f-3a2d-435a-acbc-0f8fcf53e34e"
 
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "fengshui-advisor-db"
-# database_id = "TODO-after-wrangler-d1-create"
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "fengshui-advisor-chunks"
 
-# [[vectorize]]
-# binding = "VECTORIZE"
-# index_name = "fengshui-advisor-chunks"
+[ai]
+binding = "AI"
 
-# [vars]
-# ENVIRONMENT = "production"
+# ANTHROPIC_API_KEY is a secret, not a var — the owner sets it themselves via
+# `wrangler secret put ANTHROPIC_API_KEY` in their own terminal, never through
+# Claude or committed to this file.
 
 # [[routes]]
 # pattern = "fengshui.stsys.co/*"
 # zone_name = "stsys.co"
+# ^ leave commented until the owner wants this live on the real domain —
+# uncommenting + deploying makes it reachable at that URL.
