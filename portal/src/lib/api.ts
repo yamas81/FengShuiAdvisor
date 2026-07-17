@@ -36,11 +36,42 @@ export interface ChatResponse {
   answer: string | null;
   note?: string;
   citations: Citation[];
+  thread_id: number;
   error?: string;
 }
 
-export async function askChat(question: string, course?: string): Promise<ChatResponse> {
-  return authedFetch("/api/chat", "POST", { question, course }) as Promise<ChatResponse>;
+export async function askChat(question: string, course?: string, threadId?: number): Promise<ChatResponse> {
+  return authedFetch("/api/chat", "POST", { question, course, thread_id: threadId }) as Promise<ChatResponse>;
+}
+
+export interface ChatThreadSummary {
+  id: number;
+  title: string;
+  bookmarked: boolean;
+  updatedAt: string;
+}
+
+export interface ChatThreadDetail {
+  id: number;
+  title: string;
+  bookmarked: boolean;
+  messages: { role: "user" | "assistant"; text: string; citations?: Citation[] }[];
+}
+
+export async function listChatThreads(): Promise<{ threads: ChatThreadSummary[] }> {
+  return authedFetch("/api/chat/threads", "GET") as Promise<{ threads: ChatThreadSummary[] }>;
+}
+
+export async function getChatThread(id: number): Promise<ChatThreadDetail> {
+  return authedFetch(`/api/chat/threads/${id}`, "GET") as Promise<ChatThreadDetail>;
+}
+
+export async function updateChatThread(id: number, patch: { title?: string; bookmarked?: boolean }): Promise<void> {
+  await authedFetch(`/api/chat/threads/${id}`, "PATCH", patch);
+}
+
+export async function deleteChatThread(id: number): Promise<void> {
+  await authedFetch(`/api/chat/threads/${id}`, "DELETE");
 }
 
 export interface Pillar {
@@ -128,6 +159,9 @@ export interface TaiSuiYear {
   year: number;
   yearBranch: string;
   labels: string[];
+  stem: string;
+  stemTenGod: string;
+  hiddenStems: { stem: string; tenGod: string }[];
 }
 
 export interface LuckCyclesResponse {
@@ -165,33 +199,35 @@ export interface CastResult {
   changed: HexagramInfo;
 }
 
-export async function castHexagramNow(): Promise<{ cast: CastResult }> {
-  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "now" }) as Promise<{ cast: CastResult }>;
+export interface HexagramCastResponse {
+  cast: CastResult;
+  narrative: string;
+  narrativeCitations: Citation[];
 }
 
-export async function castHexagramFromNumbers(n1: number, n2: number, n3?: number): Promise<{ cast: CastResult }> {
-  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "numbers", n1, n2, n3 }) as Promise<{
-    cast: CastResult;
-  }>;
+export async function castHexagramNow(): Promise<HexagramCastResponse> {
+  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "now" }) as Promise<HexagramCastResponse>;
 }
 
-export async function castHexagramFromPhone(phone: string): Promise<{ cast: CastResult }> {
-  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "phone", phone }) as Promise<{
-    cast: CastResult;
-  }>;
+export async function castHexagramFromNumbers(n1: number, n2: number, n3?: number): Promise<HexagramCastResponse> {
+  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "numbers", n1, n2, n3 }) as Promise<HexagramCastResponse>;
+}
+
+export async function castHexagramFromPhone(phone: string): Promise<HexagramCastResponse> {
+  return authedFetch("/api/tools/liuyao-casting", "POST", { method: "phone", phone }) as Promise<HexagramCastResponse>;
 }
 
 export async function castHexagramManual(
   upper: string,
   lower: string,
   movingLine: number
-): Promise<{ cast: CastResult }> {
+): Promise<HexagramCastResponse> {
   return authedFetch("/api/tools/liuyao-casting", "POST", {
     method: "manual",
     upper,
     lower,
     moving_line: movingLine,
-  }) as Promise<{ cast: CastResult }>;
+  }) as Promise<HexagramCastResponse>;
 }
 
 export interface FamilyMember {
@@ -239,6 +275,7 @@ export interface MonthlyPillar {
   monthLabel: string;
   ganzhi: string;
   tenGod: string;
+  hiddenStems: { stem: string; tenGod: string }[];
 }
 
 export interface PillarCombination {
@@ -272,4 +309,262 @@ export async function getYearlyFortune(
     is_male: isMale,
     year,
   }) as Promise<YearlyFortuneResponse>;
+}
+
+// 財富八字 — from 2022 21天創造財富的八字課程. See worker/src/lib/wealthBazi.ts for
+// per-framework sourcing notes and what was deliberately left out (scoring-engine-dependent
+// frameworks whose base weight table isn't in the source material).
+export interface WealthVaultResult {
+  presentVaultBranches: { branch: string; element: string; compass: string }[];
+  majorVaultBranches: string[];
+  remedies: { branch: string; element: string; compass: string; object: string }[];
+  warnings: string[];
+  fallbackStems: { zhengCai: string; jieCai: string };
+  compassHowTo: string[];
+}
+
+export interface CareerPalaceResult {
+  monthMainQiGod: string;
+  archetype: string;
+  valueFocus: string;
+  traits: string;
+  hiddenTalents: string[];
+  valueCreationMethod: string;
+  businessType: "從商" | "受薪";
+  businessTypeMeta: { risk: string; pattern: string; income: string };
+}
+
+export interface WealthDnaResult {
+  metaphor: string;
+  wealthElement: string;
+  label: string;
+}
+
+export interface FearPursuitResult {
+  monthMainQiGod: string;
+  hourMainQiGod: string;
+  entries: { god: string; fear: string; pursuit: string }[];
+  note: string;
+}
+
+export interface BenefactorResourceEntry {
+  pillar: string;
+  scenario: "A" | "B" | "C";
+  resultGod: string;
+  benefactorType: string;
+  starLabel: string;
+  description: string;
+}
+
+export interface NobleFallbackEntry {
+  pillar: string;
+  type: "天乙貴人" | "太極貴人";
+  branch: string;
+}
+
+export interface FlowingYearActionResult {
+  stemGod: string;
+  branchMainQiGod: string;
+  stem: { negative: string; action: string };
+  branch: { negative: string; action: string };
+}
+
+export interface InvestmentTimingSignal {
+  palace: "資產宮" | "事業宮" | "品牌／專利";
+  source: "大運" | "流年";
+  relation: "六合" | "三合" | "三會" | "六沖" | "六害" | "六破" | "天干比對";
+  detail: string;
+}
+
+export interface InvestmentTimingResult {
+  signals: InvestmentTimingSignal[];
+  wealthElement: string;
+  assetRecommendation: { element: string; description: string; examples: string };
+}
+
+export interface WealthAnalysisResponse {
+  chart: BaziChart;
+  targetYear: number;
+  yearGanzhi: string;
+  wealthVault: WealthVaultResult;
+  careerPalace: CareerPalaceResult;
+  wealthDna: WealthDnaResult;
+  fearPursuit: FearPursuitResult;
+  benefactorResources: BenefactorResourceEntry[];
+  nobleFallback: NobleFallbackEntry[];
+  flowingYearAction: FlowingYearActionResult;
+  investmentTiming: InvestmentTimingResult;
+}
+
+export async function getWealthAnalysis(
+  birthDatetime: string,
+  isMale: boolean,
+  year?: number
+): Promise<WealthAnalysisResponse> {
+  return authedFetch("/api/tools/wealth-analysis", "POST", {
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+    year,
+  }) as Promise<WealthAnalysisResponse>;
+}
+
+// 八字全解 — from 2022 超越命運終極班 + the teacher's own reference site. See
+// worker/src/lib/baziComprehensive.ts for sourcing notes. Built incrementally.
+export interface StrengthPosition {
+  position: "年干" | "月干" | "時干" | "年支" | "月支" | "日支" | "時支";
+  god: string;
+  counted: boolean;
+}
+
+export interface DayMasterStrengthResult {
+  score: number;
+  category: "身強" | "身弱";
+  tiebreakUsed: boolean;
+  breakdown: StrengthPosition[];
+  usefulGodsByStem: string[];
+  usefulGodsByBranch: string[];
+}
+
+export interface RelationshipTimingSignal {
+  condition: 1 | 2 | 3 | 4 | 5 | 6;
+  detail: string;
+}
+
+export interface ShenshaHit {
+  name: string;
+  pillars: string[];
+  meaning: string;
+}
+
+export interface HealthRiskResult {
+  riskFlags: string[];
+  healthyFlags: string[];
+  pillarBodyRegions: { pillar: "年" | "月" | "日" | "時"; region: string }[];
+  stemOrgans: { position: string; stem: string; organ: string }[];
+  branchOrgans: { position: string; branch: string; organ: string }[];
+  fiveElementAdvice: { element: string; organs: string; emotion: string; taste: string; foods: string; color: string; ailments: string };
+  injuryHits: { condition: string; area: string }[];
+}
+
+export interface CompatibilityResult {
+  relation: "合" | "衝" | "害" | "同" | "無";
+  detail: string;
+}
+
+export interface VoidActivation {
+  source: "大運" | "流年";
+  branch: string;
+}
+
+export interface VoidActivationResult {
+  voidBranches: [string, string];
+  activations: VoidActivation[];
+}
+
+export interface FuYinFanYinHit {
+  type: "伏吟" | "反吟";
+  pillars: string;
+  detail: string;
+}
+
+export interface ChildStarPosition {
+  position: "年干" | "月干" | "時干" | "年支" | "月支" | "日支" | "時支";
+  stem?: string;
+  branch?: string;
+  god: string;
+  isChildStar: boolean;
+}
+
+export interface ChildbirthTimingSignal {
+  condition: string;
+  detail: string;
+}
+
+export interface ChildrenPalaceResult {
+  childStarPositions: ChildStarPosition[];
+  presenceFlags: string[];
+  childStarNature: { position: string; god: string; nature: "喜神" | "忌神" }[];
+  hourPillarNature: "喜神" | "忌神";
+  hourPillarDetail: string;
+  palaceClashes: string[];
+  quadrant: "星好宮好" | "星好宮差" | "星差宮好" | "星差宮差";
+  quadrantDetail: string;
+  luckCycleFavorable: boolean | null;
+  luckCycleDetail: string | null;
+  timingSignals: ChildbirthTimingSignal[];
+  miscarriageRiskFlags: { condition: string; detail: string }[];
+}
+
+export interface DayPillarProfile {
+  ganzhi: string;
+  positiveImagery: string;
+  negativeImagery: string;
+  classicalText: string;
+  specialTitle: string;
+  personality: string;
+  positiveTraits: string[];
+  negativeTraits: string[];
+  loveOutlook: string;
+  careerOutlook: string;
+  financeOutlook: string;
+  healthOutlook: string;
+  celebrities: string[];
+  voidBranches: [string, string];
+}
+
+export interface DangerPatternHit {
+  name: string;
+  detail: string;
+}
+
+export interface BaziComprehensiveResponse {
+  chart: BaziChart;
+  targetYear: number;
+  yearGanzhi: string;
+  guiRen: string[];
+  yiMa: string;
+  taoHua: string;
+  wenChang: string;
+  guaStarName: string;
+  guaTrigram: string;
+  yearVoidBranches: [string, string];
+  dayMasterStrength: DayMasterStrengthResult;
+  relationshipTiming: RelationshipTimingSignal[];
+  shensha: ShenshaHit[];
+  health: HealthRiskResult;
+  voidActivation: VoidActivationResult;
+  fuYinFanYin: FuYinFanYinHit[];
+  pattern: { name: string; resultGod: string; method: string };
+  successFailure: { god: string; successTraits: string[]; failureTraits: string[]; successLooksLike: string; failureLooksLike: string };
+  childrenPalace: ChildrenPalaceResult;
+  dayPillarProfile: DayPillarProfile | null;
+  dangerPatterns: DangerPatternHit[];
+}
+
+export async function getBaziComprehensive(
+  birthDatetime: string,
+  isMale: boolean,
+  year?: number
+): Promise<BaziComprehensiveResponse> {
+  return authedFetch("/api/tools/bazi-comprehensive", "POST", {
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+    year,
+  }) as Promise<BaziComprehensiveResponse>;
+}
+
+export interface CompatibilityResponse {
+  chartA: BaziChart;
+  chartB: BaziChart;
+  compatibility: CompatibilityResult;
+}
+
+export async function getCompatibility(
+  birthDatetimeA: string,
+  birthDatetimeB: string
+): Promise<CompatibilityResponse> {
+  return authedFetch("/api/tools/compatibility", "POST", {
+    birth_datetime_a: birthDatetimeA,
+    birth_datetime_b: birthDatetimeB,
+  }) as Promise<CompatibilityResponse>;
 }

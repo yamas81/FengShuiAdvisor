@@ -72,3 +72,28 @@ CREATE TABLE IF NOT EXISTS family_members (
   created_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_family_members_user ON family_members(user_id);
+
+-- Chat history (added 2026-07-17) — the 问答 tab previously kept messages in React state
+-- only, lost on tab switch or reload. Each thread is a saved conversation; title auto-fills
+-- from the first question (truncated) unless the user renames it. Bookmarking is a plain
+-- boolean rather than a separate tags/groups table — the owner asked for "group/bookmark",
+-- and a single pinned flag covers that without adding a second concept to manage.
+CREATE TABLE IF NOT EXISTS chat_threads (
+  id              INTEGER PRIMARY KEY,
+  user_id         INTEGER NOT NULL REFERENCES users(id),
+  title           TEXT NOT NULL,
+  bookmarked      INTEGER NOT NULL DEFAULT 0,
+  created_at      TEXT NOT NULL,
+  updated_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chat_threads_user ON chat_threads(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id              INTEGER PRIMARY KEY,
+  thread_id       INTEGER NOT NULL REFERENCES chat_threads(id),
+  role            TEXT NOT NULL,       -- 'user' | 'assistant'
+  content         TEXT NOT NULL,
+  citations_json  TEXT,                -- JSON-serialized Citation[], assistant messages only
+  created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_thread ON chat_messages(thread_id, created_at);

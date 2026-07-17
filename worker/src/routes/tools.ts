@@ -1,11 +1,45 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "../lib/personalDirections";
-import { calculateBaziChart } from "../lib/baziChart";
+import { calculateBaziChart, HIDDEN_STEMS, tenGod } from "../lib/baziChart";
 import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
 import { calculateLuckCycles, checkYearBranch, yearBranchFor } from "../lib/luckCycles";
-import { castFromNumbers, castFromPhoneNumber, castManual, castFromDatetime, type CastResult } from "../lib/liuyaoCasting";
+import {
+  calculateWealthVault,
+  calculateCareerPalace,
+  calculateWealthDna,
+  calculateFearPursuit,
+  calculateFlowingYearAction,
+  calculateBenefactorResources,
+  calculateNobleFallback,
+  calculateInvestmentTiming,
+} from "../lib/wealthBazi";
+import {
+  calculateDayMasterStrength,
+  calculateRelationshipTiming,
+  calculateYearPillarCompatibility,
+  calculateShensha,
+  calculateHealth,
+  calculateVoidActivation,
+  calculateFuYinFanYin,
+  calculatePattern,
+  calculateSuccessFailure,
+  calculateChildrenPalace,
+  calculateDangerPatterns,
+  calculateVoidBranches,
+} from "../lib/baziComprehensive";
+import { getDayPillarProfile } from "../lib/dayPillarProfiles";
+import { Solar } from "lunar-javascript";
+import {
+  castFromNumbers,
+  castFromPhoneNumber,
+  castManual,
+  castFromDatetime,
+  type CastResult,
+  type HexagramInfo,
+} from "../lib/liuyaoCasting";
 import { calculateAnnualFlyingStars } from "../lib/annualFlyingStars";
+import { retrieveChunks, formatExcerpts, generateWithQwen } from "../lib/ragGenerate";
 
 export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean }>();
@@ -48,17 +82,26 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
 
   const luckCycles = calculateLuckCycles(birthDt, body.is_male);
   const personYearBranch = yearBranchFor(birthDt.getFullYear());
+  const dayStem = calculateBaziChart(birthDt).day.stem;
 
   const currentYear = new Date().getFullYear();
   const years = body.check_years?.length
     ? body.check_years
     : Array.from({ length: 8 }, (_, i) => currentYear + i);
 
-  const taiSuiByYear = years.map((year) => ({
-    year,
-    yearBranch: yearBranchFor(year),
-    labels: checkYearBranch(personYearBranch, yearBranchFor(year)),
-  }));
+  const taiSuiByYear = years.map((year) => {
+    const yearGanzhi = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
+    const yStem = yearGanzhi[0];
+    const yBranch = yearGanzhi[1];
+    return {
+      year,
+      yearBranch: yBranch,
+      labels: checkYearBranch(personYearBranch, yBranch),
+      stem: yStem,
+      stemTenGod: tenGod(dayStem, yStem),
+      hiddenStems: (HIDDEN_STEMS[yBranch] ?? []).map((hs) => ({ stem: hs, tenGod: tenGod(dayStem, hs) })),
+    };
+  });
 
   return c.json({ luckCycles, personYearBranch, taiSuiByYear });
 }
@@ -72,6 +115,25 @@ interface LiuyaoRequestBody {
   upper?: string;
   lower?: string;
   moving_line?: number;
+}
+
+const HEXAGRAM_NARRATIVE_SYSTEM_PROMPT = `You are a knowledgeable assistant writing a plain-language
+梅花易数 (Plum Blossom Numerology) 综合解卦 (comprehensive reading) in Chinese. You are given the three
+hexagrams from one casting — 本卦 (the starting situation), 互卦 (the hidden/underlying development),
+變卦 (the likely outcome/trend) — each with its 體/用 trigram roles, 五行生克 relationship and grade
+(吉/兇), and its own classical meaning text, plus the moving line and retrieved course excerpts. Write
+2-4 short paragraphs in plain, simple Chinese that synthesize these into ONE coherent reading — explain
+how 本卦→互卦→變卦 tell a single story (starting point, hidden development, likely direction), and what
+the 體用 relationship implies for the outcome — rather than just repeating each hexagram's meaning
+separately. Ground your reasoning in the retrieved excerpts where relevant and cite them with [n]
+markers. If the excerpts don't cover a point you want to make, reason from the structured facts alone
+rather than inventing claims. This is for personal reference only, not licensed professional advice —
+say so briefly at the end.`;
+
+function describeHexagram(label: string, info: HexagramInfo): string {
+  return `${label}：${info.name}（上${info.upper}下${info.lower}，體${info.bodyRole === "upper" ? info.upper : info.lower}用${
+    info.bodyRole === "upper" ? info.lower : info.upper
+  }，${info.relation}·${info.grade}）—— ${info.meaning}`;
 }
 
 export async function handleLiuyaoCasting(c: Context<{ Bindings: Bindings }>) {
@@ -106,11 +168,173 @@ export async function handleLiuyaoCasting(c: Context<{ Bindings: Bindings }>) {
     return c.json({ error: e instanceof Error ? e.message : "casting failed" }, 400);
   }
 
-  return c.json({ cast });
+  const query = `${cast.original.name} ${cast.mutual.name} ${cast.changed.name} 梅花易数 解卦`;
+  const chunks = await retrieveChunks(c, query);
+  const factsSummary = `動爻：第${cast.movingLine}爻
+${describeHexagram("本卦", cast.original)}
+${describeHexagram("互卦", cast.mutual)}
+${describeHexagram("變卦", cast.changed)}`;
+
+  let narrative = "";
+  if (chunks.length > 0) {
+    narrative = await generateWithQwen(
+      c,
+      HEXAGRAM_NARRATIVE_SYSTEM_PROMPT,
+      `結構化起卦資料：\n${factsSummary}\n\n檢索到的課程內容：\n${formatExcerpts(chunks)}`,
+      1000
+    );
+  }
+
+  return c.json({
+    cast,
+    narrative,
+    narrativeCitations: chunks.map((ch) => ({
+      course: ch.course,
+      program: ch.program,
+      locator: ch.locator,
+      content_kind: ch.content_kind,
+    })),
+  });
 }
 
 export async function handleAnnualFlyingStars(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ year?: number }>();
   const year = body.year ?? new Date().getFullYear();
   return c.json(calculateAnnualFlyingStars(year));
+}
+
+// 財富八字 — from 2022 21天創造財富的八字課程. See worker/src/lib/wealthBazi.ts for the
+// per-framework sourcing notes and the 4 frameworks deliberately NOT included here
+// (十神評分系統/十神財富性格分析/五型人格/生意失敗風險診斷 — all need a Ten-God scoring
+// engine whose base weight table isn't in the source material; see the handover doc).
+export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; year?: number }>();
+  if (!body.birth_datetime || typeof body.is_male !== "boolean") {
+    return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
+  }
+  const birthDt = new Date(body.birth_datetime);
+  if (Number.isNaN(birthDt.getTime())) {
+    return c.json({ error: "birth_datetime is not a valid date" }, 400);
+  }
+  const targetYear = body.year ?? new Date().getFullYear();
+
+  const chart = calculateBaziChart(birthDt);
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male);
+  const approxAge = targetYear - birthDt.getFullYear();
+  const currentLuckCycle = luckCycles.pillars.find((p) => approxAge >= p.ageStart && approxAge < p.ageEnd) ?? null;
+
+  const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
+  const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
+  const flowingYearStem = yearGanzhi[0];
+  const flowingYearBranch = yearGanzhi[1];
+  const flowingYearBranchMainQiStem = HIDDEN_STEMS[flowingYearBranch][0];
+
+  const luckCycleStem = currentLuckCycle?.ganzhi[0];
+  const luckCycleBranch = currentLuckCycle?.ganzhi[1];
+
+  const benefactorResources = calculateBenefactorResources(chart);
+
+  return c.json({
+    chart,
+    targetYear,
+    yearGanzhi,
+    wealthVault: calculateWealthVault(chart),
+    careerPalace: calculateCareerPalace(chart),
+    wealthDna: calculateWealthDna(chart.day.stem),
+    fearPursuit: calculateFearPursuit(chart),
+    benefactorResources,
+    nobleFallback: benefactorResources.length === 0 ? calculateNobleFallback(chart) : [],
+    flowingYearAction: calculateFlowingYearAction(chart.day.stem, flowingYearStem, flowingYearBranchMainQiStem),
+    investmentTiming: calculateInvestmentTiming(
+      chart,
+      luckCycleStem && luckCycleBranch ? { stem: luckCycleStem, branch: luckCycleBranch } : null,
+      { stem: flowingYearStem, branch: flowingYearBranch }
+    ),
+  });
+}
+
+// 八字全解 — frameworks from the flagship course "2022 超越命運終極班 USD2197" and the
+// teacher's own reference site. See worker/src/lib/baziComprehensive.ts for sourcing notes.
+// Built incrementally, one tool at a time — see Docs/documentation.html handover for the
+// full backlog and build order.
+export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; year?: number }>();
+  if (!body.birth_datetime || typeof body.is_male !== "boolean") {
+    return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
+  }
+  const birthDt = new Date(body.birth_datetime);
+  if (Number.isNaN(birthDt.getTime())) {
+    return c.json({ error: "birth_datetime is not a valid date" }, 400);
+  }
+  const targetYear = body.year ?? new Date().getFullYear();
+
+  const chart = calculateBaziChart(birthDt);
+  const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
+  const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
+
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male);
+  const approxAge = targetYear - birthDt.getFullYear();
+  const currentLuckCycle = luckCycles.pillars.find((p) => approxAge >= p.ageStart && approxAge < p.ageEnd) ?? null;
+
+  const dayMasterStrength = calculateDayMasterStrength(chart);
+  const personalDirections = calculatePersonalDirections(birthDt, body.is_male);
+
+  return c.json({
+    chart,
+    targetYear,
+    yearGanzhi,
+    dayMasterStrength,
+    guiRen: personalDirections.guiRen,
+    yiMa: personalDirections.yiMa,
+    taoHua: personalDirections.taoHua,
+    wenChang: personalDirections.wenChang,
+    guaStarName: GUA_STAR_NAME[personalDirections.gua],
+    guaTrigram: GUA_TRIGRAM_DISPLAY[personalDirections.gua],
+    yearVoidBranches: calculateVoidBranches(chart.year.stem, chart.year.branch),
+    relationshipTiming: calculateRelationshipTiming(chart, { stem: yearGanzhi[0], branch: yearGanzhi[1] }),
+    shensha: calculateShensha(chart),
+    health: calculateHealth(chart, dayMasterStrength),
+    voidActivation: calculateVoidActivation(
+      chart,
+      currentLuckCycle ? { branch: currentLuckCycle.ganzhi[1] } : null,
+      { branch: yearGanzhi[1] }
+    ),
+    fuYinFanYin: calculateFuYinFanYin(
+      chart,
+      currentLuckCycle ? { stem: currentLuckCycle.ganzhi[0], branch: currentLuckCycle.ganzhi[1] } : null,
+      { stem: yearGanzhi[0], branch: yearGanzhi[1] }
+    ),
+    pattern: calculatePattern(chart),
+    successFailure: calculateSuccessFailure(chart),
+    childrenPalace: calculateChildrenPalace(
+      chart,
+      body.is_male,
+      dayMasterStrength,
+      currentLuckCycle ? { stem: currentLuckCycle.ganzhi[0], branch: currentLuckCycle.ganzhi[1] } : null,
+      { stem: yearGanzhi[0], branch: yearGanzhi[1] }
+    ),
+    dayPillarProfile: getDayPillarProfile(chart.day.stem, chart.day.branch),
+    dangerPatterns: calculateDangerPatterns(chart, dayMasterStrength, { stem: yearGanzhi[0], branch: yearGanzhi[1] }),
+  });
+}
+
+// 合婚判斷法 — two-person year-pillar compatibility. Separate endpoint since it needs a
+// second birth date, a different shape from the single-chart tools above.
+export async function handleCompatibility(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ birth_datetime_a?: string; birth_datetime_b?: string }>();
+  if (!body.birth_datetime_a || !body.birth_datetime_b) {
+    return c.json({ error: "birth_datetime_a and birth_datetime_b (ISO strings) are required" }, 400);
+  }
+  const dtA = new Date(body.birth_datetime_a);
+  const dtB = new Date(body.birth_datetime_b);
+  if (Number.isNaN(dtA.getTime()) || Number.isNaN(dtB.getTime())) {
+    return c.json({ error: "birth_datetime_a/b is not a valid date" }, 400);
+  }
+  const chartA = calculateBaziChart(dtA);
+  const chartB = calculateBaziChart(dtB);
+  return c.json({
+    chartA,
+    chartB,
+    compatibility: calculateYearPillarCompatibility(chartA.year.branch, chartB.year.branch),
+  });
 }

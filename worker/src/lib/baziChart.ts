@@ -33,7 +33,7 @@ export function tenGod(dayMaster: string, other: string): string {
 }
 
 // 地支藏干 — standard textbook table (main qi first, then residual stems).
-const HIDDEN_STEMS: Record<string, string[]> = {
+export const HIDDEN_STEMS: Record<string, string[]> = {
   子: ["癸"],
   丑: ["己", "癸", "辛"],
   寅: ["甲", "丙", "戊"],

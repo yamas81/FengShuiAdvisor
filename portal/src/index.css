@@ -5,3 +5,13 @@
 html, body, #root {
   height: 100%;
 }
+
+body {
+  background-color: #15110d;
+}
+
+/* Native date/time picker icons default to a dark glyph — invisible on our dark inputs. */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
