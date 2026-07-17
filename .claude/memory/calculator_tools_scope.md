@@ -36,6 +36,26 @@ interpretive reports (15-16 pages of written analysis in the real samples), not
 calculations. Needs an owner decision on how much interpretation to encode vs. keep
 to structured facts before attempting.
 
+**Progress update — 2026-07-17: most of the above is now built and live.** What
+started as 4 separate calculators has consolidated into one comprehensive tab,
+八字全解 (`BaziComprehensive.tsx` + `worker/src/lib/baziComprehensive.ts`), which now
+covers most of what 八字終生報告/八字分析圖表 was scoped to be — structured facts, not
+free-form interpretation: 個人資料 (name/age/day-master/財富能量/年空亡/日空亡/一白星命
+坎卦 natal-gua badge), 八字圖表, 大運, 流年太岁, 流月運勢 (all as full pillar-breakdown
+cards now, not simplified lists), 貴人/驛馬/桃花/文昌, 身強身弱, 日柱直斷, 十神格局,
+七大凶局提示 (3 of 7 conditions), 神煞查詢, 感情婚姻應期分析, 空亡黃金組合, 反吟伏吟,
+八字健康, 子女宮 — plus an AI-generated 运势解说 narrative grounded in retrieved course
+excerpts. 財富八字 (`worker/src/lib/wealthBazi.ts`) covers what 八字事業與財富報告書 was
+scoped to be: 財庫/大財庫 (with a 24-mountain compass SVG), 事業宮才能, 十天干財富基因,
+恐懼/追求剖析, 五種貴人資源, 啟動流年好運, 投資時機分析 — also merged into 八字全解 as of
+2026-07-17. Portal nav is down to 5 tabs (问答/個人吉方/易經起卦/八字全解/家庭成员) since
+流年大運, 流年运势分析, and 財富八字 were folded in rather than kept as separate tabs.
+Full change-by-change detail lives in `Docs/documentation.html`'s change log, not here
+— this note just keeps this file from reading as stale to a future conversation.
+One field remains genuinely unresolved: a "貴家康能量" label from an owner reference
+screenshot has no known formula — flagged in documentation.html's Open Doubts table
+rather than guessed at.
+
 Separately: full-batch processing of all remaining course video/PDF/PPTX content
 started 2026-07-10 (`pipeline/run_all.py`, running continuously) and the 36 encrypted
 PDFs' passwords were supplied by the owner and wired into `pipeline/config.toml`

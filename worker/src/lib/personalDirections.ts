@@ -79,7 +79,7 @@ function eightDirections(gua: number): Record<string, string> {
   return result;
 }
 
-const GUI_REN: Record<string, string[]> = {
+export const GUI_REN: Record<string, string[]> = {
   甲: ["丑", "未"],
   戊: ["丑", "未"],
   庚: ["丑", "未"],

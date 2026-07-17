@@ -41,6 +41,13 @@ def run_step(script: str, root_course: str, program: str, **extra_args) -> bool:
     return True
 
 
+# Topic priority (2026-07-12, owner request): 八字/风水/奇门遁甲 are the courses the owner
+# needs the chat/calculator features grounded in right now, so they go first regardless of
+# alphabetical order. Everything not listed here (九运, Life Momentum, ...) keeps its default
+# alphabetical order and sorts after all prioritized topics.
+TOPIC_PRIORITY = {"八字": 0, "风水": 1, "奇门遁甲": 2}
+
+
 def main():
     conn = get_conn(DEFAULT_DB)
     programs = conn.execute(
@@ -48,6 +55,7 @@ def main():
            WHERE program IS NOT NULL AND media_kind IN ('video','pdf','pptx')
            ORDER BY root_course, program"""
     ).fetchall()
+    programs.sort(key=lambda p: (TOPIC_PRIORITY.get(p[0], len(TOPIC_PRIORITY)), p[0], p[1]))
 
     log(f"Starting full run over {len(programs)} programs.")
     for i, (root_course, program) in enumerate(programs, 1):

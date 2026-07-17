@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { listMembers, type FamilyMember } from "../lib/api";
+import { simplify } from "../lib/simplify";
 
 export function splitBirthDatetime(birthDatetime: string): { date: string; time: string } {
   const [date, timePart] = birthDatetime.split("T");
@@ -19,7 +20,7 @@ export default function MemberPicker({ onSelect }: { onSelect: (member: FamilyMe
 
   if (members.length === 0) return null;
 
-  return (
+  return simplify(
     <div>
       <label className="block text-xs opacity-60 mb-1">选择家庭成员（可选）</label>
       <select
@@ -29,7 +30,7 @@ export default function MemberPicker({ onSelect }: { onSelect: (member: FamilyMe
           const member = members.find((m) => String(m.id) === e.target.value) ?? null;
           onSelect(member);
         }}
-        className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
+        className="w-full bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
       >
         <option value="">手动输入</option>
         {members.map((m) => (

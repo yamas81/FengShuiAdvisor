@@ -187,13 +187,21 @@ export function castManual(upper: string, lower: string, movingLine: number): Ca
 
 // 現時起卦: cast using the lunar year/month/day/hour of the given moment.
 //
-// Formula reverse-engineered against a real sample (2026-07-10 21:37, expected
-// upper=離/lower=兌/moving=1) — the textbook formula ported from the Python
-// calculator (upper from year+month+day, excluding hour) did NOT match; this
-// corrected version does, exactly:
-//   upper  = mod8(month + day + hour)         — year excluded
-//   lower  = mod8(year + month + day + hour)  — year included
-//   moving = mod6(month + day + hour)         — same sum as upper, mod 6
+// STATUS (2026-07-11): NOT CONFIRMED — do not trust this formula. It was fit to a
+// single real sample (2026-07-10 21:37, expected upper=離/lower=兌/moving=1) and
+// that fit held exactly, but a second real sample the owner shared the next day
+// (2026-07-11 09:44, lunar 二零二六年五月廿七 巳時, expected upper=乾/lower=坤/
+// moving=5 per the 龍巖風水命理研究院 report) contradicts it: this formula gives
+// upper=坎/lower=巽/moving=2 instead. The textbook formula ported from the Python
+// calculator (upper from year+month+day, all four values included in lower/moving)
+// also does not fit either sample. With only 2 partial data points and 4 unknown
+// variables (year/month/day/hour, each possibly in/out of each of the 3 outputs),
+// the true formula is underdetermined — reverse-engineering from a single example
+// already failed once (this function's history), so don't repeat that mistake by
+// fitting to just the second sample either. Needs either 2-3 more real 現時起卦
+// examples spanning different months/days, or the documented formula from the
+// source material, to solve properly. 報數起卦/電話起卦/指定起卦 are unaffected
+// and independently confirmed — see their own comments below.
 export function castFromDatetime(dt: Date): CastResult {
   const solar = Solar.fromYmdHms(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), 0);
   const lunar = solar.getLunar();

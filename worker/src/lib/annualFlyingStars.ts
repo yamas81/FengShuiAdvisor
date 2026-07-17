@@ -4,7 +4,10 @@
 // and is NOT what this module computes.
 //
 // Verified against the owner's real 2024年風水圖 sample (乾4/坎8/艮6/兌5/中3/震1/坤9/離7/巽2)
-// before trusting it — exact match on all 8 outer palaces plus the center.
+// before trusting it — exact match on all 8 outer palaces plus the center. Also
+// cross-checked against a real 2026丙午年 sample (中宮1, NW2/N6/NE4/W3/E8/SW7/S5/SE9) —
+// this calculation function was already correct; the bug the owner spotted (2026-07-11)
+// was purely in the frontend's palace-key mapping (see PersonalDirections.tsx).
 const NUMBER_STAR_NAME: Record<number, string> = {
   1: "一白", 2: "二黑", 3: "三碧", 4: "四綠", 5: "五黃", 6: "六白", 7: "七赤", 8: "八白", 9: "九紫",
 };
