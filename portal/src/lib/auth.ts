@@ -68,3 +68,51 @@ export async function createInvite(): Promise<{ code: string; expires_at: string
   if (!res.ok) throw new Error(body.error ?? `请求失败: ${res.status}`);
   return body;
 }
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  displayName: string | null;
+  isAdmin: boolean;
+  isSuspended: boolean;
+  accessExpiresAt: string | null;
+  createdAt: string;
+}
+
+async function parseAdminResponse<T>(res: Response): Promise<T> {
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error ?? `请求失败: ${res.status}`);
+  return body;
+}
+
+export async function listUsers(): Promise<AdminUser[]> {
+  const res = await fetch("/api/admin/users", { headers: { Authorization: `Bearer ${getToken()}` } });
+  const body = await parseAdminResponse<{ users: AdminUser[] }>(res);
+  return body.users;
+}
+
+export async function updateUser(
+  id: number,
+  fields: Partial<{
+    display_name: string | null;
+    email: string;
+    is_admin: boolean;
+    is_suspended: boolean;
+    access_expires_at: string | null;
+  }>
+): Promise<AdminUser> {
+  const res = await fetch(`/api/admin/users/${id}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  return parseAdminResponse<AdminUser>(res);
+}
+
+export async function deleteUser(id: number): Promise<void> {
+  const res = await fetch(`/api/admin/users/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  await parseAdminResponse<{ deleted: boolean }>(res);
+}

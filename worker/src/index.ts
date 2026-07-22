@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
+import { handleListUsers, handleUpdateUser, handleDeleteUser } from "./routes/admin";
 import {
   handlePersonalDirections,
   handleLuckCycles,
@@ -31,6 +32,11 @@ app.post("/api/auth/setup", handleSetup);
 app.post("/api/auth/register", handleRegister);
 app.post("/api/auth/login", handleLogin);
 app.post("/api/auth/invite", requireAuth, handleInvite);
+
+// Member management (admin-only) — list/edit/suspend/expire/delete other accounts.
+app.get("/api/admin/users", requireAuth, handleListUsers);
+app.patch("/api/admin/users/:id", requireAuth, handleUpdateUser);
+app.delete("/api/admin/users/:id", requireAuth, handleDeleteUser);
 
 // Chat is gated — no public unauthenticated access to the copyrighted course
 // content, per the owner's explicit requirement (2026-07-10).

@@ -1,5 +1,7 @@
 """Shared constants/helpers for pipeline scripts. Source folders are READ-ONLY everywhere."""
+import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 PIPELINE_DIR = Path(__file__).resolve().parent
@@ -38,3 +40,36 @@ def get_conn(db_path: Path = DEFAULT_DB, apply_schemas=(DEFAULT_MANIFEST_SCHEMA,
         if schema and schema.exists():
             conn.executescript(schema.read_text(encoding="utf-8"))
     return conn
+
+
+# Live status (2026-07-19, owner request: "would that be possible to auto update the handover
+# status whenever there is video/pdf completed? As well as the current processing file.") — a
+# small JSON+JS status file the pipeline scripts update as they work, read by
+# Docs/documentation.html's live-status widget. JS rather than JSON so it works when the page is
+# opened directly as a file:// URL — a <script src> tag loads fine there, but fetch()/XHR to a
+# local file is blocked by browser CORS policy, so a plain JSON file wouldn't be readable by the
+# page's own JS at all.
+STATUS_JSON_PATH = PROJECT_ROOT / "data" / "pipeline_status.json"
+STATUS_JS_PATH = PROJECT_ROOT / "data" / "pipeline_status.js"
+
+
+def write_live_status(**fields):
+    """Merge `fields` into the persisted status and rewrite both the JSON and JS mirrors.
+    Call with whichever of current_program/current_step/current_file/last_completed changed —
+    unspecified fields keep their previous value. Best-effort: never raises, since a status-file
+    write glitch must never be allowed to interrupt real pipeline work."""
+    try:
+        existing = {}
+        if STATUS_JSON_PATH.exists():
+            existing = json.loads(STATUS_JSON_PATH.read_text(encoding="utf-8"))
+        existing.update(fields)
+        existing["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+        STATUS_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+        STATUS_JSON_PATH.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
+        STATUS_JS_PATH.write_text(
+            "window.PIPELINE_STATUS = " + json.dumps(existing, ensure_ascii=False) + ";\n",
+            encoding="utf-8",
+        )
+    except Exception:
+        pass

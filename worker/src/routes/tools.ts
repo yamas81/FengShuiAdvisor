@@ -29,6 +29,7 @@ import {
   calculateVoidBranches,
 } from "../lib/baziComprehensive";
 import { getDayPillarProfile } from "../lib/dayPillarProfiles";
+import { calculateAdjacentPillarRelations } from "../lib/adjacentPillarRelations";
 import { Solar } from "lunar-javascript";
 import {
   castFromNumbers,
@@ -291,6 +292,7 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     guaStarName: GUA_STAR_NAME[personalDirections.gua],
     guaTrigram: GUA_TRIGRAM_DISPLAY[personalDirections.gua],
     yearVoidBranches: calculateVoidBranches(chart.year.stem, chart.year.branch),
+    adjacentPillarRelations: calculateAdjacentPillarRelations(chart),
     relationshipTiming: calculateRelationshipTiming(chart, { stem: yearGanzhi[0], branch: yearGanzhi[1] }),
     shensha: calculateShensha(chart),
     health: calculateHealth(chart, dayMasterStrength),

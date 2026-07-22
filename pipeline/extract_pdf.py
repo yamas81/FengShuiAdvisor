@@ -19,7 +19,7 @@ from pathlib import Path
 
 os.environ.setdefault("FLAGS_enable_pir_api", "0")
 
-from common import DEFAULT_DB, DEFAULT_SOURCE_ROOT, PROJECT_ROOT, full_path, get_conn
+from common import DEFAULT_DB, DEFAULT_SOURCE_ROOT, PROJECT_ROOT, full_path, get_conn, write_live_status
 
 DEFAULT_OUT_DIR = PROJECT_ROOT / "data" / "extracted"
 DEFAULT_CONFIG = PROJECT_ROOT / "pipeline" / "config.toml"
@@ -110,6 +110,8 @@ def main():
                 print(f"SKIP (already extracted): {rel_path}")
                 continue
             print(f"Extracting PDF: {rel_path}")
+            write_live_status(current_step="extract_pdf",
+                               current_file={"root_course": args.root_course, "program": args.program, "rel_path": rel_path})
             try:
                 pages = extract_pdf(src, tmp_dir, password=password)
             except Exception as e:
@@ -121,6 +123,10 @@ def main():
                 "source_file_id": source_file_id, "rel_path": rel_path, "pages": pages,
             }, ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"  -> {out_json}  ({len(pages)} pages, {n_ocr} via OCR)")
+            write_live_status(current_file=None, last_completed={
+                "root_course": args.root_course, "program": args.program, "rel_path": rel_path,
+                "step": "extract_pdf", "detail": f"{len(pages)} pages, {n_ocr} via OCR",
+            })
 
 
 if __name__ == "__main__":

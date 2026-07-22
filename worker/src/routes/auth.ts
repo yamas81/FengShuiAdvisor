@@ -105,15 +105,23 @@ export async function handleLogin(c: Context<{ Bindings: Bindings }>) {
     return c.json({ error: "email and password are required" }, 400);
   }
 
-  const user = await c.env.DB.prepare("SELECT id, password_hash, is_admin FROM users WHERE email = ?")
+  const user = await c.env.DB.prepare(
+    "SELECT id, password_hash, is_admin, is_suspended, access_expires_at FROM users WHERE email = ?"
+  )
     .bind(body.email)
-    .first<{ id: number; password_hash: string; is_admin: number }>();
+    .first<{ id: number; password_hash: string; is_admin: number; is_suspended: number; access_expires_at: string | null }>();
 
   // Always take the same code path whether or not the user exists, to avoid
   // leaking account existence via response timing / shape.
   const ok = user ? await verifyPassword(body.password, user.password_hash) : false;
   if (!user || !ok) {
     return c.json({ error: "Invalid email or password" }, 401);
+  }
+  if (user.is_suspended) {
+    return c.json({ error: "账号已被停用，请联系管理员" }, 403);
+  }
+  if (user.access_expires_at && new Date(user.access_expires_at) < new Date()) {
+    return c.json({ error: "账号使用期限已过，请联系管理员" }, 403);
   }
 
   const token = randomToken();

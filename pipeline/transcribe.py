@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from common import DEFAULT_DB, PROJECT_ROOT, get_conn
+from common import DEFAULT_DB, PROJECT_ROOT, get_conn, write_live_status
 
 DEFAULT_AUDIO_DIR = PROJECT_ROOT / "data" / "audio_tmp"
 DEFAULT_OUT_DIR = PROJECT_ROOT / "data" / "transcripts"
@@ -62,6 +62,8 @@ def main():
             continue
 
         print(f"Transcribing: {rel_path}")
+        write_live_status(current_step="transcribe",
+                           current_file={"root_course": args.root_course, "program": args.program, "rel_path": rel_path})
         segments, info = model.transcribe(str(audio_path), language=args.language, vad_filter=True)
         seg_list = []
         full_text_parts = []
@@ -84,6 +86,10 @@ def main():
         out_txt = out_json.with_suffix(".txt")
         out_txt.write_text("\n".join(full_text_parts), encoding="utf-8")
         print(f"  -> {out_json}  ({len(seg_list)} segments, {info.duration:.0f}s @ lang={info.language} p={info.language_probability:.2f})")
+        write_live_status(current_file=None, last_completed={
+            "root_course": args.root_course, "program": args.program, "rel_path": rel_path,
+            "step": "transcribe", "detail": f"{len(seg_list)} segments, {info.duration:.0f}s",
+        })
 
 
 if __name__ == "__main__":

@@ -13,5 +13,8 @@ folder with full detail (constraints, decisions, feedback).
   calculator/report tools (not just RAG chat), a real ground-truth sample folder at
   `00. Courses\99. 分析盘`, Yijing added as a 5th topic, and the master's own analytical
   frameworks to ground chat reasoning. Read before resuming any calculator-tool work.
+- [Preview artifacts policy](preview_artifacts_policy.md) — every design/UI preview must
+  also be saved as a static HTML file under `Docs/previews/`, not just published as a
+  claude.ai Artifact. Apply whenever building any preview/mockup for owner review.
 
 <!-- Add entries as they are created -->

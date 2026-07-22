@@ -35,13 +35,15 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
 -- Users / invite-only auth. Decided 2026-07-10: app-level invite-code system
 -- (matching the sibling Finance Advisor portal's approach), not Cloudflare Access.
 CREATE TABLE IF NOT EXISTS users (
-  id              INTEGER PRIMARY KEY,
-  email           TEXT NOT NULL UNIQUE,
-  password_hash   TEXT NOT NULL,       -- PBKDF2, see worker/src/lib/crypto.ts
-  display_name    TEXT,
-  is_admin        INTEGER NOT NULL DEFAULT 0,
-  invited_by      INTEGER REFERENCES users(id),
-  created_at      TEXT NOT NULL
+  id                  INTEGER PRIMARY KEY,
+  email               TEXT NOT NULL UNIQUE,
+  password_hash       TEXT NOT NULL,       -- PBKDF2, see worker/src/lib/crypto.ts
+  display_name        TEXT,
+  is_admin            INTEGER NOT NULL DEFAULT 0,
+  is_suspended        INTEGER NOT NULL DEFAULT 0,  -- admin-set kill switch, checked on every request
+  access_expires_at   TEXT,                        -- admin-set account expiry (added 2026-07-20), distinct from session expiry
+  invited_by          INTEGER REFERENCES users(id),
+  created_at          TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS invite_codes (

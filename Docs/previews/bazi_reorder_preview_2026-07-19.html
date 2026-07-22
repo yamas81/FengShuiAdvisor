@@ -1,0 +1,232 @@
+<title>八字全解排版建议</title>
+<style>
+  :root {
+    --paper: #e9e4dc;
+    --ink: #15110d;
+    --panel: #ffffff;
+    --panel-border: rgba(21,17,13,0.1);
+    --seal: #a6392c;
+    --jade: #4b6b57;
+    --gold: #ad8a46;
+    --muted: rgba(21,17,13,0.6);
+    --faint: rgba(21,17,13,0.4);
+  }
+  :root[data-theme="dark"] {
+    --paper: #15110d;
+    --ink: #ede8e0;
+    --panel: #221c15;
+    --panel-border: rgba(255,255,255,0.1);
+    --seal: #c65a4a;
+    --jade: #6fa189;
+    --gold: #c7a565;
+    --muted: rgba(237,232,224,0.62);
+    --faint: rgba(237,232,224,0.4);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #15110d;
+      --ink: #ede8e0;
+      --panel: #221c15;
+      --panel-border: rgba(255,255,255,0.1);
+      --seal: #c65a4a;
+      --jade: #6fa189;
+      --gold: #c7a565;
+      --muted: rgba(237,232,224,0.62);
+      --faint: rgba(237,232,224,0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+    padding: 40px 20px 80px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 32px; max-width: 640px; }
+  .problem {
+    background: color-mix(in srgb, var(--seal) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--seal) 30%, transparent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--ink);
+    margin-bottom: 36px;
+    max-width: 760px;
+  }
+  .problem b { color: var(--seal); }
+  .cols { display: grid; grid-template-columns: 1fr 1.6fr; gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .colhead { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; font-weight: 600; }
+  .flat-list {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 6px;
+  }
+  .flat-item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--panel-border);
+    font-size: 13.5px;
+  }
+  .flat-item:last-child { border-bottom: none; }
+  .flat-item .n { color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; width: 18px; flex-shrink: 0; }
+  .group { margin-bottom: 22px; }
+  .group:last-child { margin-bottom: 0; }
+  .group-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.03em;
+    margin: 0 0 4px;
+  }
+  .group-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+  .group-desc { font-size: 12px; color: var(--muted); margin: 0 0 10px; padding-left: 14px; }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    padding-left: 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    position: relative;
+  }
+  .card.moved::after {
+    content: "↕";
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    color: var(--jade);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .card .tag { font-size: 9px; color: var(--faint); display: block; margin-top: 3px; }
+  .rationale {
+    margin-top: 40px;
+    background: color-mix(in srgb, var(--jade) 7%, transparent);
+    border: 1px solid color-mix(in srgb, var(--jade) 25%, transparent);
+    border-radius: 12px;
+    padding: 18px 20px;
+    max-width: 760px;
+  }
+  .rationale h2 { font-size: 14px; margin: 0 0 10px; color: var(--jade); }
+  .rationale ol { margin: 0; padding-left: 18px; font-size: 13px; }
+  .rationale li { margin-bottom: 8px; }
+  .rationale li:last-child { margin-bottom: 0; }
+  .footer-note { margin-top: 28px; font-size: 12px; color: var(--faint); max-width: 760px; }
+</style>
+
+<div class="wrap">
+  <h1>八字全解 — 排版次序建议</h1>
+  <p class="sub">目前结果页是 24 张卡片从上到下平铺，没有视觉分组，找特定资讯需要一路滚动。以下是现状与建议的对照，仅为版面结构预览（内容为示意标题，非实际数据）。</p>
+
+  <div class="problem">
+    <b>现状问题：</b>24 个卡片按建置先后顺序排列（个人资料 → 时间线 → 命理分类 → 各领域 → 财富），没有主题分组，也没有章节标题——用户很难判断"看完这一段大概到哪了"。
+  </div>
+
+  <div class="cols">
+    <div>
+      <p class="colhead">现状（平铺 24 项）</p>
+      <div class="flat-list">
+        <div class="flat-item"><span class="n">01</span>個人資料（含八字圖表）</div>
+        <div class="flat-item"><span class="n">02</span>大運</div>
+        <div class="flat-item"><span class="n">03</span>流年太岁</div>
+        <div class="flat-item"><span class="n">04</span>流月運勢</div>
+        <div class="flat-item"><span class="n">05</span>貴人・驛馬・桃花・文昌</div>
+        <div class="flat-item"><span class="n">06</span>流年运势分析</div>
+        <div class="flat-item"><span class="n">07</span>合化关系详情</div>
+        <div class="flat-item"><span class="n">08</span>运势解说</div>
+        <div class="flat-item"><span class="n">09</span>身強身弱</div>
+        <div class="flat-item"><span class="n">10</span>日柱直斷</div>
+        <div class="flat-item"><span class="n">11</span>十神格局</div>
+        <div class="flat-item"><span class="n">12</span>七大凶局提示</div>
+        <div class="flat-item"><span class="n">13</span>神煞查詢</div>
+        <div class="flat-item"><span class="n">14</span>感情婚姻應期分析</div>
+        <div class="flat-item"><span class="n">15</span>空亡黃金組合</div>
+        <div class="flat-item"><span class="n">16</span>反吟伏吟</div>
+        <div class="flat-item"><span class="n">17</span>八字健康</div>
+        <div class="flat-item"><span class="n">18</span>子女宮</div>
+        <div class="flat-item"><span class="n">19</span>財庫／大財庫</div>
+        <div class="flat-item"><span class="n">20</span>事業宮才能＋財富基因</div>
+        <div class="flat-item"><span class="n">21</span>恐懼／追求剖析</div>
+        <div class="flat-item"><span class="n">22</span>五種貴人資源</div>
+        <div class="flat-item"><span class="n">23</span>啟動流年好運</div>
+        <div class="flat-item"><span class="n">24</span>投資時機分析</div>
+      </div>
+    </div>
+
+    <div>
+      <p class="colhead">建议（分 3 组 + 组标题）</p>
+
+      <div class="group">
+        <p class="group-eyebrow"><span class="dot"></span>① 我是誰 — 命局本身</p>
+        <p class="group-desc">不随年份变动的基础分类，最先回答"这是什么样的命"</p>
+        <div class="card-grid">
+          <div class="card">個人資料<span class="tag">含八字圖表</span></div>
+          <div class="card moved">身強身弱</div>
+          <div class="card moved">日柱直斷</div>
+          <div class="card moved">十神格局</div>
+          <div class="card moved">神煞查詢</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="group-eyebrow"><span class="dot"></span>② 時機 — 大運流年怎麼走</p>
+        <p class="group-desc">所有跟「什麼時候」有關的内容集中在一起，包含流年觸發的警示</p>
+        <div class="card-grid">
+          <div class="card">大運</div>
+          <div class="card">流年太岁</div>
+          <div class="card">流月運勢</div>
+          <div class="card">貴人驛馬桃花文昌</div>
+          <div class="card">流年运势分析</div>
+          <div class="card">合化关系详情</div>
+          <div class="card">运势解说</div>
+          <div class="card moved">七大凶局提示</div>
+          <div class="card moved">空亡黃金組合</div>
+          <div class="card moved">反吟伏吟</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="group-eyebrow"><span class="dot"></span>③ 人生各領域</p>
+        <p class="group-desc">按生活主题深入——感情、子女、健康、财富，一次看完一个主题</p>
+        <div class="card-grid">
+          <div class="card moved">感情婚姻應期分析</div>
+          <div class="card moved">子女宮</div>
+          <div class="card moved">八字健康</div>
+          <div class="card">財庫／大財庫</div>
+          <div class="card">事業宮才能＋財富基因</div>
+          <div class="card">恐懼／追求剖析</div>
+          <div class="card">五種貴人資源</div>
+          <div class="card">啟動流年好運</div>
+          <div class="card">投資時機分析</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rationale">
+    <h2>为什么这样分</h2>
+    <ol>
+      <li><b>①「我是誰」提前</b>：身強身弱／日柱直斷／十神格局／神煞查詢原本被大運/流年区块打断在中间，其实它们跟個人資料一样都是"命局本身"的定性资讯，不受年份影响，适合最先看完。</li>
+      <li><b>②「時機」整并</b>：七大凶局提示、空亡黃金組合、反吟伏吟本质上都是"這一年大運流年觸發了什麼"，跟流年运势分析是同一件事，原本被拆散在後面几屏，现在收进同一组。</li>
+      <li><b>③「人生各領域」按主题聚合</b>：感情/子女/健康/財富原本分散、且財富相关 7 张卡（原財富八字独立页面）夹在中间——现在跟感情/子女/健康并列成一组，用户想看"财富"或"感情"时一次滚动到底就好，不用在其他主题间跳。</li>
+      <li>每组加一个带圆点的小标题（如「① 我是誰」），提供视觉分段与滚动进度感，不需要改成分页/子标签——保留现有单页滚动的简单性。</li>
+    </ol>
+  </div>
+
+  <p class="footer-note">此预览仅示意卡片标题与分组顺序，非最终视觉稿；卡片内部排版、颜色、间距沿用现有设计不变。若认可此分组，我会照此顺序调整 BaziComprehensive.tsx 的 JSX 排列。</p>
+</div>

@@ -235,6 +235,19 @@ const HONG_LUAN: Record<string, string> = { 子: "卯", 丑: "寅", 寅: "丑", 
 const TIAN_XI: Record<string, string> = { 子: "酉", 丑: "申", 寅: "未", 卯: "午", 辰: "巳", 巳: "辰", 午: "卯", 未: "寅", 申: "丑", 酉: "子", 戌: "亥", 亥: "戌" };
 const XUE_REN: Record<string, string> = { 甲: "卯", 乙: "辰", 丙: "午", 丁: "未", 戊: "午", 己: "未", 庚: "酉", 辛: "戌", 壬: "子", 癸: "丑" };
 
+// BUG FOUND AND FIXED (2026-07-21, owner: "why our portal do not have the complete 神煞?"):
+// 學堂/金輿/紅艷/祿神/羊刃/飛刃/流霞 all store BRANCH values (e.g. 紅艷's 辛→酉) but were being
+// checked with checkStems() (compares against p.stem) instead of checkBranches() — since stem
+// and branch character sets never overlap, this meant these 7 stars could NEVER fire for ANY
+// chart, for any user, silently, since the feature shipped. Confirmed by hand against a real
+// chart (day stem 辛未, year branch 酉, month branch 戌): 紅艷(辛→酉) and 祿神(辛→酉) should
+// hit 年, 羊刃(辛→戌) should hit 月 — none did before this fix. 天德貴人 had a narrower version
+// of the same bug: its classical table is genuinely mixed (a stem result for most month
+// branches, but a BRANCH result specifically for 卯/午/酉/子), so a plain checkStems() missed
+// those 4 cases only. The 8 table VALUES themselves were already source-validated in an
+// earlier session (cross-checked against the teacher's reference site, matched verbatim) —
+// only the comparison function routing them was wrong; no data changed here.
+
 // Tier B — exact full pillar (stem+branch) match, checked against either the day pillar
 // only or any of the 4 pillars, per source.
 const KUI_GANG = ["戊戌", "庚辰", "庚戌", "壬辰"]; // any pillar
@@ -288,6 +301,17 @@ export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
     const found = pillars.filter((p) => p.branch === target).map((p) => p.label);
     if (found.length) hits.push({ name, pillars: found, meaning });
   }
+  // For tables whose result can be EITHER a stem or a branch depending on the key (天德貴人's
+  // classical table is genuinely mixed: a stem result for most month branches, but a branch
+  // result for 卯/午/酉/子) — stem and branch character sets never overlap, so checking both
+  // and taking whichever actually matches is safe (no risk of a false positive from the "wrong"
+  // half firing).
+  function checkStemsOrBranches(table: Record<string, string>, key: string, name: string, meaning: string) {
+    const target = table[key];
+    if (!target) return;
+    const found = pillars.filter((p) => p.stem === target || p.branch === target).map((p) => p.label);
+    if (found.length) hits.push({ name, pillars: found, meaning });
+  }
   function checkExactPillars(list: string[], scope: "day" | "any", name: string, meaning: string) {
     if (scope === "day") {
       if (list.includes(ganzhi.日)) hits.push({ name, pillars: ["日"], meaning });
@@ -298,18 +322,18 @@ export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
   }
 
   checkStems(YUE_DE_GUI_REN, monthBranch, "月德貴人", "安祥巨福，福壽兩全，一生無險無虞。");
-  checkStems(TIAN_DE_GUI_REN, monthBranch, "天德貴人", "安祥巨福，福壽兩全，一生無險無虞。");
+  checkStemsOrBranches(TIAN_DE_GUI_REN, monthBranch, "天德貴人", "安祥巨福，福壽兩全，一生無險無虞。");
   checkBranches(HUA_GAI, dayBranch, "華蓋", "性情孤高、藝術／學術氣質濃厚；若逢空亡，容易有出世修行的傾向。");
   checkBranches(GU_CHEN, dayBranch, "孤辰", "個性孤獨，六親緣分較薄，年柱見之宜過房或由他人扶養，以免傷及父母。");
   checkBranches(GUA_SU, dayBranch, "寡宿", "個性孤獨，六親緣分較薄，若財星或官殺星死絕，婚姻感情路較辛苦。");
   checkBranches(JIANG_XING, dayBranch, "將星", "領導才能出眾，掌權之星；與凶星同見會放大其凶，與財官殺同見則能掌財掌權。");
-  checkStems(XUE_TANG, dayStem, "學堂", "才華出眾，適合從事教育、學術或公職。");
-  checkStems(JIN_YU, dayStem, "金輿", "婚姻美滿、配偶帶財，有助家運，人際關係良好。");
-  checkStems(HONG_YAN, dayStem, "紅艷", "人緣極佳、容貌出眾，性格浪漫多情，已婚者宜留意感情誘惑。");
-  checkStems(LU_SHEN, dayStem, "祿神", "積極進取、生活無虞，收入穩定；若與驛馬同見，主奔波中得財（祿馬交馳）。");
-  checkStems(YANG_REN, dayStem, "羊刃", "個性剛烈果斷，行動力強但容易衝動，六親緣分較薄；適合軍警、外科等專業。");
-  checkStems(FEI_REN, dayStem, "飛刃", "容易有意外受傷、破財、車關等狀況，宜多加留意安全。");
-  checkStems(LIU_XIA, dayStem, "流霞", "男命易有言語糾紛、車關、血光；女命則需留意孕產安全。");
+  checkBranches(XUE_TANG, dayStem, "學堂", "才華出眾，適合從事教育、學術或公職。");
+  checkBranches(JIN_YU, dayStem, "金輿", "婚姻美滿、配偶帶財，有助家運，人際關係良好。");
+  checkBranches(HONG_YAN, dayStem, "紅艷", "人緣極佳、容貌出眾，性格浪漫多情，已婚者宜留意感情誘惑。");
+  checkBranches(LU_SHEN, dayStem, "祿神", "積極進取、生活無虞，收入穩定；若與驛馬同見，主奔波中得財（祿馬交馳）。");
+  checkBranches(YANG_REN, dayStem, "羊刃", "個性剛烈果斷，行動力強但容易衝動，六親緣分較薄；適合軍警、外科等專業。");
+  checkBranches(FEI_REN, dayStem, "飛刃", "容易有意外受傷、破財、車關等狀況，宜多加留意安全。");
+  checkBranches(LIU_XIA, dayStem, "流霞", "男命易有言語糾紛、車關、血光；女命則需留意孕產安全。");
   checkBranches(JIN_KUI, dayBranch, "金匱", "理財與管理能力佳，行業中容易出類拔萃，穩健累積財富。");
   checkBranches(HONG_LUAN, yearBranch, "紅鸞", "感情婚姻星，容易有戀情加溫或婚事，作用神時尤佳。");
   checkBranches(TIAN_XI, yearBranch, "天喜", "喜慶／訂婚星，容易有值得慶祝的喜事，作用神時尤佳。");

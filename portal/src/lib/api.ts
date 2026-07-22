@@ -517,6 +517,15 @@ export interface DangerPatternHit {
   detail: string;
 }
 
+export type AdjacentRelationType =
+  | "天干合" | "地支六合" | "地支三合(半合)" | "地支六沖" | "地支六害" | "地支六破" | "地支三刑" | "地支自刑" | "地支子卯刑";
+
+export interface AdjacentRelation {
+  pillars: "時日" | "日月" | "月年";
+  type: AdjacentRelationType;
+  detail: string;
+}
+
 export interface BaziComprehensiveResponse {
   chart: BaziChart;
   targetYear: number;
@@ -528,6 +537,7 @@ export interface BaziComprehensiveResponse {
   guaStarName: string;
   guaTrigram: string;
   yearVoidBranches: [string, string];
+  adjacentPillarRelations: AdjacentRelation[];
   dayMasterStrength: DayMasterStrengthResult;
   relationshipTiming: RelationshipTimingSignal[];
   shensha: ShenshaHit[];

@@ -5,6 +5,8 @@ import PersonalDirections from "./components/PersonalDirections";
 import HexagramCasting from "./components/HexagramCasting";
 import FamilyMembers from "./components/FamilyMembers";
 import BaziComprehensive from "./components/BaziComprehensive";
+import Compatibility from "./components/Compatibility";
+import Admin from "./components/Admin";
 import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
 import { applyTheme, getInitialTheme, type Theme } from "./lib/theme";
 import { simplify } from "./lib/simplify";
@@ -12,8 +14,10 @@ import { simplify } from "./lib/simplify";
 // 流年大運/流年运势分析/財富八字 were all merged into 八字全解 (owner requests 2026-07-17: "move
 // 八字流年大运图表 and 流年运势分析 into 八字全解", then "把财富八字也并列到八字全解") — their standalone
 // tabs and components were removed; the getLuckCycles/getYearlyFortune/getWealthAnalysis API
-// calls now happen inside BaziComprehensive.tsx instead.
-type Tab = "chat" | "personal-directions" | "hexagram" | "bazi-comprehensive" | "members";
+// calls now happen inside BaziComprehensive.tsx instead. 合婚判斷法 went the OPPOSITE direction
+// on 2026-07-19 (owner: "合婚判断法可以单独as a tab") — pulled OUT of BaziComprehensive.tsx into
+// its own component/tab, since it's a two-person tool unrelated to a single chart's own report.
+type Tab = "chat" | "personal-directions" | "hexagram" | "bazi-comprehensive" | "compatibility" | "members" | "admin";
 
 // Version indicator (owner request 2026-07-17: a version/build number, not a date string,
 // shown small and faded on the right side of the header; followed up asking for a real
@@ -74,8 +78,13 @@ export default function App() {
         return <HexagramCasting />;
       case "bazi-comprehensive":
         return <BaziComprehensive />;
+      case "compatibility":
+        return <Compatibility />;
       case "members":
         return <FamilyMembers />;
+      case "admin":
+        // `user` is non-null here — renderTab() is only reachable past the `if (!user)` guard above.
+        return <Admin currentUser={user!} />;
     }
   }
 
@@ -96,9 +105,17 @@ export default function App() {
           <button onClick={() => setTab("bazi-comprehensive")} className={tabClass("bazi-comprehensive")}>
             八字全解
           </button>
+          <button onClick={() => setTab("compatibility")} className={tabClass("compatibility")}>
+            合婚判斷法
+          </button>
           <button onClick={() => setTab("members")} className={tabClass("members")}>
             家庭成员
           </button>
+          {user.is_admin && (
+            <button onClick={() => setTab("admin")} className={tabClass("admin")}>
+              管理
+            </button>
+          )}
         </nav>
         <div className="flex items-center gap-3">
           <span className="text-[10px] opacity-30 tabular-nums" title={`构建时间：${__BUILD_TIME__}`}>
