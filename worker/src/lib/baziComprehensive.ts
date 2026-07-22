@@ -3,7 +3,7 @@
 // zhugece, briefly re-published 2026-07-15 for this crawl — see data/zhugece_site_mirror/
 // and pipeline/crawl_zhugece_site.py). Distinct from worker/src/lib/wealthBazi.ts, which is
 // sourced from a different (wealth-focused) course.
-import { tenGod, HIDDEN_STEMS, type BaziChartResult } from "./baziChart";
+import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, type BaziChartResult } from "./baziChart";
 
 // ---------------------------------------------------------------------------
 // 身強身弱 (Day-Master Strength) — 八分法, the course's own named method.
@@ -98,12 +98,9 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
 // no ambiguity in this section (unlike page 50 above), so used directly without re-rendering
 // page images.
 //
-// NOT implemented: 暗合 (hidden/secret branch combination), named in conditions 4 and 5 of
-// the source alongside 六合/半合/同支, but the source text names it without giving the
-// specific branch-pair table — multiple different classical conventions exist for which
-// pairs count as 暗合, and guessing risks the exact mistake this project avoids. Flagged in
-// the handover; conditions 4 and 5 below check 六合/半合/同支 only, and will need 暗合 added
-// once that table is sourced.
+// 暗合 (hidden/secret branch combination) added 2026-07-22, conditions 4 and 5 below —
+// source: 八字秘诀 1-168.pdf (owner's own book) page 15, the 6-pair table now lives in
+// baziChart.ts's AN_HE_PAIRS/branchAnHe (shared, not duplicated here).
 const STEM_HE: Record<string, string> = { 甲: "己", 己: "甲", 乙: "庚", 庚: "乙", 丙: "辛", 辛: "丙", 丁: "壬", 壬: "丁", 戊: "癸", 癸: "戊" };
 const STEM_CHONG: Record<string, string> = { 甲: "庚", 庚: "甲", 乙: "辛", 辛: "乙", 丙: "壬", 壬: "丙", 丁: "癸", 癸: "丁" };
 const BRANCH_HE: Record<string, string> = { 子: "丑", 丑: "子", 寅: "亥", 亥: "寅", 卯: "戌", 戌: "卯", 辰: "酉", 酉: "辰", 巳: "申", 申: "巳", 午: "未", 未: "午" };
@@ -158,6 +155,8 @@ export function calculateRelationshipTiming(
       signals.push({ condition: 4, detail: `日支「${dayBranch}」為桃花，與流年同支，異性緣旺，容易有感情或婚姻的感應。` });
     } else if (SAN_HE_GROUP[dayBranch]?.includes(flowingYear.branch)) {
       signals.push({ condition: 4, detail: `日支「${dayBranch}」為桃花，與流年「${flowingYear.branch}」半合，異性緣旺，容易有感情或婚姻的感應。` });
+    } else if (branchAnHe(dayBranch, flowingYear.branch)) {
+      signals.push({ condition: 4, detail: `日支「${dayBranch}」為桃花，與流年「${flowingYear.branch}」暗合，異性緣旺，容易有感情或婚姻的感應。` });
     }
   }
   // 5. 日支為驛馬（寅申巳亥），流年與其六合/半合(限子午卯酉)/同支
@@ -168,6 +167,8 @@ export function calculateRelationshipTiming(
       signals.push({ condition: 5, detail: `日支「${dayBranch}」為驛馬，與流年同支，容易因外出、變動而有感情或婚姻的感應。` });
     } else if (TAO_HUA_BRANCHES.has(flowingYear.branch) && SAN_HE_GROUP[dayBranch]?.includes(flowingYear.branch)) {
       signals.push({ condition: 5, detail: `日支「${dayBranch}」為驛馬，與流年「${flowingYear.branch}」半合，容易因外出、變動而有感情或婚姻的感應。` });
+    } else if (branchAnHe(dayBranch, flowingYear.branch)) {
+      signals.push({ condition: 5, detail: `日支「${dayBranch}」為驛馬，與流年「${flowingYear.branch}」暗合，容易因外出、變動而有感情或婚姻的感應。` });
     }
   }
   // 6. 女命見官殺／男命見正偏財 in the flowing year (stem or branch main-qi)
@@ -210,11 +211,12 @@ export function calculateYearPillarCompatibility(branchA: string, branchB: strin
 // (貴人/驛馬/桃花/文昌). Source: 超越命運終極班 讲义 pages 150-170, cross-checked against
 // the teacher's own reference site (zhugece_site_mirror/b79885232bb91ffd, 论神煞, 42 images)
 // — the two sources matched essentially verbatim page-for-page, giving high confidence.
-// Extracted 2026-07-15. Deliberately NOT implemented here (flagged for later rather than
-// guessed): 學士 (no lookup rule found anywhere in the source), 元辰/勾絞煞 (need a
-// gender-parity + branch-offset rule that wasn't fully nailed down), 金神貴/挂劍煞/陰陽煞/
-// 三奇貴格 (compound multi-condition rules — 三奇貴格 in particular needs sequence-order
-// checking across 3 pillars, deferred for a follow-up pass rather than risk a subtle bug).
+// Extracted 2026-07-15. 三奇貴格/金神貴/勾絞 added 2026-07-22 from 八字秘诀 1-168.pdf (owner's
+// own book, 羅一鳴 material) — see the bottom of calculateShensha() for those three (note:
+// 陰陽煞 was already implemented earlier via the JIN_SHEN day-pillar table above — a separate
+// star from the new 金神貴, despite the similar English variable name). Deliberately still NOT
+// implemented (confirmed absent from every source checked, including a full two-pass read of
+// the 168-page book): 學士, 元辰, 挂劍煞.
 // Tier A — single key (月支/日支/日干/年支) -> stem or branch result(s), checked against
 // all 4 pillars' matching half (stems or branches).
 const YUE_DE_GUI_REN: Record<string, string> = { 寅: "丙", 卯: "甲", 辰: "壬", 巳: "庚", 午: "丙", 未: "甲", 申: "壬", 酉: "庚", 戌: "丙", 亥: "甲", 子: "壬", 丑: "庚" };
@@ -399,6 +401,45 @@ export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
   const season = ["寅", "卯", "辰"].includes(monthBranch) ? "春" : ["巳", "午", "未"].includes(monthBranch) ? "夏" : ["申", "酉", "戌"].includes(monthBranch) ? "秋" : "冬";
   if (ganzhi.日 === SEASON_DAY_PILLAR[season]) {
     hits.push({ name: "天赦貴", pillars: ["日"], meaning: "一生逢凶化吉，重大災厄較容易化解。" });
+  }
+
+  // Added 2026-07-22, source: 八字秘诀 1-168.pdf (owner's own physical/digital book,
+  // 羅一鳴 material — verified against two independent full-book research passes).
+  // 三奇貴格：日→月→年天干依序恰好排成三組三奇之一即為「貴」；順序不符（字相同但排列不同）
+  // book calls that「混奇」— a non-pure variant, deliberately not flagged as a hit here since
+  // it is explicitly the "not achieved" case, not a second positive pattern.
+  const SAN_QI_TRIADS: string[][] = [
+    ["甲", "戊", "庚"], // 天上三奇
+    ["壬", "癸", "辛"], // 人中三奇
+    ["乙", "丙", "丁"], // 地下三奇
+  ];
+  {
+    const sequence = [dayStem, chart.month.stem, chart.year.stem];
+    const isSanQi = SAN_QI_TRIADS.some((triad) => triad.every((s, i) => s === sequence[i]));
+    if (isSanQi) {
+      hits.push({ name: "三奇貴格", pillars: ["日", "月", "年"], meaning: "才華洋溢、氣度不凡，容易有出眾的成就與際遇，是難得一見的貴格。" });
+    }
+  }
+  // 金神貴：時柱或日柱為乙丑／己巳／癸酉，且日干須為甲或己，並月支須為火（巳／午）。書中另有
+  // 「否則須運逢火鄉方能富貴」的大運層面加強條件，屬於流年大運分析範疇，此處僅判斷命局本身。
+  const JIN_SHEN_GUI_PILLARS = new Set(["乙丑", "己巳", "癸酉"]);
+  {
+    const found: string[] = [];
+    if (JIN_SHEN_GUI_PILLARS.has(ganzhi.時)) found.push("時");
+    if (JIN_SHEN_GUI_PILLARS.has(ganzhi.日)) found.push("日");
+    const dayStemOk = dayStem === "甲" || dayStem === "己";
+    const monthHasFire = monthBranch === "巳" || monthBranch === "午";
+    if (found.length && dayStemOk && monthHasFire) {
+      hits.push({ name: "金神貴", pillars: found, meaning: "個性剛毅果斷、思路敏捷，具備不畏艱難、化危為機的特質；行運遇火更能發揮所長、成就富貴。" });
+    }
+  }
+  // 勾絞：以年支查對應地支。書中此表為單一對照（不分性別方向），與坊間常見「陽男陰女順排、
+  // 陰男陽女逆排」的版本不同——依本專案「以羅一鳴本人材料為準」的既定原則採用書中版本。
+  const GOU_JIAO: Record<string, string> = { 子: "卯", 丑: "辰", 寅: "巳", 卯: "午", 辰: "未", 巳: "申", 午: "酉", 未: "戌", 申: "亥", 酉: "子", 戌: "丑", 亥: "寅" };
+  {
+    const target = GOU_JIAO[yearBranch];
+    const found = pillars.filter((p) => p.branch === target).map((p) => p.label);
+    if (found.length) hits.push({ name: "勾絞", pillars: found, meaning: "容易涉及是非、官非或牢獄之災，宜謹言慎行、避免捲入紛爭。" });
   }
 
   return hits;
@@ -777,9 +818,13 @@ export function calculateSuccessFailure(chart: BaziChartResult): SuccessFailureR
 //   an authoring typo in the source slide (a dropped 不), but getting the direction wrong
 //   would give exactly backwards advice, so this specific sub-condition is skipped entirely
 //   for the male case rather than guessed in either direction.
-// - "時柱入墓" (page 365) and "大運走子女星的死墓絕之地" (page 370) — both need a full
-//   十二長生 (Twelve Life-Stage) table, which this codebase doesn't have yet (would need its
-//   own sourcing/validation pass); skipped rather than approximated.
+// - "時柱入墓" (page 365) — implemented 2026-07-22, see palaceClashes below, once the 十二
+//   長生 table was sourced (八字秘诀 1-168.pdf page 61).
+// - "大運走子女星的死墓絕之地" (page 370) — still deferred even with the table now available:
+//   "子女星" is a Ten-God CATEGORY (正官/七殺 or 食神/傷官), not a single stem, and a real
+//   chart can have 0, 1, or 2 different literal stems occupying that category — which one's
+//   own 十二長生 cycle to evaluate the 大運 branch against isn't specified by the source text,
+//   so guessing would risk the exact mistake this project avoids.
 // - 算子女數目 (page 368, counting the NUMBER of children) — explicitly a two-person
 //   "夫妻共參" method requiring the partner's chart too, and the source's description doesn't
 //   reduce to a precise count formula; not attempted here.
@@ -841,12 +886,14 @@ export interface ChildrenPalaceResult {
 //
 // NOT implemented (deferred, not guessed) — the other 5 items in the source's own 7-item
 // list (page 301-318): 凶運 (needs a full 10-year 大運 忌神 classification not built), 四柱
-// 搖動 (needs a 4-pillar-vs-4-pillar clash/combine matrix), 納音五行 (needs a 納音 lookup
-// table), 用神被沖克／破格 (needs a per-useful-god clash check not yet built), 犯太歲
-// (already covered by the existing Luck-Cycles tool's own 太歲 handling), and the source's
-// own literal item 7 "月令衰弱／殺攻官攻" (page 318 — needs a 十二長生 table this codebase
-// doesn't have; the 官殺攻身/傷官見官 formulation used below comes from page 227 instead,
-// which needs no such table).
+// 搖動 (needs a 4-pillar-vs-4-pillar clash/combine matrix), 納音五行 (a full 納音 lookup
+// table now exists — baziChart.ts's nayin() — but the exact triggering condition's wording
+// from page 301-318 hasn't been re-extracted, so still deferred rather than guessed), 用神
+// 被沖克／破格 (needs a per-useful-god clash check not yet built), 犯太歲 (already covered
+// by the existing Luck-Cycles tool's own 太歲 handling), and the source's own literal item 7
+// "月令衰弱／殺攻官攻" (page 318 — a 十二長生 table now exists too, same caveat: this
+// specific condition's exact wording hasn't been re-extracted; the 官殺攻身/傷官見官
+// formulation used below comes from page 227 instead, which needed no such table).
 export interface DangerPatternHit {
   name: string;
   detail: string;
@@ -968,6 +1015,14 @@ export function calculateChildrenPalace(
   else if (branchXingHit) palaceClashes.push("日柱與時柱地支相刑：根基禍害，影響大而深遠，多見諸關系破裂，親子離異或傷病夭亡之類。");
   if (stemsClash && (branchChongHit || branchXingHit)) {
     palaceClashes.push("日時兩柱天克地沖或天克地刑：可斷夫妻離異，而殃及子女，造成兩代關系永遠決裂，又可斷為婦女產厄，子女出生時有意外，母子壹同出現兇險。");
+  }
+  // 時柱入墓 (page 365) — added 2026-07-22 once the 十二長生 table became available (source:
+  // 八字秘诀 1-168.pdf page 61). Evaluated relative to the day master's own stem against the
+  // hour branch, the standard/default convention for this table (十二長生 states describe the
+  // day master's own life-force stage at a given branch unless a specific OTHER star's stem is
+  // named — no such stem is named here, this condition names only "時柱").
+  if (lifeStage(dayStem, hourBranch) === "墓") {
+    palaceClashes.push("時柱入墓：日主在時支走入墓庫，子女宮的力量較弱，容易影響子女緣分或子女的成就發展。");
   }
 
   // 星宮同參 (page 367).

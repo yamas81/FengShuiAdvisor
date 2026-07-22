@@ -48,6 +48,63 @@ export const HIDDEN_STEMS: Record<string, string[]> = {
   亥: ["壬", "甲"],
 };
 
+// 十二長生 (Twelve Life-Stages) — standard classical table (public domain), each of the
+// 10 stems' life-force stage at each of the 12 branches, 長生→養 order. Source: 八字秘诀
+// 1-168.pdf (owner's own book, 羅一鳴 material) page 61, extracted verbatim 2026-07-22 via
+// page-image render (no OCR ambiguity) and cross-checked against the standard classical
+// canon — every column matches exactly, including 戊 sharing 丙's sequence and 己 sharing
+// 丁's (寄生於火局, the standard convention for Earth's life-stages).
+const LIFE_STAGE_ORDER = ["長生", "沐浴", "冠帶", "臨官", "帝旺", "衰", "病", "死", "墓", "絕", "胎", "養"] as const;
+export type LifeStage = (typeof LIFE_STAGE_ORDER)[number];
+const LIFE_STAGE_BRANCHES: Record<string, string[]> = {
+  甲: ["亥", "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌"],
+  乙: ["午", "巳", "辰", "卯", "寅", "丑", "子", "亥", "戌", "酉", "申", "未"],
+  丙: ["寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥", "子", "丑"],
+  丁: ["酉", "申", "未", "午", "巳", "辰", "卯", "寅", "丑", "子", "亥", "戌"],
+  戊: ["寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥", "子", "丑"],
+  己: ["酉", "申", "未", "午", "巳", "辰", "卯", "寅", "丑", "子", "亥", "戌"],
+  庚: ["巳", "午", "未", "申", "酉", "戌", "亥", "子", "丑", "寅", "卯", "辰"],
+  辛: ["子", "亥", "戌", "酉", "申", "未", "午", "巳", "辰", "卯", "寅", "丑"],
+  壬: ["申", "酉", "戌", "亥", "子", "丑", "寅", "卯", "辰", "巳", "午", "未"],
+  癸: ["卯", "寅", "丑", "子", "亥", "戌", "酉", "申", "未", "午", "巳", "辰"],
+};
+const LIFE_STAGE_TABLE: Record<string, Record<string, LifeStage>> = Object.fromEntries(
+  Object.entries(LIFE_STAGE_BRANCHES).map(([stem, branches]) => [
+    stem,
+    Object.fromEntries(branches.map((branch, i) => [branch, LIFE_STAGE_ORDER[i]])),
+  ])
+);
+export function lifeStage(stem: string, branch: string): LifeStage {
+  return LIFE_STAGE_TABLE[stem][branch];
+}
+
+// 納音五行 (Nayin) — standard classical 60-entry table (public domain), each 干支 pair
+// sharing one Nayin phrase (its element is the phrase's own last character). Source: same
+// page-image extraction, book page 45, all 60 entries on a single page, no ambiguity.
+const NAYIN_GROUPS: [string[], string][] = [
+  [["甲子", "乙丑"], "海中金"], [["丙寅", "丁卯"], "爐中火"], [["戊辰", "己巳"], "大林木"], [["庚午", "辛未"], "路傍土"], [["壬申", "癸酉"], "劍鋒金"],
+  [["甲戌", "乙亥"], "山頭火"], [["丙子", "丁丑"], "澗下水"], [["戊寅", "己卯"], "城頭土"], [["庚辰", "辛巳"], "白蠟金"], [["壬午", "癸未"], "楊柳木"],
+  [["甲申", "乙酉"], "泉中水"], [["丙戌", "丁亥"], "屋上土"], [["戊子", "己丑"], "霹靂火"], [["庚寅", "辛卯"], "松柏木"], [["壬辰", "癸巳"], "長流水"],
+  [["甲午", "乙未"], "沙中金"], [["丙申", "丁酉"], "山下火"], [["戊戌", "己亥"], "平地木"], [["庚子", "辛丑"], "壁上土"], [["壬寅", "癸卯"], "金箔金"],
+  [["甲辰", "乙巳"], "覆燈火"], [["丙午", "丁未"], "天河水"], [["戊申", "己酉"], "大驛土"], [["庚戌", "辛亥"], "釵釧金"], [["壬子", "癸丑"], "桑柘木"],
+  [["甲寅", "乙卯"], "大溪水"], [["丙辰", "丁巳"], "沙中土"], [["戊午", "己未"], "天上火"], [["庚申", "辛酉"], "石榴木"], [["壬戌", "癸亥"], "大海水"],
+];
+const NAYIN_TABLE: Record<string, string> = Object.fromEntries(NAYIN_GROUPS.flatMap(([ganzhis, name]) => ganzhis.map((gz) => [gz, name])));
+export function nayin(stem: string, branch: string): { name: string; element: string } {
+  const name = NAYIN_TABLE[stem + branch];
+  return { name, element: name[name.length - 1] };
+}
+
+// 地支暗合 (Hidden/Secret Branch Combination) — 6 pairs, each working via a shared 祿
+// (stem-prosperity) position except 寅丑 which works via direct hidden-stem combination
+// (甲己合, since 寅 hides 甲 and 丑 hides 己). Source: same extraction, book page 15.
+export const AN_HE_PAIRS: [string, string][] = [
+  ["寅", "丑"], ["申", "卯"], ["亥", "午"], ["子", "巳"], ["寅", "午"], ["巳", "酉"],
+];
+export function branchAnHe(a: string, b: string): boolean {
+  return AN_HE_PAIRS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+
 const ZODIAC: Record<string, string> = {
   子: "鼠", 丑: "牛", 寅: "虎", 卯: "兔", 辰: "龍", 巳: "蛇",
   午: "馬", 未: "羊", 申: "猴", 酉: "雞", 戌: "狗", 亥: "豬",
