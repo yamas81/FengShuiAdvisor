@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -102,39 +103,65 @@ def main():
             print(f"SKIP (already chunked, {existing} chunks): {rel_path}")
             continue
 
-        if media_kind == "video":
-            src = (args.transcripts_dir / args.root_course / rel_path).with_suffix(".json")
-            if not src.exists():
-                continue
-            data = json.loads(src.read_text(encoding="utf-8"))
-            for seq, (start, text) in enumerate(chunk_segments(data["segments"])):
-                insert_chunk(conn, source_file_id, seq, f"ts={fmt_ts(start)}", text, "speech", data.get("language"))
-                total_chunks += 1
-
-        elif media_kind == "pdf":
-            src = (args.extracted_dir / args.root_course / rel_path).with_suffix(".json")
-            if not src.exists():
-                continue
-            data = json.loads(src.read_text(encoding="utf-8"))
-            seq = 0
-            for page in data["pages"]:
-                for c in chunk_text(page["text"]):
-                    insert_chunk(conn, source_file_id, seq, f"page={page['page']}", c, "document", "zh")
-                    seq += 1
+        try:
+            if media_kind == "video":
+                src = (args.transcripts_dir / args.root_course / rel_path).with_suffix(".json")
+                if not src.exists():
+                    continue
+                data = json.loads(src.read_text(encoding="utf-8"))
+                for seq, (start, text) in enumerate(chunk_segments(data["segments"])):
+                    insert_chunk(conn, source_file_id, seq, f"ts={fmt_ts(start)}", text, "speech", data.get("language"))
                     total_chunks += 1
 
-        elif media_kind == "pptx":
-            src = (args.extracted_dir / args.root_course / rel_path).with_suffix(".json")
-            if not src.exists():
-                continue
-            data = json.loads(src.read_text(encoding="utf-8"))
-            seq = 0
-            for slide in data["slides"]:
-                combined = (slide["text"] + "\n" + slide["notes"]).strip()
-                for c in chunk_text(combined):
-                    insert_chunk(conn, source_file_id, seq, f"slide={slide['slide']}", c, "slide", "zh")
-                    seq += 1
-                    total_chunks += 1
+            elif media_kind == "pdf":
+                src = (args.extracted_dir / args.root_course / rel_path).with_suffix(".json")
+                if not src.exists():
+                    continue
+                data = json.loads(src.read_text(encoding="utf-8"))
+                seq = 0
+                for page in data["pages"]:
+                    for c in chunk_text(page["text"]):
+                        insert_chunk(conn, source_file_id, seq, f"page={page['page']}", c, "document", "zh")
+                        seq += 1
+                        total_chunks += 1
+
+            elif media_kind == "pptx":
+                # Try the original bare-suffix path first (data/.../X.json — still how the vast
+                # majority of already-extracted pptx files are named), falling back to the
+                # appended-suffix path (X.pptx.json) that parse_pptx.py now writes to, specifically
+                # to avoid colliding with a same-named .pdf's output at the bare path (found
+                # 2026-07-19: 何建国.pdf/.pptx and 林丽冠.pdf/.pptx under 八字/Archive shared a path,
+                # so the .pptx side was silently never actually extracted). Checking bare-path first
+                # keeps every pre-existing extraction working without needing to re-extract anything.
+                src = (args.extracted_dir / args.root_course / rel_path).with_suffix(".json")
+                if not src.exists():
+                    src = Path(str(args.extracted_dir / args.root_course / rel_path) + ".json")
+                if not src.exists():
+                    continue
+                data = json.loads(src.read_text(encoding="utf-8"))
+                if "slides" not in data:
+                    # The bare path exists but holds a same-named .pdf's extraction (an
+                    # already-collided file from before this fix) — use the disambiguated path.
+                    alt = Path(str(args.extracted_dir / args.root_course / rel_path) + ".json")
+                    if alt.exists():
+                        data = json.loads(alt.read_text(encoding="utf-8"))
+                seq = 0
+                for slide in data["slides"]:
+                    combined = (slide["text"] + "\n" + slide["notes"]).strip()
+                    for c in chunk_text(combined):
+                        insert_chunk(conn, source_file_id, seq, f"slide={slide['slide']}", c, "slide", "zh")
+                        seq += 1
+                        total_chunks += 1
+        except Exception as e:
+            # One malformed/unexpected file must not abort chunking for every other file in this
+            # program — a prior version let this propagate, which silently blocked an entire
+            # program's chunking, permanently, across multiple separate pipeline runs (discovered
+            # 2026-07-19: 八字/Archive's chunker.py call had failed identically on 2026-07-14, -15,
+            # and -18 for exactly this reason, and nothing after the bad file in rel_path order ever
+            # got chunked in the meantime).
+            conn.rollback()
+            print(f"  FAILED (skipping this file, continuing): {rel_path}: {e}", file=sys.stderr)
+            continue
 
         conn.commit()
         print(f"Chunked: {rel_path}")

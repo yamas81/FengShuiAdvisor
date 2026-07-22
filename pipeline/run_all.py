@@ -13,7 +13,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from common import DEFAULT_DB, PROJECT_ROOT, get_conn
+from common import DEFAULT_DB, PROJECT_ROOT, get_conn, write_live_status
 
 PYTHON = str(PROJECT_ROOT / ".venv" / "Scripts" / "python.exe")
 LOG_PATH = PROJECT_ROOT / "data" / "run_all.log"
@@ -60,6 +60,7 @@ def main():
     log(f"Starting full run over {len(programs)} programs.")
     for i, (root_course, program) in enumerate(programs, 1):
         log(f"[{i}/{len(programs)}] {root_course} / {program}")
+        write_live_status(current_program={"root_course": root_course, "program": program, "index": i, "total": len(programs)})
 
         run_step("extract_audio.py", root_course, program)
         run_step("transcribe.py", root_course, program, model="medium", device="cpu", compute_type="int8")

@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from common import DEFAULT_DB, DEFAULT_SOURCE_ROOT, PROJECT_ROOT, full_path, get_conn
+from common import DEFAULT_DB, DEFAULT_SOURCE_ROOT, PROJECT_ROOT, full_path, get_conn, write_live_status
 
 DEFAULT_OUT_DIR = PROJECT_ROOT / "data" / "extracted"
 
@@ -48,11 +48,18 @@ def main():
 
     for source_file_id, rel_path in rows:
         src = full_path(args.root_course, rel_path, args.source_root)
-        out_json = (args.out_dir / args.root_course / rel_path).with_suffix(".json")
+        # Append rather than replace the suffix (.pptx.json, not .json) — a bare .with_suffix(".json")
+        # collides with extract_pdf.py's output whenever a same-named .pdf and .pptx both exist in the
+        # same folder (found 2026-07-19: 何建国.pdf/.pptx and 林丽冠.pdf/.pptx both did, under 八字/Archive
+        # — extract_pdf.py ran first and won the shared path, so this script's own "already extracted"
+        # skip-check silently treated the PPTX as done despite never actually extracting it).
+        out_json = Path(str(args.out_dir / args.root_course / rel_path) + ".json")
         if out_json.exists():
             print(f"SKIP (already extracted): {rel_path}")
             continue
         print(f"Extracting PPTX: {rel_path}")
+        write_live_status(current_step="parse_pptx",
+                           current_file={"root_course": args.root_course, "program": args.program, "rel_path": rel_path})
         try:
             slides = extract_pptx(src)
         except Exception as e:
@@ -63,6 +70,10 @@ def main():
             "source_file_id": source_file_id, "rel_path": rel_path, "slides": slides,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"  -> {out_json}  ({len(slides)} slides)")
+        write_live_status(current_file=None, last_completed={
+            "root_course": args.root_course, "program": args.program, "rel_path": rel_path,
+            "step": "parse_pptx", "detail": f"{len(slides)} slides",
+        })
 
 
 if __name__ == "__main__":
