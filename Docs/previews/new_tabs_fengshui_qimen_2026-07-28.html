@@ -1,0 +1,318 @@
+<title>风水／奇門新分頁排版建議</title>
+<style>
+  :root {
+    --paper: #e9e4dc;
+    --ink: #15110d;
+    --panel: #ffffff;
+    --panel-border: rgba(21,17,13,0.1);
+    --seal: #a6392c;
+    --jade: #4b6b57;
+    --gold: #ad8a46;
+    --sky: #3e5b66;
+    --muted: rgba(21,17,13,0.6);
+    --faint: rgba(21,17,13,0.4);
+  }
+  :root[data-theme="dark"] {
+    --paper: #15110d;
+    --ink: #ede8e0;
+    --panel: #221c15;
+    --panel-border: rgba(255,255,255,0.1);
+    --seal: #c65a4a;
+    --jade: #6fa189;
+    --gold: #c7a565;
+    --sky: #7fa8b8;
+    --muted: rgba(237,232,224,0.62);
+    --faint: rgba(237,232,224,0.4);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #15110d;
+      --ink: #ede8e0;
+      --panel: #221c15;
+      --panel-border: rgba(255,255,255,0.1);
+      --seal: #c65a4a;
+      --jade: #6fa189;
+      --gold: #c7a565;
+      --sky: #7fa8b8;
+      --muted: rgba(237,232,224,0.62);
+      --faint: rgba(237,232,224,0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    padding: 40px 20px 80px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  h2.tabtitle { font-size: 18px; font-weight: 700; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 32px; max-width: 700px; }
+  .toc { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 44px; }
+  .toc a {
+    font-size: 12.5px; text-decoration: none; color: var(--muted); border: 1px solid var(--panel-border);
+    border-radius: 999px; padding: 6px 14px; background: var(--panel);
+  }
+  .toc a:hover { color: var(--ink); border-color: var(--seal); }
+
+  .tabsection { margin-bottom: 56px; padding-bottom: 48px; border-bottom: 1px solid var(--panel-border); scroll-margin-top: 16px; }
+  .tabsection:last-of-type { border-bottom: none; }
+  .badge {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .badge.live { color: var(--jade); background: color-mix(in srgb, var(--jade) 14%, transparent); }
+  .badge.new { color: var(--seal); background: color-mix(in srgb, var(--seal) 14%, transparent); }
+
+  .problem {
+    background: color-mix(in srgb, var(--seal) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--seal) 30%, transparent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--ink);
+    margin: 16px 0 28px;
+    max-width: 760px;
+  }
+  .problem b { color: var(--seal); }
+
+  .colhead { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; font-weight: 600; }
+
+  .group { margin-bottom: 22px; }
+  .group:last-child { margin-bottom: 0; }
+  .group-eyebrow {
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;
+    color: var(--gold); letter-spacing: 0.03em; margin: 0 0 4px;
+  }
+  .group-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+  .group-desc { font-size: 12px; color: var(--muted); margin: 0 0 10px; padding-left: 14px; }
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; padding-left: 14px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px;
+    padding: 10px 12px; font-size: 12.5px; position: relative;
+  }
+  .card.pending::after {
+    content: "⏳"; position: absolute; top: 8px; right: 10px; font-size: 11px;
+  }
+  .card.chat::after {
+    content: "💬"; position: absolute; top: 8px; right: 10px; font-size: 11px;
+  }
+  .card .tag { font-size: 9.5px; color: var(--faint); display: block; margin-top: 3px; }
+
+  .rationale {
+    margin-top: 28px;
+    background: color-mix(in srgb, var(--jade) 7%, transparent);
+    border: 1px solid color-mix(in srgb, var(--jade) 25%, transparent);
+    border-radius: 12px;
+    padding: 18px 20px;
+    max-width: 760px;
+  }
+  .rationale h3 { font-size: 13.5px; margin: 0 0 10px; color: var(--jade); }
+  .rationale ol, .rationale ul { margin: 0; padding-left: 18px; font-size: 13px; }
+  .rationale li { margin-bottom: 8px; }
+  .rationale li:last-child { margin-bottom: 0; }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin: 14px 0 24px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  .footer-note { margin-top: 40px; font-size: 12px; color: var(--faint); max-width: 760px; }
+</style>
+
+<div class="wrap">
+  <h1>三個分頁排版預覽 — 八字全解（現行）／风水鉴定（新）／奇門排盤（新）</h1>
+  <p class="sub">承接 2026-07-19 已核准的「八字全解」分組排版，這裡先重現該結構作為對照基準，再用同一套視覺語言，把 07-28 兩份 corpus review（<code>fengshui_review_2026-07-28.html</code>、<code>qimen_review_2026-07-28.html</code>）裡標記為「可計算／可補充」的項目，畫成风水鉴定與奇門排盤兩個新分頁的排版建議。仅示意卡片標題與分組邏輯，非最終視覺稿。</p>
+
+  <div class="toc">
+    <a href="#bazi">① 八字全解（現行）</a>
+    <a href="#fengshui">② 风水鉴定（新分頁建議）</a>
+    <a href="#qimen">③ 奇門排盤（新分頁建議）</a>
+  </div>
+
+  <div class="tabsection" id="bazi">
+    <h2 class="tabtitle">八字全解 <span class="badge live">現行 · 已上線</span></h2>
+    <p class="sub" style="margin-bottom:16px;">2026-07-19 核准並已套用到 <code>BaziComprehensive.tsx</code> 的三組分區——這裡重現作為下面兩個新分頁的排版參照,不是新的建議。</p>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>① 我是誰 — 命局本身</p>
+      <p class="group-desc">不隨年份變動的基礎分類，最先回答「這是什麼樣的命」</p>
+      <div class="card-grid">
+        <div class="card">個人資料<span class="tag">含八字圖表</span></div>
+        <div class="card">身強身弱</div>
+        <div class="card">日柱直斷</div>
+        <div class="card">十神格局</div>
+        <div class="card">神煞查詢</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>② 時機 — 大運流年怎麼走</p>
+      <p class="group-desc">所有跟「什麼時候」有關的內容集中在一起，含流年觸發的警示</p>
+      <div class="card-grid">
+        <div class="card">大運</div>
+        <div class="card">流年太岁</div>
+        <div class="card">流月運勢</div>
+        <div class="card">貴人驛馬桃花文昌</div>
+        <div class="card">流年运势分析</div>
+        <div class="card">合化关系详情</div>
+        <div class="card">运势解说</div>
+        <div class="card">七大凶局提示</div>
+        <div class="card">空亡黃金組合</div>
+        <div class="card">反吟伏吟</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>③ 人生各領域</p>
+      <p class="group-desc">按生活主題深入——感情、子女、健康、財富</p>
+      <div class="card-grid">
+        <div class="card">感情婚姻應期分析</div>
+        <div class="card">子女宮</div>
+        <div class="card">八字健康</div>
+        <div class="card">財庫／大財庫</div>
+        <div class="card">事業宮才能＋財富基因</div>
+        <div class="card">恐懼／追求剖析</div>
+        <div class="card">五種貴人資源</div>
+        <div class="card">啟動流年好運</div>
+        <div class="card">投資時機分析</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabsection" id="fengshui">
+    <h2 class="tabtitle">风水鉴定 <span class="badge new">新分頁建議</span></h2>
+
+    <div class="problem">
+      <b>現狀：</b>风水目前沒有任何專屬分頁——唯一相關的工具是「個人吉方」，但它掛在八字分頁下（因為輸入是出生資料，不是房屋座向）。风水本身只透過聊天問答呈現，904 頁课程材料裡已核實可計算/可補充的內容都還沒有落地的介面。
+    </div>
+
+    <p class="colhead">建議（分 4 組）</p>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>① 排盤基礎 — 輸入座向與年份</p>
+      <p class="group-desc">房屋的座向＋入宅年份決定了下面所有排盤結果，是這個分頁的起點</p>
+      <div class="card-grid">
+        <div class="card">玄空飛星排盤<span class="tag">向盤／山盤</span></div>
+        <div class="card">城門訣查詢</div>
+        <div class="card">正零神水法</div>
+        <div class="card pending">三元納氣檢查<span class="tag">待確認教師原始出處</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>② 進階格局 — 排盤之後才看得出的組合</p>
+      <p class="group-desc">建立在①的排盤結果上，屬於加分/警示層</p>
+      <div class="card-grid">
+        <div class="card">山星／向星合十局<span class="tag">附加於排盤結果</span></div>
+        <div class="card pending">天龍八局水法<span class="tag">缺24山對照表</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>③ 現場診斷 — 不需要排盤，直接看戶型</p>
+      <p class="group-desc">輸入方式跟①②不同：需要平面圖或照片，不是座向數字</p>
+      <div class="card-grid">
+        <div class="card">缺角診斷<span class="tag">需上傳平面圖</span></div>
+        <div class="card chat">風水小貼士合集<span class="tag">~30項形煞速查，內容庫</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>④ 提醒與化解</p>
+      <p class="group-desc">排盤/診斷之後的行動建議</p>
+      <div class="card-grid">
+        <div class="card chat">淨化磁場月曆提醒<span class="tag">內容庫，暫無書面出處</span></div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span>⏳ 待補資料才能上線</span>
+      <span>💬 內容庫／灌流聊天，非獨立計算卡片</span>
+    </div>
+
+    <div class="rationale">
+      <h3>為什麼這樣分</h3>
+      <ol>
+        <li><b>①排盤基礎優先</b>：跟八字的「個人資料」一樣，這是所有其他卡片的共同輸入來源（座向＋年份），排在最前面。</li>
+        <li><b>②進階格局獨立一組</b>：山星向星合十局、天龍八局都是「排盤算出來之後才判斷」的加分/警示層，邏輯上跟①同源但屬於下一步，拆開避免①太擁擠。</li>
+        <li><b>③現場診斷用不同輸入</b>：缺角診斷需要上傳平面圖，跟①②的「輸入座向數字」是完全不同的互動方式——參考八字分頁的做法，输入形態不同的工具即使主題相近也拆開處理。</li>
+        <li><b>④只有內容庫性質的项目</b>：淨化磁場月曆目前只有口語化的影片來源，沒有書面依據，先當作提醒/內容庫，不包裝成正式計算工具，避免對使用者過度承諾準確度。</li>
+        <li>天龍八局、三元納氣兩張卡帶 ⏳ 標記——可以先上線但顯示「資料來源待補充」，或等 <code>fengshui_review_2026-07-28.html</code> §07 的待決事項確認後再上，兩種做法都可以，這裡先按「可以先上線但標注」畫。</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="tabsection" id="qimen">
+    <h2 class="tabtitle">奇門排盤 <span class="badge new">新分頁建議</span></h2>
+
+    <div class="problem">
+      <b>現狀：</b>奇門目前完全沒有計算工具，項目筆記裡原本標示「奇門過於複雜、無法驗證」而整個擱置。07-28 的研究重新確認：排盤本身其實是有完整公式與兩個真實範例可查的，加上 <code>命盘/</code> 資料夾裡疑似能替代原本亂碼樣本的 18 份乾淨命盤，狀況比原先預期樂觀。
+    </div>
+
+    <p class="colhead">建議（分 4 組）</p>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>① 排盤基礎 — 輸入時間</p>
+      <p class="group-desc">跟八字的「個人資料」同一個角色：時間輸入之後，下面所有卡片都基於這張盤</p>
+      <div class="card-grid">
+        <div class="card">奇門盤生成<span class="tag">8大步驟排盤</span></div>
+        <div class="card">值符值使／六甲旬查詢</div>
+        <div class="card">驛馬星／空亡查詢</div>
+        <div class="card pending">節氣局數對照表<span class="tag">原表格OCR亂碼，待重新辨識</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>② 應用判斷 — 排盤之後的解讀</p>
+      <p class="group-desc">跟八字的「時機」組角色類似——基於①的盤面做出判斷</p>
+      <div class="card-grid">
+        <div class="card">伏吟／反吟判斷</div>
+        <div class="card">五陽時／五陰時主客判斷</div>
+        <div class="card">戰略執行分析<span class="tag">方位吉凶判定</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>③ 擇時擇日 — 什麼時候行動最好</p>
+      <p class="group-desc">時機選擇/戰術層，實戰導向（銷售、談判、比賽等場景）</p>
+      <div class="card-grid">
+        <div class="card">三勝宮查詢<span class="tag">classical 3條件版</span></div>
+        <div class="card">九遁查詢<span class="tag">地遁/鬼遁/風遁 等</span></div>
+        <div class="card">奇門吉位擇時擇日</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-eyebrow"><span class="dot"></span>④ 命理與內容庫</p>
+      <p class="group-desc">跟八字的「人生各領域」角色類似，但奇門這邊多數是灌流聊天用的內容，還不是獨立計算卡片</p>
+      <div class="card-grid">
+        <div class="card chat">十天干／八神／九星象義卡</div>
+        <div class="card chat">奇門測命宮位系統</div>
+        <div class="card chat">兵家奇門百戰奇略<span class="tag">戰略思維庫</span></div>
+        <div class="card chat">奇門風水拆補移<span class="tag">清局案例庫</span></div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span>⏳ 待補資料才能上線</span>
+      <span>💬 內容庫／灌流聊天，非獨立計算卡片</span>
+    </div>
+
+    <div class="rationale">
+      <h3>為什麼這樣分</h3>
+      <ol>
+        <li><b>①排盤基礎</b>：跟八字、风水一樣，這個分頁也需要一個共同輸入起點（這裡是時間，不是出生資料或座向），排最前面。局數對照表帶 ⏳，因為目前只能靠「查萬年曆」代替，原表格圖片本身還沒重新辨識乾淨。</li>
+        <li><b>②應用判斷</b>：伏吟反吟、主客判斷、戰略執行分析都是「盤排出來之後」的解讀規則，不需要额外输入，適合跟①的排盤結果直接串接。</li>
+        <li><b>③擇時擇日獨立成組</b>：三勝宮、九遁、吉位擇時擇日都是偏「實戰時機」導向的工具，用戶心態上是來找「現在該不該做」的答案，跟②的一般判斷分開比較好找。</li>
+        <li><b>④命理與內容庫</b>：這組跟八字「人生各領域」外觀類似，但差異很大——目前這裡全部標 💬，因為十天干/八神/九星等是很好的聊天基礎資料，但還沒有整理成使用者會直接點開的獨立卡片；奇門測命宮位系統雖然接近八字的十二宮，但目前只讀了前兩章，內容深度還不夠做成計算卡片。</li>
+        <li><b>刻意不包含</b>：陰盤奇門（教學上是登入第三方付費工具讀盤，沒有可還原的公式）與周流神數（全語料庫零命中）——兩者都在 <code>qimen_review_2026-07-28.html</code> §02/§07 標記為阻塞，這裡先不畫成卡片，避免暗示已經可以做。</li>
+      </ol>
+    </div>
+  </div>
+
+  <p class="footer-note">此預覽只示意卡片標題、分組邏輯與粗略優先順序，非最終視覺稿；風水／奇門兩個分頁的實際卡片內容以 <code>fengshui_review_2026-07-28.html</code>、<code>qimen_review_2026-07-28.html</code> 裡的引用出處為準,尚未開始實作。八字全解區塊僅作排版參照，內容與現行上線版本一致。</p>
+</div>

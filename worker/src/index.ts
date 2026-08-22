@@ -11,6 +11,8 @@ import {
   handleWealthAnalysis,
   handleBaziComprehensive,
   handleCompatibility,
+  handleFengshuiTools,
+  handleQimenTools,
 } from "./routes/tools";
 import { handleYearlyFortune } from "./routes/yearlyFortune";
 import {
@@ -55,6 +57,8 @@ app.post("/api/tools/yearly-fortune", requireAuth, handleYearlyFortune);
 app.post("/api/tools/wealth-analysis", requireAuth, handleWealthAnalysis);
 app.post("/api/tools/bazi-comprehensive", requireAuth, handleBaziComprehensive);
 app.post("/api/tools/compatibility", requireAuth, handleCompatibility);
+app.post("/api/tools/fengshui", requireAuth, handleFengshuiTools);
+app.post("/api/tools/qimen", requireAuth, handleQimenTools);
 
 // Saved family-member birth profiles, scoped per-user.
 app.get("/api/members", requireAuth, handleListMembers);

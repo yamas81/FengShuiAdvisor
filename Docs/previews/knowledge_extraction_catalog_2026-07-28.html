@@ -1,0 +1,396 @@
+<title>知识提取目录 — Knowledge Extraction Catalog</title>
+<meta name="description" content="Every module, calculator, and piece of classical logic pulled from the course library so far — live, ready, blocked, or deferred." />
+<style>
+  :root{
+    --paper:#e9e4dc; --ink:#15110d; --panel:#ffffff; --panel-border:#d8d0c2;
+    --seal:#a6392c; --jade:#3f5b49; --gold:#8a6d33;
+    --blocked:#7c6f56; --deferred:#a39a8a;
+    --muted:#6b6155; --hair:#d3c9b8;
+    --live-bg:#eaf1ec; --ready-bg:#f7edd8; --blocked-bg:#efe9dd; --deferred-bg:#f1ece2;
+    --focus:#2f6fed;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#161210; --ink:#ece5d8; --panel:#221c15; --panel-border:#3a3226;
+      --seal:#d9695a; --jade:#7fb69a; --gold:#d3ac5e;
+      --blocked:#a89c8a; --deferred:#8d8577;
+      --muted:#b5ab9a; --hair:#3a3226;
+      --live-bg:#1c2b23; --ready-bg:#2b2417; --blocked-bg:#242019; --deferred-bg:#1e1a15;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#161210; --ink:#ece5d8; --panel:#221c15; --panel-border:#3a3226;
+    --seal:#d9695a; --jade:#7fb69a; --gold:#d3ac5e;
+    --blocked:#a89c8a; --deferred:#8d8577;
+    --muted:#b5ab9a; --hair:#3a3226;
+    --live-bg:#1c2b23; --ready-bg:#2b2417; --blocked-bg:#242019; --deferred-bg:#1e1a15;
+  }
+  :root[data-theme="light"]{
+    --paper:#e9e4dc; --ink:#15110d; --panel:#ffffff; --panel-border:#d8d0c2;
+    --seal:#a6392c; --jade:#3f5b49; --gold:#8a6d33;
+    --blocked:#7c6f56; --deferred:#a39a8a;
+    --muted:#6b6155; --hair:#d3c9b8;
+    --live-bg:#eaf1ec; --ready-bg:#f7edd8; --blocked-bg:#efe9dd; --deferred-bg:#f1ece2;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    font-size:15.5px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    font-weight:700; text-wrap:balance; letter-spacing:.01em;
+    margin:0;
+  }
+  a{color:inherit;}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+
+  /* ---- shell ---- */
+  .shell{
+    max-width:1180px; margin:0 auto; padding:0 24px 96px;
+    display:grid; grid-template-columns:220px minmax(0,1fr); gap:44px;
+  }
+  @media (max-width:880px){
+    .shell{grid-template-columns:1fr; padding:0 16px 72px;}
+  }
+
+  /* ---- masthead ---- */
+  .masthead{
+    padding:56px 24px 40px; border-bottom:1px solid var(--hair);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--seal) 6%, transparent), transparent 70%);
+  }
+  .masthead-inner{max-width:1180px; margin:0 auto;}
+  .eyebrow{
+    font-size:12.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--seal); display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  }
+  .eyebrow::before{
+    content:""; display:inline-block; width:7px; height:7px; border-radius:1px;
+    background:var(--seal); transform:rotate(45deg);
+  }
+  .masthead h1{font-size:clamp(28px,4vw,38px); line-height:1.25;}
+  .masthead h1 .cn{font-size:1.05em;}
+  .masthead .en{
+    display:block; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-weight:600; font-size:15px; letter-spacing:.02em; color:var(--muted); margin-top:6px;
+  }
+  .masthead p.dek{max-width:62ch; color:var(--muted); margin-top:16px; font-size:15.5px;}
+
+  /* ---- summary strip ---- */
+  .stats{
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1px;
+    background:var(--hair); border:1px solid var(--hair); border-radius:10px; overflow:hidden;
+    margin-top:28px;
+  }
+  @media (max-width:720px){ .stats{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  .stat{background:var(--panel); padding:16px 16px 14px;}
+  .stat .n{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-variant-numeric:tabular-nums; font-size:26px; font-weight:700; line-height:1;
+  }
+  .stat .l{display:block; font-size:12px; color:var(--muted); margin-top:6px; letter-spacing:.02em;}
+  .stat.live .n{color:var(--jade);}
+  .stat.ready .n{color:var(--gold);}
+  .stat.blocked .n{color:var(--blocked);}
+  .stat.deferred .n{color:var(--deferred);}
+
+  /* ---- TOC ---- */
+  .toc{
+    position:sticky; top:24px; align-self:start; padding-top:40px;
+    font-size:13.5px;
+  }
+  @media (max-width:880px){
+    .toc{position:static; padding-top:28px; border-bottom:1px solid var(--hair); padding-bottom:18px; margin-bottom:8px;}
+    .toc ol{display:flex; flex-wrap:wrap; gap:8px 16px;}
+  }
+  .toc .toc-title{font-size:11.5px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); margin-bottom:10px; display:block;}
+  .toc ol{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px;}
+  .toc a{
+    text-decoration:none; color:var(--muted); display:flex; align-items:baseline; gap:8px;
+    padding:2px 0; border-left:2px solid transparent; padding-left:10px; margin-left:-11px;
+  }
+  .toc a:hover, .toc a:focus-visible{color:var(--ink); border-left-color:var(--seal);}
+  .toc .count{font-variant-numeric:tabular-nums; color:var(--muted); font-size:12px;}
+
+  /* ---- main content ---- */
+  main{padding-top:40px; min-width:0;}
+  section.topic{margin-bottom:56px; scroll-margin-top:20px;}
+  .topic-head{display:flex; align-items:baseline; gap:12px; margin-bottom:6px; flex-wrap:wrap;}
+  .topic-head h2{font-size:22px;}
+  .topic-head .en{font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.01em;}
+  .topic-note{color:var(--muted); font-size:14px; max-width:70ch; margin:8px 0 22px;}
+
+  .cards{display:flex; flex-direction:column; gap:12px;}
+  .card{
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:10px;
+    padding:16px 18px; display:grid; grid-template-columns:1fr auto; gap:6px 16px; align-items:start;
+  }
+  .card .name{font-weight:700; font-size:15.5px;}
+  .card .name .gloss{font-weight:500; color:var(--muted); font-size:13px; margin-left:8px;}
+  .card .desc{grid-column:1/-1; color:var(--ink); opacity:.88; font-size:14.5px; max-width:76ch;}
+  .card .meta{grid-column:1/-1; display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .card .meta b{color:var(--muted); font-weight:600;}
+
+  .pill{
+    justify-self:end; white-space:nowrap; font-size:11.5px; font-weight:700; letter-spacing:.04em;
+    padding:4px 10px; border-radius:999px; text-transform:uppercase;
+    display:inline-flex; align-items:center; gap:6px; height:fit-content;
+  }
+  .pill::before{content:""; width:6px; height:6px; border-radius:50%;}
+  .pill.live{background:var(--live-bg); color:var(--jade);}
+  .pill.live::before{background:var(--jade);}
+  .pill.ready{background:var(--ready-bg); color:var(--gold);}
+  .pill.ready::before{background:var(--gold);}
+  .pill.blocked{background:var(--blocked-bg); color:var(--blocked);}
+  .pill.blocked::before{background:var(--blocked);}
+  .pill.deferred{background:var(--deferred-bg); color:var(--deferred);}
+  .pill.deferred::before{background:var(--deferred);}
+
+  /* framework cards (no status pill — grounding, not calculators) */
+  .fw-card .name{font-size:15.5px;}
+  .fw-card{grid-template-columns:1fr;}
+
+  /* engine-blocked cluster */
+  .engine-note{
+    border:1px solid var(--panel-border); border-left:3px solid var(--blocked);
+    background:var(--blocked-bg); border-radius:8px; padding:14px 18px; margin-bottom:14px;
+    font-size:14px; color:var(--ink);
+  }
+  .engine-note strong{color:var(--blocked);}
+
+  details.group{
+    border:1px solid var(--panel-border); border-radius:10px; overflow:hidden; background:var(--panel);
+  }
+  details.group + details.group{margin-top:12px;}
+  details.group summary{
+    list-style:none; cursor:pointer; padding:14px 18px; display:flex; align-items:center; gap:10px;
+    font-weight:700; font-size:14.5px;
+  }
+  details.group summary::-webkit-details-marker{display:none;}
+  details.group summary::before{
+    content:"›"; display:inline-block; transition:transform .15s ease; font-size:18px; color:var(--muted);
+  }
+  details.group[open] summary::before{transform:rotate(90deg);}
+  details.group .cards{padding:0 18px 16px;}
+
+  .quick-win{
+    border:1px solid var(--panel-border); border-left:3px solid var(--gold);
+    background:var(--ready-bg); border-radius:8px; padding:16px 18px; margin-bottom:14px;
+  }
+  .quick-win .name{font-weight:700; margin-bottom:4px;}
+
+  footer.note{
+    max-width:1180px; margin:0 auto; padding:0 24px 60px; color:var(--muted); font-size:13px;
+  }
+
+  ::selection{background:color-mix(in srgb, var(--seal) 30%, transparent);}
+  a:focus-visible, summary:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
+</style>
+
+<div class="masthead">
+  <div class="masthead-inner">
+    <span class="eyebrow">诸葛测 · 内部备忘</span>
+    <h1><span class="cn">知识提取目录</span><span class="en">What the course library taught us — every module, calculator, and rule extracted so far, and what's left to decide</span></h1>
+    <p class="dek">468 of 477 source files (video, PDF, PPTX) across 八字／风水／奇门遁甲／易经 have now been read, transcribed, or extracted. This is the working catalog of everything that came out of that reading — grouped by whether it's already live on the portal, ready to build with no blocker, waiting on one shared piece of missing logic, or waiting on a decision only you can make. Built for discussion, not as a finished plan.</p>
+
+    <div class="stats">
+      <div class="stat live"><span class="n">25</span><span class="l">Live on the portal</span></div>
+      <div class="stat ready"><span class="n">1</span><span class="l">Ready to build now</span></div>
+      <div class="stat blocked"><span class="n">5</span><span class="l">Blocked on one engine</span></div>
+      <div class="stat blocked"><span class="n">7</span><span class="l">Need your decision</span></div>
+      <div class="stat deferred"><span class="n">11</span><span class="l">Deferred logic gaps</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <nav class="toc" aria-label="Table of contents">
+    <span class="toc-title">Jump to</span>
+    <ol>
+      <li><a href="#frameworks">Grounding frameworks <span class="count">3</span></a></li>
+      <li><a href="#live-core">Live — BaZi core <span class="count">3</span></a></li>
+      <li><a href="#live-wealth">Live — 財富八字 <span class="count">7</span></a></li>
+      <li><a href="#live-deep">Live — 八字全解 <span class="count">13</span></a></li>
+      <li><a href="#live-yijing">Live — 易經 <span class="count">2</span></a></li>
+      <li><a href="#ready">Ready to build now <span class="count">1</span></a></li>
+      <li><a href="#engine">Blocked on one engine <span class="count">5</span></a></li>
+      <li><a href="#decisions">Needs your decision <span class="count">7</span></a></li>
+      <li><a href="#deferred">Deferred logic gaps <span class="count">11</span></a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section class="topic" id="frameworks">
+      <div class="topic-head"><h2>奠基框架</h2><span class="en">Grounding frameworks — not calculators, but should shape how the chat reasons</span></div>
+      <p class="topic-note">The teacher's own analytical methods, found across the course material — not something a user runs, but a structure the chat's system prompt should follow so answers match his actual method instead of a generic template. Not wired in yet.</p>
+      <div class="cards">
+        <div class="card fw-card">
+          <div class="name">13-step BaZi analysis method<span class="gloss">羅一鳴's own sequence for reading a chart, start to finish</span></div>
+          <div class="desc">Should become the backbone of how the chat walks through a BaZi question — the order it checks things in, not just the facts it cites.</div>
+        </div>
+        <div class="card fw-card">
+          <div class="name">6-method QiMen framework<span class="gloss">盘算 · 策劃 · 清局 · 定神 · 戰略 · 出擊</span></div>
+          <div class="desc">His structured approach to QiMen reasoning — relevant to chat grounding even while the QiMen calculator tools themselves stay parked (see below).</div>
+        </div>
+        <div class="card fw-card">
+          <div class="name">FengShui topic taxonomy<span class="gloss">风水布局 → 三元钩气 / 天龙八局 / 七星打劫 / 玄空六法, etc.</span></div>
+          <div class="desc">A map of how his FengShui material itself is organized — doubles as the scoping reference for future FengShui calculator tools.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="topic" id="live-core">
+      <div class="topic-head"><h2>已上线 · 八字核心</h2><span class="en">Live — BaZi core</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="name">八字圖表<span class="gloss">Four-Pillar Chart</span></div>
+          <span class="pill live">Live</span>
+          <div class="desc">Year/month/day/hour pillars plus each stem's Ten God relative to the Day Master.</div>
+        </div>
+        <div class="card">
+          <div class="name">個人吉方<span class="gloss">Personal Auspicious Directions</span></div>
+          <span class="pill live">Live</span>
+          <div class="desc">贵人／驿马／桃花／文昌 directions plus the full 24-mountain compass chart, validated against 7 real sample reports.</div>
+        </div>
+        <div class="card">
+          <div class="name">流年大運<span class="gloss">Major Luck Cycles + Yearly 太岁 Check</span></div>
+          <span class="pill live">Live</span>
+          <div class="desc">~10-year 大運 sequence from real solar-term ephemeris data, plus a yearly 值太岁／冲太岁／刑太岁／害太岁 check for any given year.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="topic" id="live-wealth">
+      <div class="topic-head"><h2>已上线 · 財富八字</h2><span class="en">Live — Wealth BaZi tab (7 tools)</span></div>
+      <div class="cards">
+        <div class="card"><div class="name">財庫 / 大財庫<span class="gloss">Wealth Vault</span></div><span class="pill live">Live</span><div class="desc">Wealth-storage branches present in the chart, day-master-derived major vault, and a 24-mountain compass remedy.</div></div>
+        <div class="card"><div class="name">事業宮才能<span class="gloss">Career-Palace Talent Archetype</span></div><span class="pill live">Live</span><div class="desc">Month branch's hidden main-qi Ten God maps to one of 10 named career archetypes with trait lists and hidden talents.</div></div>
+        <div class="card"><div class="name">十天干財富基因<span class="gloss">Wealth DNA by Day Master</span></div><span class="pill live">Live</span><div class="desc">Each of the 10 day stems gets a nature-metaphor label and a wealth-building strategy.</div></div>
+        <div class="card"><div class="name">恐懼 / 追求 Profile</div><span class="pill live">Live</span><div class="desc">Month and hour branch main-qi mapped to 5 fear/pursuit category pairs.</div></div>
+        <div class="card"><div class="name">五種貴人資源<span class="gloss">Five Benefactor Resources</span></div><span class="pill live">Live</span><div class="desc">A 3-scenario 印星-position rule chain identifying which of 5 benefactor types are available to this chart.</div></div>
+        <div class="card"><div class="name">啟動流年好運<span class="gloss">Activate Flowing-Year Luck</span></div><span class="pill live">Live</span><div class="desc">Flowing-year stem and branch Ten Gods, each with an unactivated-negative vs. activated-action framing.</div></div>
+        <div class="card"><div class="name">投資時機<span class="gloss">Investment Timing</span></div><span class="pill live">Live</span><div class="desc">六合／三合／六沖 timing signals plus an element-to-asset-class table, written in plain language rather than raw BaZi terms.</div></div>
+      </div>
+    </section>
+
+    <section class="topic" id="live-deep">
+      <div class="topic-head"><h2>已上线 · 八字全解</h2><span class="en">Live — BaZi Deep-Dive tab (13 tools)</span></div>
+      <p class="topic-note">Built from the 超越命運終極班 course plus the teacher's private reference site; the 3 newest 神煞 stars and 3 foundational tables below were added from the full 168-page 八字秘诀 book and are wired into 子女宮 and 感情婚姻應期分析.</p>
+      <div class="cards">
+        <div class="card"><div class="name">身強身弱<span class="gloss">Day-Master Strength, 八分法</span></div><span class="pill live">Live</span><div class="desc">The course's own 7-position scoring method for chart strength, plus derived 喜用神 (favorable elements).</div></div>
+        <div class="card"><div class="name">神煞查詢<span class="gloss">Extended Star Catalog</span></div><span class="pill live">Live</span><div class="desc">25 stars across 3 confidence tiers — lookup tables, exact-pillar matches, and formulaic rules — cross-confirmed against the teacher's reference site.</div></div>
+        <div class="card"><div class="name">感情婚姻應期分析<span class="gloss">Relationship / Marriage Timing</span></div><span class="pill live">Live</span><div class="desc">6 conditions for when romance or marriage is likely, keyed to the flowing year.</div></div>
+        <div class="card"><div class="name">合婚判斷法<span class="gloss">Marriage Compatibility</span></div><span class="pill live">Live</span><div class="desc">Two-person year-pillar branch comparison → family-dynamic reading.</div></div>
+        <div class="card"><div class="name">八字健康<span class="gloss">BaZi Health</span></div><span class="pill live">Live</span><div class="desc">Risk-flag conditions, body-region and organ mapping by pillar/stem/branch, and 6 of 11 injury-risk rules.</div></div>
+        <div class="card"><div class="name">空亡<span class="gloss">Void-Branch Timing Marker</span></div><span class="pill live">Live</span><div class="desc">Classical 六旬空亡 table flags when the current 大運 or 流年 lands on a void branch.</div></div>
+        <div class="card"><div class="name">反吟伏吟<span class="gloss">Repeat / Reverse-Echo Clash</span></div><span class="pill live">Live</span><div class="desc">3-tier detector across the 4 natal pillars and against 大運／流年 (tier 3, the Ten-God lens, is deferred — see below).</div></div>
+        <div class="card"><div class="name">十神格局<span class="gloss">Ten-God Pattern</span></div><span class="pill live">Live</span><div class="desc">The course's own 3-step 取格法 pattern-taking method, 10 base patterns.</div></div>
+        <div class="card"><div class="name">十神成敗因素<span class="gloss">Ten-God Success/Failure Factors</span></div><span class="pill live">Live</span><div class="desc">A fixed success/failure trait profile for every one of the 10 Ten Gods.</div></div>
+        <div class="card"><div class="name">七大凶局提示<span class="gloss">Ominous-Pattern Flags (2 of 7)</span></div><span class="pill live">Live</span><div class="desc">忌神攻身 and 傷官見官格／官殺攻身格 — the 2 of 7 classical risk patterns that are directly computable with tables already in the codebase.</div></div>
+        <div class="card"><div class="name">日柱直斷<span class="gloss">60 Day-Pillar Personality Profiles</span></div><span class="pill live">Live</span><div class="desc">The largest single content block extracted: imagery, classical commentary, personality, and love/career/finance/health outlooks for all 60 day pillars.</div></div>
+        <div class="card"><div class="name">子女宮<span class="gloss">Children / Fertility</span></div><span class="pill live">Live</span><div class="desc">Child-star presence and strength, timing conditions, clash detection, and a miscarriage-risk checklist — sensitive content, built with your approval.</div></div>
+        <div class="card"><div class="name">鄰柱關係<span class="gloss">Adjacent Pillar Relations</span></div><span class="pill live">Live</span><div class="desc">合／沖／刑／害／破 badges between neighboring natal pillars, rendered directly in the chart grid.</div></div>
+      </div>
+    </section>
+
+    <section class="topic" id="live-yijing">
+      <div class="topic-head"><h2>已上线 · 易經</h2><span class="en">Live — Yijing</span></div>
+      <div class="cards">
+        <div class="card"><div class="name">易經起卦<span class="gloss">4 casting methods</span></div><span class="pill live">Live</span><div class="desc">報數起卦／電話起卦／指定起卦 confirmed correct against real samples. 現時起卦 (time-based) is flagged low-confidence in the UI — see "Needs your decision" below.</div></div>
+        <div class="card"><div class="name">綜合解卦<span class="gloss">AI Synthesis Reading</span></div><span class="pill live">Live</span><div class="desc">Synthesizes 本卦／互卦／變卦 into one reading, grounded in course content via the chat's own RAG pipeline.</div></div>
+      </div>
+    </section>
+
+    <section class="topic" id="ready">
+      <div class="topic-head"><h2>可立即開發</h2><span class="en">Ready to build now — extracted, no blocker</span></div>
+      <p class="topic-note">One real find this pass: a genuinely usable alternative to the blocked scoring engine below, sourced independently and ready to ship on its own.</p>
+      <div class="quick-win">
+        <div class="name">調候用神<span class="gloss" style="margin-left:8px;">Climate-Based Useful-God Grid</span></div>
+        <div class="desc">A full 10×12 day-stem × month-branch table from the 168-page 八字秘诀 book (page 69) — a season/climate approach to choosing favorable elements. Not a substitute for the blocked 扶抑-based method below, a genuinely different one that could ship alongside 身強身弱's existing 喜用神 result right now.</div>
+      </div>
+    </section>
+
+    <section class="topic" id="engine">
+      <div class="topic-head"><h2>共同瓶頸</h2><span class="en">Blocked on one shared engine — 十神評分系統</span></div>
+      <div class="engine-note">
+        <strong>The weighted Ten-God scoring formula itself has not turned up anywhere</strong> — 3 independent sources checked (course handouts, the teacher's private reference site, the full 168-page book) all show only the <em>finished</em> score, never how it's computed. Unblocking it needs either several real worked chart examples to reverse-engineer the weights from, or you sourcing the formula directly. Every tool below has its content already extracted and fully ready — they're just waiting on this one input.
+      </div>
+      <div class="cards">
+        <div class="card"><div class="name">十神財富性格分析<span class="gloss">Money-Mindset by Ten God</span></div><span class="pill blocked">Blocked</span><div class="desc">All 10 archetypes' money-mindset traits are fully extracted and ready — the trigger is literally "ranked #1 by score," so it needs real weights, not a safe simplification.</div></div>
+        <div class="card"><div class="name">五型人格<span class="gloss">Five-Type Wealth Personality</span></div><span class="pill blocked">Blocked</span><div class="desc">The combination formula (pairwise sums of Ten-God scores) was found, along with all 9-item talent lists per type — still needs the base scores as input.</div></div>
+        <div class="card"><div class="name">生意失敗風險診斷<span class="gloss">Business Failure Risk</span></div><span class="pill blocked">Blocked</span><div class="desc">Highest-value tool once unblocked — all 10 named risks, their real-world frequency %, and trigger conditions are fully extracted.</div></div>
+        <div class="card"><div class="name">用神選擇（日主強弱法）<span class="gloss">Useful-God Selection, 羅氏 method</span></div><span class="pill blocked">Blocked</span><div class="desc">Category thresholds found (e.g. 從強格 ≥7分), feeds directly into how accurately 啟動流年好運 reads a given year.</div></div>
+        <div class="card"><div class="name">壞習慣診斷<span class="gloss">Bad-Habit Diagnosis</span></div><span class="pill blocked">Blocked</span><div class="desc">2 of 4 thresholds found (拖延症 &gt;3分, 衝動 &gt;2分); 亂花錢／不花錢 have only qualitative language so far.</div></div>
+      </div>
+    </section>
+
+    <section class="topic" id="decisions">
+      <div class="topic-head"><h2>待你決定</h2><span class="en">Needs your decision — scope, samples, or a formula only you can supply</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="name">八字終生報告 / 八字分析圖表 / 八字事業與財富報告書<span class="gloss">Long interpretive reports</span></div>
+          <span class="pill blocked">Decision needed</span>
+          <div class="desc">Real samples run 15-16 pages of written interpretation, not a simple calculation. Needs a call on how much interpretation to encode vs. keeping strictly to structured facts.</div>
+        </div>
+        <div class="card">
+          <div class="name">QiMen 工具群<span class="gloss">奇门命盘 · 三勝宮 · 奇門學霸會 · 奇門預測 · 奇門全科 · 奇門時盤PRO</span></div>
+          <span class="pill blocked">Decision needed</span>
+          <div class="desc">The one real sample on hand has a garbled text layer (font-encoding issue) and QiMen charts are structurally more complex than BaZi. Needs a readable sample, or your OK to build from classical formulas without a real-example check.</div>
+        </div>
+        <div class="card">
+          <div class="name">玄空擇日飛星 / 宅運風水<span class="gloss">Advanced FengShui tools</span></div>
+          <span class="pill blocked">Decision needed</span>
+          <div class="desc">Same validation problem as QiMen above — parked pending a readable sample or your go-ahead.</div>
+        </div>
+        <div class="card">
+          <div class="name">現時起卦 fix<span class="gloss">Time-based hexagram casting</span></div>
+          <span class="pill blocked">Decision needed</span>
+          <div class="desc">Confirmed broken against a second real sample — underdetermined with only ~2 partial data points. 2-3 more real examples (different months/days) would let the actual formula be solved properly.</div>
+        </div>
+        <div class="card">
+          <div class="name">天德合 / 月德合 / 灾煞 / 沐浴<span class="gloss">Third-party-sourced stars</span></div>
+          <span class="pill blocked">Decision needed</span>
+          <div class="desc">Found only in a third-party reference table, not the teacher's own material. Needs a product decision on whether non-course-sourced 神煞 belong in this portal at all.</div>
+        </div>
+        <div class="card">
+          <div class="name">本命財位 / 本命祿位<span class="gloss">New concept, not yet understood</span></div>
+          <span class="pill blocked">Decision needed</span>
+          <div class="desc">Surfaced from a single compass photo — 祿位 likely maps to the classical 十天干祿位 table, but 財位's exact rule isn't clear from one example. Needs either the rule table or a second worked example.</div>
+        </div>
+        <div class="card">
+          <div class="name">手機號碼玄學<span class="gloss">Phone-number numerology — new tool type</span></div>
+          <span class="pill blocked">Decision needed</span>
+          <div class="desc">Not in the original reference app, but real samples exist (both BaZi/SIMBA-style and QiMen 周流神数-style) in the <code>99. 分析盘</code> folder. Worth deciding whether to add to scope.</div>
+        </div>
+      </div>
+    </section>
+
+    <details class="group" id="deferred">
+      <summary>延後的邏輯缺口 — Deferred logic gaps within already-shipped tools (11, low priority)</summary>
+      <div class="cards">
+        <div class="card"><div class="name">暗合<span class="gloss">Hidden branch-pair combination</span></div><span class="pill deferred">Deferred</span><div class="desc">Named in 感情婚姻應期分析's source text but without a specific pairing table — multiple classical conventions exist, needs the source's own version.</div></div>
+        <div class="card"><div class="name">五行交戰 / 用神極弱<span class="gloss">2 of 6 八字健康 risk flags</span></div><span class="pill deferred">Deferred</span><div class="desc">Need a useful-god strength score (not just identity) and a judgment call on which element pairs count as "in conflict."</div></div>
+        <div class="card"><div class="name">受傷與八字 — 5 of 11 injury rules</div><span class="pill deferred">Deferred</span><div class="desc">Need a "is this star's branch clashed by another" check not yet built, plus judgment calls the source text doesn't spell out.</div></div>
+        <div class="card"><div class="name">學士 star</div><span class="pill deferred">Deferred</span><div class="desc">Described in the reference site but no lookup table found anywhere across 42 images or the course PDF.</div></div>
+        <div class="card"><div class="name">反吟伏吟 Tier 3<span class="gloss">Ten-God lens reading</span></div><span class="pill deferred">Deferred</span><div class="desc">The matching rule for "same position" across stem-level vs. hidden-stem-level isn't fully specified in the source.</div></div>
+        <div class="card"><div class="name">元辰 / 勾絞煞<span class="gloss">Gender-parity convention</span></div><span class="pill deferred">Deferred</span><div class="desc">Tables exist but the exact 陽男陰女 parity convention wasn't nailed down with full confidence.</div></div>
+        <div class="card"><div class="name">金神貴 / 挂劍煞 / 三奇貴格<span class="gloss">Compound multi-condition forms</span></div><span class="pill deferred">Deferred</span><div class="desc">Sequence-order and multi-condition checks deferred to a follow-up pass rather than risk a subtle bug.</div></div>
+        <div class="card"><div class="name">桃花內／外 convention conflict</div><span class="pill deferred">Deferred</span><div class="desc">2 sources say 年月柱=內／日時柱=外, 1 outlier says the reverse. Not used by anything shipped yet.</div></div>
+        <div class="card"><div class="name">子女宮 — remaining 十二長生-dependent conditions</div><span class="pill deferred">Deferred</span><div class="desc">時柱入墓 is now live; 大運走子女星的死墓絕之地 still needs further work on the life-stage table.</div></div>
+        <div class="card"><div class="name">進神<span class="gloss">甲子／甲午／己卯／己酉</span></div><span class="pill deferred">Deferred</span><div class="desc">Not yet added — exact pillar-scope (day-only vs. any-pillar) wasn't reconfirmed after an earlier photo-review session.</div></div>
+        <div class="card"><div class="name">子女宮 — male-side "無官殺易有子女" (page 365)</div><span class="pill deferred">Deferred</span><div class="desc">Reads the literal opposite of the parallel female statement — likely a dropped-negation typo in the source, left out rather than guessed either way.</div></div>
+      </div>
+    </details>
+
+  </main>
+</div>
+
+<footer class="note">
+  Source: <code>Docs/documentation.html</code> handover, session closed 2026-07-25. Every module above traces to a specific course handout, book page, or teacher reference-site image cited in that handover's change log — nothing here is recalled from memory without a source check.
+</footer>

@@ -578,3 +578,81 @@ export async function getCompatibility(
     birth_datetime_b: birthDatetimeB,
   }) as Promise<CompatibilityResponse>;
 }
+
+// 风水鉴定 — see worker/src/lib/fengshuiTools.ts for sourcing notes.
+export interface ZhengLingShen {
+  period: number;
+  zhengShen: number;
+  lingShen: number;
+}
+
+export interface ThreeEraQi {
+  year: number;
+  lastDigit: number;
+  era: "失運氣" | "當運氣" | "無法判定";
+  adviceIfWater: string;
+}
+
+export interface FengshuiTip {
+  chapter: string;
+  title: string;
+  description: string;
+}
+
+export interface FengshuiToolsResponse {
+  zhengLingShen: ZhengLingShen | null;
+  threeEraQi: ThreeEraQi;
+  tips: FengshuiTip[];
+}
+
+export async function getFengshuiTools(period?: number, year?: number): Promise<FengshuiToolsResponse> {
+  return authedFetch("/api/tools/fengshui", "POST", { period, year }) as Promise<FengshuiToolsResponse>;
+}
+
+// 奇門排盤 — see worker/src/lib/qimenTools.ts for sourcing notes and what's deliberately
+// not built yet (full chart construction).
+export interface QimenYiMaResult {
+  dayBranch: string;
+  yiMaBranch: string;
+  direction: string;
+}
+
+export interface QimenHostGuestResult {
+  hourStem: string;
+  hourBranch: string;
+  isYangShi: boolean;
+  favors: "客" | "主";
+}
+
+export interface QimenFrameworkStep {
+  step: string;
+  label: string;
+  description: string;
+  citation: string;
+}
+
+export interface QimenSpiritProfile {
+  name: string;
+  isGood: boolean;
+  meaning: string;
+}
+
+export interface QimenStrategyVignette {
+  name: string;
+  gloss: string;
+}
+
+export interface QimenToolsResponse {
+  datetime: string;
+  dayPillar: string;
+  yiMa: QimenYiMaResult;
+  hostGuest: QimenHostGuestResult;
+  sixSteps: QimenFrameworkStep[];
+  eightSpirits: QimenSpiritProfile[];
+  nineStars: Record<string, { isGood: boolean; meaning: string }>;
+  vignettes: QimenStrategyVignette[];
+}
+
+export async function getQimenTools(datetime?: string): Promise<QimenToolsResponse> {
+  return authedFetch("/api/tools/qimen", "POST", { datetime }) as Promise<QimenToolsResponse>;
+}
