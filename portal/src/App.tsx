@@ -6,6 +6,8 @@ import HexagramCasting from "./components/HexagramCasting";
 import FamilyMembers from "./components/FamilyMembers";
 import BaziComprehensive from "./components/BaziComprehensive";
 import Compatibility from "./components/Compatibility";
+import FengShuiDivination from "./components/FengShuiDivination";
+import QimenTools from "./components/QimenTools";
 import Admin from "./components/Admin";
 import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
 import { applyTheme, getInitialTheme, type Theme } from "./lib/theme";
@@ -17,7 +19,16 @@ import { simplify } from "./lib/simplify";
 // calls now happen inside BaziComprehensive.tsx instead. 合婚判斷法 went the OPPOSITE direction
 // on 2026-07-19 (owner: "合婚判断法可以单独as a tab") — pulled OUT of BaziComprehensive.tsx into
 // its own component/tab, since it's a two-person tool unrelated to a single chart's own report.
-type Tab = "chat" | "personal-directions" | "hexagram" | "bazi-comprehensive" | "compatibility" | "members" | "admin";
+type Tab =
+  | "chat"
+  | "personal-directions"
+  | "hexagram"
+  | "bazi-comprehensive"
+  | "compatibility"
+  | "fengshui"
+  | "qimen"
+  | "members"
+  | "admin";
 
 // Version indicator (owner request 2026-07-17: a version/build number, not a date string,
 // shown small and faded on the right side of the header; followed up asking for a real
@@ -80,6 +91,10 @@ export default function App() {
         return <BaziComprehensive />;
       case "compatibility":
         return <Compatibility />;
+      case "fengshui":
+        return <FengShuiDivination />;
+      case "qimen":
+        return <QimenTools />;
       case "members":
         return <FamilyMembers />;
       case "admin":
@@ -107,6 +122,12 @@ export default function App() {
           </button>
           <button onClick={() => setTab("compatibility")} className={tabClass("compatibility")}>
             合婚判斷法
+          </button>
+          <button onClick={() => setTab("fengshui")} className={tabClass("fengshui")}>
+            風水鑑定
+          </button>
+          <button onClick={() => setTab("qimen")} className={tabClass("qimen")}>
+            奇門排盤
           </button>
           <button onClick={() => setTab("members")} className={tabClass("members")}>
             家庭成员

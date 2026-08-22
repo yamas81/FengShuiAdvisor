@@ -97,6 +97,19 @@ chat's *reasoning*, not just inform the tool roadmap:
 - QiMen: his 6-method framework (盘算/策劃/清局/定神/戰略/出擊)
 - FengShui: his topic taxonomy (风水布局 → 三元钩气/天龙八局/七星打劫/玄空六法, etc.)
 
+**Progress update — 2026-07-28: 风水/奇門 now have their first live tools too.** Two new
+portal tabs shipped: 風水鑑定 (`fengshuiTools.ts`/`FengShuiDivination.tsx` — 正零神水法,
+三元納氣, a 22-item 風水小貼士合集 checklist) and 奇門排盤 (`qimenTools.ts`/`QimenTools.tsx`
+— 驛馬星, 主客判斷, plus 六步驟框架/八神/九星/兵家奇門 reference content). Full from-scratch
+奇門排盤 (值符值使/八神/八門/九星 construction from a date) and 风水's 玄空飛星排盤/城門訣/
+天龍八局 are still NOT built — see `Docs/documentation.html`'s 2026-07-28 change-log entry
+and the Open Doubts table for exactly why (missing/garbled tables, not a scheduling gap).
+The old "QiMen chart construction is too complex to attempt" framing above is now out of
+date — the construction METHOD was found fully specified with 2 real worked examples; only
+the 局數 lookup table and a clean validation sample are still missing. `data/extracted/
+奇门遁甲/命盘/` has 18 clean charts that may substitute for the garbled real samples in the
+reference folder below — not yet byte-verified, a good next step.
+
 **How to apply:** full detail lives in `PROJECT_BRIEF.md` §11 and
 `Docs/documentation.html`'s handover "To-do: Calculator/Report Tools" block — read
 those before resuming calculator work. Don't try to build every taxonomy leaf as a

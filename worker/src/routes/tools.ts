@@ -41,6 +41,15 @@ import {
 } from "../lib/liuyaoCasting";
 import { calculateAnnualFlyingStars } from "../lib/annualFlyingStars";
 import { retrieveChunks, formatExcerpts, generateWithQwen } from "../lib/ragGenerate";
+import { calculateZhengLingShen, calculateThreeEraQi, FENGSHUI_TIPS } from "../lib/fengshuiTools";
+import {
+  calculateQimenYiMa,
+  calculateHostGuest,
+  QIMEN_SIX_STEPS,
+  EIGHT_SPIRITS,
+  QIMEN_NINE_STARS,
+  STRATEGY_VIGNETTES,
+} from "../lib/qimenTools";
 
 export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean }>();
@@ -338,5 +347,55 @@ export async function handleCompatibility(c: Context<{ Bindings: Bindings }>) {
     chartA,
     chartB,
     compatibility: calculateYearPillarCompatibility(chartA.year.branch, chartB.year.branch),
+  });
+}
+
+// 风水鉴定 — first tools from the 2026-07-28 风水 corpus review. See
+// worker/src/lib/fengshuiTools.ts for per-tool sourcing notes and what was deliberately left
+// out (玄空飛星排盤/城門訣/天龍八局 all need a table this pass couldn't confirm cleanly).
+export async function handleFengshuiTools(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ period?: number; year?: number }>().catch(() => ({}) as { period?: number; year?: number });
+  const year = body.year ?? new Date().getFullYear();
+
+  let zhengLingShen = null;
+  if (body.period !== undefined) {
+    try {
+      zhengLingShen = calculateZhengLingShen(body.period);
+    } catch (e) {
+      return c.json({ error: e instanceof Error ? e.message : "invalid period" }, 400);
+    }
+  }
+
+  return c.json({
+    zhengLingShen,
+    threeEraQi: calculateThreeEraQi(year),
+    tips: FENGSHUI_TIPS,
+  });
+}
+
+// 奇門排盤 — first tools from the 2026-07-28 奇門遁甲 corpus review. See
+// worker/src/lib/qimenTools.ts for why full chart construction (定局/排盤) is NOT included
+// yet — the 節氣→局數 table and the worked-example result diagrams are both OCR-garbled in
+// the one source found, so there is no clean way to self-verify it.
+export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ datetime?: string }>().catch(() => ({}) as { datetime?: string });
+  const dt = body.datetime ? new Date(body.datetime) : new Date();
+  if (Number.isNaN(dt.getTime())) {
+    return c.json({ error: "datetime is not a valid date" }, 400);
+  }
+
+  const solar = Solar.fromYmdHms(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), 0);
+  const dayPillar: string = solar.getLunar().getEightChar().getDay();
+  const dayBranch = dayPillar[1];
+
+  return c.json({
+    datetime: dt.toISOString(),
+    dayPillar,
+    yiMa: calculateQimenYiMa(dayBranch),
+    hostGuest: calculateHostGuest(dt),
+    sixSteps: QIMEN_SIX_STEPS,
+    eightSpirits: EIGHT_SPIRITS,
+    nineStars: QIMEN_NINE_STARS,
+    vignettes: STRATEGY_VIGNETTES,
   });
 }

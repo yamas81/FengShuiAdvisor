@@ -1,22 +1,22 @@
 ---
 name: preview-artifacts-policy
-description: Owner wants every UI/design preview also saved as a static HTML file under Docs/previews/, not just published as a claude.ai Artifact
+description: Owner wants every UI/design preview saved ONLY as a static HTML file under Docs/previews/ — do not publish it as a claude.ai Artifact
 metadata:
   type: feedback
 ---
 
 Whenever a preview/mockup is built for the owner to review before implementing a change
-(e.g. a proposed reorder, a layout comparison, a design option) — save a copy of the
-preview HTML under `Docs/previews/` in the project repo, in addition to (not instead of)
-publishing it as a claude.ai Artifact.
+(e.g. a proposed reorder, a layout comparison, a design option, a knowledge/scope catalog)
+— save it as self-contained HTML (inline CSS, no external deps) under `Docs/previews/` in
+the project repo. **Do not also call the Artifact tool.**
 
-**Why:** owner said "Remember this in memory. all preview pls save in Docs in html format"
-— Artifacts are convenient for interactive review in the moment, but the owner wants a
-durable, local copy that persists in the project itself and survives independent of the
-Artifact platform/session.
+**Why:** originally (2026-07-19) the owner asked for previews to ALSO be saved locally,
+in addition to publishing as an Artifact. On 2026-07-28 the owner corrected this further:
+"pls stop creating the artifacts, I want it in preview in html format that store in Docs
+folder" — i.e. the Artifact publish step itself is now unwanted, not just insufficient on
+its own. The local HTML file is the deliverable; nothing needs a claude.ai link.
 
 **How to apply:** naming convention `Docs/previews/<topic>_<YYYY-MM-DD>.html` (e.g.
-`bazi_reorder_preview_2026-07-19.html`, the first one created under this policy). The file
-should be the same self-contained HTML written for the Artifact (inline CSS, no external
-deps) — just copy it into place after publishing the Artifact. This applies to any future
-preview, not only portal/BaziComprehensive-related ones.
+`bazi_reorder_preview_2026-07-19.html`, `knowledge_extraction_catalog_2026-07-28.html`).
+Write the file with the Write tool and stop there — do not call the Artifact tool for
+project previews/mockups unless the owner explicitly asks for a shareable link again.

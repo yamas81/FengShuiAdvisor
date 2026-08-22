@@ -1,0 +1,413 @@
+<title>风水 corpus review — FengShuiAdvisor</title>
+<meta name="description" content="First research pass over the 风水 course library: what's calculable, what enriches an existing tool, and what's still blocked." />
+<style>
+  :root {
+    --paper: #e9e4dc;
+    --ink: #15110d;
+    --panel: #ffffff;
+    --card: #f4f0e8;
+    --border: #d9d0bf;
+    --seal: #a6392c;
+    --jade: #3f5c4b;
+    --jade-soft: #eef1ec;
+    --gold: #8a6a2f;
+    --gold-soft: #f3ecd9;
+    --muted: #6b6153;
+    --sky-soft: #eaeef0;
+    --sky: #3e5b66;
+    font-synthesis: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #15110d; --ink: #ece6da; --panel: #221c15; --card: #241e17;
+      --border: #3a3122; --seal: #d97b6a; --jade: #8fbaa3; --jade-soft: #1c2620;
+      --gold: #d9b874; --gold-soft: #2a2413; --muted: #a99d89; --sky-soft: #1c2327; --sky: #8fb3bf;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #15110d; --ink: #ece6da; --panel: #221c15; --card: #241e17;
+    --border: #3a3122; --seal: #d97b6a; --jade: #8fbaa3; --jade-soft: #1c2620;
+    --gold: #d9b874; --gold-soft: #2a2413; --muted: #a99d89; --sky-soft: #1c2327; --sky: #8fb3bf;
+  }
+  :root[data-theme="light"] {
+    --paper: #e9e4dc; --ink: #15110d; --panel: #ffffff; --card: #f4f0e8;
+    --border: #d9d0bf; --seal: #a6392c; --jade: #3f5c4b; --jade-soft: #eef1ec;
+    --gold: #8a6a2f; --gold-soft: #f3ecd9; --muted: #6b6153; --sky-soft: #eaeef0; --sky: #3e5b66;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", sans-serif;
+    line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-variant-numeric: tabular-nums; }
+  h1, h2, h3, .display {
+    font-family: Georgia, "Songti SC", "PingFang SC", "Noto Serif SC", serif;
+    text-wrap: balance; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 28px; }
+  a { color: var(--seal); }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+  .masthead { border-bottom: 1px solid var(--border); padding: 56px 0 40px; }
+  .eyebrow {
+    font-family: ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--seal); display: flex; gap: 10px; align-items: center; margin-bottom: 18px;
+  }
+  .eyebrow .sep { opacity: 0.4; }
+  h1 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.1; margin: 0 0 18px; }
+  .thesis {
+    font-family: Georgia, "Songti SC", serif; font-style: italic; font-weight: 700;
+    font-size: 1.22rem; line-height: 1.55; color: var(--seal); max-width: 700px; margin: 0 0 22px;
+  }
+  .lede { max-width: 700px; color: var(--muted); font-size: 1.01rem; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 34px; }
+  @media (max-width: 640px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--panel); padding: 16px 18px; }
+  .stat .n { font-family: Georgia, "Songti SC", serif; font-weight: 700; font-size: 1.7rem; display: block; }
+  .stat .l { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+  section { padding: 52px 0; border-bottom: 1px solid var(--border); }
+  section:last-of-type { border-bottom: none; }
+  .section-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+  .section-num { font-family: ui-monospace, monospace; font-size: 0.78rem; color: var(--muted); }
+  h2 { font-size: 1.5rem; margin: 0; }
+  .section-dek { color: var(--muted); max-width: 700px; margin: 10px 0 30px; }
+
+  .ladder { counter-reset: step; list-style: none; margin: 0; padding: 0; max-width: 700px; }
+  .ladder li { counter-increment: step; position: relative; padding: 14px 0 14px 46px; border-top: 1px solid var(--border); font-size: 0.96rem; }
+  .ladder li:first-child { border-top: none; }
+  .ladder li::before {
+    content: counter(step); font-family: ui-monospace, monospace; position: absolute; left: 0; top: 14px;
+    width: 28px; height: 28px; border: 1px solid var(--seal); color: var(--seal); border-radius: 50%;
+    display: grid; place-items: center; font-size: 0.74rem;
+  }
+  .ladder .zh { font-weight: 600; }
+  .ladder .en { color: var(--muted); font-size: 0.85rem; }
+  .source-note { margin-top: 18px; font-size: 0.84rem; color: var(--muted); max-width: 700px; border-left: 2px solid var(--gold); padding-left: 14px; }
+
+  .filter-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 30px; font-size: 0.8rem; }
+  .filter-key span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.calc { background: var(--jade); }
+  .dot.interp { background: var(--gold); }
+  .dot.blocked { background: var(--seal); }
+  .dot.enrich { background: var(--sky); }
+  .dot.shipped { background: var(--muted); }
+
+  .cat-group { margin-bottom: 38px; }
+  .cat-title {
+    font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.76rem;
+    color: var(--muted); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .card h4 { font-family: Georgia, "Songti SC", serif; font-weight: 700; font-size: 1.02rem; margin: 0; line-height: 1.3; }
+  .card h4 .en { display: block; font-family: ui-monospace, monospace; font-weight: 500; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 3px; }
+  .status-chip {
+    font-family: ui-monospace, monospace; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 3px 8px; white-space: nowrap; border: 1px solid currentColor;
+  }
+  .status-chip.calc { color: var(--jade); background: var(--jade-soft); }
+  .status-chip.interp { color: var(--gold); background: var(--gold-soft); }
+  .status-chip.blocked { color: var(--seal); background: color-mix(in srgb, var(--seal) 10%, transparent); }
+  .status-chip.enrich { color: var(--sky); background: var(--sky-soft); }
+  .status-chip.shipped { color: var(--muted); background: var(--panel); }
+  .card p { margin: 0; font-size: 0.87rem; color: var(--muted); }
+  .card .cite { font-family: ui-monospace, monospace; font-size: 0.68rem; color: var(--muted); opacity: 0.8; word-break: break-word; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--border); }
+
+  .callout { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--seal); padding: 22px 26px; max-width: 700px; }
+  .callout h3 { margin: 0 0 10px; font-size: 1.12rem; }
+  .callout p { margin: 0 0 12px; font-size: 0.93rem; }
+  .callout p:last-child { margin-bottom: 0; }
+  .formula-box {
+    font-family: ui-monospace, monospace; font-size: 0.78rem; background: var(--panel); border: 1px solid var(--border);
+    padding: 12px 14px; margin: 12px 0; overflow-x: auto; white-space: pre;
+  }
+  .tag-good { color: var(--jade); font-weight: 600; }
+  .tag-bad { color: var(--seal); font-weight: 600; }
+
+  .caveat-list { max-width: 700px; margin: 0; padding: 0; list-style: none; }
+  .caveat-list li { padding: 12px 0; border-top: 1px solid var(--border); font-size: 0.92rem; display: grid; grid-template-columns: 130px 1fr; gap: 16px; }
+  @media (max-width: 560px) { .caveat-list li { grid-template-columns: 1fr; gap: 4px; } }
+  .caveat-list li:first-child { border-top: none; }
+  .caveat-label { font-family: ui-monospace, monospace; font-size: 0.72rem; color: var(--seal); text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }
+
+  .tabs-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 30px; }
+  .tab-pill { font-family: ui-monospace, monospace; font-size: 0.78rem; padding: 7px 14px; border: 1px solid var(--border); color: var(--muted); }
+  .tab-pill.new { border-color: var(--seal); color: var(--seal); font-weight: 500; }
+
+  .taxo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .taxo-grid { grid-template-columns: 1fr; } }
+  .taxo-col h3 { font-size: 1.05rem; margin: 0 0 4px; }
+  .taxo-col .sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+  .taxo-list { list-style: none; margin: 0; padding: 0; }
+  .taxo-list li { font-size: 0.88rem; padding: 9px 0 9px 16px; border-top: 1px solid var(--border); position: relative; }
+  .taxo-list li:first-child { border-top: none; }
+  .taxo-list li::before { content: ""; position: absolute; left: 0; top: 16px; width: 6px; height: 6px; background: var(--jade); }
+  .taxo-list.enrich-list li::before { background: var(--sky); }
+
+  .decision-list { list-style: none; margin: 0; padding: 0; max-width: 700px; counter-reset: dec; }
+  .decision-list li { counter-increment: dec; padding: 16px 0 16px 34px; border-top: 1px solid var(--border); position: relative; font-size: 0.93rem; }
+  .decision-list li:first-child { border-top: none; }
+  .decision-list li::before {
+    content: "Q" counter(dec); font-family: ui-monospace, monospace; font-size: 0.68rem; color: var(--gold);
+    position: absolute; left: 0; top: 17px;
+  }
+  .decision-list .q { font-weight: 600; display: block; margin-bottom: 4px; }
+  .decision-list .ctx { color: var(--muted); }
+
+  footer { padding: 40px 0 60px; }
+  footer p { font-size: 0.8rem; color: var(--muted); max-width: 700px; }
+</style>
+
+<div class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">FengShuiAdvisor <span class="sep">·</span> 风水 corpus review <span class="sep">·</span> preview — nothing built yet</div>
+    <h1>Everything the 风水 material teaches, and what it means for the portal</h1>
+    <p class="thesis">羅盤定坐向 → 巒頭逐項勘察 → 理氣疊飛星盤 → 逐房化解 → 天龍八局總布局 — not written down anywhere as a manifesto, but the exact sequence a real graded student assignment followed end to end, confirming how the course's two separate curricula (峦头 and 理气) actually combine into one property report.</p>
+    <p class="lede">A first research pass covered the six largest 风水 programs — anchored on <strong>人生赢家顶级理气风水班</strong> (理气/compass-formula content) and <strong>一眼断</strong> (峦头/form-reading content) — plus a real graded student homework used as a validation sample. This consolidates what came back: what's calculable now, what only enriches the existing 個人吉方 tool, and what's still blocked on a missing table or a garbled recording, as a preview to react to before anything gets built.</p>
+
+    <div class="stat-row">
+      <div class="stat"><span class="n mono">5,963</span><span class="l">风水 chunks in the local pool</span></div>
+      <div class="stat"><span class="n mono">6 / 14</span><span class="l">programs opened this pass</span></div>
+      <div class="stat"><span class="n mono">14</span><span class="l">candidate frameworks</span></div>
+      <div class="stat"><span class="n mono">1</span><span class="l">existing tool, enrichable</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <section id="methodology">
+    <div class="section-head"><span class="section-num mono">01</span><h2>The reading methodology</h2></div>
+    <p class="section-dek">风水 splits cleanly into two classical halves here — 峦头 (Form) and 理气 (Compass/Formula) — each taught as its own separate course, in its own order. The clearest evidence of how the teacher actually chains them into one property reading isn't a written manifesto; it's a real graded student assignment that followed this exact sequence end to end.</p>
+
+    <ol class="ladder">
+      <li><span class="zh">羅盤方向定位</span> <span class="en">Fix the property's facing/sitting direction (坐山／立向) with a compass</span></li>
+      <li><span class="zh">巒頭逐項勘察</span> <span class="en">Walk the physical form — front/back/left/right, 龍虎, named 煞氣 conditions</span></li>
+      <li><span class="zh">理氣疊飛星盤</span> <span class="en">Overlay the year's flying-star grid on the floor plan, plus the occupant's 命卦</span></li>
+      <li><span class="zh">逐房分析與化解</span> <span class="en">Room-by-room reading, each with a colour/object remedy</span></li>
+      <li><span class="zh">總布局</span> <span class="en">Whole-property synthesis via 天龍八局／九星水法(五鬼)／三元納氣／大三元水法</span></li>
+    </ol>
+
+    <p class="source-note">Step 1 and part of step 2 come from the 峦头 curriculum's own 8-chapter table of contents (<code class="mono">一眼断 $1297/風水一眼斷 2023yyd133888.pdf, p.2–4</code>), which itself states 峦头's weight explicitly: <code class="mono">"环境...峦头...对风水的影响是最大的，可高达60%"</code> (p.8) — independently echoed in the 五鬼运财 transcript's own framing, "49%礼器51%软头" (<code class="mono">五鬼运财-1, ts=00:54:30</code>, where 礼器/软头 are ASR mis-hearings of 理气/峦头). Steps 3–5 come from the 理气 curriculum's own 目錄 (<code class="mono">人生贏家理氣風水班_2023 liqi133888.pdf, p.2</code>). The full 5-step chain as one applied sequence is confirmed only by a real 58-slide graded homework: <code class="mono">00. Courses/99. 分析盘/02. 风水盘/顶级理气作业SG-Dave Lim-204D Punggol 20240421.pptx</code> — see §05.</p>
+  </section>
+
+  <section id="blockers">
+    <div class="section-head"><span class="section-num mono">02</span><h2>Two different kinds of gap — not one</h2></div>
+    <p class="section-dek">八字's blocker was a single missing number (a scoring formula). 风水's blockers are two genuinely different problems: a lookup table that was never located, and a real table that exists only inside a garbled recording.</p>
+
+    <div class="callout">
+      <h3>What's confirmed usable now</h3>
+      <p><span class="tag-good">正零神水法</span> (True/Empty Spirit Water) — the period-to-palace complement rule is confirmed period-by-period across two independent sources (handout section header + a separate transcript). <span class="tag-good">三元納氣</span>'s threshold rule is clean and simple — but so far only confirmed via a student's homework output, not yet the teacher's own raw handout text (see caveat in §04).</p>
+      <div class="formula-box">正零神水法 (period N)
+  正神 = period N's own palace
+  零神 = the palace that sums to 10 with N   (八運 → 正神8／零神2；九運 → 正神9／零神1)
+
+三元納氣 (confirmed via homework only — not yet teacher-source)
+  年份尾數 1234 = 失運氣  → 見水 = 凶
+  年份尾數 6789 = 當運氣  → 見水 = 吉</div>
+      <p><span class="tag-bad">Still missing, for two different reasons:</span> 天龍八局's 24-mountain-to-gate compass lookup table was never located this pass — the star <em>meanings</em> were found (先天水/後天水/賓水/客水/天劫水, etc.), just not which mountain maps to which position. That's a missing-table problem. 五鬼運財／輔星水法's only source found is one colloquial ASR video where every technical term is homophone-garbled (貪狼→貪婪氣, 五鬼運財→無鬼運財) — a legibility problem, not a missing-content problem; the clean source is named (<code class="mono">人生贏家頂級理氣_2023 liqiad133888.pdf, p.44</code>) but wasn't pulled this pass. 七星打劫's exact "which 3 palaces qualify" rule sits in the same bucket — a classical verse is quoted, but not yet decipherable.</p>
+    </div>
+  </section>
+
+  <section id="catalog">
+    <div class="section-head"><span class="section-num mono">03</span><h2>Candidate frameworks, by domain</h2></div>
+    <p class="section-dek">Everything found this pass, grouped by which part of the property-reading process it belongs to. <strong>Calculable</strong> means a fixed rule or table exists — buildable the same way the BaZi tools were. <strong>Interpretive</strong> means it's judgment-by-pattern content, better fed to the chat than built as a calculator.</p>
+
+    <div class="filter-key">
+      <span><i class="dot shipped"></i>Already shipped — prior art</span>
+      <span><i class="dot calc"></i>Calculable — new tool</span>
+      <span><i class="dot enrich"></i>Enriches an existing tool</span>
+      <span><i class="dot interp"></i>Interpretive — chat grounding</span>
+      <span><i class="dot blocked"></i>Blocked / incomplete</span>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-title">命卦 / 八宅 — Life Gua / Eight Mansions</div>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-top"><h4>個人吉凶方配24山<span class="en">life-gua 8-direction table</span></h4><span class="status-chip shipped">shipped</span></div>
+          <p>Already implemented and deployed — flagging as prior art, not a new find, so it isn't double-counted below.</p>
+          <p class="cite">calculators/personal_directions.py (existing code)</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>方位星名與解讀<span class="en">per-direction star + reading text</span></h4><span class="status-chip enrich">enrich</span></div>
+          <p>Full star name (貪狼/巨門/祿存/文曲/廉貞/武曲/破軍/輔弼) and descriptive paragraph for all 8 fortune tiers — the existing tool currently outputs only the 8 吉/凶 labels, not these names or the copy.</p>
+          <p class="cite">创富风水学习营 3 day FREE/个人吉方/个人吉方 Kelly.pdf, page 1</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-title">玄空飛星 — Flying Star</div>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-top"><h4>排盤<span class="en">向盤／山盤 chart plotting</span></h4><span class="status-chip calc">calculable</span></div>
+          <p>阳顺阴逆 + 蒋盘元龙 method for computing a house's natal flying-star chart from its facing and period. One worked example captured (八运午山子向); the full 24-mountain/元龙/阴阳 table needs a dedicated follow-up pull before coding.</p>
+          <p class="cite">人生贏家理氣風水班_2023 liqi133888.pdf, page 90–91</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>城門訣<span class="en">City Gate Formula</span></h4><span class="status-chip calc">calculable</span></div>
+          <p>Full formula plus a worked example and the named exceptions (正格／偏格城門), with the classical pairings (一六共宗/二七同道/三八為朋/四九為友).</p>
+          <p class="cite">人生贏家理氣風水班_2023 liqi133888.pdf, page 176, 178, 182–183</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>正零神水法<span class="en">True/Empty Spirit Water</span></h4><span class="status-chip calc">calculable</span></div>
+          <p>See the worked rule in §02 — confirmed period-by-period across a handout section and a separate transcript.</p>
+          <p class="cite">人生贏家理氣風水班_2023 liqi133888.pdf, page 187 · 人生贏家理氣風水班/Day4-3.mkv, ts=00:00:05 · backup/Day4.mp4, ts=02:40:23–02:50:03</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>山星合十／向星合十局<span class="en">combine-to-ten pattern</span></h4><span class="status-chip enrich">enrich</span></div>
+          <p>An auspicious-pattern check that runs once a flying-star chart already exists — a natural add-on to the 排盤 tool above, not a standalone one. Worked example given (8運未山丑向).</p>
+          <p class="cite">人生贏家理氣風水班_2023 liqi133888.pdf, page 156</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>三元納氣<span class="en">current-vs-past-era Qi rule</span></h4><span class="status-chip calc">calculable</span></div>
+          <p>Simple threshold rule — see §02. Only confirmed via a student's homework output so far, not the teacher's own raw handout text (see §04).</p>
+          <p class="cite">99. 分析盘/02. 风水盘/顶级理气作业SG-Dave Lim-204D Punggol 20240421.pptx, slides 27–28</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>雙星到向／到座／上山下水<span class="en">special pattern set</span></h4><span class="status-chip blocked">blocked</span></div>
+          <p>Named in the project's existing taxonomy notes, but no complete citation located with this pass's keyword searches — may just need a more targeted follow-up search rather than being genuinely absent.</p>
+          <p class="cite">not located this pass</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-title">天龍八局 — Dragon-Gate Eight Bureaus &amp; 九星水法</div>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-top"><h4>龍門八局水法<span class="en">12 named water/sha positions</span></h4><span class="status-chip blocked">blocked</span></div>
+          <p>All 12 positions' meanings confirmed (先天水/後天水/賓水/客水/天劫水/地刑水/案劫水/輔卦水/庫池水/正曜煞/天曜煞/地曜煞) — but the 24-mountain-to-position compass lookup itself wasn't found in the raw course material sampled.</p>
+          <p class="cite">99. 分析盘/02. 风水盘/顶级理气作业SG-Dave Lim-204D Punggol 20240421.pptx, slide 29 (validation sample, not yet the raw course PDF)</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>五鬼運財／輔星水法<span class="en">nine-star water method</span></h4><span class="status-chip blocked">blocked</span></div>
+          <p>A real, internally-consistent facing→direction table exists — but only inside one colloquial ASR video where every technical term is homophone-garbled. Needs the named clean PDF page pulled before this is safe to code. Also explicitly assumes 顶级理气 (24-mountain compass, 纳甲) as a prerequisite, so building from the video alone risks inventing the missing foundational steps.</p>
+          <p class="cite">五鬼运财/五鬼运财-1 and -2 (ASR only) · clean source likely 人生贏家頂級理氣_2023 liqiad133888.pdf, page 44 (not yet pulled)</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>七星打劫<span class="en">Seven-Star Robbery</span></h4><span class="status-chip blocked">blocked</span></div>
+          <p>Named repeatedly, with a classical mnemonic quoted verbatim in one transcript — but the exact rule for which 3 of the 9 palaces qualify, and under what chart configuration, wasn't pinned down with a clean citation this pass.</p>
+          <p class="cite">一眼斷頂級巒頭學 Day2 PM 2.mkv, ts=00:16:50 · backup/Day4.mp4, ts=03:01:49–03:04:52</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-title">巒頭 / 形煞 — Form School &amp; Named Shape Patterns</div>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-top"><h4>一眼斷核心方法<span class="en">visual pattern-matching method</span></h4><span class="status-chip interp">interpretive</span></div>
+          <p>Explicitly taught via "大量的图片" (a large volume of reference images) rather than a formula — the teacher's own words: "易学但是要用起来的时候有时候你判断有一点难." Not reducible to a calculator as a whole; individual named-煞 items below can still seed a content library.</p>
+          <p class="cite">一眼斷頂級巒頭學 Day1 AM 1.mkv, ts=00:21:45</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>風水小貼士合集<span class="en">~30-item named-煞 checklist</span></h4><span class="status-chip enrich">enrich</span></div>
+          <p>Clean, well-structured, page-cited content across two companion handouts (居家內局: 客厅/厨房/书房/睡房; 居家外局: 大门/明堂/马路/宅相/植物) — each a named condition, description, and remedy. Good chat-grounding content; detection itself still needs a photo/plan judgment call, so not a standalone calculator.</p>
+          <p class="cite">02_风水小贴士合集-居家外局FA (1).pdf, page 4–21 · 01_风水小贴士合集-居家内局FA.pdf, page 4–6</p>
+        </div>
+        <div class="card">
+          <div class="card-top"><h4>缺角診斷<span class="en">missing-corner detection</span></h4><span class="status-chip calc">calculable</span></div>
+          <p>A clear, self-contained rule: overlay a 9-grid on the floor plan, a cell more than 2/3 unfilled = missing corner (balconies/car porches excluded), plus a per-direction family-member impact table. The one tool here needing floor-plan/geometry input rather than birth data — a different UX shape than the existing calculators (see §07).</p>
+          <p class="cite">02_风水小贴士合集-居家外局FA (1).pdf, page 36–37</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-title">儀式 / 化解 — Remedies</div>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-top"><h4>淨化磁場盤月曆<span class="en">monthly 5-yellow ritual</span></h4><span class="status-chip enrich">enrich</span></div>
+          <p>8 preset monthly flying-star patterns cycle; locate 五黃's position for the current month and house facing, avoid specific facings in specific months, burn candles in a spiral order ending at the 5. Entirely ASR-sourced, colloquial, no PDF backup found this pass — a reminder/checklist enrichment rather than a full calculator until a written source turns up.</p>
+          <p class="cite">净化磁场盘/Momentum 2025-07 净化磁场.mkv, ts=00:34:47–00:40:22</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="caveats">
+    <div class="section-head"><span class="section-num mono">04</span><h2>Data-quality caveats</h2></div>
+    <p class="section-dek">Worth knowing before building on any of the above.</p>
+    <ul class="caveat-list">
+      <li><span class="caveat-label">ASR homophones</span><span>Pervasive across the video transcripts, especially 五鬼运财, 净化磁场盘, and the 理气班 day recordings: 理气→礼器, 峦头→软头/软投, 九运→久运, 坐山→更山, 山星/向星→焦星/象星, 乾坤离震坎巽艮兑→全坤离更坎逊正对, 五鬼运财→无鬼运财, 纳甲→那假. Not corrected in this pass — mentally reverse-map before trusting a literal transcript quote as the technical term.</span></li>
+      <li><span class="caveat-label">Duplicate handout</span><span><code class="mono">02_风水小贴士合集-居家外局FA.pdf</code> (and its "(1)" copy) appear verbatim under at least 3 different program folders — a shared handout, not an error, but the same citation will surface under multiple <code class="mono">program</code> values; dedupe before counting "sources."</span></li>
+      <li><span class="caveat-label">OCR quality varies</span><span><code class="mono">風水一眼斷 2023yyd133888.pdf</code> is the clean copy; the same-title file without the suffix shows visible OCR corruption on identical pages (e.g. p.40: "启据排列的符弓" vs. the clean copy's "符号"). Same pattern as the BaZi corpus's corrupted-primary-PDF issue — prefer the <code class="mono">yyd133888</code> copy when citing.</span></li>
+      <li><span class="caveat-label">三元納氣 provenance</span><span>Confirmed only via a student's homework output, not yet the teacher's own raw handout — worth a follow-up search specifically in the PDF (not the video) before treating it as fully course-grounded.</span></li>
+      <li><span class="caveat-label">五鬼運財 prerequisite</span><span>The video itself states it assumes the 顶级理气班's 24-mountain compass/纳甲 as prior knowledge — building from this transcript alone risks silently inventing the missing foundational steps.</span></li>
+      <li><span class="caveat-label">Pipeline bookkeeping</span><span><code class="mono">source_files.status</code> shows <code class="mono">'pending'</code> for all 922 风水 rows even though 5,963 chunks with real content already exist and are queryable — likely a tracking lag, not a content problem, but worth a note to whoever owns <code class="mono">pipeline/run_all.py</code>.</span></li>
+    </ul>
+  </section>
+
+  <section id="validation">
+    <div class="section-head"><span class="section-num mono">05</span><h2>Validation samples worth using</h2></div>
+    <p class="section-dek">Real properties with known facing/period and known-correct output — found in <code class="mono">00. Courses/99. 分析盘/02. 风水盘</code> (read-only, same rule as the source library).</p>
+    <ul class="caveat-list">
+      <li><span class="caveat-label">Best overall</span><span><code class="mono">顶级理气作业SG-Dave Lim-204D Punggol 20240421.pptx</code> (+ matching .pdf) — a full 58-slide graded homework applying the entire methodology (峦头 + 理气 + 天龙八局 + 九星水法/五鬼 + 三元纳气 + 大三元水法) to one real Singapore flat. Effectively the course's own answer key, and the source of the §01 sequence.</span></li>
+      <li><span class="caveat-label">Best for flying-star</span><span><code class="mono">204D Punggol Field 风水 2024/2025/2026.pptx</code> (+ matching PNGs) — the same property across 3 different years' annual flying-star overlays. Known facing/period, 3 known-correct yearly charts — ideal for testing an annual flying-star calculator once built.</span></li>
+      <li><span class="caveat-label">Not yet opened</span><span>Several other real property files sit in the same folder — <code class="mono">Ecopolitan</code>, <code class="mono">La Fiesta</code>, <code class="mono">Riverparc Residence</code>, <code class="mono">Tenet Profile</code>, <code class="mono">Winnie Ho House</code>, <code class="mono">the Terrance</code>, <code class="mono">A Treasure Trove</code>, <code class="mono">何建国 - 43 jalan ekoflora</code> — next-pass candidates, not reviewed yet.</span></li>
+    </ul>
+  </section>
+
+  <section id="taxonomy">
+    <div class="section-head"><span class="section-num mono">06</span><h2>One shape for a 风水 tab</h2></div>
+    <p class="section-dek">There is currently no dedicated 风水 tab at all — the only 风水-adjacent tool live today is 個人吉方 (filed under BaZi, since it's derived from birth data, not a property). Everything below is a shape suggested purely by what the content itself contains, not a recommendation to lock in.</p>
+
+    <div class="tabs-row">
+      <span class="tab-pill existing">個人吉方 <span class="mono" style="opacity:.6;">(filed under BaZi)</span></span>
+      <span class="tab-pill new">+ 风水鉴定 (proposed)</span>
+    </div>
+
+    <div class="taxo-grid">
+      <div class="taxo-col">
+        <h3>New tab: 风水鉴定</h3>
+        <p class="sub">A property-input tool, not a birth-data tool — see §07, Q2</p>
+        <ul class="taxo-list">
+          <li>玄空飛星排盤 — 向盤／山盤 from facing + period</li>
+          <li>城門訣查詢</li>
+          <li>正零神水法</li>
+          <li>三元納氣檢查 <span class="mono" style="opacity:.6;">(pending teacher-source confirmation)</span></li>
+          <li>缺角診斷 — from an uploaded floor plan</li>
+          <li>天龍八局水法 <span class="mono" style="opacity:.6;">(blocked — pending compass table)</span></li>
+        </ul>
+      </div>
+      <div class="taxo-col">
+        <h3>Content library / enrich</h3>
+        <p class="sub">Chat-grounding content and existing-tool enrichment</p>
+        <ul class="taxo-list enrich-list">
+          <li>個人吉方 ← per-direction star name + reading text</li>
+          <li>風水小貼士合集 — ~30 named-煞 checklist, chat grounding</li>
+          <li>淨化磁場月曆提醒 — monthly ritual reminder</li>
+          <li>山星／向星合十局 ← enrich the 排盤 tool above</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="decisions">
+    <div class="section-head"><span class="section-num mono">07</span><h2>Before anything gets built</h2></div>
+    <ol class="decision-list">
+      <li><span class="q">New tab, or fold into chat only?</span><span class="ctx">风水 currently has no dedicated calculator tab at all — everything above assumes a new "风水鉴定" tab is worth building, but the content could also stay chat-only (RAG-grounded) if you'd rather not add property-geometry input to the portal yet.</span></li>
+      <li><span class="q">Floor-plan input is a new UX shape</span><span class="ctx">缺角診斷 and any flying-star chart tool need a facing direction and/or an uploaded floor plan, not birth data — a genuinely different input flow than every calculator shipped so far. Worth deciding this is wanted before building the first one.</span></li>
+      <li><span class="q">Chase the 五鬼運財 clean source?</span><span class="ctx">A dedicated pull of 顶级理气 PDF page 44 would very likely de-garble the ASR version — worth doing before coding a 九星水法 tool from the transcript alone.</span></li>
+      <li><span class="q">天龍八局 — proceed on meanings only?</span><span class="ctx">The 24-mountain compass lookup wasn't found this pass. Ship the 12 positions as interpretive content (meanings only), or hold the whole feature until the lookup table turns up?</span></li>
+      <li><span class="q">三元納氣 — student homework good enough?</span><span class="ctx">The rule is clean and simple, but sourced only from a student's homework output rather than the teacher's own handout. Confirm this counts as course-grounded, or hold for a teacher-source citation.</span></li>
+      <li><span class="q">Worth a second research pass?</span><span class="ctx">Three whole programs (2022 风水大会实践篇, 2026 龙门风水财富班, 2025 风水与财富精修营) plus 奇门风水 weren't opened this pass — unknown whether they'd change any tag above.</span></li>
+    </ol>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Sourced from a keyword-search pass over the 5,963 chunks under <code class="mono">root_course='风水'</code> in <code class="mono">data/manifest.db</code>, reading full context in <code class="mono">data/extracted/风水/</code> and <code class="mono">data/transcripts/风水/</code> for every citation above, prioritizing the 6 largest programs. This is a first substantive pass, not exhaustive — citations point back to exact files/pages/timestamps for re-verification. Nothing here has been built yet.</p>
+  </div>
+</footer>
