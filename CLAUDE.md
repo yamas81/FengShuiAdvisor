@@ -65,6 +65,37 @@ every session.
 - `pipeline/`, `schema/`, `worker/`, `portal/`, `data/` — proposed structure per
   `PROJECT_BRIEF.md` §8; created as implementation begins (not all exist yet).
 
+## Build & deploy (as of 2026-12-02)
+
+- **Never `npm install` inside this repo.** It lives in a live-synced Google Drive
+  folder, and Drive's sync corrupts `node_modules` mid-install (EPERM/EBUSY).
+  - Worker: deps were installed in `C:\dev\fs-worker-modules` and robocopied into
+    `worker/node_modules`.
+  - Portal: there is no `portal/node_modules`. Copy `portal/` (minus `dist`) to
+    `C:\dev\fs-portal-build`, run `npm install` / `npx tsc --noEmit` /
+    `npx vite build` there, then copy the bumped `version.json` back. Each production
+    build auto-increments the patch version.
+- **Worker deploy:** run `npx wrangler deploy` from `worker/` (route `fs.stsys.co/api/*`).
+- **Portal deploy:** run `npx wrangler pages deploy C:/dev/fs-portal-build/dist --project-name
+  fengshui-advisor-portal --branch main` from `worker/`. Use `--branch main`, because that
+  is the production branch; any other branch makes a preview deployment. Confirm by
+  grepping the live JS bundle on https://fs.stsys.co for the new version number.
+- **Deploys and pushes need the owner's explicit OK each time.** Claude Code's
+  auto-mode blocks them otherwise.
+- **If wrangler fails with "Failed to fetch auth token: 400",** the OAuth login has
+  expired. The owner must run `npx wrangler login`, since it's interactive.
+- **Git:** remote `origin` = GitHub `yamas81/FengShuiAdvisor`. Work on local `master`,
+  push with `git push origin master:main`. There is no Azure DevOps remote.
+- **Workers AI models get retired.** The chat model (`CHAT_MODEL` in
+  `worker/src/lib/ragGenerate.ts`, currently `@cf/qwen/qwen3.8-27b`) was force-changed
+  once already, after a deprecation on 2026-11-20 caused a 500 on 八字全解. If AI tabs
+  break, check the model's page on developers.cloudflare.com first. AI narratives
+  are deliberately non-fatal, so a model failure should blank only the narrative.
+- **Visual checks without a login:** the live portal needs the owner's login, so
+  render the component's real markup with the built CSS in headless Chromium
+  (`%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win64\chrome.exe --headless
+  --screenshot`), in both light and dark (`.dark` wrapper) themes.
+
 ## Handover discipline
 
 `Docs/documentation.html` has a `#handover` section (Done / In progress / Next

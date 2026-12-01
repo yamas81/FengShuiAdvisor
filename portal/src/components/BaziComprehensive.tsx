@@ -342,14 +342,14 @@ function PillarColumn({
         <span className="leading-tight">{label} · {pillar.stemTenGod}</span>
         <span className="text-[9px] opacity-50 leading-tight">{PILLAR_AGE_RANGE[label]}</span>
       </div>
-      <div className={`h-16 flex items-center justify-center gap-1 relative ${stemCounted ? "bg-gold/15 dark:bg-gold/20" : ""}`}>
+      <div className={`h-16 flex items-center justify-center gap-1 relative ${stemCounted ? "bg-gold/5" : ""}`}>
         {stemCounted && <CountedTag />}
         <span className="text-4xl font-bold leading-none">{pillar.stem}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[STEM_ELEMENT[pillar.stem]] ?? ""}`}>
           {STEM_ELEMENT[pillar.stem]}
         </span>
       </div>
-      <div className={`h-16 flex items-center justify-center gap-1 relative border-t border-black/5 dark:border-white/5 ${branchCounted ? "bg-gold/15 dark:bg-gold/20" : ""}`}>
+      <div className={`h-16 flex items-center justify-center gap-1 relative border-t border-black/5 dark:border-white/5 ${branchCounted ? "bg-gold/5" : ""}`}>
         {branchCounted && <CountedTag />}
         <span className="text-4xl font-bold leading-none">{pillar.branch}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[BRANCH_ELEMENT[pillar.branch]] ?? ""}`}>
@@ -751,11 +751,14 @@ export default function BaziComprehensive() {
                 <span className="text-3xl text-seal leading-none">{TRIGRAM_UNICODE[result.guaTrigram] ?? ""}</span>
               </div>
 
-              <div className="grid sm:grid-cols-[auto_1fr] gap-x-8 gap-y-1.5 text-xs flex-1">
+              {/* 3rd column (owner request 2026-12-02, modeled on a reference app's 客戶資料 box):
+                  五行強弱 + 天干/地支用神 as elements, beside the 空亡 rows. Row 1's 命主/財富能量
+                  spans columns 2-3 since it's the longest line. */}
+              <div className="grid sm:grid-cols-[auto_auto_1fr] gap-x-8 gap-y-1.5 text-xs flex-1">
                 <div>
                   <span className="opacity-60">姓名：</span>{name || "－"} <span className="opacity-60">性別：</span>{gender === "male" ? "男" : "女"} <span className="opacity-60">年齡：</span>{ageFromDate(date)}歲
                 </div>
-                <div>
+                <div className="sm:col-span-2">
                   <span className="opacity-60">命主：</span>
                   <span className="font-medium text-gold">
                     {result.chart.day.stem}{STEM_ELEMENT[result.chart.day.stem]}
@@ -773,8 +776,23 @@ export default function BaziComprehensive() {
                 ) : (
                   <div />
                 )}
+                <div>
+                  <span className="opacity-60">五行強弱：</span>
+                  <span className="font-medium text-gold">{result.dayMasterStrength.category}</span>
+                  <span className="opacity-50">（{result.dayMasterStrength.score}分）</span>
+                </div>
                 <div><span className="opacity-60">農曆生辰：</span>{result.chart.lunarDateStr} {result.chart.hour.branch}時 <span className="opacity-60">生肖：</span>{result.chart.zodiac}</div>
                 <div><span className="opacity-60">年空亡：</span>{result.yearVoidBranches.join("、")}</div>
+                <div>
+                  <span className="opacity-60">天干用神：</span>
+                  <span className="font-medium text-jade dark:text-jadeDark">
+                    {usefulGodElements(result.dayMasterStrength.usefulGodsByStem, STEM_ELEMENT[result.chart.day.stem])}
+                  </span>
+                  {"　"}<span className="opacity-60">地支用神：</span>
+                  <span className="font-medium text-jade dark:text-jadeDark">
+                    {usefulGodElements(result.dayMasterStrength.usefulGodsByBranch, STEM_ELEMENT[result.chart.day.stem])}
+                  </span>
+                </div>
               </div>
             </div>
 
