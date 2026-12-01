@@ -64,7 +64,15 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
   const yearTenGod = tenGod(baziChart.day.stem, flowingStem);
 
   const query = `${targetYear}年${yearGanzhi}年流年运势分析 事业 健康 财运 感情`;
-  const chunks = await retrieveChunks(c, query);
+  // AI narrative is optional: if Workers AI/Vectorize fails (e.g. the 2026-11-20 model
+  // deprecation), return the computed chart data with an empty narrative instead of a 500
+  // that blanks the whole 八字全解 tab.
+  let chunks: Awaited<ReturnType<typeof retrieveChunks>> = [];
+  try {
+    chunks = await retrieveChunks(c, query);
+  } catch (e) {
+    console.error("yearly-fortune retrieval failed", e);
+  }
   const factsSummary = `本命四柱：${baziChart.year.stem}${baziChart.year.branch}(${baziChart.year.stemTenGod}) ${baziChart.month.stem}${baziChart.month.branch}(${baziChart.month.stemTenGod}) ${baziChart.day.stem}${baziChart.day.branch}(日主) ${baziChart.hour.stem}${baziChart.hour.branch}(${baziChart.hour.stemTenGod})
 ${targetYear}年流年：${yearGanzhi}
 流年十神（对日主）：${yearTenGod}
@@ -74,12 +82,16 @@ ${targetYear}年流年：${yearGanzhi}
 
   let narrative = "";
   if (chunks.length > 0) {
-    narrative = await generateWithQwen(
-      c,
-      NARRATIVE_SYSTEM_PROMPT,
-      `结构化命理资料：\n${factsSummary}\n\n检索到的课程内容：\n${formatExcerpts(chunks)}`,
-      1200
-    );
+    try {
+      narrative = await generateWithQwen(
+        c,
+        NARRATIVE_SYSTEM_PROMPT,
+        `结构化命理资料：\n${factsSummary}\n\n检索到的课程内容：\n${formatExcerpts(chunks)}`,
+        1200
+      );
+    } catch (e) {
+      console.error("yearly-fortune generation failed", e);
+    }
   }
 
   return c.json({

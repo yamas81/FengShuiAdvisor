@@ -7,7 +7,12 @@ const EMBEDDING_MODEL = "@cf/baai/bge-m3"; // same model as pipeline/embedder.py
 // Chosen over Llama-family Workers AI models for its stronger Chinese-language
 // ability — a better fit for 风水/八字 terminology. Free (Workers AI included
 // quota), decided 2026-07-10 over paying for the Claude API.
-export const CHAT_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
+// 2026-12-02: the original @cf/qwen/qwen3-30b-a3b-fp8 was deprecated by Cloudflare on
+// 2026-11-20, which broke chat and the 八字全解 tab (yearly-fortune 500). Swapped to its
+// Qwen successor. It's a reasoning model (default effort xhigh) — pinned to "low" so the
+// reasoning tokens don't eat max_tokens and leave the answer empty.
+export const CHAT_MODEL = "@cf/qwen/qwen3.8-27b";
+const CHAT_REASONING_EFFORT = "low";
 
 const TOP_K = 6;
 
@@ -72,7 +77,8 @@ export async function generateWithQwen(
       { role: "user", content: userPrompt },
     ],
     max_tokens: maxTokens,
-  })) as { choices: { message: { content: string } }[] };
+    reasoning_effort: CHAT_REASONING_EFFORT,
+  } as any)) as { choices: { message: { content: string } }[] };
 
   return aiRes.choices?.[0]?.message?.content ?? "";
 }

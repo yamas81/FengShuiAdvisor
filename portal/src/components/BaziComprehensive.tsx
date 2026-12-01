@@ -342,14 +342,14 @@ function PillarColumn({
         <span className="leading-tight">{label} · {pillar.stemTenGod}</span>
         <span className="text-[9px] opacity-50 leading-tight">{PILLAR_AGE_RANGE[label]}</span>
       </div>
-      <div className={`h-16 flex items-center justify-center gap-1 relative ${stemCounted ? "bg-gold/5" : ""}`}>
+      <div className={`h-16 flex items-center justify-center gap-1 relative ${stemCounted ? "bg-gold/15 dark:bg-gold/20" : ""}`}>
         {stemCounted && <CountedTag />}
         <span className="text-4xl font-bold leading-none">{pillar.stem}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[STEM_ELEMENT[pillar.stem]] ?? ""}`}>
           {STEM_ELEMENT[pillar.stem]}
         </span>
       </div>
-      <div className={`h-16 flex items-center justify-center gap-1 relative border-t border-black/5 dark:border-white/5 ${branchCounted ? "bg-gold/5" : ""}`}>
+      <div className={`h-16 flex items-center justify-center gap-1 relative border-t border-black/5 dark:border-white/5 ${branchCounted ? "bg-gold/15 dark:bg-gold/20" : ""}`}>
         {branchCounted && <CountedTag />}
         <span className="text-4xl font-bold leading-none">{pillar.branch}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[BRANCH_ELEMENT[pillar.branch]] ?? ""}`}>
@@ -836,7 +836,7 @@ export default function BaziComprehensive() {
                 />
               </div>
             </div>
-            <p className="text-[10px] opacity-50 mt-1.5">灰底＋「+1分」標示身強身弱計分位置；金色小標籤為命中的神煞星（點按／滑鼠移入可看說明）。</p>
+            <p className="text-[10px] opacity-50 mt-1.5">淡金底＋「+1分」：此位置為印或比劫，幫扶日主，計入身強身弱（滿分7，大於4為身強）；金色小標籤為命中的神煞星（點按／滑鼠移入可看說明）。</p>
             <RelationGlossary relations={result.adjacentPillarRelations} />
           </div>
 
@@ -868,7 +868,7 @@ export default function BaziComprehensive() {
             <StrengthGauge score={result.dayMasterStrength.score} category={result.dayMasterStrength.category} />
             <p className="text-[11px] opacity-60 mt-3">
               計分位置：{result.dayMasterStrength.breakdown.filter((p) => p.counted).map((p) => POSITION_LABEL[p.position]).join("、")}
-              　（已在上方「個人資料」的八字盤中以灰底＋「+1分」標示）
+              　（已在上方「個人資料」的八字盤中以淡金底＋「+1分」標示）
             </p>
             {result.dayMasterStrength.tiebreakUsed && (
               <p className="text-[11px] opacity-60 mt-3">
