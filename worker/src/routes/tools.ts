@@ -179,7 +179,13 @@ export async function handleLiuyaoCasting(c: Context<{ Bindings: Bindings }>) {
   }
 
   const query = `${cast.original.name} ${cast.mutual.name} ${cast.changed.name} 梅花易数 解卦`;
-  const chunks = await retrieveChunks(c, query);
+  // AI narrative is optional — see the matching note in yearlyFortune.ts.
+  let chunks: Awaited<ReturnType<typeof retrieveChunks>> = [];
+  try {
+    chunks = await retrieveChunks(c, query);
+  } catch (e) {
+    console.error("hexagram retrieval failed", e);
+  }
   const factsSummary = `動爻：第${cast.movingLine}爻
 ${describeHexagram("本卦", cast.original)}
 ${describeHexagram("互卦", cast.mutual)}
@@ -187,12 +193,16 @@ ${describeHexagram("變卦", cast.changed)}`;
 
   let narrative = "";
   if (chunks.length > 0) {
-    narrative = await generateWithQwen(
-      c,
-      HEXAGRAM_NARRATIVE_SYSTEM_PROMPT,
-      `結構化起卦資料：\n${factsSummary}\n\n檢索到的課程內容：\n${formatExcerpts(chunks)}`,
-      1000
-    );
+    try {
+      narrative = await generateWithQwen(
+        c,
+        HEXAGRAM_NARRATIVE_SYSTEM_PROMPT,
+        `結構化起卦資料：\n${factsSummary}\n\n檢索到的課程內容：\n${formatExcerpts(chunks)}`,
+        1000
+      );
+    } catch (e) {
+      console.error("hexagram generation failed", e);
+    }
   }
 
   return c.json({
