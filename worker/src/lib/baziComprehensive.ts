@@ -277,8 +277,96 @@ function pillarGanzhi(chart: BaziChartResult) {
   };
 }
 
+// 2026-12-05 REWRITE — owner ruling: 神煞 follow the 讲义, primarily 八字秘诀 1-168.pdf PDF pages 70-77
+// (file: 00. Courses/羅一鳴/01. 八字/八字秘诀 1-168.pdf; "page" = PDF page, the scan is 2 book pages per
+// PDF page), and「四柱都看」(every star is checked across all four pillars). Tables:
+//   p74 以日干見地支神煞: 天乙貴人/咸池/文昌/祿神/羊刃/紅艷/陰陽刃/血刃/學堂/流霞/飛刃/金輿
+//   p75 以日支對地支神煞: 華蓋/將星/驛馬/桃花/血刃/孤辰/金匱/寡宿/劫煞/亡神
+//   p76 月神: 天德/月德/天醫 · 以年支對地支神煞: 龍德/金匱/紅鸞/天狗/勾絞/歲破/五鬼/桃花/血刃/天罡
+//   p77 年支神煞 (坐煞/向煞/歲煞…太歲): yearly/house stars, not natal 神煞 chips — not used here.
+//   p73 八字神煞表: 金神貴/福星貴/魁罡/三奇貴格/六秀/十靈日/太極貴人/進神/十惡大敗
+//   p70-72 八字神煞吉凶: the meanings used below.
+// Rules applied:
+//   - A star looked up FROM a branch (日支 or 年支) only counts in the OTHER pillars, never the key pillar
+//     matching itself. The tables point outward, and the teacher's own charts confirm it (曾麗映 卯→將星卯,
+//     林杉珊 酉→金匱酉, 曾傅財 午→將星/金匱午: none of these are shown by the teacher).
+//   - 福星貴 / 十惡大敗: p73 prints「日柱」, but the owner ruled 四柱 for every star, so all pillars are checked.
+//   - 祿神 辛: p74 prints 丑, an apparent misprint (every classical source and the teacher's own software
+//     give 酉); 酉 is used. Flagged to the owner.
+//   - 羊刃: p74 has separate 羊刃 and 陰陽刃 columns that differ for yin stems (乙寅/辰…). The teacher's
+//     software labels the 陰陽刃 values as 羊刃 (林祥衛 辛→戌), so that column is used. Flagged.
+//   - 年血刃 = p76 年支 血刃 table (matches the teacher on 林楷哲 子→戌 and 曾麗映 未→卯). The p74 日干 and
+//     p75 日支 血刃 columns and the teacher's「月血刃」 are not shown until their rule is confirmed.
+//   - 咸池 (p74, by 日干) not shown: the teacher's software shows 日桃花/年桃花 (p75/p76 桃花) instead.
+//   - Kept from 超越命運終極班 2023讲义 pp.150-170 (not in 八字秘诀 70-77): 八專, 九丑, 陰差陽錯, 陰陽煞,
+//     天喜, 隔角, 天赦貴 (also p71). 天德合/月德合 added (classical, see below). Not yet implemented: 學士 (rule not found), 元辰 (p165, needs gender), 月血刃 (rule not found).
+const TIAN_YI_GUI_REN: Record<string, string[]> = { 甲: ["未", "丑"], 乙: ["申", "子"], 丙: ["酉", "亥"], 丁: ["酉", "亥"], 戊: ["丑", "未"], 己: ["子", "申"], 庚: ["丑", "未"], 辛: ["午", "寅"], 壬: ["卯", "巳"], 癸: ["卯", "巳"] };
+const WEN_CHANG: Record<string, string> = { 甲: "巳", 乙: "午", 丙: "申", 丁: "酉", 戊: "申", 己: "酉", 庚: "亥", 辛: "子", 壬: "寅", 癸: "卯" };
+const HONG_YAN_BOOK: Record<string, string[]> = { 甲: ["申", "午"], 乙: ["申", "午"], 丙: ["寅"], 丁: ["未"], 戊: ["辰"], 己: ["辰"], 庚: ["戌"], 辛: ["酉"], 壬: ["子"], 癸: ["申"] };
+const YI_MA: Record<string, string> = { 子: "寅", 丑: "亥", 寅: "申", 卯: "巳", 辰: "寅", 巳: "亥", 午: "申", 未: "巳", 申: "寅", 酉: "亥", 戌: "申", 亥: "巳" };
+const TAO_HUA: Record<string, string> = { 子: "酉", 丑: "午", 寅: "卯", 卯: "子", 辰: "酉", 巳: "午", 午: "卯", 未: "子", 申: "酉", 酉: "午", 戌: "卯", 亥: "子" };
+const YEAR_XUE_REN: Record<string, string> = { 子: "戌", 丑: "酉", 寅: "申", 卯: "未", 辰: "午", 巳: "巳", 午: "辰", 未: "卯", 申: "寅", 酉: "丑", 戌: "子", 亥: "亥" };
+const JIE_SHA: Record<string, string> = { 子: "巳", 丑: "寅", 寅: "亥", 卯: "申", 辰: "巳", 巳: "寅", 午: "亥", 未: "申", 申: "巳", 酉: "寅", 戌: "亥", 亥: "申" };
+const WANG_SHEN: Record<string, string> = { 子: "亥", 丑: "申", 寅: "巳", 卯: "寅", 辰: "亥", 巳: "申", 午: "巳", 未: "寅", 申: "亥", 酉: "申", 戌: "巳", 亥: "寅" };
+const JIN_SHEN_GUI_PILLARS = ["乙丑", "己巳", "癸酉"];
+const JIN_SHEN_GUI_STEMS = new Set(["甲", "己"]);
+const JIN_SHEN_GUI_FIRE_MONTHS = new Set(["巳", "午"]);
+const JIN_XIN = ["甲子", "甲午", "己卯", "己酉"]; // 進神, p73「四柱有」
+const SHI_LING_BOOK = ["甲辰", "庚戌", "乙亥", "庚寅", "丙辰", "辛亥", "丁酉", "壬寅", "戊午", "癸未"]; // p73
+const LIU_XIU_BOOK = ["丙午", "戊午", "丁未", "己丑", "戊子", "己未"]; // p73
+const TAI_JI_BOOK: Record<string, string[]> = { 甲: ["子", "午"], 乙: ["子", "午"], 丙: ["卯", "酉"], 丁: ["卯", "酉"], 戊: ["辰", "戌", "丑", "未"], 己: ["辰", "戌", "丑", "未"], 庚: ["寅", "亥"], 辛: ["寅", "亥"], 壬: ["巳", "申"], 癸: ["巳", "申"] };
+const GOU_JIAO_BY_YEAR: Record<string, string> = { 子: "卯", 丑: "辰", 寅: "巳", 卯: "午", 辰: "未", 巳: "申", 午: "酉", 未: "戌", 申: "亥", 酉: "子", 戌: "丑", 亥: "寅" }; // p76
+const GE_JIAO_PAIR: Record<string, string> = { 子: "亥", 亥: "子", 丑: "戌", 戌: "丑", 寅: "酉", 酉: "寅", 卯: "申", 申: "卯", 辰: "未", 未: "辰", 巳: "午", 午: "巳" };
+
+// Meanings: 八字秘诀 pp.70-72 where the book has one (condensed, wording kept), else the earlier
+// 超越命運 讲义-sourced text.
+const SHENSHA_MEANING: Record<string, string> = {
+  天乙貴人: "尊貴之神，所至之地一切凶煞自然而避，凡事能逢凶化吉。聰明、有智慧、人緣佳、易得人助、能交際、有功名、可得富貴。",
+  金輿: "可得良緣或得配偶，是有財富者。可蔭六親，人際關係良好，男女長相柔和、親切，生活快樂，親情濃厚。",
+  華蓋: "思想獨特，具才藝、藝術、音樂、設計、審美之天賦，聰明好學，喜研究哲理、玄學、宗教，有出世之心，與神佛有緣。華蓋落空亡，較易走孤寡路線。",
+  驛馬: "主奔波忙碌，經常外出，心性較不穩定，適合出外發展，可能常更換職業。適合外交、外務、演員、司機、旅遊業、推銷等。",
+  孤辰: "個性較孤獨，較不利六親。孤辰以日柱、時柱為重，六親或夫妻、子女互動較少；在年柱宜過房，否則可能刑剋父母。男命再逢財星死絕、女命再逢官殺死絕，婚緣不佳，宜多溝通。",
+  寡宿: "個性較孤獨，較不利六親；女命帶孤寡，如正官七殺逢死絕，婚姻較不美滿，宜多溝通。",
+  金神貴: "代表富貴財運，聰明但剛強過度，易受人憎厭嫉忌；須有制伏，則能中庸適度，必大發富貴。",
+  福星貴: "名望高，博學多能，但須身強或中和，方能顯富貴、名望與權威；太過自信反遭敗。",
+  魁罡: "膽大正直，性情剛直，行事果斷，領導力強，掌權威，一生命運起伏大。男帶魁罡事業成就大；女帶魁罡性剛烈，一生命運多波折。",
+  天赦貴: "一生不犯勞災，不逢兇禍，有亦逢凶化吉，轉禍為福。",
+  將星: "具傑出領導能力，易掌權柄；忌會凶星，會助長凶煞。坐財掌財政，坐官掌官貴權位，坐殺掌生殺之權。",
+  紅艷: "主人見人愛，多情多慾，具風流浪漫氣質，相貌俊秀美麗，結婚者易有婚外情。",
+  學堂: "才華出眾，聰明俊秀，會讀書，讀書可有成就，適合公職或教師之職。",
+  三奇貴格: "日月年順排為三奇貴，一生有不平凡之機遇，易近貴人。",
+  六秀: "文筆卓越之星，秀氣聰明，有才藝、博學多能，學習力、思考力強，學藝有成，易獲功名成就。",
+  十靈: "洞悉宗教之星，直覺敏銳，善於察言觀色、領悟力強，適合學習玄學；四柱中十靈比例高，為修行命理玄學的奇才。",
+  劫煞: "主多是非破財之事，亦需留意小腸、耳、咽喉之疾病。",
+  太極貴人: "八字吉神，主地位崇高，於事業、學術方面有傑出成就，能獨樹一幟，受人景仰。",
+  年血刃: "容易遇到意外、開刀、住院等流血事件，對刀、劍等尖銳物品比常人敏感。",
+  羊刃: "其性剛強勇猛，個性積極躁進，容易感情用事，行事激烈，較不利六親，做事敢做敢當；適合武職、軍警、外科醫師、技術人員。",
+  飛刃: "身體易有刑傷，易有血光、易破財，較會有交通意外事故，行為要注意。",
+  天醫: "掌管疾病之星。如不旺又無貴人吉神相扶，常患疾病或身弱無力；若旺而有貴人生助，身體健壯，尤其適合醫務、心理學及哲學等工作。",
+  天德貴人: "天地德秀之氣，逢凶化吉，最大特點是化解災厄。心地善良、身體健康、人緣好，較不會遇到橫禍、盜難、災劫，縱使逢之也能適時化解。",
+  天德合: "與天德貴人相合之神，作用與天德相近，主逢凶化吉、化解災厄（力量較天德稍輕）。",
+  月德合: "與月德貴人相合之神，作用與月德相近，主仁慈敏慧、逢凶化吉（力量較月德稍輕）。",
+  月德貴人: "母系祖先之陰德，功能與天德相同，安祥巨福、福壽兩全；為人多仁慈敏慧，萬事呈祥。",
+  勾絞: "牽連羈絆之星，主刑法牢獄或口舌是非；勾或絞在日柱或大運流年遇到，主傷身破財等災事。",
+  亡神: "城府較深、較有心機，喜怒不易表現出來。",
+  金匱: "四柱吉星之一，金櫃是裝錢、裝貴重之物的地方；帶有理財、管理潛質，註定成為行業精英，早晚財源滾滾，家財彙聚。",
+  進神: "個性執著，確定目標後勇往直前，很少退縮；無論男女大都容貌俊美，氣質不俗。",
+  祿神: "行事積極也較率性，凡事幹勁十足，一生得安逸，財源可順利；祿最喜逢驛馬，祿馬交馳，財源廣進。",
+  十惡大敗: "祿逢空亡。對錢財看得很淡，賺錢艱難，卻花錢如流水，不善理財持家。",
+  文昌: "聰明好學，文筆佳，利考試、讀書與文職。",
+  日桃花: "人緣佳、異性緣旺，具吸引力（以日支查）。",
+  年桃花: "人緣佳、異性緣旺，具吸引力（以年支查）。",
+  流霞: "男命易有言語糾紛、車關、血光；女命則需留意孕產安全。",
+  紅鸞: "感情婚姻星，容易有戀情加溫或婚事，作用神時尤佳。",
+  天喜: "喜慶／訂婚星，容易有值得慶祝的喜事，作用神時尤佳。",
+  八專: "重感情、佔有慾較強，容易有感情糾葛或婚外情況。",
+  九丑: "內心情感較為波動，容易有感情或婚外糾葛。",
+  陰差陽錯: "感情容易極端執著，婚姻或再婚波折較多，姻親關係較不融洽。",
+  陰陽煞: "異性緣特別旺盛，需留意感情不專一的風險。",
+  隔角: "易牽涉牢災或官訴之事；日、時柱見之，主孤寡、少失六親。",
+};
+
 export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
-  const hits: ShenshaHit[] = [];
   const pillars = [
     { label: "年", stem: chart.year.stem, branch: chart.year.branch },
     { label: "月", stem: chart.month.stem, branch: chart.month.branch },
@@ -289,160 +377,111 @@ export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
   const dayBranch = chart.day.branch;
   const monthBranch = chart.month.branch;
   const yearBranch = chart.year.branch;
-  const ganzhi = pillarGanzhi(chart);
 
-  function checkStems(table: Record<string, string>, key: string, name: string, meaning: string) {
-    const target = table[key];
-    if (!target) return;
-    const found = pillars.filter((p) => p.stem === target).map((p) => p.label);
-    if (found.length) hits.push({ name, pillars: found, meaning });
-  }
-  function checkBranches(table: Record<string, string>, key: string, name: string, meaning: string) {
-    const target = table[key];
-    if (!target) return;
-    const found = pillars.filter((p) => p.branch === target).map((p) => p.label);
-    if (found.length) hits.push({ name, pillars: found, meaning });
-  }
-  // For tables whose result can be EITHER a stem or a branch depending on the key (天德貴人's
-  // classical table is genuinely mixed: a stem result for most month branches, but a branch
-  // result for 卯/午/酉/子) — stem and branch character sets never overlap, so checking both
-  // and taking whichever actually matches is safe (no risk of a false positive from the "wrong"
-  // half firing).
-  function checkStemsOrBranches(table: Record<string, string>, key: string, name: string, meaning: string) {
-    const target = table[key];
-    if (!target) return;
-    const found = pillars.filter((p) => p.stem === target || p.branch === target).map((p) => p.label);
-    if (found.length) hits.push({ name, pillars: found, meaning });
-  }
-  function checkExactPillars(list: string[], scope: "day" | "any", name: string, meaning: string) {
-    if (scope === "day") {
-      if (list.includes(ganzhi.日)) hits.push({ name, pillars: ["日"], meaning });
-    } else {
-      const found = (Object.entries(ganzhi) as [string, string][]).filter(([, gz]) => list.includes(gz)).map(([label]) => label);
-      if (found.length) hits.push({ name, pillars: found, meaning });
-    }
-  }
+  // One entry per star; pillar labels de-duplicated (a star found via two keys still lists each pillar once).
+  const acc = new Map<string, Set<string>>();
+  const add = (name: string, labels: string[]) => {
+    if (!labels.length) return;
+    const set = acc.get(name) ?? new Set<string>();
+    labels.forEach((l) => set.add(l));
+    acc.set(name, set);
+  };
+  const branchesIn = (targets: string[] | undefined, excludeLabel?: string) =>
+    targets ? pillars.filter((p) => p.label !== excludeLabel && targets.includes(p.branch)).map((p) => p.label) : [];
+  const stemsOrBranchesIn = (target: string | undefined) =>
+    target ? pillars.filter((p) => p.stem === target || p.branch === target).map((p) => p.label) : [];
+  const pillarsIn = (list: string[]) => pillars.filter((p) => list.includes(p.stem + p.branch)).map((p) => p.label);
+  const one = (v: string | undefined) => (v ? [v] : undefined);
 
-  checkStems(YUE_DE_GUI_REN, monthBranch, "月德貴人", "安祥巨福，福壽兩全，一生無險無虞。");
-  checkStemsOrBranches(TIAN_DE_GUI_REN, monthBranch, "天德貴人", "安祥巨福，福壽兩全，一生無險無虞。");
-  checkBranches(HUA_GAI, dayBranch, "華蓋", "性情孤高、藝術／學術氣質濃厚；若逢空亡，容易有出世修行的傾向。");
-  checkBranches(GU_CHEN, dayBranch, "孤辰", "個性孤獨，六親緣分較薄，年柱見之宜過房或由他人扶養，以免傷及父母。");
-  checkBranches(GUA_SU, dayBranch, "寡宿", "個性孤獨，六親緣分較薄，若財星或官殺星死絕，婚姻感情路較辛苦。");
-  checkBranches(JIANG_XING, dayBranch, "將星", "領導才能出眾，掌權之星；與凶星同見會放大其凶，與財官殺同見則能掌財掌權。");
-  checkBranches(XUE_TANG, dayStem, "學堂", "才華出眾，適合從事教育、學術或公職。");
-  checkBranches(JIN_YU, dayStem, "金輿", "婚姻美滿、配偶帶財，有助家運，人際關係良好。");
-  checkBranches(HONG_YAN, dayStem, "紅艷", "人緣極佳、容貌出眾，性格浪漫多情，已婚者宜留意感情誘惑。");
-  checkBranches(LU_SHEN, dayStem, "祿神", "積極進取、生活無虞，收入穩定；若與驛馬同見，主奔波中得財（祿馬交馳）。");
-  checkBranches(YANG_REN, dayStem, "羊刃", "個性剛烈果斷，行動力強但容易衝動，六親緣分較薄；適合軍警、外科等專業。");
-  checkBranches(FEI_REN, dayStem, "飛刃", "容易有意外受傷、破財、車關等狀況，宜多加留意安全。");
-  checkBranches(LIU_XIA, dayStem, "流霞", "男命易有言語糾紛、車關、血光；女命則需留意孕產安全。");
-  checkBranches(JIN_KUI, dayBranch, "金匱", "理財與管理能力佳，行業中容易出類拔萃，穩健累積財富。");
-  checkBranches(HONG_LUAN, yearBranch, "紅鸞", "感情婚姻星，容易有戀情加溫或婚事，作用神時尤佳。");
-  checkBranches(TIAN_XI, yearBranch, "天喜", "喜慶／訂婚星，容易有值得慶祝的喜事，作用神時尤佳。");
-  // 血刃 — source table header says 地支 but the actual row values are the 10 stems (a
-  // labeling error in the source material itself, confirmed by viewing the original page
-  // image rather than trusting the OCR/label alone); checked against both year and month
-  // stems per the star's own name (年、月血刃).
-  checkStems(XUE_REN, chart.year.stem, "血刃", "易有意外血光、開刀住院，對利刃較敏感，宜多加留意安全。");
-  checkStems(XUE_REN, chart.month.stem, "血刃", "易有意外血光、開刀住院，對利刃較敏感，宜多加留意安全。");
+  // p74 — keyed by 日干, found in any branch.
+  add("天乙貴人", branchesIn(TIAN_YI_GUI_REN[dayStem]));
+  add("文昌", branchesIn(one(WEN_CHANG[dayStem])));
+  add("祿神", branchesIn(one(LU_SHEN[dayStem])));
+  add("羊刃", branchesIn(one(YANG_REN[dayStem])));
+  add("紅艷", branchesIn(HONG_YAN_BOOK[dayStem]));
+  add("學堂", branchesIn(one(XUE_TANG[dayStem])));
+  add("流霞", branchesIn(one(LIU_XIA[dayStem])));
+  add("飛刃", branchesIn(one(FEI_REN[dayStem])));
+  add("金輿", branchesIn(one(JIN_YU[dayStem])));
 
-  checkExactPillars(KUI_GANG, "any", "魁罡", "個性剛毅果斷、領導力強，人生際遇起伏較大；男命利事業，女命則性格剛強，婚姻較易波折。");
-  checkExactPillars(FU_XING_GUI, "day", "福星貴", "名望高、學識廣博；需日主中和偏強方能真正化為財富名聲。");
-  checkExactPillars(BA_ZHUAN, "day", "八專", "重感情、佔有慾較強，容易有感情糾葛或婚外情況。");
-  checkExactPillars(YIN_CHA_YANG_CUO, "any", "陰差陽錯", "感情容易極端執著，婚姻或再婚波折較多，姻親關係較不融洽。");
-  checkExactPillars(JIU_CHOU, "day", "九丑", "內心情感較為波動，容易有感情或婚外糾葛。");
-  checkExactPillars(SHI_E_DA_BAI, "day", "十惡大敗", "對金錢較不上心，賺錢辛苦、花錢隨性，理財能力較弱。");
-  checkExactPillars(LIU_XIU, "day", "六秀", "文采出眾、氣質不凡，具備較高的成就潛力。");
-  checkExactPillars(SHI_LING, "day", "十靈", "直覺敏銳、洞察力強，適合命理／玄學等領域的鑽研。");
-  checkExactPillars(JIN_SHEN, "day", "陰陽煞", "異性緣特別旺盛，需留意感情不專一的風險。");
+  // p75 — keyed by 日支, found in the OTHER three branches.
+  add("華蓋", branchesIn(one(HUA_GAI[dayBranch]), "日"));
+  add("將星", branchesIn(one(JIANG_XING[dayBranch]), "日"));
+  add("驛馬", branchesIn(one(YI_MA[dayBranch]), "日"));
+  add("日桃花", branchesIn(one(TAO_HUA[dayBranch]), "日"));
+  // 孤辰/寡宿 by 日支: 八字秘诀 p75 and 超越命運 2023讲义 p.154 both key the table by 日支. The
+  // teacher's software uses 年支 + 男孤辰/女寡宿 (only in 八字神煞速查表, not the 讲义) — owner
+  // ruling 2026-12-05: calculations follow the 讲义; teacher PDFs are cross-checks only.
+  add("孤辰", branchesIn(one(GU_CHEN[dayBranch]), "日"));
+  add("寡宿", branchesIn(one(GUA_SU[dayBranch]), "日"));
+  add("金匱", branchesIn(one(JIN_KUI[dayBranch]), "日"));
+  add("劫煞", branchesIn(one(JIE_SHA[dayBranch]), "日"));
+  add("亡神", branchesIn(one(WANG_SHEN[dayBranch]), "日"));
 
-  // Tier C — formulaic rules.
-  // 太極貴人：checked against both 年干 and 日干 per the source poem, result checked
-  // against any branch in the chart. Same table already validated in wealthBazi.ts's
-  // 天乙貴人／太極貴人 fallback (year-stem-keyed only, there) — this extends the check to
-  // day-stem too, per this session's fresh source re-extraction.
-  const TAI_JI: Record<string, string[]> = { 甲: ["子", "午"], 乙: ["子", "午"], 丙: ["卯", "酉"], 丁: ["卯", "酉"], 戊: ["辰", "戌", "丑", "未"], 己: ["辰", "戌", "丑", "未"], 庚: ["寅", "亥"], 辛: ["寅", "亥"], 壬: ["巳", "申"], 癸: ["巳", "申"] };
-  for (const keyStem of [chart.year.stem, dayStem]) {
-    const targets = TAI_JI[keyStem];
-    const found = pillars.filter((p) => targets.includes(p.branch)).map((p) => p.label);
-    if (found.length) hits.push({ name: "太極貴人", pillars: found, meaning: "才智出眾，於命理、玄學、術數等領域有較高的悟性與成就潛力。" });
-  }
-  // 天醫：result = the branch immediately BEFORE the month branch in the standard 12-branch
-  // cycle (子丑寅卯辰巳午未申酉戌亥), checked against any OTHER branch in the chart.
-  const BRANCH_CYCLE = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-  const tianYiTarget = BRANCH_CYCLE[(BRANCH_CYCLE.indexOf(monthBranch) - 1 + 12) % 12];
+  // p76 月神 — keyed by 月支. 天德's result can be a stem or a branch (卯→申, 午→亥, 酉→寅, 子→巳).
+  add("天德貴人", stemsOrBranchesIn(TIAN_DE_GUI_REN[monthBranch]));
+  add("月德貴人", stemsOrBranchesIn(YUE_DE_GUI_REN[monthBranch]));
+  // 天德合 / 月德合: not in 八字秘诀 70-77; classical rule = whatever 合s with that month's 天德/月德
+  // (stem→天干五合 partner, branch→地支六合 partner). Matches the teacher's software on all 5
+  // occurrences across 林祥衛 (戌月: 辛×2 each), Krishna (子月 天德巳→申), 曾俐怡 (巳月 月德庚→乙).
   {
-    const found = pillars.filter((p) => p.branch === tianYiTarget).map((p) => p.label);
-    if (found.length) hits.push({ name: "天醫", pillars: found, meaning: "主健康與醫療，若得印星或吉星扶持，體質較佳，適合從事醫療、心理、哲學相關工作；反之則體質較弱。" });
+    const STEM_HE5: Record<string, string> = { 甲: "己", 己: "甲", 乙: "庚", 庚: "乙", 丙: "辛", 辛: "丙", 丁: "壬", 壬: "丁", 戊: "癸", 癸: "戊" };
+    const BRANCH_HE6: Record<string, string> = { 子: "丑", 丑: "子", 寅: "亥", 亥: "寅", 卯: "戌", 戌: "卯", 辰: "酉", 酉: "辰", 巳: "申", 申: "巳", 午: "未", 未: "午" };
+    const partner = (x: string | undefined) => (x ? STEM_HE5[x] ?? BRANCH_HE6[x] : undefined);
+    add("天德合", stemsOrBranchesIn(partner(TIAN_DE_GUI_REN[monthBranch])));
+    add("月德合", stemsOrBranchesIn(partner(YUE_DE_GUI_REN[monthBranch])));
   }
-  // 劫煞／亡神：keyed by 年支 or 日支's 三合 group, result is a single branch (the group's
-  // "絕" position for 劫煞, a different fixed position for 亡神).
-  const JIE_SHA_BY_GROUP: Record<string, string> = { 申子辰: "巳", 亥卯未: "申", 寅午戌: "亥", 巳酉丑: "寅" };
-  const WANG_SHEN_BY_GROUP: Record<string, string> = { 寅午戌: "巳", 亥卯未: "寅", 巳酉丑: "申", 申子辰: "亥" };
-  const SAN_HE_GROUP_NAME: Record<string, string> = { 申: "申子辰", 子: "申子辰", 辰: "申子辰", 寅: "寅午戌", 午: "寅午戌", 戌: "寅午戌", 巳: "巳酉丑", 酉: "巳酉丑", 丑: "巳酉丑", 亥: "亥卯未", 卯: "亥卯未", 未: "亥卯未" };
-  for (const keyBranch of [yearBranch, dayBranch]) {
-    const groupName = SAN_HE_GROUP_NAME[keyBranch];
-    const jieShaTarget = JIE_SHA_BY_GROUP[groupName];
-    const wangShenTarget = WANG_SHEN_BY_GROUP[groupName];
-    const jieShaFound = pillars.filter((p) => p.branch === jieShaTarget).map((p) => p.label);
-    if (jieShaFound.length) hits.push({ name: "劫煞", pillars: jieShaFound, meaning: "容易有破財、口角是非，宜謹慎理財與人際應對。" });
-    const wangShenFound = pillars.filter((p) => p.branch === wangShenTarget).map((p) => p.label);
-    if (wangShenFound.length) hits.push({ name: "亡神", pillars: wangShenFound, meaning: "心思縝密、城府較深，情緒不輕易外露。" });
-  }
-  // 隔角：symmetric branch-pair table.
-  const GE_JIAO: Record<string, string> = { 子: "亥", 亥: "子", 丑: "戌", 戌: "丑", 寅: "酉", 酉: "寅", 卯: "申", 申: "卯", 辰: "未", 未: "辰", 巳: "午", 午: "巳" };
   {
-    const target = GE_JIAO[dayBranch];
-    const found = pillars.filter((p, i) => i !== 2 && p.branch === target).map((p) => p.label); // exclude day itself
-    if (found.length) hits.push({ name: "隔角", pillars: found, meaning: "需留意官非、牢獄之災；若見於日、時柱，容易有孤獨傾向、與家人緣分較早分離。" });
-  }
-  // 天赦貴：season (by month branch) + a specific day pillar.
-  const SEASON_DAY_PILLAR: Record<string, string> = { 春: "戊寅", 夏: "甲午", 秋: "戊申", 冬: "甲子" };
-  const season = ["寅", "卯", "辰"].includes(monthBranch) ? "春" : ["巳", "午", "未"].includes(monthBranch) ? "夏" : ["申", "酉", "戌"].includes(monthBranch) ? "秋" : "冬";
-  if (ganzhi.日 === SEASON_DAY_PILLAR[season]) {
-    hits.push({ name: "天赦貴", pillars: ["日"], meaning: "一生逢凶化吉，重大災厄較容易化解。" });
+    const order = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+    add("天醫", branchesIn([order[(order.indexOf(monthBranch) + 11) % 12]]));
   }
 
-  // Added 2026-07-22, source: 八字秘诀 1-168.pdf (owner's own physical/digital book,
-  // 羅一鳴 material — verified against two independent full-book research passes).
-  // 三奇貴格：日→月→年天干依序恰好排成三組三奇之一即為「貴」；順序不符（字相同但排列不同）
-  // book calls that「混奇」— a non-pure variant, deliberately not flagged as a hit here since
-  // it is explicitly the "not achieved" case, not a second positive pattern.
-  const SAN_QI_TRIADS: string[][] = [
-    ["甲", "戊", "庚"], // 天上三奇
-    ["壬", "癸", "辛"], // 人中三奇
-    ["乙", "丙", "丁"], // 地下三奇
-  ];
+  // p76 — keyed by 年支, found in the OTHER three branches.
+  add("金匱", branchesIn(one(JIN_KUI[yearBranch]), "年"));
+  add("紅鸞", branchesIn(one(HONG_LUAN[yearBranch]), "年"));
+  add("勾絞", branchesIn(one(GOU_JIAO_BY_YEAR[yearBranch]), "年"));
+  add("年桃花", branchesIn(one(TAO_HUA[yearBranch]), "年"));
+  add("年血刃", branchesIn(one(YEAR_XUE_REN[yearBranch]), "年"));
+  add("天喜", branchesIn(one(TIAN_XI[yearBranch]), "年")); // 超越命運 讲义
+
+  // p73 八字神煞表 — whole-pillar lists, 四柱 (owner ruling, incl. 福星貴/十惡大敗 which p73 prints as 日柱).
+  add("魁罡", pillarsIn(KUI_GANG));
+  add("福星貴", pillarsIn(FU_XING_GUI));
+  add("六秀", pillarsIn(LIU_XIU_BOOK));
+  add("十靈", pillarsIn(SHI_LING_BOOK));
+  add("進神", pillarsIn(JIN_XIN));
+  add("十惡大敗", pillarsIn(SHI_E_DA_BAI));
+  for (const keyStem of [chart.year.stem, dayStem]) add("太極貴人", branchesIn(TAI_JI_BOOK[keyStem]));
   {
-    const sequence = [dayStem, chart.month.stem, chart.year.stem];
-    const isSanQi = SAN_QI_TRIADS.some((triad) => triad.every((s, i) => s === sequence[i]));
-    if (isSanQi) {
-      hits.push({ name: "三奇貴格", pillars: ["日", "月", "年"], meaning: "才華洋溢、氣度不凡，容易有出眾的成就與際遇，是難得一見的貴格。" });
-    }
+    const seq = [dayStem, chart.month.stem, chart.year.stem];
+    const triads = [["甲", "戊", "庚"], ["壬", "癸", "辛"], ["乙", "丙", "丁"]];
+    if (triads.some((t) => t.every((s, i) => s === seq[i]))) add("三奇貴格", ["日", "月", "年"]);
   }
-  // 金神貴：時柱或日柱為乙丑／己巳／癸酉，且日干須為甲或己，並月支須為火（巳／午）。書中另有
-  // 「否則須運逢火鄉方能富貴」的大運層面加強條件，屬於流年大運分析範疇，此處僅判斷命局本身。
-  const JIN_SHEN_GUI_PILLARS = new Set(["乙丑", "己巳", "癸酉"]);
   {
-    const found: string[] = [];
-    if (JIN_SHEN_GUI_PILLARS.has(ganzhi.時)) found.push("時");
-    if (JIN_SHEN_GUI_PILLARS.has(ganzhi.日)) found.push("日");
-    const dayStemOk = dayStem === "甲" || dayStem === "己";
-    const monthHasFire = monthBranch === "巳" || monthBranch === "午";
-    if (found.length && dayStemOk && monthHasFire) {
-      hits.push({ name: "金神貴", pillars: found, meaning: "個性剛毅果斷、思路敏捷，具備不畏艱難、化危為機的特質；行運遇火更能發揮所長、成就富貴。" });
-    }
+    const found = pillars.filter((p) => (p.label === "時" || p.label === "日") && JIN_SHEN_GUI_PILLARS.includes(p.stem + p.branch)).map((p) => p.label);
+    if (JIN_SHEN_GUI_STEMS.has(dayStem) && JIN_SHEN_GUI_FIRE_MONTHS.has(monthBranch)) add("金神貴", found);
   }
-  // 勾絞：以年支查對應地支。書中此表為單一對照（不分性別方向），與坊間常見「陽男陰女順排、
-  // 陰男陽女逆排」的版本不同——依本專案「以羅一鳴本人材料為準」的既定原則採用書中版本。
-  const GOU_JIAO: Record<string, string> = { 子: "卯", 丑: "辰", 寅: "巳", 卯: "午", 辰: "未", 巳: "申", 午: "酉", 未: "戌", 申: "亥", 酉: "子", 戌: "丑", 亥: "寅" };
   {
-    const target = GOU_JIAO[yearBranch];
-    const found = pillars.filter((p) => p.branch === target).map((p) => p.label);
-    if (found.length) hits.push({ name: "勾絞", pillars: found, meaning: "容易涉及是非、官非或牢獄之災，宜謹言慎行、避免捲入紛爭。" });
+    const season = ["寅", "卯", "辰"].includes(monthBranch) ? "春" : ["巳", "午", "未"].includes(monthBranch) ? "夏" : ["申", "酉", "戌"].includes(monthBranch) ? "秋" : "冬";
+    const want = { 春: "戊寅", 夏: "甲午", 秋: "戊申", 冬: "甲子" }[season];
+    if (chart.day.stem + chart.day.branch === want) add("天赦貴", ["日"]);
   }
 
-  return hits;
+  // 超越命運終極班 2023讲义 pp.150-170 stars (not in 八字秘诀 70-77), 四柱 per owner ruling.
+  add("八專", pillarsIn(BA_ZHUAN));
+  add("九丑", pillarsIn(JIU_CHOU));
+  add("陰差陽錯", pillarsIn(YIN_CHA_YANG_CUO));
+  add("陰陽煞", pillarsIn(JIN_SHEN));
+  // 隔角: 超越命運 2023讲义 p.164 pairs (子見亥…巳見午). The teacher's software instead shows the
+  // branch two after 日支; not used — the 讲义 rule governs (owner 2026-12-05).
+  add("隔角", branchesIn(one(GE_JIAO_PAIR[dayBranch]), "日"));
+
+  const order = ["年", "月", "日", "時"];
+  return [...acc.entries()].map(([name, set]) => ({
+    name,
+    pillars: order.filter((l) => set.has(l)),
+    meaning: SHENSHA_MEANING[name] ?? "",
+  }));
 }
 
 // ---------------------------------------------------------------------------

@@ -17,6 +17,7 @@ declare module "lunar-javascript" {
     getPrevJie(): JieQi;
     getMonth(): number; // lunar month number (negative = leap month)
     getDay(): number; // lunar day-of-month number
+    getJieQiTable(): Record<string, Solar>; // e.g. ["立春"] = the 立春 instant of this lunar year
   }
   interface Solar {
     getLunar(): Lunar;
@@ -26,8 +27,10 @@ declare module "lunar-javascript" {
     getHour(): number;
     getMinute(): number;
     getSecond(): number;
+    toYmdHms(): string;
   }
   export const Solar: {
     fromYmdHms(year: number, month: number, day: number, hour: number, minute: number, second: number): Solar;
+    fromYmd(year: number, month: number, day: number): Solar;
   };
 }

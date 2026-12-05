@@ -159,6 +159,10 @@ export interface TaiSuiYear {
   year: number;
   yearBranch: string;
   labels: string[];
+  // 讲义 p.305 hits, structured (labels is the same thing as text).
+  hits?: { level: string; natalPillar: "年" | "月" | "日" | "時"; natalGanzhi: string; kind: "伏吟" | "反吟" }[];
+  // Temple / 生肖 comparison: 值/沖/刑/害/破 of the 流年支 against the natal 年支.
+  temple?: string[];
   stem: string;
   stemTenGod: string;
   hiddenStems: { stem: string; tenGod: string }[];
@@ -526,6 +530,16 @@ export interface AdjacentRelation {
   detail: string;
 }
 
+export interface LifeCurveSegment {
+  ageStart: number;
+  ageEnd: number;
+  yearStart: number;
+  yearEnd: number;
+  ganzhi: string;
+  isPreLuck: boolean;
+  stage: string;
+}
+
 export interface BaziComprehensiveResponse {
   chart: BaziChart;
   targetYear: number;
@@ -541,6 +555,10 @@ export interface BaziComprehensiveResponse {
   dayMasterStrength: DayMasterStrengthResult;
   relationshipTiming: RelationshipTimingSignal[];
   shensha: ShenshaHit[];
+  /** 十二長生: 日干's stage on each pillar's 地支. */
+  lifeStages: Record<"年" | "月" | "日" | "時", string>;
+  /** 日干's 十二長生 stage per 大運 (first entry = 月柱 before 起運, when 起運 age ≥ 1). */
+  lifeCurve: LifeCurveSegment[];
   health: HealthRiskResult;
   voidActivation: VoidActivationResult;
   fuYinFanYin: FuYinFanYinHit[];

@@ -1,7 +1,8 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculateBaziChart, tenGod } from "../lib/baziChart";
-import { calculateLuckCycles, checkYearBranch, yearBranchFor } from "../lib/luckCycles";
+import { calculateLuckCycles } from "../lib/luckCycles";
+import { taiSuiHits, taiSuiLabels as formatTaiSui } from "../lib/taiSui";
 import { calculateMonthlyPillars } from "../lib/monthlyPillars";
 import { findCombinations } from "../lib/combinations";
 import { retrieveChunks, formatExcerpts, generateWithQwen } from "../lib/ragGenerate";
@@ -44,8 +45,15 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
   const flowingStem = yearGanzhi[0];
   const flowingBranch = yearGanzhi[1];
 
-  const personYearBranch = yearBranchFor(birthDt.getFullYear());
-  const taiSuiLabels = checkYearBranch(personYearBranch, flowingBranch);
+  // 讲义 p.305 立春-chart 犯/重/嚴重太歲 (lib/taiSui.ts), replacing the 年支-only check (2026-12-05).
+  const taiSuiLabels = formatTaiSui(
+    taiSuiHits(targetYear, {
+      year: baziChart.year.stem + baziChart.year.branch,
+      month: baziChart.month.stem + baziChart.month.branch,
+      day: baziChart.day.stem + baziChart.day.branch,
+      hour: baziChart.hour.stem + baziChart.hour.branch,
+    }).hits
+  );
 
   const combinations = findCombinations(
     [

@@ -12,6 +12,19 @@
 //     also falls in the 丑戌未 三刑 group below, matching the owner's reference image exactly
 //     ("戌未相刑、戌未相破").
 //   - SAN_XING_GROUPS / ZI_XING / ZI_MAO_XING: luckCycles.ts (地支三刑/自刑/子卯刑)
+//
+// 2026-12-05 audit against 14 real charts from the teacher's own 排盤 system (the "八字分析 *.pdf"
+// client reports in the course library, each with its own 「四柱關係」 list):
+//   - 半合 now requires the group's 帝旺 branch (子午卯酉). Every 半合 the teacher lists contains
+//     one (子辰/未卯/戌午/巳酉/辰子), while adjacent 寅戌 (林楷哲) and 申辰 (林杉珊) are NOT listed:
+//     those are 拱合, not 半合. The old "any two of the group" rule over-reported them.
+//   - 暗合 deliberately NOT shown (open question for the owner): the teacher lists 亥午「暗合」
+//     for 林得卫, but NOT the adjacent 申卯 for 林楷婷, though both are in the 八字秘诀 book's
+//     AN_HE_PAIRS table. Which 暗合 table the teacher's system uses can't be settled from 2 samples.
+//   - Confirmed as-is: 天干五合; 六合; 六沖; 六害; 三刑/自刑/子卯刑; 天干沖 deliberately absent
+//     (杜振祥's adjacent 丁癸 is not listed); 半三會 absent (adjacent 申酉/戌申 never listed).
+//   - 六破 kept: the teacher's text lists never include 破, but the teacher's chart graphic
+//     does draw a 破 icon (林祥卫 未戌), so it's a text-list omission, not a different rule.
 import type { Pillar } from "./baziChart";
 
 const STEM_COMBOS: Record<string, { partner: string; element: string }> = {
@@ -35,6 +48,7 @@ const SAN_HE_GROUP: Record<string, string> = {
   巳: "巳酉丑", 酉: "巳酉丑", 丑: "巳酉丑",
   亥: "亥卯未", 卯: "亥卯未", 未: "亥卯未",
 };
+const DI_WANG = new Set(["子", "午", "卯", "酉"]); // 三合 middle (帝旺) branch, required for 半合
 const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
 function isChong(a: string, b: string): boolean {
   return BRANCHES.indexOf(b) === (BRANCHES.indexOf(a) + 6) % 12;
@@ -71,7 +85,10 @@ function checkPair(label: "時日" | "日月" | "月年", a: Pillar, b: Pillar):
   const bc = BRANCH_COMBOS[a.branch];
   if (bc && bc.partner === b.branch) {
     results.push({ pillars: label, type: "地支六合", detail: `${a.branch}${b.branch}合${bc.element ?? ""}` });
-  } else if (a.branch !== b.branch && SAN_HE_GROUP[a.branch] && SAN_HE_GROUP[a.branch] === SAN_HE_GROUP[b.branch]) {
+  } else if (
+    a.branch !== b.branch && SAN_HE_GROUP[a.branch] && SAN_HE_GROUP[a.branch] === SAN_HE_GROUP[b.branch] &&
+    (DI_WANG.has(a.branch) || DI_WANG.has(b.branch))
+  ) {
     results.push({ pillars: label, type: "地支三合(半合)", detail: `${a.branch}${b.branch}半合` });
   }
 

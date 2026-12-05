@@ -6,6 +6,12 @@ html, body, #root {
   height: 100%;
 }
 
+/* iOS Safari otherwise inflates small text in narrow boxes (2026-12-05: pillar headers overflowed). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background-color: #15110d;
 }
