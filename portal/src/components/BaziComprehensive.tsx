@@ -818,7 +818,10 @@ function PillarColumn({
   fromYear,
   selectedCell,
   onCell,
+  twoLine,
 }: {
+  /** Header as two lines — label on top, 十神 in gold below (大運 cards, whose age label is long). */
+  twoLine?: boolean;
   label: string;
   pillar: Pillar;
   /** When given, the cell explanation is shown by the parent (full width) instead of inside the column. */
@@ -851,8 +854,15 @@ function PillarColumn({
   const cellRing = (k: string) => (cell === k ? "ring-2 ring-inset ring-gold/70" : "");
   return simplify(
     <div className="border border-black/10 dark:border-white/10 rounded-lg overflow-hidden">
-      <div className={`${PILLAR_DOMAIN[label] ? PILLAR_HEADER_H : "h-9"} bg-ink text-paper text-[11px] sm:text-xs flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-center`}>
-        <span className="leading-tight whitespace-nowrap">{label}・{pillar.stemTenGod}</span>
+      <div className={`${PILLAR_DOMAIN[label] ? PILLAR_HEADER_H : twoLine ? "h-11" : "h-9"} bg-ink text-paper text-[11px] sm:text-xs flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-center`}>
+        {twoLine ? (
+          <>
+            <span className="leading-tight whitespace-nowrap">{label}</span>
+            <span className="leading-tight whitespace-nowrap text-gold">{pillar.stemTenGod}</span>
+          </>
+        ) : (
+          <span className="leading-tight whitespace-nowrap">{label}・{pillar.stemTenGod}</span>
+        )}
         {PILLAR_DOMAIN[label] && (
           <span className="text-[9px] sm:text-[10px] text-gold leading-tight">
             {PILLAR_DOMAIN[label]}
@@ -1401,6 +1411,25 @@ const ELEMENT_BORROW: Record<string, string[]> = {
 const ELEMENT_COLOR_SHORT: Record<string, string> = { 木: "綠、青色", 火: "紅、紫色", 土: "黃、棕、咖啡色", 金: "白、粉色", 水: "黑、藍色" };
 const ELEMENT_DIRECTION_SHORT: Record<string, string> = { 木: "東", 火: "南", 土: "中", 金: "西", 水: "北" };
 
+/** ③ 人生各領域: one card per life area holding same-style tiles (owner 2026-12-05 regroup). */
+function DomainCard({ title, children }: { title: string; children: ReactNode }) {
+  return simplify(
+    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
+      <p className="text-sm font-medium mb-3">{title}</p>
+      <div className="grid sm:grid-cols-2 gap-3 items-stretch">{children}</div>
+    </div>
+  );
+}
+
+function Tile({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
+  return simplify(
+    <div className={`rounded-lg border border-black/10 dark:border-white/10 p-3 text-xs ${wide ? "sm:col-span-2" : ""}`}>
+      <p className="text-xs opacity-60 mb-2">{title}</p>
+      {children}
+    </div>
+  );
+}
+
 function InfoDot({ active, onClick }: { active: boolean; onClick: () => void }) {
   return (
     <button
@@ -1591,7 +1620,7 @@ export default function BaziComprehensive() {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [result, setResult] = useState<BaziComprehensiveResponse | null>(null);
   const [luckCycles, setLuckCycles] = useState<LuckCyclesResponse | null>(null);
-  const [profileInfo, setProfileInfo] = useState<"wealth" | "stem" | "branch" | "extras" | "wuxing" | null>(null);
+  const [profileInfo, setProfileInfo] = useState<"wealth" | "stem" | "branch" | "wuxing" | null>(null);
   const [openYear, setOpenYear] = useState<number | null>(null);
   // Tapped cell in the 流年太岁 / 流月 grids — explained in ONE full-width box under the grid
   // (owner 2026-12-05: the in-column text was squeezed one character per line in narrow columns).
@@ -1610,19 +1639,29 @@ export default function BaziComprehensive() {
       dayPillarProfile: result.dayPillarProfile, pattern: result.pattern, successFailure: result.successFailure,
       adjacentPillarRelations: result.adjacentPillarRelations, otherPillarRelations: result.otherPillarRelations, groupRelations: result.groupRelations,
       natalShensha: result.shensha.map((x) => `${x.name}（${x.pillars.join("")}）`), lifeStages: result.lifeStages, lifeCurve: result.lifeCurve,
-      natalExtras: result.natalExtras, wuxingDistribution: result.wuxingDistribution, wealthDna: wealth?.wealthDna,
+      wuxingDistribution: result.wuxingDistribution, wealthDna: wealth?.wealthDna,
     };
     if (n === 2) return {
       luckCycles: luckCycles?.luckCycles,
       years: luckCycles?.taiSuiByYear.map((y) => ({ year: y.year, ganzhi: y.stem + y.yearBranch, tenGod: y.stemTenGod, taiSui: y.labels, temple: y.temple, analysis: y.analysis })),
       thisYear: yearlyFortune && { year: yearlyFortune.targetYear, ganzhi: yearlyFortune.yearGanzhi, tenGod: yearlyFortune.yearTenGod, currentLuckCycle: yearlyFortune.currentLuckCycle,
         taiSui: yearlyFortune.taiSuiLabels, combinations: yearlyFortune.combinations, months: yearlyFortune.monthlyPillars.map((m) => `${m.monthLabel} ${m.ganzhi} ${m.tenGod}`) },
-      guiRen: result.guiRen, yiMa: result.yiMa, taoHua: result.taoHua, wenChang: result.wenChang,
-      dangerPatterns: result.dangerPatterns, voidActivation: result.voidActivation, fuYinFanYin: result.fuYinFanYin,
+      // 「各方面重點」 card. The removed cards' facts stay here so the AI can mention them — only if present.
+      thisYearAreas: { relationshipTiming: result.relationshipTiming, childTiming: result.childrenPalace.timingSignals,
+        careerAction: wealth?.flowingYearAction, investmentSignals: wealth?.investmentTiming.signals },
+      onlyIfPresent: { dangerPatterns: result.dangerPatterns, voidActivation: result.voidActivation.activations, fuYinFanYin: result.fuYinFanYin },
     };
-    const { chart: _c, ...w } = wealth ?? ({} as Record<string, unknown>);
-    void _c;
-    return { relationshipTiming: result.relationshipTiming, childrenPalace: result.childrenPalace, health: result.health, wealth: w };
+    // ③ is lifelong only: the year-specific parts moved to ② above.
+    const { chart: _c, targetYear: _t, yearGanzhi: _g, flowingYearAction: _f, investmentTiming: inv, ...w } =
+      wealth ?? ({} as Partial<NonNullable<typeof wealth>>);
+    void _c; void _t; void _g; void _f;
+    const { timingSignals: _ts, ...children } = result.childrenPalace;
+    void _ts;
+    return {
+      wealth: { ...w, assetRecommendation: inv?.assetRecommendation, wealthElement: inv?.wealthElement },
+      childrenPalace: children, health: result.health,
+      guiRen: result.guiRen, yiMa: result.yiMa, taoHua: result.taoHua, wenChang: result.wenChang,
+    };
   };
   const gridCellBox = (grid: "year" | "month" | "luck") => gridCell?.grid === grid && (
     <div className="mt-3 p-3 rounded-lg border border-gold/30 bg-gold/5 relative">
@@ -1804,7 +1843,10 @@ export default function BaziComprehensive() {
                 </div>
                 <span className="text-3xl text-seal leading-none">{TRIGRAM_UNICODE[result.guaTrigram] ?? ""}</span>
               </div>
-              <div className="flex-1 min-w-0 grid grid-cols-[repeat(auto-fill,minmax(15.5rem,1fr))] gap-x-6 gap-y-1.5 text-xs">
+              <div className="flex-1 min-w-0 text-xs">
+              <div className="grid sm:grid-cols-2 gap-x-8 gap-y-3">
+              <div className="space-y-1.5">
+                <p className="text-[10px] text-gold/80 mb-0.5">基本資料</p>
                 <ProfileField k="姓名">{name || "－"}</ProfileField>
                 <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{ageFromDate(date)}歲</ProfileField>
                 <ProfileField k="生肖">{result.chart.zodiac}</ProfileField>
@@ -1813,6 +1855,9 @@ export default function BaziComprehensive() {
                 <ProfileField k="空亡">
                   {result.dayPillarProfile && <>日 {result.dayPillarProfile.voidBranches.join("")}　</>}年 {result.yearVoidBranches.join("")}
                 </ProfileField>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[10px] text-gold/80 mb-0.5">命理重點</p>
                 <ProfileField k="命主">
                   <span className="font-medium text-gold">{result.chart.day.stem}{STEM_ELEMENT[result.chart.day.stem]}</span>
                 </ProfileField>
@@ -1834,18 +1879,10 @@ export default function BaziComprehensive() {
                   <span className="font-medium text-jade dark:text-jadeDark">{rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}</span>
                   <InfoDot active={profileInfo === "branch"} onClick={() => setProfileInfo(profileInfo === "branch" ? null : "branch")} />
                 </ProfileField>
-                {result.natalExtras && (
-                  <>
-                    <ProfileField k="命宮">
-                      {result.natalExtras.mingGong}
-                      <InfoDot active={profileInfo === "extras"} onClick={() => setProfileInfo(profileInfo === "extras" ? null : "extras")} />
-                    </ProfileField>
-                    <ProfileField k="胎元">{result.natalExtras.taiYuan}</ProfileField>
-                    <ProfileField k="胎息">{result.natalExtras.taiXi}</ProfileField>
-                  </>
-                )}
+              </div>
+              </div>
                 {result.wuxingDistribution && (
-                  <div className="col-span-full flex items-center gap-2 pt-1.5 mt-0.5 border-t border-black/5 dark:border-white/10">
+                  <div className="flex items-center gap-2 pt-2 mt-2 border-t border-black/5 dark:border-white/10">
                     <span className="opacity-60 shrink-0 w-[5em]">五行分配：</span>
                     <div className="flex-1 grid grid-cols-5 gap-x-3 max-w-xl">
                       {result.wuxingDistribution.map((w) => (
@@ -1878,13 +1915,6 @@ export default function BaziComprehensive() {
                   <UsefulGodAdvice title="天干用神" elements={rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="stem" />
                 ) : profileInfo === "branch" ? (
                   <UsefulGodAdvice title="地支用神" elements={rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="branch" />
-                ) : profileInfo === "extras" && result.natalExtras ? simplify(
-                  <p className="text-xs leading-relaxed">
-                    你的命宮是<b>{result.natalExtras.mingGong}</b>，像是你人生的「主場」，反映你一生性格的底色、比較常遇到的處境；
-                    胎元是<b>{result.natalExtras.taiYuan}</b>，代表你在媽媽肚子裡成形時的先天根基與體質；
-                    胎息是<b>{result.natalExtras.taiXi}</b>，代表你內心深處、不輕易表露的想法與個性。
-                    這三項是四柱以外的補充參考，本頁其他判斷（用神、運勢等）都不以它們為準，所以不必擔心好壞，也不用刻意去補。
-                  </p>
                 ) : profileInfo === "wuxing" && result.wuxingDistribution ? simplify(
                   <p className="text-xs leading-relaxed">
                     {wuxingPersonal(result.wuxingDistribution, STEM_ELEMENT[result.chart.day.stem],
@@ -2262,7 +2292,7 @@ export default function BaziComprehensive() {
                   const word = (fav: boolean) => <span className={fav ? "text-jade dark:text-jadeDark" : "text-seal"}>{fav ? "順" : "慎"}</span>;
                   return (
                     <div key={p.ganzhi}>
-                      <PillarColumn label={`${xu}歲`} pillar={pillar} {...gridCellProps("luck", `${xu}歲`, pillar)} />
+                      <PillarColumn twoLine label={`${xu}歲`} pillar={pillar} {...gridCellProps("luck", `${xu}歲`, pillar)} />
                       <button
                         type="button"
                         onClick={() => { setOpenLuck(open ? null : p.ganzhi); setGridCell(null); }}
@@ -2277,7 +2307,7 @@ export default function BaziComprehensive() {
                   );
                 })}
                 <div className="hidden sm:flex flex-col" aria-hidden="true">
-                  <div className="h-9" />
+                  <div className="h-11" />
                   {(["前5年", "後5年"] as const).map((t) => (
                     <div key={t} className="h-16 flex items-center gap-1">
                       <span className="w-1.5 h-12 border-y border-r border-gold/70 rounded-r-sm" />
@@ -2468,344 +2498,97 @@ export default function BaziComprehensive() {
             </div>
           )}
 
-          {/* 貴人／驛馬／桃花／文昌 */}
-          {result && (
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-              <p className="text-xs opacity-60 mb-3">貴人・驛馬・桃花・文昌</p>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {(
-                  [
-                    ["貴人", result.guiRen.join("、")],
-                    ["驛馬", result.yiMa],
-                    ["桃花", result.taoHua],
-                    ["文昌", result.wenChang],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className="text-xs">
-                    <span className="font-medium text-gold">{label}：{annotateBranches(value)}</span>
-                    <p className="opacity-70 mt-0.5">{starMeaning(label, value)}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 流年运势分析 */}
-          {yearlyFortune && (
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-              <p className="text-xs opacity-60 mb-3">
-                {yearlyFortune.targetYear}年 流年：{yearlyFortune.yearGanzhi} · 十神：{yearlyFortune.yearTenGod}
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                <div>
-                  <span className="opacity-60">当前大運：</span>
-                  {yearlyFortune.currentLuckCycle
-                    ? `${yearlyFortune.currentLuckCycle.ganzhi}（${yearlyFortune.currentLuckCycle.tenGod}，${xuAgeRange(date, yearlyFortune.currentLuckCycle.ageStart, yearlyFortune.currentLuckCycle.ageEnd)}岁）`
-                    : "无"}
-                </div>
-                <div>
-                  <span className="opacity-60">流年太岁：</span>
-                  {yearlyFortune.taiSuiLabels.length ? yearlyFortune.taiSuiLabels.join("、") : "无交涉"}
-                </div>
-                <div className="sm:col-span-2">
-                  <span className="opacity-60">合化：</span>
-                  {yearlyFortune.combinations.length
-                    ? yearlyFortune.combinations.map((cb) => `${cb.pillarLabel}${cb.type}`).join("、")
-                    : "无"}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {yearlyFortune && yearlyFortune.combinations.length > 0 && (
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-              <p className="text-xs opacity-60 mb-3">合化关系详情</p>
-              <div className="space-y-1.5">
-                {yearlyFortune.combinations.map((cb, i) => (
-                  <div key={i} className="text-sm flex justify-between border-b border-black/5 dark:border-white/5 py-1.5 last:border-0">
-                    <span>{cb.pillarLabel}柱 · {cb.type}</span>
-                    <span className="opacity-60">{cb.natal} + {cb.flowing}{cb.resultElement ? ` → ${cb.resultElement}` : ""}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {yearlyFortune && (
-            yearlyFortune.narrative ? (
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                <p className="text-xs opacity-60 mb-3">运势解说</p>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">{yearlyFortune.narrative.trim()}</p>
-              </div>
-            ) : (
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                <p className="text-xs opacity-60">暂无相关课程内容可生成文字解说，以上结构化命理事实仍然准确可用。</p>
-              </div>
-            )
-          )}
-
-          {/* 七大凶局 */}
+          {/* {year}年各方面重點 (owner 2026-12-05 regroup): every "this year" item that used to sit in ③ —
+              感情婚姻應期, 推算生育之年, 啟動流年好運, 投資時機 signals — gathered in one card, one row per area.
+              The old 流年摘要 / 合化关系详情 / 运势解说 / 七大凶局 / 空亡 / 反吟伏吟 cards were removed; their facts
+              go to 白話詳解：時機 (sectionData(2)), which mentions them only when something is actually present. */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">
-              七大凶局提示（{result.targetYear}年 {result.yearGanzhi}）
-            </p>
-            {result.dangerPatterns.length > 0 ? (
-              <div className="space-y-2">
-                {result.dangerPatterns.map((d, i) => (
-                  <div key={i} className="border border-seal/30 bg-seal/5 rounded-lg p-3">
-                    <p className="text-sm font-medium text-seal">{d.name}</p>
-                    <p className="text-xs opacity-70 mt-1">{d.detail}</p>
-                  </div>
-                ))}
+            <p className="text-xs opacity-60 mb-3">{result.targetYear}年（{result.yearGanzhi}）各方面重點</p>
+            <div className="grid grid-cols-[6.5em_1fr] gap-x-3 gap-y-3 text-xs leading-relaxed">
+              <span className="text-gold font-medium">❤️ 感情婚姻</span>
+              <div className="space-y-1">
+                {result.relationshipTiming.length
+                  ? result.relationshipTiming.map((s, i) => <p key={i}>{s.detail}</p>)
+                  : <p className="opacity-60">這一年沒有明顯的感情或婚姻變化訊號。</p>}
               </div>
-            ) : (
-              <p className="text-xs opacity-60">这一年没有侦测到本工具收录的七大凶局提示（本工具目前僅涵蓋忌神攻身、傷官見官格、官殺攻身格 3 種情況，其餘條件尚未實作，詳見說明文件）。</p>
-            )}
+              <span className="text-gold font-medium">👶 子女</span>
+              <div className="space-y-1">
+                {result.childrenPalace.timingSignals.length
+                  ? result.childrenPalace.timingSignals.map((s, i) => (
+                      <p key={i}><span className="text-gold">{s.condition}：</span><span className="opacity-80">{s.detail}</span></p>
+                    ))
+                  : <p className="opacity-60">這一年沒有明顯的添丁訊號。</p>}
+              </div>
+              {wealth && (
+                <>
+                  <span className="text-gold font-medium">💼 事業行動</span>
+                  <div className="space-y-1">
+                    {(
+                      [
+                        [wealth.flowingYearAction.stemGod, wealth.flowingYearAction.stem],
+                        [wealth.flowingYearAction.branchMainQiGod, wealth.flowingYearAction.branch],
+                      ] as const
+                    ).map(([god, act], i) => (
+                      <p key={i}>
+                        <span className="font-medium">{TEN_GOD_PLAIN_LABEL[god]}</span>
+                        <span className="opacity-50">（{god}）</span>：
+                        <span className="text-jade dark:text-jadeDark">建議主動：{act.action}</span>
+                        <span className="opacity-70">；不主動的話，容易遇到{act.negative}。</span>
+                      </p>
+                    ))}
+                  </div>
+                  <span className="text-gold font-medium">💰 投資時機</span>
+                  <div className="space-y-1">
+                    {wealth.investmentTiming.signals.length
+                      ? wealth.investmentTiming.signals.map((s, i) => <p key={i}>{s.detail}</p>)
+                      : <p className="opacity-60">這段時間沒有特別有利的置產、事業佈局或品牌／專利時機。</p>}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
-          {/* 空亡黃金組合 */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-1">空亡</p>
-            <p className="text-sm">
-              日柱空亡：
-              <span className="font-medium text-gold ml-1">
-                {result.voidActivation.voidBranches.join("、")}
-              </span>
-            </p>
-            {result.voidActivation.activations.length > 0 ? (
-              <div className="mt-2 space-y-1">
-                {result.voidActivation.activations.map((a, i) => (
-                  <p key={i} className="text-sm">
-                    <span className="text-jade dark:text-jadeDark font-medium">{a.source}「{a.branch}」</span>
-                    <span className="opacity-70 ml-1">正好落在空亡上，是值得留意的時機轉折點。</span>
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs opacity-60 mt-1.5">目前大運／流年未觸動空亡。</p>
-            )}
-          </div>
-
-          {/* 反吟伏吟 */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">反吟伏吟</p>
-            {result.fuYinFanYin.length ? (
-              <div className="space-y-2">
-                {result.fuYinFanYin.map((h, i) => (
-                  <div key={i} className="text-sm flex gap-3 border-b border-black/5 dark:border-white/5 pb-2 last:border-0">
-                    <span className={"font-medium shrink-0 " + (h.type === "反吟" ? "text-seal" : "text-gold")}>
-                      {h.pillars} {h.type}
-                    </span>
-                    <span className="opacity-70">{h.detail}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs opacity-60">本命局及當前大運／流年未觸發反吟或伏吟。</p>
-            )}
-          </div>
-
-          {/* ③ 人生各領域 */}
+          {/* ③ 人生各領域 — lifelong content only, one card per area with same-style tiles (owner 2026-12-05). */}
           <SectionHeading n="③" label="人生各領域" />
           {submitted && (
             <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} topic="section3" year={result.targetYear}
               data={() => sectionData(3)} label="白話詳解：人生各領域" big />
           )}
 
-          {/* 感情婚姻應期分析 */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">
-              感情婚姻應期分析（{result.targetYear}年 {result.yearGanzhi}）
-            </p>
-            {result.relationshipTiming.length ? (
-              <div className="space-y-2">
-                {result.relationshipTiming.map((s, i) => (
-                  <p key={i} className="text-sm border-b border-black/5 dark:border-white/5 pb-2 last:border-0">
-                    {s.detail}
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs opacity-60">這一年沒有偵測到明顯的感情或婚姻應期訊號。</p>
-            )}
-          </div>
-
-          {/* 子女宮 */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">子女宮</p>
-
-            <div className="border border-gold/40 bg-gold/5 rounded-lg p-3 mb-4">
-              <p className="text-sm font-medium text-gold">
-                {result.childrenPalace.quadrant}
-                <span className="text-xs font-normal opacity-60 ml-2">星宮同參</span>
-              </p>
-              <p className="text-xs opacity-70 mt-1">{result.childrenPalace.quadrantDetail}</p>
-            </div>
-
-            {result.childrenPalace.presenceFlags.length > 0 && (
-              <div className="border border-seal/30 bg-seal/5 rounded-lg p-3 mb-4">
-                <p className="text-xs font-medium text-seal mb-1">子女星-有無力</p>
-                <div className="space-y-1">
-                  {result.childrenPalace.presenceFlags.map((f, i) => (
-                    <p key={i} className="text-sm">{f}</p>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {result.childrenPalace.childStarNature.length > 0 && (
-              <div className="mb-4">
-                <p className="text-xs opacity-60 mb-1.5">子女星-喜忌神</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {result.childrenPalace.childStarNature.map((c, i) => (
-                    <span
-                      key={i}
-                      className={
-                        "text-[11px] px-2 py-0.5 rounded-full border " +
-                        (c.nature === "喜神"
-                          ? "border-jade/30 bg-jade/5 text-jade dark:text-jadeDark"
-                          : "border-seal/30 bg-seal/5 text-seal")
-                      }
-                    >
-                      {c.position}・{c.god}（{c.nature}）
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid sm:grid-cols-2 gap-3 mb-4">
-              <div
-                className={
-                  "rounded-lg border p-3 " +
-                  (result.childrenPalace.hourPillarNature === "喜神"
-                    ? "border-jade/30 bg-jade/5"
-                    : "border-seal/30 bg-seal/5")
-                }
-              >
-                <p className={"text-xs font-medium mb-1 " + (result.childrenPalace.hourPillarNature === "喜神" ? "text-jade dark:text-jadeDark" : "text-seal")}>
-                  時柱為{result.childrenPalace.hourPillarNature}
-                </p>
-                <p className="text-xs opacity-70">{result.childrenPalace.hourPillarDetail}</p>
-              </div>
-              {result.childrenPalace.luckCycleDetail && (
-                <div
-                  className={
-                    "rounded-lg border p-3 " +
-                    (result.childrenPalace.luckCycleFavorable ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5")
-                  }
-                >
-                  <p className={"text-xs font-medium mb-1 " + (result.childrenPalace.luckCycleFavorable ? "text-jade dark:text-jadeDark" : "text-seal")}>
-                    現行大運{result.childrenPalace.luckCycleFavorable ? "較為有利" : "較不順利"}
-                  </p>
-                  <p className="text-xs opacity-70">{result.childrenPalace.luckCycleDetail}</p>
-                </div>
-              )}
-            </div>
-
-            {result.childrenPalace.palaceClashes.length > 0 && (
-              <div className="mb-4">
-                <p className="text-xs opacity-60 mb-1.5">子女宮-沖克</p>
-                <div className="space-y-1.5">
-                  {result.childrenPalace.palaceClashes.map((p, i) => (
-                    <p key={i} className="text-sm border-b border-black/5 dark:border-white/5 pb-1.5 last:border-0">{p}</p>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="mb-4">
-              <p className="text-xs opacity-60 mb-1.5">
-                推算生育之年（{result.targetYear}年 {result.yearGanzhi}）
-              </p>
-              {result.childrenPalace.timingSignals.length ? (
-                <div className="space-y-1.5">
-                  {result.childrenPalace.timingSignals.map((s, i) => (
-                    <p key={i} className="text-sm border-b border-black/5 dark:border-white/5 pb-1.5 last:border-0">
-                      <span className="text-gold font-medium">{s.condition}：</span>
-                      <span className="opacity-70">{s.detail}</span>
-                    </p>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs opacity-60">這一年沒有偵測到明顯的生育應期訊號。</p>
-              )}
-            </div>
-
-            {result.childrenPalace.miscarriageRiskFlags.length > 0 && (
-              <div className="pt-3 border-t border-black/5 dark:border-white/5">
-                <p className="text-xs opacity-60 mb-2">流產墮胎風險提示</p>
-                <div className="space-y-1.5">
-                  {result.childrenPalace.miscarriageRiskFlags.map((r, i) => (
-                    <p key={i} className="text-sm">
-                      <span className="text-seal font-medium">{r.condition}</span>
-                      <span className="opacity-70 text-xs block mt-0.5">{r.detail}</span>
-                    </p>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 八字健康 */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">八字健康</p>
-
-            {(result.health.riskFlags.length > 0 || result.health.healthyFlags.length > 0) && (
-              <div className="grid sm:grid-cols-2 gap-3 mb-4">
-                {result.health.riskFlags.length > 0 && (
-                  <div className="border border-seal/30 bg-seal/5 rounded-lg p-3">
-                    <p className="text-xs font-medium text-seal mb-1">需留意</p>
-                    <p className="text-sm">{result.health.riskFlags.join("、")}</p>
-                  </div>
-                )}
-                {result.health.healthyFlags.length > 0 && (
-                  <div className="border border-jade/30 bg-jade/5 rounded-lg p-3">
-                    <p className="text-xs font-medium text-jade dark:text-jadeDark mb-1">體質基礎較佳</p>
-                    <p className="text-sm">{result.health.healthyFlags.join("、")}</p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="border border-gold/40 bg-gold/5 rounded-lg p-3 mb-4">
-              <p className="text-sm">
-                <span className="opacity-60">日主五行養生（{result.health.fiveElementAdvice.element}）：</span>
-              </p>
-              <p className="text-xs mt-1.5"><span className="opacity-60">情緒：</span>{result.health.fiveElementAdvice.emotion}　<span className="opacity-60">宜食：</span>{result.health.fiveElementAdvice.foods}</p>
-              <p className="text-xs mt-1"><span className="opacity-60">需留意：</span>{result.health.fiveElementAdvice.ailments}</p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {result.health.pillarBodyRegions.map((p, i) => (
-                <div key={i} className="rounded-lg border border-black/10 dark:border-white/10 p-2">
-                  <p className="text-[10px] opacity-60">{p.pillar}柱</p>
-                  <p className="text-[11px] mt-0.5">{p.region}</p>
-                </div>
-              ))}
-            </div>
-
-            {result.health.injuryHits.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5">
-                <p className="text-xs opacity-60 mb-2">受傷風險提示</p>
-                <div className="space-y-1.5">
-                  {result.health.injuryHits.map((h, i) => (
-                    <p key={i} className="text-sm">
-                      <span className="text-seal font-medium">{h.area}</span>
-                      <span className="opacity-60 text-xs ml-2">（{h.condition}）</span>
-                    </p>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
           {wealth && (
-            <>
-              {/* 財庫／大財庫 */}
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                <p className="text-xs opacity-60 mb-3">財庫／大財庫</p>
-                <div className="grid sm:grid-cols-[220px_1fr] gap-5 items-start">
+            <DomainCard title="💰 財富與事業">
+              <Tile title="十天干財富基因">
+                <p className="text-base font-semibold text-gold">{wealth.wealthDna.metaphor}</p>
+                <p className="opacity-60 mt-0.5">財富元素：{wealth.wealthDna.wealthElement}</p>
+                <p className="text-sm mt-2">{wealth.wealthDna.label}</p>
+              </Tile>
+              <Tile title="事業宮才能">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-base font-semibold text-gold">{wealth.careerPalace.archetype}</p>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full border border-seal/30 bg-seal/5 text-seal">
+                    傾向{wealth.careerPalace.businessType}
+                  </span>
+                </div>
+                <p className="opacity-60 mt-0.5">
+                  月令主氣：{wealth.careerPalace.monthMainQiGod} · 價值焦點：{wealth.careerPalace.valueFocus}
+                </p>
+                <p className="text-sm mt-2">{wealth.careerPalace.traits}</p>
+                {wealth.careerPalace.hiddenTalents.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {wealth.careerPalace.hiddenTalents.map((t, i) => (
+                      <span key={i} className="text-[11px] px-2 py-0.5 rounded-full border border-jade/30 bg-jade/5 text-jade dark:text-jadeDark">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <p className="text-[11px] opacity-60 mt-2">創造價值方式：{wealth.careerPalace.valueCreationMethod}</p>
+                <p className="text-[11px] opacity-60 mt-1">
+                  {wealth.careerPalace.businessType}特質：{wealth.careerPalace.businessTypeMeta.risk}・{wealth.careerPalace.businessTypeMeta.pattern}・{wealth.careerPalace.businessTypeMeta.income}（僅供參考，並非定局）
+                </p>
+              </Tile>
+              <Tile title="財庫／大財庫" wide>
+                <div className="grid sm:grid-cols-[200px_1fr] gap-5 items-start">
                   <VaultCompass
                     majorVaultBranches={wealth.wealthVault.remedies}
                     presentVaultBranches={wealth.wealthVault.presentVaultBranches}
@@ -2827,9 +2610,7 @@ export default function BaziComprehensive() {
                       {wealth.wealthVault.remedies.map((r, i) => (
                         <div key={i} className="border border-gold/40 bg-gold/5 rounded-lg p-2.5 text-center">
                           <div className="text-2xl">{VAULT_OBJECT_ICON[r.object] ?? "✨"}</div>
-                          <p className="text-xs font-medium text-gold mt-1">
-                            {r.branch}（{r.element}的財庫）
-                          </p>
+                          <p className="text-xs font-medium text-gold mt-1">{r.branch}（{r.element}的財庫）</p>
                           <p className="text-[11px] opacity-70">{r.object}</p>
                         </div>
                       ))}
@@ -2838,70 +2619,33 @@ export default function BaziComprehensive() {
                 </div>
                 <div className="space-y-1 mt-4">
                   {wealth.wealthVault.warnings.map((w, i) => (
-                    <p key={i} className="text-[11px] opacity-60">
-                      ⚠ {w}
-                    </p>
+                    <p key={i} className="text-[11px] opacity-60">⚠ {w}</p>
                   ))}
                 </div>
-                <div className="mt-3 border-t border-black/5 dark:border-white/5 pt-3 text-xs">
+                <div className="mt-3 border-t border-black/5 dark:border-white/5 pt-3">
                   <span className="opacity-60">若財庫缺角或落在廁所，可留意日主的正財／劫財：</span>
                   <span className="font-medium text-jade dark:text-jadeDark ml-1">
                     正財＝{wealth.wealthVault.fallbackStems.zhengCai}　劫財＝{wealth.wealthVault.fallbackStems.jieCai}
                   </span>
                 </div>
                 <div className="mt-3 border-t border-black/5 dark:border-white/5 pt-3">
-                  <p className="text-xs opacity-60 mb-1.5">如何在家中找到財庫方位</p>
-                  <ol className="text-xs opacity-70 space-y-1 list-decimal list-inside">
+                  <p className="opacity-60 mb-1.5">如何在家中找到財庫方位</p>
+                  <ol className="opacity-70 space-y-1 list-decimal list-inside">
                     {wealth.wealthVault.compassHowTo.map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}
                   </ol>
                 </div>
-              </div>
-
-              {/* 事業宮才能 + 十天干財富基因 */}
-              <div className="grid sm:grid-cols-2 gap-5">
-                <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                  <p className="text-xs opacity-60 mb-3">事業宮才能</p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-lg font-semibold text-gold">{wealth.careerPalace.archetype}</p>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full border border-seal/30 bg-seal/5 text-seal">
-                      傾向{wealth.careerPalace.businessType}
-                    </span>
-                  </div>
-                  <p className="text-xs opacity-60 mt-0.5">
-                    月令主氣：{wealth.careerPalace.monthMainQiGod} · 價值焦點：{wealth.careerPalace.valueFocus}
-                  </p>
-                  <p className="text-sm mt-2">{wealth.careerPalace.traits}</p>
-                  {wealth.careerPalace.hiddenTalents.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {wealth.careerPalace.hiddenTalents.map((t, i) => (
-                        <span
-                          key={i}
-                          className="text-[11px] px-2 py-0.5 rounded-full border border-jade/30 bg-jade/5 text-jade dark:text-jadeDark"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <p className="text-[11px] opacity-60 mt-2">創造價值方式：{wealth.careerPalace.valueCreationMethod}</p>
-                  <p className="text-[11px] opacity-60 mt-1">
-                    {wealth.careerPalace.businessType}特質：{wealth.careerPalace.businessTypeMeta.risk}・{wealth.careerPalace.businessTypeMeta.pattern}・{wealth.careerPalace.businessTypeMeta.income}（僅供參考，並非定局）
-                  </p>
-                </div>
-                <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                  <p className="text-xs opacity-60 mb-3">十天干財富基因</p>
-                  <p className="text-lg font-semibold text-gold">{wealth.wealthDna.metaphor}</p>
-                  <p className="text-xs opacity-60 mt-0.5">財富元素：{wealth.wealthDna.wealthElement}</p>
-                  <p className="text-sm mt-2">{wealth.wealthDna.label}</p>
-                </div>
-              </div>
-
-              {/* 恐懼/追求 */}
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                <p className="text-xs opacity-60 mb-3">恐懼／追求 剖析</p>
-                <div className="grid sm:grid-cols-2 gap-3">
+              </Tile>
+              <Tile title="適合的投資類型">
+                <p className="text-sm">
+                  比較適合您的資產類型是
+                  <span className="font-medium text-gold mx-1">{wealth.investmentTiming.assetRecommendation.description}</span>
+                  （例如{wealth.investmentTiming.assetRecommendation.examples}），因為這與您命局中的財富五行「{wealth.investmentTiming.wealthElement}」相符。
+                </p>
+              </Tile>
+              <Tile title="恐懼／追求">
+                <div className="space-y-2">
                   {wealth.fearPursuit.entries.map((e, i) => (
                     <div key={i} className="text-sm">
                       <span className="font-medium text-gold">{e.god}</span>
@@ -2911,29 +2655,155 @@ export default function BaziComprehensive() {
                   ))}
                 </div>
                 {wealth.fearPursuit.note && <p className="text-[11px] opacity-60 mt-3">{wealth.fearPursuit.note}</p>}
-              </div>
+              </Tile>
+            </DomainCard>
+          )}
 
-              {/* 五種貴人資源 */}
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                <p className="text-xs opacity-60 mb-3">五種貴人資源</p>
+          <DomainCard title="👨‍👩‍👧 感情與子女">
+            <Tile title="子女宮" wide={result.childrenPalace.miscarriageRiskFlags.length === 0}>
+              <div className="border border-gold/40 bg-gold/5 rounded-lg p-3 mb-3">
+                <p className="text-sm font-medium text-gold">
+                  {result.childrenPalace.quadrant}
+                  <span className="text-xs font-normal opacity-60 ml-2">星宮同參</span>
+                </p>
+                <p className="opacity-70 mt-1">{result.childrenPalace.quadrantDetail}</p>
+              </div>
+              {result.childrenPalace.presenceFlags.length > 0 && (
+                <div className="border border-seal/30 bg-seal/5 rounded-lg p-3 mb-3">
+                  <p className="font-medium text-seal mb-1">子女星-有無力</p>
+                  <div className="space-y-1">
+                    {result.childrenPalace.presenceFlags.map((f, i) => (
+                      <p key={i} className="text-sm">{f}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {result.childrenPalace.childStarNature.length > 0 && (
+                <div className="mb-3">
+                  <p className="opacity-60 mb-1.5">子女星-喜忌神</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {result.childrenPalace.childStarNature.map((c, i) => (
+                      <span
+                        key={i}
+                        className={
+                          "text-[11px] px-2 py-0.5 rounded-full border " +
+                          (c.nature === "喜神"
+                            ? "border-jade/30 bg-jade/5 text-jade dark:text-jadeDark"
+                            : "border-seal/30 bg-seal/5 text-seal")
+                        }
+                      >
+                        {c.position}・{c.god}（{c.nature}）
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="grid sm:grid-cols-2 gap-3 mb-3">
+                <div className={"rounded-lg border p-3 " + (result.childrenPalace.hourPillarNature === "喜神" ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5")}>
+                  <p className={"font-medium mb-1 " + (result.childrenPalace.hourPillarNature === "喜神" ? "text-jade dark:text-jadeDark" : "text-seal")}>
+                    時柱為{result.childrenPalace.hourPillarNature}
+                  </p>
+                  <p className="opacity-70">{result.childrenPalace.hourPillarDetail}</p>
+                </div>
+                {result.childrenPalace.luckCycleDetail && (
+                  <div className={"rounded-lg border p-3 " + (result.childrenPalace.luckCycleFavorable ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5")}>
+                    <p className={"font-medium mb-1 " + (result.childrenPalace.luckCycleFavorable ? "text-jade dark:text-jadeDark" : "text-seal")}>
+                      現行大運{result.childrenPalace.luckCycleFavorable ? "較為有利" : "較不順利"}
+                    </p>
+                    <p className="opacity-70">{result.childrenPalace.luckCycleDetail}</p>
+                  </div>
+                )}
+              </div>
+              {result.childrenPalace.palaceClashes.length > 0 && (
+                <div>
+                  <p className="opacity-60 mb-1.5">子女宮-沖克</p>
+                  <div className="space-y-1.5">
+                    {result.childrenPalace.palaceClashes.map((p, i) => (
+                      <p key={i} className="text-sm border-b border-black/5 dark:border-white/5 pb-1.5 last:border-0">{p}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Tile>
+            {result.childrenPalace.miscarriageRiskFlags.length > 0 && (
+              <Tile title="流產／墮胎風險提示">
+                <div className="space-y-1.5">
+                  {result.childrenPalace.miscarriageRiskFlags.map((r, i) => (
+                    <p key={i} className="text-sm">
+                      <span className="text-seal font-medium">{r.condition}</span>
+                      <span className="opacity-70 text-xs block mt-0.5">{r.detail}</span>
+                    </p>
+                  ))}
+                </div>
+              </Tile>
+            )}
+          </DomainCard>
+
+          <DomainCard title="🩺 健康">
+            <Tile title="八字健康" wide={result.health.injuryHits.length === 0}>
+              {(result.health.riskFlags.length > 0 || result.health.healthyFlags.length > 0) && (
+                <div className="grid sm:grid-cols-2 gap-3 mb-3">
+                  {result.health.riskFlags.length > 0 && (
+                    <div className="border border-seal/30 bg-seal/5 rounded-lg p-3">
+                      <p className="font-medium text-seal mb-1">需留意</p>
+                      <p className="text-sm">{result.health.riskFlags.join("、")}</p>
+                    </div>
+                  )}
+                  {result.health.healthyFlags.length > 0 && (
+                    <div className="border border-jade/30 bg-jade/5 rounded-lg p-3">
+                      <p className="font-medium text-jade dark:text-jadeDark mb-1">體質基礎較佳</p>
+                      <p className="text-sm">{result.health.healthyFlags.join("、")}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className="border border-gold/40 bg-gold/5 rounded-lg p-3 mb-3">
+                <p className="text-sm"><span className="opacity-60">日主五行養生（{result.health.fiveElementAdvice.element}）：</span></p>
+                <p className="mt-1.5"><span className="opacity-60">情緒：</span>{result.health.fiveElementAdvice.emotion}　<span className="opacity-60">宜食：</span>{result.health.fiveElementAdvice.foods}</p>
+                <p className="mt-1"><span className="opacity-60">需留意：</span>{result.health.fiveElementAdvice.ailments}</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {result.health.pillarBodyRegions.map((p, i) => (
+                  <div key={i} className="rounded-lg border border-black/10 dark:border-white/10 p-2">
+                    <p className="text-[10px] opacity-60">{p.pillar}柱</p>
+                    <p className="text-[11px] mt-0.5">{p.region}</p>
+                  </div>
+                ))}
+              </div>
+            </Tile>
+            {result.health.injuryHits.length > 0 && (
+              <Tile title="受傷風險提示">
+                <div className="space-y-1.5">
+                  {result.health.injuryHits.map((h, i) => (
+                    <p key={i} className="text-sm">
+                      <span className="text-seal font-medium">{h.area}</span>
+                      <span className="opacity-60 text-xs ml-2">（{h.condition}）</span>
+                    </p>
+                  ))}
+                </div>
+              </Tile>
+            )}
+          </DomainCard>
+
+          <DomainCard title="🤝 貴人與人緣">
+            {wealth && (
+              <Tile title="五種貴人資源">
                 {wealth.benefactorResources.length ? (
-                  <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="space-y-2">
                     {wealth.benefactorResources.map((b, i) => (
                       <div key={i} className="border border-jade/30 bg-jade/5 rounded-lg p-3">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-medium text-jade dark:text-jadeDark">{b.benefactorType}</span>
-                          <span className="text-[11px] opacity-60">
-                            {b.pillar}柱 · {b.starLabel}
-                          </span>
+                          <span className="text-[11px] opacity-60">{b.pillar}柱 · {b.starLabel}</span>
                         </div>
-                        <p className="text-xs opacity-70 mt-1.5">{b.description}</p>
+                        <p className="opacity-70 mt-1.5">{b.description}</p>
                       </div>
                     ))}
                   </div>
                 ) : wealth.nobleFallback.length ? (
                   <div>
-                    <p className="text-xs opacity-60 mb-3">本命局中沒有印星，改看天乙貴人／太極貴人：</p>
-                    <div className="grid sm:grid-cols-2 gap-3">
+                    <p className="opacity-60 mb-2">本命局中沒有印星，改看天乙貴人／太極貴人：</p>
+                    <div className="space-y-2">
                       {Object.entries(
                         wealth.nobleFallback.reduce<Record<string, typeof wealth.nobleFallback>>((acc, n) => {
                           (acc[n.type] ??= []).push(n);
@@ -2941,78 +2811,38 @@ export default function BaziComprehensive() {
                         }, {})
                       ).map(([type, entries]) => (
                         <div key={type} className="border border-jade/30 bg-jade/5 rounded-lg p-3">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-medium text-jade dark:text-jadeDark">{type}</span>
-                            <span className="text-[11px] opacity-60">
-                              {entries.map((e) => `${e.pillar}柱（${e.branch}）`).join("、")}
-                            </span>
+                            <span className="text-[11px] opacity-60">{entries.map((e) => `${e.pillar}柱（${e.branch}）`).join("、")}</span>
                           </div>
-                          <p className="text-xs opacity-70 mt-1.5">{NOBLE_TYPE_PLAIN[type]}</p>
+                          <p className="opacity-70 mt-1.5">{NOBLE_TYPE_PLAIN[type]}</p>
                         </div>
                       ))}
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs opacity-60">本命局中未偵測到印星貴人資源，亦未觸發天乙貴人／太極貴人。</p>
+                  <p className="opacity-60">本命局中未偵測到印星貴人資源，亦未觸發天乙貴人／太極貴人。</p>
                 )}
-              </div>
-
-              {/* 啟動流年好運 */}
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                <p className="text-xs opacity-60 mb-1">
-                  啟動流年好運（{wealth.targetYear}年 {wealth.yearGanzhi}）
-                </p>
-                <p className="text-[11px] opacity-50 mb-3">
-                  每一年都帶有一種能量。如果沒有主動去「啟動」它，容易感受到它負面的一面；主動去做建議的行動，就能把這股能量轉化為對自己有利的發展。以下是這一年裡，兩種需要您留意的能量。
-                </p>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <div className="text-sm">
-                    <p className="font-medium text-gold">
-                      {TEN_GOD_PLAIN_LABEL[wealth.flowingYearAction.stemGod]}（{wealth.flowingYearAction.stemGod}）
-                    </p>
-                    <p className="opacity-70 mt-0.5">如果沒有主動去做：容易遇到{wealth.flowingYearAction.stem.negative}。</p>
-                    <p className="text-jade dark:text-jadeDark mt-0.5">
-                      建議主動：{wealth.flowingYearAction.stem.action}，把這股能量轉化為對自己有利的發展。
-                    </p>
+              </Tile>
+            )}
+            <Tile title="貴人・驛馬・桃花・文昌" wide={!wealth}>
+              <div className="space-y-2">
+                {(
+                  [
+                    ["貴人", result.guiRen.join("、")],
+                    ["驛馬", result.yiMa],
+                    ["桃花", result.taoHua],
+                    ["文昌", result.wenChang],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label}>
+                    <span className="font-medium text-gold">{label}：{annotateBranches(value)}</span>
+                    <p className="opacity-70 mt-0.5">{starMeaning(label, value)}</p>
                   </div>
-                  <div className="text-sm">
-                    <p className="font-medium text-gold">
-                      {TEN_GOD_PLAIN_LABEL[wealth.flowingYearAction.branchMainQiGod]}（{wealth.flowingYearAction.branchMainQiGod}）
-                    </p>
-                    <p className="opacity-70 mt-0.5">如果沒有主動去做：容易遇到{wealth.flowingYearAction.branch.negative}。</p>
-                    <p className="text-jade dark:text-jadeDark mt-0.5">
-                      建議主動：{wealth.flowingYearAction.branch.action}，把這股能量轉化為對自己有利的發展。
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
-
-              {/* 投資時機 */}
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-                <p className="text-xs opacity-60 mb-3">投資時機分析</p>
-
-                <div className="border border-gold/40 bg-gold/5 rounded-lg p-3 mb-4">
-                  <p className="text-sm">
-                    根據您的八字，比較適合您的資產類型是
-                    <span className="font-medium text-gold mx-1">{wealth.investmentTiming.assetRecommendation.description}</span>
-                    （例如{wealth.investmentTiming.assetRecommendation.examples}），因為這與您命局中的財富五行「{wealth.investmentTiming.wealthElement}」相符。
-                  </p>
-                </div>
-
-                {wealth.investmentTiming.signals.length ? (
-                  <div className="space-y-2">
-                    {wealth.investmentTiming.signals.map((s, i) => (
-                      <p key={i} className="text-sm border-b border-black/5 dark:border-white/5 pb-2 last:border-0">
-                        {s.detail}
-                      </p>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs opacity-60">目前這段時間沒有偵測到特別有利的置產、事業佈局或品牌／專利時機訊號。</p>
-                )}
-              </div>
-            </>
-          )}
+            </Tile>
+          </DomainCard>
         </div>
       )}
     </div>
