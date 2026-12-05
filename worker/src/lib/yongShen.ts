@@ -7,8 +7,14 @@
 //        地支 三會 (p.63) / 三合 (p.65): all three present, any order/position; 半合 (p.67) needs one of
 //          子午卯酉 (拱局 never 化); 六合 (p.68): adjacent only. Same 月支引化 / 庫+透干 conditions.
 //        三奇貴 (p.71): its three stems never 合化.
-//      Interpretation notes (not spelled out in the book): a stem/branch takes part in at most one 合
-//      (a stem with two possible partners — 爭合 — is left un-化); priority 三會 > 三合 > 六合 > 半合.
+//      Interpretation notes (not spelled out in the book): priority 三會 > 三合 > 六合 > 半合. A character
+//      may take part in more than one 合 only when every one of them 化 into the SAME element — so a
+//      stem between two identical partners (爭合, e.g. 庚乙庚) still 化, and 酉 can 化 both 辰 beside it
+//      and a 巳 (巳酉半合). Owner ruling 2026-12-05 on 庚辰 乙酉 庚辰 辛巳: 「生在酉月且沒有丙火破壞，
+//      乙庚確實化金了，全盤純金」 (until then 爭合 was left un-化 and each branch joined one 合 only).
+//      Exception: a 半合 only 化 branches not already 化 by another 合 — this reproduces the teacher's
+//      五行分配 for that chart exactly (金7.2 土0.2 火0.6: 巳 stays 火, 「酉巳半合」 printed without 化).
+//      The 變格 check (specialPattern.ts) passes { banHeOnTaken: true }, per the owner's 「全盤純金」.
 //      The 日干 can pair with a neighbour, but only the other stem's element is changed here (the
 //      day master stays itself; 化氣格 is out of scope). The 八分法 strength score is NOT changed by
 //      this module (p.52-60 also exclude 合化 stems from the score — a separate, pending decision).
@@ -55,7 +61,7 @@ export function huaReason(element: string, monthBranch: string, stems: string[])
 }
 
 /** Successful 合化 among the natal stems and branches (讲义 pp.61-71). */
-export function natalHeHua(c: Chart4): { stems: Partial<Record<PosKey, string>>; branches: Partial<Record<PosKey, string>>; notes: HeHuaNote[] } {
+export function natalHeHua(c: Chart4, opts: { banHeOnTaken?: boolean } = {}): { stems: Partial<Record<PosKey, string>>; branches: Partial<Record<PosKey, string>>; notes: HeHuaNote[] } {
   const gz = pillarGz(c);
   const stems = ORDER.map((p) => gz[p][0]);
   const monthBranch = gz["月"][1];
@@ -71,10 +77,8 @@ export function natalHeHua(c: Chart4): { stems: Partial<Record<PosKey, string>>;
   }
   const pairs: [PosKey, PosKey][] = [["年", "月"], ["月", "日"], ["日", "時"]];
   const he = pairs.filter(([a, b]) => STEM_HE[gz[a][0]]?.[0] === gz[b][0]);
-  const used = new Map<PosKey, number>();
-  he.forEach(([a, b]) => { used.set(a, (used.get(a) ?? 0) + 1); used.set(b, (used.get(b) ?? 0) + 1); });
   for (const [a, b] of he) {
-    if ((used.get(a) ?? 0) > 1 || (used.get(b) ?? 0) > 1) continue; // 爭合
+    // 爭合 (a stem with a partner on each side) 化 too — both 合 give the same element (owner ruling above).
     if (sanQiLocked.has(gz[a][0]) && sanQiLocked.has(gz[b][0])) continue;
     const el = STEM_HE[gz[a][0]][1];
     const reason = huaReason(el, monthBranch, stems);
@@ -86,32 +90,35 @@ export function natalHeHua(c: Chart4): { stems: Partial<Record<PosKey, string>>;
 
   // ---- 地支: 三會 > 三合 > 六合 > 半合; each branch used once.
   const br: Record<PosKey, string> = { 年: gz["年"][1], 月: gz["月"][1], 日: gz["日"][1], 時: gz["時"][1] };
-  const taken = new Set<PosKey>();
-  const tryGroup = (chars: string, el: string, kind: string) => {
+  // A branch already 化 into an element may join another 合 only if that one gives the same element.
+  const taken = new Map<PosKey, string>();
+  const free = (k: PosKey, el: string) => !taken.has(k) || taken.get(k) === el;
+  const tryGroup = (chars: string, el: string, kind: string, untakenOnly = false) => {
     const pos: PosKey[] = [];
     for (const ch of chars) {
-      const p = ORDER.find((k) => br[k] === ch && !taken.has(k) && !pos.includes(k));
+      const p = ORDER.find((k) => br[k] === ch && (untakenOnly ? !taken.has(k) : free(k, el)) && !pos.includes(k));
       if (!p) return;
       pos.push(p);
     }
+    if (pos.every((p) => taken.has(p))) return; // nothing new
     const reason = huaReason(el, monthBranch, stems);
     if (!reason) return;
-    pos.forEach((p) => { taken.add(p); branchOut[p] = el; });
+    pos.forEach((p) => { taken.set(p, el); branchOut[p] = el; });
     notes.push({ level: "地支", positions: pos, chars: pos.map((p) => br[p]).join(""), kind, element: el, reason });
   };
   ([["亥子丑", "水"], ["寅卯辰", "木"], ["巳午未", "火"], ["申酉戌", "金"]] as const).forEach(([g, el]) => tryGroup(g, el, "三會"));
   ([["申子辰", "水"], ["寅午戌", "火"], ["亥卯未", "木"], ["巳酉丑", "金"]] as const).forEach(([g, el]) => tryGroup(g, el, "三合"));
   const LIU_HE: [string, string, string][] = [["子", "丑", "土"], ["寅", "亥", "木"], ["辰", "酉", "金"], ["午", "未", "火"], ["申", "巳", "水"], ["戌", "卯", "火"]];
   for (const [a, b] of pairs) {
-    if (taken.has(a) || taken.has(b)) continue;
     const m = LIU_HE.find(([x, y]) => (br[a] === x && br[b] === y) || (br[a] === y && br[b] === x));
     if (!m) continue;
+    if (!free(a, m[2]) || !free(b, m[2]) || (taken.has(a) && taken.has(b))) continue;
     const reason = huaReason(m[2], monthBranch, stems);
     if (!reason) continue;
-    taken.add(a); taken.add(b); branchOut[a] = m[2]; branchOut[b] = m[2];
+    taken.set(a, m[2]); taken.set(b, m[2]); branchOut[a] = m[2]; branchOut[b] = m[2];
     notes.push({ level: "地支", positions: [a, b], chars: br[a] + br[b], kind: "六合", element: m[2], reason });
   }
-  ([["申子", "水"], ["子辰", "水"], ["亥卯", "木"], ["卯未", "木"], ["寅午", "火"], ["午戌", "火"], ["巳酉", "金"], ["酉丑", "金"]] as const).forEach(([g, el]) => tryGroup(g, el, "半合"));
+  ([["申子", "水"], ["子辰", "水"], ["亥卯", "木"], ["卯未", "木"], ["寅午", "火"], ["午戌", "火"], ["巳酉", "金"], ["酉丑", "金"]] as const).forEach(([g, el]) => tryGroup(g, el, "半合", !opts.banHeOnTaken));
 
   return { stems: stemOut, branches: branchOut, notes };
 }

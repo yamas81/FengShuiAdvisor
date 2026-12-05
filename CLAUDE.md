@@ -128,6 +128,10 @@ every session.
   讲义 choices (1984 搖動 via 破, p.302; 1988 飛刃, p.158). Re-run that comparison after any change.
 - **Ages are 虛歲** (owner ruling, as in the teacher's report): calendar year − birth year + 1.
   A 大運 starts in ceil(birth year + ageStart), in both the worker and the portal.
+- **變格:** `worker/src/lib/specialPattern.ts` (讲义 pp.88-94: 專旺格 + 從弱格; 化氣格 not detected).
+  When it matches, its 用神 replace the 八分法 ones. Owner ruling: a 合化 character counts as its new
+  element, 爭合 still 化, and one character may join several 合 of the same element (`natalHeHua`).
+  從弱 uses 假從 (owner): ONE rootless 天干 比劫/印 (no 地支 of its element) does not stop 從.
 - **用神:** ignore the teacher's 2026 report, which names 金火土. Keep the current calculation
   (owner ruling).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer

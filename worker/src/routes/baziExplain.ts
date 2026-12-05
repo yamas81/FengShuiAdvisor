@@ -87,14 +87,16 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     `八字：${pillars.join("；")}`,
     `日主（代表本人）：${dm}${dmEl}；出生月令：${chart.month.branch}`,
     roles,
-    `身強身弱：${st.category}（幫身力量 ${st.score} 分，滿分 7；計入幫身的位置：${counted}）`,
+    st.specialPattern
+      ? `格局強弱：屬於特殊格局「${st.specialPattern.name}」（${st.specialPattern.short}）。原因：${st.specialPattern.reasons.join("；")}。特殊格局要順著這股最強的力量走，不能用一般「身強就洩、身弱就補」的方法，所以用神以此為準`
+      : `身強身弱：${st.category}（幫身力量 ${st.score} 分，滿分 7；計入幫身的位置：${counted}）`,
     `五行分配：${dist}`,
   ];
   if (topic === "yongshen" || topic === "wealth" || isSection) {
     facts.push(`天干用神（依先後次序）：${st.usefulElementsByStem.join("＞") || "無"}`);
     facts.push(`地支用神（依先後次序）：${st.usefulElementsByBranch.join("＞") || "無"}`);
     const all = new Set([...st.usefulElementsByStem, ...st.usefulElementsByBranch]);
-    const ji = ["木", "火", "土", "金", "水"].filter((e) => !all.has(e));
+    const ji = st.specialPattern ? st.specialPattern.avoidElements : ["木", "火", "土", "金", "水"].filter((e) => !all.has(e));
     facts.push(`不屬於用神的五行（忌神，不宜加強）：${ji.join("、") || "無"}`);
     if (heHua.length) facts.push(`本命合化：${heHua.join("、")}`);
   }
