@@ -9,6 +9,7 @@
 // lunar-javascript, cross-checked against the Python calculator's cnlunar output
 // for all 5 validated samples — exact match on every case before this was trusted.
 import { Solar } from "lunar-javascript";
+import { sanHeOf } from "./branchRelations";
 
 type Bits = readonly [boolean, boolean, boolean];
 
@@ -105,20 +106,6 @@ const WEN_CHANG: Record<string, string> = {
   癸: "卯",
 };
 
-const SAN_HE_GROUP: Record<string, string> = {
-  申: "申子辰",
-  子: "申子辰",
-  辰: "申子辰",
-  寅: "寅午戌",
-  午: "寅午戌",
-  戌: "寅午戌",
-  巳: "巳酉丑",
-  酉: "巳酉丑",
-  丑: "巳酉丑",
-  亥: "亥卯未",
-  卯: "亥卯未",
-  未: "亥卯未",
-};
 const YI_MA: Record<string, string> = { 申子辰: "寅", 寅午戌: "申", 巳酉丑: "亥", 亥卯未: "巳" };
 const TAO_HUA: Record<string, string> = { 申子辰: "酉", 寅午戌: "卯", 巳酉丑: "午", 亥卯未: "子" };
 
@@ -151,7 +138,7 @@ export function calculatePersonalDirections(
   const dayStem = dayPillar[0];
   const yearBranch = yearPillar[1];
 
-  const group = SAN_HE_GROUP[yearBranch];
+  const group = sanHeOf(yearBranch)!.group;
   const gua = lifeGua(birthDt.getFullYear(), isMale);
 
   return {

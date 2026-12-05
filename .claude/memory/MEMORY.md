@@ -17,4 +17,7 @@ folder with full detail (constraints, decisions, feedback).
   also be saved as a static HTML file under `Docs/previews/`, not just published as a
   claude.ai Artifact. Apply whenever building any preview/mockup for owner review.
 
+- [Membership & permissions](membership_permissions.md) — planned paid public sign-up;
+  one portal, admin-only sources and technical text; build order; raise copyright before launch.
+
 <!-- Add entries as they are created -->
