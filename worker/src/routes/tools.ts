@@ -4,6 +4,8 @@ import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from 
 import { calculateBaziChart, HIDDEN_STEMS, tenGod, lifeStage } from "../lib/baziChart";
 import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
 import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
+import { ganzhiBirthYear, luckForYear, yearAtAge } from "../lib/ages";
+import { calculateLifeGrid } from "../lib/lifeGrid";
 import { taiSuiHits, taiSuiLabels, templeTaiSui } from "../lib/taiSui";
 import {
   calculateWealthVault,
@@ -104,7 +106,6 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
   };
 
   const strength = calculateDayMasterStrength(natalChart);
-  const birthYear = birthDt.getFullYear();
   const currentYear = new Date().getFullYear();
   const years = body.check_years?.length
     ? body.check_years
@@ -116,12 +117,12 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     const yBranch = yearGanzhi[1];
     const { hits } = taiSuiHits(year, natalGanzhi);
     // 大運 running that year (the cycle's 天干 governs its first 5 years, 地支 the last 5 — 讲义 p.301).
-    const lc = luckCycles.pillars.find((p) => year >= birthYear + p.ageStart && year < birthYear + p.ageEnd);
+    const lc = luckForYear(luckCycles.pillars, birthDt, year);
     const analysis = analyzeYear(
       natalChart,
       strength,
       yearGanzhi,
-      lc ? { ganzhi: lc.ganzhi, stemHalf: year - (birthYear + lc.ageStart) < 5 } : null,
+      lc ? { ganzhi: lc.pillar.ganzhi, stemHalf: lc.stemHalf } : null,
       hits.length,
       "always",
       body.is_male,
@@ -146,11 +147,12 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     pillars: luckCycles.pillars.map((p) => ({
       ...p,
       hiddenStems: (HIDDEN_STEMS[p.ganzhi[1]] ?? []).map((hs) => ({ stem: hs, tenGod: tenGod(dayStem, hs) })),
-      startYear: Math.ceil(birthYear + p.ageStart - 1e-9),
+      startYear: yearAtAge(birthDt, p.ageStart),
       analysis: analyzeLuck(natalChart, strength, p.ganzhi),
     })),
   };
-  return c.json({ luckCycles: luckCyclesOut, personYearBranch, taiSuiByYear });
+  // gzBirthYear: 虛歲 = year − gzBirthYear + 1 (ages.ts, owner ruling 2026-12-05).
+  return c.json({ luckCycles: luckCyclesOut, personYearBranch, taiSuiByYear, gzBirthYear: ganzhiBirthYear(birthDt) });
 }
 
 interface LiuyaoRequestBody {
@@ -277,8 +279,7 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
 
   const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
   const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
-  const approxAge = targetYear - birthDt.getFullYear();
-  const currentLuckCycle = luckCycles.pillars.find((p) => approxAge >= p.ageStart && approxAge < p.ageEnd) ?? null;
+  const currentLuckCycle = luckForYear(luckCycles.pillars, birthDt, targetYear)?.pillar ?? null;
 
   const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
   const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
@@ -330,8 +331,7 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
   const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
 
   const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
-  const approxAge = targetYear - birthDt.getFullYear();
-  const currentLuckCycle = luckCycles.pillars.find((p) => approxAge >= p.ageStart && approxAge < p.ageEnd) ?? null;
+  const currentLuckCycle = luckForYear(luckCycles.pillars, birthDt, targetYear)?.pillar ?? null;
 
   const dayMasterStrength = calculateDayMasterStrength(chart);
   const personalDirections = calculatePersonalDirections(birthDt, body.is_male);
@@ -346,7 +346,6 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     日: lifeStage(dayStem, chart.day.branch),
     時: lifeStage(dayStem, chart.hour.branch),
   };
-  const yearAtAge = (age: number) => new Date(birthDt.getTime() + age * 365.2425 * 86400000).getFullYear();
   const lifeCurve = [
     ...(luckCycles.startAge >= 1
       ? [{ ageStart: 0, ageEnd: luckCycles.startAge, ganzhi: chart.month.stem + chart.month.branch, isPreLuck: true }]
@@ -354,15 +353,22 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     ...luckCycles.pillars.map((p) => ({ ageStart: p.ageStart, ageEnd: p.ageEnd, ganzhi: p.ganzhi, isPreLuck: false })),
   ].map((seg) => ({
     ...seg,
-    yearStart: yearAtAge(seg.ageStart),
-    yearEnd: yearAtAge(seg.ageEnd) - 1,
+    yearStart: yearAtAge(birthDt, seg.ageStart),
+    yearEnd: yearAtAge(birthDt, seg.ageEnd) - 1,
     stage: lifeStage(dayStem, seg.ganzhi[1]),
   }));
+
+  const gzBirthYear = ganzhiBirthYear(birthDt);
+  // 六十甲子 grid, ages 1-90 (lifeGrid.ts) — 10 大運 so the grid is covered to 90.
+  const gridLuck = calculateLuckCycles(birthDt, body.is_male, 10, { twinSecond: body.twin_second === true }).pillars;
+  const lifeGrid = calculateLifeGrid(chart, dayMasterStrength, gridLuck, birthDt, gzBirthYear, body.is_male);
 
   return c.json({
     chart,
     targetYear,
     yearGanzhi,
+    gzBirthYear,
+    lifeGrid,
     dayMasterStrength,
     guiRen: personalDirections.guiRen,
     yiMa: personalDirections.yiMa,

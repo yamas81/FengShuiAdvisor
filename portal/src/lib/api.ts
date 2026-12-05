@@ -206,6 +206,8 @@ export interface LuckCyclesResponse {
   luckCycles: LuckCycles;
   personYearBranch: string;
   taiSuiByYear: TaiSuiYear[];
+  /** 干支 year of birth (立春): 虛歲 = year − gzBirthYear + 1. */
+  gzBirthYear: number;
 }
 
 export async function getLuckCycles(
@@ -617,10 +619,25 @@ export interface LifeCurveSegment {
   stage: string;
 }
 
+/** One age in the 六十甲子 lifetime grid (worker lib/lifeGrid.ts). */
+export interface LifeGridYear {
+  age: number;
+  year: number;
+  ganzhi: string;
+  luckGanzhi: string | null;
+  stemUseful: boolean;
+  branchUseful: boolean;
+  mark: "thin" | "thick" | "cross" | null;
+  score: number;
+  items: string[];
+}
+
 export interface BaziComprehensiveResponse {
   chart: BaziChart;
   targetYear: number;
   yearGanzhi: string;
+  gzBirthYear: number;
+  lifeGrid: LifeGridYear[];
   guiRen: string[];
   yiMa: string;
   taoHua: string;

@@ -11,6 +11,7 @@ import {
   type Pillar,
   type LuckHalf,
   type SpecialPattern,
+  type LifeGridYear,
   type LuckCyclesResponse,
   type YearlyFortuneResponse,
   type WealthAnalysisResponse,
@@ -52,7 +53,7 @@ const LUCK_GOD_BAD: Record<string, string> = {
 // Plain names for the 年度分析 chips (technical names stay in the small 「術語」 line).
 const HEALTH_PLAIN_NAME: Record<string, string> = {
   印攻: "能量過盛", 泄身: "體力透支", 凶運: "運勢偏弱", 搖動: "變動大", 納音: "流年不利", 破格: "助力被破",
-  太歲: "犯太歲", 官攻: "壓力大", 殺攻: "衝擊大",
+  太歲: "犯太歲", 官攻: "壓力大", 殺攻: "衝擊大", 忌攻: "逆勢之年",
 };
 const BLOOD_PLAIN_NAME: Record<string, string> = {
   三刑: "碰撞手術", 自刑: "自己受傷", 七殺: "衝擊意外", 羊刃: "刀傷急躁", 飛刃: "意外見血", 血刃: "小傷見血",
@@ -134,6 +135,7 @@ const YEAR_HEALTH_PLAIN: Record<string, string> = {
   太歲: "這年犯太歲，俗稱「太歲當頭」，健康與運勢都容易起伏，凡事多留意、低調一點。",
   官攻: "這年工作、責任或規矩帶來的壓力較大，容易累，要懂得放鬆，照顧好身體。",
   殺攻: "這年外來的壓力和衝擊比較猛烈，容易累也容易出意外，健康與安全都要多注意。",
+  忌攻: "你的命格走的是一個很鮮明的方向，這年來的力量剛好和它相反，像逆水行舟，身體和運勢都容易失衡。凡事穩一點，照顧好健康。",
 };
 const YEAR_BLOOD_PLAIN: Record<string, string> = {
   三刑: "這年容易有碰撞、跌傷或需要動手術之類的事，開車、運動、做粗重工作要小心。",
@@ -1258,22 +1260,15 @@ function StrengthGauge({ score, category }: { score: number; category: "身強" 
   );
 }
 
-// Ages are 虛歲 (owner ruling 2026-12-05, to match the teacher's 八字终身报告): 1 in the birth
-// year, +1 each calendar year, i.e. 虛歲 = year − birth year + 1 (樣本A 1981: 46 in 2026, 大運 5~14).
-function ageFromDate(dateStr: string): number {
-  return new Date().getFullYear() - new Date(dateStr).getFullYear() + 1;
+// Ages are 虛歲 by 干支 year (owner rulings 2026-12-05, as in the teacher's reports): age 1 is the 干支 year of
+// birth (立春), so a January birth counts from the previous calendar year. The worker sends gzBirthYear and
+// each 大運's startYear (lib/ages.ts) — the portal never re-derives them.
+function xuAgeIn(year: number, gzBirthYear: number): number {
+  return year - gzBirthYear + 1;
 }
-/** First calendar year of a 大運 — exactly the worker's rule (tools.ts: year ≥ birth year + ageStart),
- *  which also decides the 天干/地支 halves used for 凶運. */
-function luckStartYear(dateStr: string, ageStart: number): number {
-  return Math.ceil(new Date(dateStr).getFullYear() + ageStart - 1e-9);
-}
-/** 大運 age range (worker gives exact 周歲 like 4.3–14.3) → 虛歲 of its first and last calendar year. */
-function xuAgeRange(dateStr: string, ageStart: number, ageEnd: number): string {
-  const by = new Date(dateStr).getFullYear();
-  const y0 = luckStartYear(dateStr, ageStart);
-  const y1 = Math.max(y0, luckStartYear(dateStr, ageEnd) - 1);
-  return `${y0 - by + 1}~${y1 - by + 1}`;
+/** 虛歲 of a 大運's first and last year. */
+function xuAgeRange(gzBirthYear: number, startYear: number): string {
+  return `${xuAgeIn(startYear, gzBirthYear)}~${xuAgeIn(startYear + 9, gzBirthYear)}`;
 }
 
 // 三組分區標題 (owner request 2026-07-19: "八字全解的排版次序好像不太理想" — 24 張卡片原本平鋪
@@ -1427,6 +1422,125 @@ const ELEMENT_BORROW: Record<string, string[]> = {
 // 壬 黑藍, 癸 黑玄) and 八卦 pp.53-60 (艮 黃棕咖啡, 離 紅赤紫). 藍 is kept under 水 only (巽木 also lists it).
 const ELEMENT_COLOR_SHORT: Record<string, string> = { 木: "綠、青色", 火: "紅、紫色", 土: "黃、棕、咖啡色", 金: "白、粉色", 水: "黑、藍色" };
 const ELEMENT_DIRECTION_SHORT: Record<string, string> = { 木: "東", 火: "南", 土: "中", 金: "西", 水: "北" };
+
+// 六十甲子 lifetime grid (worker lib/lifeGrid.ts; owner 2026-12-05): ages 1-90 laid out like the teacher's sheet —
+// right to left, 15 a row; red 干支 = 對你有利 (用神); 细圈 / 粗圈 / 叉 mark health-stress years. The rule was fitted
+// to the teacher's 10 grids (see lifeGrid.ts). Tap an age for the plain-language reason; terms stay in the 術語 line.
+const GRID_MARK_PLAIN: Record<"thin" | "thick" | "cross", { label: string; text: string }> = {
+  thin: { label: "要留意", text: "這年有幾項不利的因素同時出現，身體和精神比較容易累。作息規律、別過勞，就能平穩度過。" },
+  thick: { label: "要特別小心", text: "這年本身不利，加上這十年的大運也不順，壓力會疊加。體檢和休息都要做足，重大決定宜保守。" },
+  cross: { label: "最需要保重", text: "這年犯太歲、氣場不合、外來壓力幾樣同時到齊，是一生中最需要保重的年份之一。提早安排體檢，出入注意安全，凡事低調穩陣。" },
+};
+
+function GridMarkSvg({ mark }: { mark: "thin" | "thick" | "cross" }) {
+  return (
+    <svg viewBox="0 0 20 20" className="absolute inset-0 m-auto w-full h-full pointer-events-none text-[#e5534b]" aria-hidden>
+      {mark === "cross" ? (
+        <path d="M4 4 L16 16 M16 4 L4 16" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+      ) : (
+        <circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" strokeWidth={mark === "thick" ? 3.2 : 1.3} />
+      )}
+    </svg>
+  );
+}
+
+function LifeGridTile({ grid, targetYear }: { grid: LifeGridYear[]; targetYear: number }) {
+  const [sel, setSel] = useState<number | null>(null);
+  const rows: LifeGridYear[][] = [];
+  for (let i = 0; i < grid.length; i += 15) rows.push(grid.slice(i, i + 15));
+  const upcoming = grid.filter((g) => g.mark && g.year >= targetYear && g.year < targetYear + 10);
+  const cell = sel !== null ? grid.find((g) => g.age === sel) ?? null : null;
+  return simplify(
+    <div className="rounded-lg border border-black/10 dark:border-white/10 p-3 text-xs sm:col-span-2">
+      <p className="text-xs opacity-60 mb-1">一生健康關口（六十甲子）</p>
+      <p className="text-[12px] mb-2">
+        {upcoming.length ? (
+          <>
+            未來十年要多照顧身體的年份：
+            {upcoming.map((g, i) => (
+              <span key={g.age}>
+                {i ? "、" : ""}
+                <b className={g.mark === "thin" ? "" : "text-seal"}>{g.year}年</b>（{GRID_MARK_PLAIN[g.mark!].label}）
+              </span>
+            ))}
+          </>
+        ) : (
+          "未來十年沒有特別需要提防的健康關口。"
+        )}
+      </p>
+      <div className="overflow-x-auto">
+        <div className="min-w-[330px] border-t border-l border-black/10 dark:border-white/10">
+          {rows.map((row, ri) => (
+            <div key={ri} className="grid grid-cols-[repeat(15,minmax(0,1fr))]">
+              {[...row].reverse().map((g) => {
+                const isNow = g.year === targetYear;
+                const isSel = sel === g.age;
+                return (
+                  <button
+                    key={g.age}
+                    type="button"
+                    onClick={() => setSel(isSel ? null : g.age)}
+                    title={`${g.year}年`}
+                    className={`border-r border-b border-black/10 dark:border-white/10 py-1 flex flex-col items-center leading-tight ${isNow ? "bg-gold/25" : ""} ${isSel ? "ring-2 ring-inset ring-gold" : ""}`}
+                  >
+                    <span className={`relative w-[22px] h-[22px] flex items-center justify-center text-[10px] ${g.mark ? "font-bold" : "opacity-40"}`}>
+                      {g.age}
+                      {g.mark && <GridMarkSvg mark={g.mark} />}
+                    </span>
+                    <span className={`text-[12px] ${g.stemUseful ? "text-seal dark:text-[#e5534b]" : ""}`}>{g.ganzhi[0]}</span>
+                    <span className={`text-[12px] ${g.branchUseful ? "text-seal dark:text-[#e5534b]" : ""}`}>{g.ganzhi[1]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="text-[10px] opacity-70 mt-2 flex flex-wrap gap-x-3 gap-y-1 items-center">
+        <span>數字＝虛歲（由右至左）</span>
+        <span>
+          <span className="text-seal dark:text-[#e5534b]">紅字</span>＝對你有利的五行
+        </span>
+        {(["thin", "thick", "cross"] as const).map((m) => (
+          <span key={m} className="inline-flex items-center gap-1">
+            <span className="relative inline-block w-[14px] h-[14px]">
+              <GridMarkSvg mark={m} />
+            </span>
+            {GRID_MARK_PLAIN[m].label}
+          </span>
+        ))}
+        <span>點按年齡看原因</span>
+      </p>
+      {cell && (
+        <div className="mt-3 border-t border-black/5 dark:border-white/5 pt-3">
+          <p className="font-semibold text-sm">
+            {cell.year}年（{cell.ganzhi}）・虛歲{cell.age}
+            {cell.mark && <span className="ml-2 text-[11px] px-1.5 py-px rounded border border-seal/40 text-seal dark:text-[#e5534b]">{GRID_MARK_PLAIN[cell.mark].label}</span>}
+          </p>
+          <p className="text-sm mt-1.5">
+            {cell.mark
+              ? GRID_MARK_PLAIN[cell.mark].text
+              : cell.items.length
+                ? "這年有一點小提醒，但不算關口，照平常照顧好身體就可以。"
+                : "這年健康方面沒有特別的關口。"}
+          </p>
+          {cell.items.some((n) => YEAR_HEALTH_PLAIN[n]) && (
+            <ul className="mt-2 space-y-1">
+              {cell.items.filter((n) => YEAR_HEALTH_PLAIN[n]).map((n) => (
+                <li key={n} className="text-[12px] opacity-80">・{YEAR_HEALTH_PLAIN[n]}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-[10px] opacity-40">
+            術語：{cell.items.join("、") || "－"}
+            {cell.luckGanzhi ? `｜大運 ${cell.luckGanzhi}` : "｜未起運"}｜分數 {cell.score}（≥5 標記）
+          </p>
+        </div>
+      )}
+      <p className="text-[10px] opacity-50 mt-2">這是健康與壓力的提醒，幫你提早安排休息和體檢，並不是預測壽命。</p>
+    </div>
+  );
+}
 
 /** ③ 人生各領域: one card per life area holding same-style tiles (owner 2026-12-05 regroup). */
 function DomainCard({ title, children }: { title: string; children: ReactNode }) {
@@ -1879,7 +1993,7 @@ export default function BaziComprehensive() {
               <div className="space-y-1.5">
                 <p className="text-[10px] text-gold/80 mb-0.5">基本資料</p>
                 <ProfileField k="姓名">{name || "－"}</ProfileField>
-                <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{ageFromDate(date)}歲{submitted?.twinSecond && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">雙胞胎・第二個</span>}</ProfileField>
+                <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{xuAgeIn(new Date().getFullYear(), result.gzBirthYear)}歲{submitted?.twinSecond && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">雙胞胎・第二個</span>}</ProfileField>
                 <ProfileField k="生肖">{result.chart.zodiac}</ProfileField>
                 <ProfileField k="陽曆生辰">{date} {time}</ProfileField>
                 <ProfileField k="農曆生辰">{result.chart.lunarDateStr} {result.chart.hour.branch}時</ProfileField>
@@ -2080,7 +2194,7 @@ export default function BaziComprehensive() {
           </div>
 
           {result.lifeCurve?.length > 0 && (
-            <LifeCurve segments={result.lifeCurve} targetYear={result.targetYear} birthYear={new Date(date).getFullYear()} />
+            <LifeCurve segments={result.lifeCurve} targetYear={result.targetYear} birthYear={result.gzBirthYear} />
           )}
 
           {/* 迷你八字盤 sentinel — owner: worried the full chart takes over the whole screen on
@@ -2319,15 +2433,15 @@ export default function BaziComprehensive() {
           {luckCycles && (
             <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
               <p className="text-xs opacity-60 mb-3">
-                大運（{luckCycles.luckCycles.forward ? "順排" : "逆排"}，起運：虛歲 {xuAgeRange(date, luckCycles.luckCycles.startAge, luckCycles.luckCycles.startAge + 10).split("~")[0]} 岁）
+                大運（{luckCycles.luckCycles.forward ? "順排" : "逆排"}，起運：虛歲 {xuAgeIn(luckCycles.luckCycles.pillars[0]?.startYear ?? 0, luckCycles.gzBirthYear)} 岁）
               </p>
               {/* 大運 laid out like 流年 (owner 2026-12-05). 讲义 p.252: 天干管上五年，地支管下五年 — shown once,
                   as a bracket at the right of the row (a one-line note on phones, where the cards wrap). */}
               <p className="sm:hidden text-[10px] opacity-60 mb-2">每個大運十年：上面的天干管<b className="text-gold">前5年</b>，下面的地支管<b className="text-gold">後5年</b>。</p>
               <div className="grid grid-cols-4 sm:grid-cols-[repeat(8,minmax(0,1fr))_auto] gap-2">
                 {luckCycles.luckCycles.pillars.map((p) => {
-                  const xu = xuAgeRange(date, p.ageStart, p.ageEnd);
-                  const y0 = p.startYear ?? luckStartYear(date, p.ageStart);
+                  const y0 = p.startYear ?? 0;
+                  const xu = xuAgeRange(luckCycles.gzBirthYear, y0);
                   const pillar = { stem: p.ganzhi[0], branch: p.ganzhi[1], stemTenGod: p.tenGod, hiddenStems: p.hiddenStems ?? [] };
                   const a = p.analysis;
                   const open = openLuck === p.ganzhi;
@@ -2366,7 +2480,7 @@ export default function BaziComprehensive() {
                 const p = luckCycles.luckCycles.pillars.find((x) => x.ganzhi === openLuck);
                 const a = p?.analysis;
                 if (!p || !a) return null;
-                const y0 = p.startYear ?? luckStartYear(date, p.ageStart);
+                const y0 = p.startYear ?? 0;
                 const halfRow = (icon: string, label: string, from: number, h: LuckHalf) => (
                   <>
                     <span className="text-gold font-medium">{icon} {label}</span>
@@ -2384,7 +2498,7 @@ export default function BaziComprehensive() {
                 return simplify(
                   <div className="mt-3 p-4 rounded-lg border border-gold/30 bg-gold/5 text-xs leading-relaxed relative">
                     <button type="button" onClick={() => setOpenLuck(null)} className="absolute top-2 right-3 text-xs opacity-50 hover:opacity-100" aria-label="關閉">✕</button>
-                    <p className="font-semibold text-sm mb-2">{p.ganzhi}大運・{y0}–{y0 + 9}年（{xuAgeRange(date, p.ageStart, p.ageEnd)}歲）這十年怎麼走</p>
+                    <p className="font-semibold text-sm mb-2">{p.ganzhi}大運・{y0}–{y0 + 9}年（{xuAgeRange(luckCycles.gzBirthYear, y0)}歲）這十年怎麼走</p>
                     <div className="grid sm:grid-cols-[6em_1fr] gap-x-3 gap-y-2">
                       {halfRow("🌅", "前5年", y0, a.stem)}
                       {halfRow("🌇", "後5年", y0 + 5, a.branch)}
@@ -2828,6 +2942,7 @@ export default function BaziComprehensive() {
                 </div>
               </Tile>
             )}
+            {result.lifeGrid?.length > 0 && <LifeGridTile grid={result.lifeGrid} targetYear={result.targetYear} />}
           </DomainCard>
 
           <DomainCard title="🤝 貴人與人緣">

@@ -129,8 +129,14 @@ every session.
 - **雙胞胎 second-born:** `calculateBaziChart(birthDt, { twinSecond })` / `calculateLuckCycles(..., { twinSecond })`
   move the 日柱 to the next 干支 (年/月/時 unchanged), per the 超越命運八字班 辅导班 twins Q&A. Endpoints take
   `twin_second`; any new 八字 endpoint must pass it through.
-- **Ages are 虛歲** (owner ruling, as in the teacher's report): calendar year − birth year + 1.
-  A 大運 starts in ceil(birth year + ageStart), in both the worker and the portal.
+- **Ages are 虛歲 by 干支 year** (owner rulings, as in the teacher's reports): year − 干支 birth year + 1,
+  where the 干支 birth year is the 立春 year (a January birth counts from the previous year). A 大運 starts
+  in the calendar year of birth date + ageStart. Both rules live only in `worker/src/lib/ages.ts`
+  (`ganzhiBirthYear`, `luckForYear`, `yearAtAge`); responses carry `gzBirthYear` and each 大運's `startYear`,
+  and the portal never re-derives them.
+- **六十甲子 grid:** `worker/src/lib/lifeGrid.ts` (marks fitted to 10 teacher grids; dataset in
+  `data/grid_test/`). Re-run the fit after any change to `analyzeYear` 健康關.
+- **健康關 for 變格:** 忌神攻身/納音 use the 變格's `avoidElements` (「忌攻」), not 身強→印 / 身弱→食傷.
 - **變格:** `worker/src/lib/specialPattern.ts` (讲义 pp.88-94: 專旺格 + 從弱格; 化氣格 not detected).
   When it matches, its 用神 replace the 八分法 ones. Owner ruling: a 合化 character counts as its new
   element, 爭合 still 化, and one character may join several 合 of the same element (`natalHeHua`).

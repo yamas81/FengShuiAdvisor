@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculateBaziChart, tenGod } from "../lib/baziChart";
 import { calculateLuckCycles } from "../lib/luckCycles";
+import { ganzhiBirthYear, luckForYear, xuAge } from "../lib/ages";
 import { taiSuiHits, taiSuiLabels as formatTaiSui } from "../lib/taiSui";
 import { calculateMonthlyPillars } from "../lib/monthlyPillars";
 import { findCombinations } from "../lib/combinations";
@@ -67,10 +68,10 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
     flowingBranch
   );
 
-  const approxAge = targetYear - birthDt.getFullYear();
-  // 虛歲 (owner ruling 2026-12-05, as in the teacher's report): calendar year of that exact age − birth year + 1.
-  const xuAge = (age: number) => new Date(birthDt.getTime() + age * 365.2425 * 86400000).getFullYear() - birthDt.getFullYear() + 1;
-  const currentLuckCycle = luckCycles.pillars.find((p) => approxAge >= p.ageStart && approxAge < p.ageEnd) ?? null;
+  // 虛歲 by 干支 year and 大運 years (lib/ages.ts, owner ruling 2026-12-05, as in the teacher's reports).
+  const gzBirthYear = ganzhiBirthYear(birthDt);
+  const currentLuck = luckForYear(luckCycles.pillars, birthDt, targetYear);
+  const currentLuckCycle = currentLuck?.pillar ?? null;
 
   const yearTenGod = tenGod(baziChart.day.stem, flowingStem);
 
@@ -87,7 +88,7 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
   const factsSummary = `本命四柱：${baziChart.year.stem}${baziChart.year.branch}(${baziChart.year.stemTenGod}) ${baziChart.month.stem}${baziChart.month.branch}(${baziChart.month.stemTenGod}) ${baziChart.day.stem}${baziChart.day.branch}(日主) ${baziChart.hour.stem}${baziChart.hour.branch}(${baziChart.hour.stemTenGod})
 ${targetYear}年流年：${yearGanzhi}
 流年十神（对日主）：${yearTenGod}
-当前大運：${currentLuckCycle ? `${currentLuckCycle.ganzhi}（${currentLuckCycle.tenGod}，虛歲${xuAge(currentLuckCycle.ageStart)}-${xuAge(currentLuckCycle.ageEnd) - 1}岁）` : "无（尚未起運或超出計算範圍）"}
+当前大運：${currentLuckCycle ? `${currentLuckCycle.ganzhi}（${currentLuckCycle.tenGod}，虛歲${xuAge(currentLuck!.startYear, gzBirthYear)}-${xuAge(currentLuck!.startYear + 9, gzBirthYear)}岁）` : "无（尚未起運或超出計算範圍）"}
 流年太岁：${taiSuiLabels.length ? taiSuiLabels.join("、") : "无太岁交涉"}
 合化关系：${combinations.length ? combinations.map((cb) => `${cb.pillarLabel}柱${cb.type}(${cb.natal}${cb.flowing}${cb.resultElement ? "合" + cb.resultElement : "合"})`).join("、") : "无"}`;
 
