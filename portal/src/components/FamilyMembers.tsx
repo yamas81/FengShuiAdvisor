@@ -17,6 +17,7 @@ export default function FamilyMembers() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
   const [gender, setGender] = useState<"male" | "female">("male");
+  const [twinSecond, setTwinSecond] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -34,6 +35,7 @@ export default function FamilyMembers() {
     setDate("");
     setTime("12:00");
     setGender("male");
+    setTwinSecond(false);
   }
 
   function startEdit(m: FamilyMember) {
@@ -43,6 +45,7 @@ export default function FamilyMembers() {
     setDate(d);
     setTime(t);
     setGender(m.isMale ? "male" : "female");
+    setTwinSecond(!!m.isTwinSecond);
     setError(null);
   }
 
@@ -56,9 +59,9 @@ export default function FamilyMembers() {
     try {
       const birthDatetime = `${date}T${time}:00`;
       if (editingId !== null) {
-        await updateMember(editingId, name, birthDatetime, gender === "male");
+        await updateMember(editingId, name, birthDatetime, gender === "male", twinSecond);
       } else {
-        await createMember(name, birthDatetime, gender === "male");
+        await createMember(name, birthDatetime, gender === "male", twinSecond);
       }
       resetForm();
       refresh();
@@ -143,6 +146,14 @@ export default function FamilyMembers() {
           </button>
         </div>
 
+        <label className="flex items-start gap-2 text-xs cursor-pointer select-none">
+          <input type="checkbox" className="mt-0.5 accent-gold" checked={twinSecond} onChange={(e) => setTwinSecond(e.target.checked)} />
+          <span>
+            雙胞胎：第二個出生
+            <span className="block opacity-60">勾選後，八字全解會把日柱改用下一個干支（年、月、時不變）。第一個出生的不用勾選。</span>
+          </span>
+        </label>
+
         {error && <p className="text-xs text-red-600">{error}</p>}
 
         <div className="flex gap-2">
@@ -192,7 +203,7 @@ export default function FamilyMembers() {
                 <div>
                   <p className="text-sm font-medium">{m.name}</p>
                   <p className="text-xs opacity-60">
-                    {d} {t} · {m.isMale ? "男" : "女"}
+                    {d} {t} · {m.isMale ? "男" : "女"}{m.isTwinSecond ? " · 雙胞胎第二個" : ""}
                   </p>
                 </div>
               </div>

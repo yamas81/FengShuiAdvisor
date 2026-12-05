@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS family_members (
   name            TEXT NOT NULL,
   birth_datetime  TEXT NOT NULL,       -- ISO string, local birth date+time as entered
   is_male         INTEGER NOT NULL,
+  is_twin_second  INTEGER NOT NULL DEFAULT 0,  -- 雙胞胎第二個出生 (added 2026-12-05, migrations/)
   sort_order      INTEGER NOT NULL DEFAULT 0,  -- user-controlled display order
   created_at      TEXT NOT NULL
 );

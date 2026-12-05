@@ -119,6 +119,8 @@ export interface Pillar {
 
 export interface BaziChartResult {
   lunarDateStr: string;
+  /** 雙胞胎 second-born: 日柱 moved to the next 干支. */
+  twinSecond?: boolean;
   zodiac: string;
   year: Pillar;
   month: Pillar;
@@ -126,7 +128,21 @@ export interface BaziChartResult {
   hour: Pillar;
 }
 
-export function calculateBaziChart(birthDt: Date): BaziChartResult {
+const STEMS10 = "甲乙丙丁戊己庚辛壬癸";
+const BRANCHES12 = "子丑寅卯辰巳午未申酉戌亥";
+/** The next 干支 in the 60 甲子 cycle (己未 → 庚申, 癸亥 → 甲子). */
+export function nextGanzhi(gz: string): string {
+  return STEMS10[(STEMS10.indexOf(gz[0]) + 1) % 10] + BRANCHES12[(BRANCHES12.indexOf(gz[1]) + 1) % 12];
+}
+
+/** Chart options. twinSecond — 雙胞胎 second-born (超越命運八字班 辅导班, the twins Q&A): the 日柱 moves to
+ *  the NEXT 干支 in the 60 甲子 cycle; 年/月/時柱 stay unchanged; so the 日主, every 十神, the 日支 藏干,
+ *  用神 and the 大運 十神 all follow the new 日柱. 龍鳳胎 use the same rule, with 大運 direction by each
+ *  child's own gender. (If the elder twin died soon after birth, the younger keeps the original 日柱 —
+ *  that is simply "not twinSecond".) */
+export interface ChartOptions { twinSecond?: boolean }
+
+export function calculateBaziChart(birthDt: Date, opts: ChartOptions = {}): BaziChartResult {
   const solar = Solar.fromYmdHms(
     birthDt.getFullYear(),
     birthDt.getMonth() + 1,
@@ -140,7 +156,7 @@ export function calculateBaziChart(birthDt: Date): BaziChartResult {
 
   const yearPillar: string = eightChar.getYear();
   const monthPillar: string = eightChar.getMonth();
-  const dayPillar: string = eightChar.getDay();
+  const dayPillar: string = opts.twinSecond ? nextGanzhi(eightChar.getDay()) : eightChar.getDay();
   const timePillar: string = eightChar.getTime();
 
   const dayStem = dayPillar[0];
@@ -162,6 +178,7 @@ export function calculateBaziChart(birthDt: Date): BaziChartResult {
   return {
     lunarDateStr: `${lunar.getYearInGanZhi()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
     zodiac: ZODIAC[yearPillar[1]],
+    ...(opts.twinSecond ? { twinSecond: true } : {}),
     year: buildPillar(yearPillar, false),
     month: buildPillar(monthPillar, false),
     day: buildPillar(dayPillar, true),

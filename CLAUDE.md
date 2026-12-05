@@ -126,6 +126,9 @@ every session.
   pp.158/170, 大運 天干 = first 5 years and 地支 = last 5 (p.252). Conventions the books leave
   open follow the teacher's 八字终身报告: 22 of 24 years match. The 2 differences are deliberate
   讲义 choices (1984 搖動 via 破, p.302; 1988 飛刃, p.158). Re-run that comparison after any change.
+- **雙胞胎 second-born:** `calculateBaziChart(birthDt, { twinSecond })` / `calculateLuckCycles(..., { twinSecond })`
+  move the 日柱 to the next 干支 (年/月/時 unchanged), per the 超越命運八字班 辅导班 twins Q&A. Endpoints take
+  `twin_second`; any new 八字 endpoint must pass it through.
 - **Ages are 虛歲** (owner ruling, as in the teacher's report): calendar year − birth year + 1.
   A 大運 starts in ceil(birth year + ageStart), in both the worker and the portal.
 - **變格:** `worker/src/lib/specialPattern.ts` (讲义 pp.88-94: 專旺格 + 從弱格; 化氣格 not detected).

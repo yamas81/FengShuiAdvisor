@@ -9,19 +9,19 @@ function nowIso() {
 export async function handleListMembers(c: Context<{ Bindings: Bindings }>) {
   const user = c.get("user" as never) as AuthedUser;
   const { results } = await c.env.DB.prepare(
-    "SELECT id, name, birth_datetime, is_male FROM family_members WHERE user_id = ? ORDER BY sort_order, created_at"
+    "SELECT id, name, birth_datetime, is_male, is_twin_second FROM family_members WHERE user_id = ? ORDER BY sort_order, created_at"
   )
     .bind(user.id)
-    .all<{ id: number; name: string; birth_datetime: string; is_male: number }>();
+    .all<{ id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number }>();
 
   return c.json({
-    members: results.map((r) => ({ id: r.id, name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male })),
+    members: results.map((r) => ({ id: r.id, name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male, isTwinSecond: !!r.is_twin_second })),
   });
 }
 
 export async function handleCreateMember(c: Context<{ Bindings: Bindings }>) {
   const user = c.get("user" as never) as AuthedUser;
-  const body = await c.req.json<{ name?: string; birth_datetime?: string; is_male?: boolean }>();
+  const body = await c.req.json<{ name?: string; birth_datetime?: string; is_male?: boolean; is_twin_second?: boolean }>();
   if (!body.name || !body.birth_datetime || typeof body.is_male !== "boolean") {
     return c.json({ error: "name, birth_datetime, and is_male are required" }, 400);
   }
@@ -36,9 +36,9 @@ export async function handleCreateMember(c: Context<{ Bindings: Bindings }>) {
     .first<{ max_order: number }>();
 
   const result = await c.env.DB.prepare(
-    "INSERT INTO family_members (user_id, name, birth_datetime, is_male, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    "INSERT INTO family_members (user_id, name, birth_datetime, is_male, is_twin_second, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
   )
-    .bind(user.id, body.name, body.birth_datetime, body.is_male ? 1 : 0, (maxOrder?.max_order ?? 0) + 1, nowIso())
+    .bind(user.id, body.name, body.birth_datetime, body.is_male ? 1 : 0, body.is_twin_second ? 1 : 0, (maxOrder?.max_order ?? 0) + 1, nowIso())
     .run();
 
   return c.json({
@@ -46,6 +46,7 @@ export async function handleCreateMember(c: Context<{ Bindings: Bindings }>) {
     name: body.name,
     birthDatetime: body.birth_datetime,
     isMale: body.is_male,
+    isTwinSecond: !!body.is_twin_second,
   });
 }
 
@@ -74,7 +75,7 @@ export async function handleUpdateMember(c: Context<{ Bindings: Bindings }>) {
   const id = Number(c.req.param("id"));
   if (Number.isNaN(id)) return c.json({ error: "invalid member id" }, 400);
 
-  const body = await c.req.json<{ name?: string; birth_datetime?: string; is_male?: boolean }>();
+  const body = await c.req.json<{ name?: string; birth_datetime?: string; is_male?: boolean; is_twin_second?: boolean }>();
   if (!body.name || !body.birth_datetime || typeof body.is_male !== "boolean") {
     return c.json({ error: "name, birth_datetime, and is_male are required" }, 400);
   }
@@ -87,11 +88,11 @@ export async function handleUpdateMember(c: Context<{ Bindings: Bindings }>) {
     .first();
   if (!existing) return c.json({ error: "member not found" }, 404);
 
-  await c.env.DB.prepare("UPDATE family_members SET name = ?, birth_datetime = ?, is_male = ? WHERE id = ? AND user_id = ?")
-    .bind(body.name, body.birth_datetime, body.is_male ? 1 : 0, id, user.id)
+  await c.env.DB.prepare("UPDATE family_members SET name = ?, birth_datetime = ?, is_male = ?, is_twin_second = ? WHERE id = ? AND user_id = ?")
+    .bind(body.name, body.birth_datetime, body.is_male ? 1 : 0, body.is_twin_second ? 1 : 0, id, user.id)
     .run();
 
-  return c.json({ id, name: body.name, birthDatetime: body.birth_datetime, isMale: body.is_male });
+  return c.json({ id, name: body.name, birthDatetime: body.birth_datetime, isMale: body.is_male, isTwinSecond: !!body.is_twin_second });
 }
 
 export async function handleDeleteMember(c: Context<{ Bindings: Bindings }>) {
