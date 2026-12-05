@@ -2,13 +2,13 @@
 //
 // Owner ruling 2026-12-05 (as in the teacher's reports): ages are 虛歲 counted by 干支 year. Age 1 is the
 // 干支 year of birth (the year starts at 立春), +1 for every later 干支 year. Someone born on [出生日期已移除]
-// (before 立春, so 乙酉 year) is 1 in 乙酉 = 2005 and 2 in 2006 (teacher's 樣本I report: grid age 1 = 乙酉).
+// (before 立春, so 乙酉 year) is 1 in 乙酉 = 2005 and 2 in 2006 (as in one of the teacher's report grids: age 1 = 乙酉).
 // The 流年 of a calendar year is that year's 干支 (taken mid-year), so 虛歲 = year − 干支 birth year + 1.
 //
 // A 大運 starts in the calendar year in which the exact start date (birth date + startAge years) falls.
-// Checked against the teacher's 大運 ages: 樣本I 2006-01 +3.6 → 2009 = 虛歲 5; 樣本H 2007-07 +6.2 → 2013
-// = 虛歲 7; 樣本B 1979-10 +7.9 → 1987 = 9; 樣本A 1981-10 +4.0 → 1985 = 5 (all match). The old rule,
-// ceil(birth year + startAge), gave 8 for 樣本H.
+// Checked against the teacher's 大運 ages on 4 test charts: born 2006-01 +3.6 → 2009 = 虛歲 5; 2007-07 +6.2 → 2013
+// = 虛歲 7; 1979-10 +7.9 → 1987 = 9; 1981-10 +4.0 → 1985 = 5 (all match). The old rule,
+// ceil(birth year + startAge), gave 8 for the 2007-07 chart.
 import { Solar } from "lunar-javascript";
 
 const YEAR_MS = 365.2425 * 86400000;
