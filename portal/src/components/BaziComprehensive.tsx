@@ -2296,12 +2296,14 @@ export default function BaziComprehensive() {
                       <button
                         type="button"
                         onClick={() => { setOpenLuck(open ? null : p.ganzhi); setGridCell(null); }}
-                        className={`mt-1.5 w-full h-12 rounded-md border px-1 flex flex-col items-center justify-center leading-tight ${open ? "border-gold bg-gold/15" : current ? "border-gold" : "border-gold/40 hover:bg-gold/10"}`}
+                        className={`relative mt-1.5 w-full h-12 rounded-md border px-1 flex flex-col items-center justify-center leading-tight ${open ? "border-gold bg-gold/15" : current ? "border-gold" : "border-gold/40 hover:bg-gold/10"}`}
                       >
                         <span className="text-[11px] font-medium whitespace-nowrap">
                           {a ? <>前{word(a.stem.favourable)}・後{word(a.branch.favourable)}</> : `${y0}–${String(y0 + 9).slice(-2)}`}
                         </span>
-                        <span className="text-[10px] text-gold mt-0.5 whitespace-nowrap">{current ? "目前・" : ""}{y0}年起 {open ? "▴" : "▾"}</span>
+                        {/* 「目前」 as a tag on the top edge — inline it overflowed narrow cards (owner 2026-12-05). */}
+                        {current && <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-px rounded text-[9px] leading-none bg-gold text-ink font-medium">目前</span>}
+                        <span className="text-[10px] text-gold mt-0.5 whitespace-nowrap">{y0}年起 {open ? "▴" : "▾"}</span>
                       </button>
                     </div>
                   );
