@@ -61,6 +61,13 @@ every session.
 4. **Recommend, don't assume, an independent backup of the 404GB source** before any
    large batch automation runs against it — pending owner action, not a pipeline
    responsibility.
+5. **No personal data in git — ever** (owner rule 2026-12-05, after the history was scrubbed and
+   force-pushed). Never write a real person's name, birth date or time (陽曆 or 農曆), address or
+   phone number into any tracked file (code, comments, tests, docs, previews) or commit message.
+   This covers the owner, family, friends and colleagues. Refer to charts by their labels (樣本A, 樣本B, …).
+   The label → person map and birth data live only in `data/private/` (gitignored):
+   `sample_labels.md`, plus `samples.json` for the calculators' self-tests (`calculators/_samples.py`).
+   Before every commit, grep the staged diff for names and dates.
 
 ## Project structure
 
