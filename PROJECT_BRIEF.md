@@ -285,6 +285,18 @@ each + 9 PDFs incl. `64卦.pdf`) — no extra crawling needed, just tag it as it
 processed. There's also `05. Life Momentum/2025/丰盛人生讲义_易经六十四卦 yijing2025.pdf`
 (currently in the encrypted-PDF backlog, see `Docs/encrypted_pdfs.md`).
 
+**Status 2026-12-05 (八字全解):** cross-checked against the teacher's 八字终身报告 and 2026 流年
+report for one real chart. The per-year 健康關/血光/六親/神煞 match in 22 of 24 years, and the 2
+differences follow the 讲义. Added this round:
+- per-大運 analysis
+- 命宮/胎元/胎息
+- 五行分配
+- 虛歲 ages
+- an AI 「白話詳解」 that only explains computed results in plain words (`worker/src/routes/baziExplain.ts`)
+
+Calculation rules stay in code: `yearAnalysis.ts`, `yongShen.ts` and `branchRelations.ts`. Details:
+`Docs/documentation.html` → Handover.
+
 ### The master's own analytical frameworks (ground both chat reasoning and the tool roadmap)
 
 The owner also shared 罗一鸣 (Louis Loh)'s own teaching frameworks — these should shape how

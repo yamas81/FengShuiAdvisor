@@ -32,6 +32,7 @@ import {
 import { getDayPillarProfile } from "../lib/dayPillarProfiles";
 import { calculateAdjacentPillarRelations, calculateOtherPillarRelations, calculateGroupRelations } from "../lib/adjacentPillarRelations";
 import { Solar } from "lunar-javascript";
+import { analyzeYear, analyzeLuck, wuxingDistribution } from "../lib/yearAnalysis";
 import {
   castFromNumbers,
   castFromPhoneNumber,
@@ -102,6 +103,8 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     hour: natalChart.hour.stem + natalChart.hour.branch,
   };
 
+  const strength = calculateDayMasterStrength(natalChart);
+  const birthYear = birthDt.getFullYear();
   const currentYear = new Date().getFullYear();
   const years = body.check_years?.length
     ? body.check_years
@@ -112,7 +115,19 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     const yStem = yearGanzhi[0];
     const yBranch = yearGanzhi[1];
     const { hits } = taiSuiHits(year, natalGanzhi);
+    // 大運 running that year (the cycle's 天干 governs its first 5 years, 地支 the last 5 — 讲义 p.301).
+    const lc = luckCycles.pillars.find((p) => year >= birthYear + p.ageStart && year < birthYear + p.ageEnd);
+    const analysis = analyzeYear(
+      natalChart,
+      strength,
+      yearGanzhi,
+      lc ? { ganzhi: lc.ganzhi, stemHalf: year - (birthYear + lc.ageStart) < 5 } : null,
+      hits.length,
+      "always",
+      body.is_male,
+    );
     return {
+      analysis,
       year,
       yearBranch: yBranch,
       // 讲义 p.305 立春-chart method (lib/taiSui.ts), replacing the 年支-only 值/沖/刑/害 check (2026-12-05).
@@ -125,7 +140,17 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     };
   });
 
-  return c.json({ luckCycles, personYearBranch, taiSuiByYear });
+  // 大運 shown like 流年 (owner 2026-12-05): 藏干/十神 + the per-大運 analysis (yearAnalysis.ts analyzeLuck).
+  const luckCyclesOut = {
+    ...luckCycles,
+    pillars: luckCycles.pillars.map((p) => ({
+      ...p,
+      hiddenStems: (HIDDEN_STEMS[p.ganzhi[1]] ?? []).map((hs) => ({ stem: hs, tenGod: tenGod(dayStem, hs) })),
+      startYear: Math.ceil(birthYear + p.ageStart - 1e-9),
+      analysis: analyzeLuck(natalChart, strength, p.ganzhi),
+    })),
+  };
+  return c.json({ luckCycles: luckCyclesOut, personYearBranch, taiSuiByYear });
 }
 
 interface LiuyaoRequestBody {
@@ -349,11 +374,18 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     adjacentPillarRelations: calculateAdjacentPillarRelations(chart),
     otherPillarRelations: calculateOtherPillarRelations(chart),
     // hua: whether the group also 合化 under the 讲义 rule (月支引化 / 庫+透干), per natalHeHua.
+    // 命宮/胎元/胎息: lunar-javascript EightChar; matches the teacher's report (樣本A 己亥/己丑/丙午) and
+    // all three 讲义 worked examples (1.pdf pp.142, 235, 242).
+    natalExtras: (() => {
+      const ec = Solar.fromYmdHms(birthDt.getFullYear(), birthDt.getMonth() + 1, birthDt.getDate(), birthDt.getHours(), birthDt.getMinutes(), 0).getLunar().getEightChar();
+      return { mingGong: ec.getMingGong(), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi() };
+    })(),
+    wuxingDistribution: wuxingDistribution(chart),
     groupRelations: calculateGroupRelations(chart).map((g) => ({
       ...g,
       hua: g.type !== "三刑全" && dayMasterStrength.heHua.some((n) => n.level === "地支" && [...n.chars].sort().join("") === [...g.chars].sort().join("")),
     })),
-    relationshipTiming: calculateRelationshipTiming(chart, { stem: yearGanzhi[0], branch: yearGanzhi[1] }),
+    relationshipTiming: calculateRelationshipTiming(chart, { stem: yearGanzhi[0], branch: yearGanzhi[1] }, body.is_male),
     shensha: calculateShensha(chart),
     lifeStages,
     lifeCurve,

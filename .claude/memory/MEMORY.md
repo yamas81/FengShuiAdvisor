@@ -20,4 +20,7 @@ folder with full detail (constraints, decisions, feedback).
 - [Membership & permissions](membership_permissions.md) — planned paid public sign-up;
   one portal, admin-only sources and technical text; build order; raise copyright before launch.
 
+- [Plain-language explanations](plain_language_explanations.md) — 白話 for members, AI
+  白話詳解 only explains, uncluttered cards + full-width detail panels, 虛歲, keep current 用神.
+
 <!-- Add entries as they are created -->

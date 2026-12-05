@@ -45,7 +45,7 @@ function pillarGz(c: Chart4): Record<PosKey, string> {
   return { 年: c.year, 月: c.month, 日: c.day, 時: c.hour };
 }
 
-function huaReason(element: string, monthBranch: string, stems: string[]): string | null {
+export function huaReason(element: string, monthBranch: string, stems: string[]): string | null {
   if (BRANCH_EL[monthBranch] === element) return `月支${monthBranch}引化`;
   if (KU_TOUGAN[monthBranch] === element) {
     const t = stems.find((s) => STEM_EL[s] === element);
