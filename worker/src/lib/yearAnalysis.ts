@@ -55,6 +55,8 @@ interface Strength {
   category: string; // 身強 / 身弱
   usefulElementsByStem?: string[];
   usefulElementsByBranch?: string[];
+  /** 變格 (specialPattern.ts). When present, its 忌神 decide 忌神攻身/納音 instead of 身強→印、身弱→食傷. */
+  specialPattern?: { name: string; avoidElements: string[] } | null;
 }
 
 /** Which natal positions one outside 干支 (流年 or 大運) hits, and how. */
@@ -177,9 +179,17 @@ export function analyzeYear(
   const others = { stems: luck ? [luck.ganzhi[0]] : [], branches: luck ? [luck.ganzhi[1]] : [] };
   const ysEl = transformed(chart, ys, "干", others, mode);
   const ybEl = transformed(chart, yb, "支", others, mode);
-  // 1 忌神攻身
-  if (strong && (ysEl === yinEl || ybEl === yinEl)) health.push({ name: "印攻", detail: `身強遇印（${yinEl}）年，忌神攻身` });
-  if (!strong && (ysEl === shiShangEl || ybEl === shiShangEl)) health.push({ name: "泄身", detail: `身弱遇食傷（${shiShangEl}）年，日主更弱` });
+  // 1 忌神攻身. 讲义 p.301 states it for the 正格 (身強怕印、身弱怕食傷). For a 變格 the 忌神 are the
+  // pattern's own (p.89/p.92 tables) — e.g. 從兒格 has 食傷 as 用神, so a 食傷 year must not count as
+  // 泄身 (bug found 2026-12-05 on 曾丽映's chart; owner OK'd the fix).
+  const sp = strength.specialPattern;
+  if (sp) {
+    const hit = [ysEl, ybEl].find((e) => sp.avoidElements.includes(e));
+    if (hit) health.push({ name: "忌攻", detail: `${sp.name}遇忌神（${hit}）年，逆格局而行` });
+  } else {
+    if (strong && (ysEl === yinEl || ybEl === yinEl)) health.push({ name: "印攻", detail: `身強遇印（${yinEl}）年，忌神攻身` });
+    if (!strong && (ysEl === shiShangEl || ybEl === shiShangEl)) health.push({ name: "泄身", detail: `身弱遇食傷（${shiShangEl}）年，日主更弱` });
+  }
   // 2 凶運
   if (luck) {
     const lEl = luck.stemHalf
@@ -200,8 +210,12 @@ export function analyzeYear(
   // 4 納音
   const nayin: string = LunarUtil.NAYIN[yearGz] ?? "";
   const nyEl = nayin.slice(-1);
-  if (strong && nyEl === yinEl) health.push({ name: "納音", detail: `流年納音${nayin}屬${nyEl}，為身強之忌（印）` });
-  if (!strong && nyEl === guanShaEl) health.push({ name: "納音", detail: `流年納音${nayin}屬${nyEl}，為身弱之忌（官殺）` });
+  if (sp) {
+    if (sp.avoidElements.includes(nyEl)) health.push({ name: "納音", detail: `流年納音${nayin}屬${nyEl}，為${sp.name}之忌` });
+  } else {
+    if (strong && nyEl === yinEl) health.push({ name: "納音", detail: `流年納音${nayin}屬${nyEl}，為身強之忌（印）` });
+    if (!strong && nyEl === guanShaEl) health.push({ name: "納音", detail: `流年納音${nayin}屬${nyEl}，為身弱之忌（官殺）` });
+  }
   // 5 破格: natal characters whose element is a 用神, hit by 流年 or 大運
   {
     const natal = { 年: chart.year, 月: chart.month, 日: chart.day, 時: chart.hour };
@@ -224,7 +238,8 @@ export function analyzeYear(
   // 7 月令衰弱 → 官攻/殺攻
   {
     const stage = lifeStage(dm, chart.month.branch);
-    if (!["冠帶", "臨官", "帝旺"].includes(stage)) {
+    // For a 變格 whose 用神 include 官殺 (從殺格), meeting 官殺 follows the pattern — not an attack.
+    if (!["冠帶", "臨官", "帝旺"].includes(stage) && !(sp && !sp.avoidElements.includes(guanShaEl))) {
       const gods = [tenGod(dm, ys), tenGod(dm, (HIDDEN_STEMS[yb] ?? [])[0])];
       if (gods.includes("正官")) health.push({ name: "官攻", detail: `月令${stage}，流年遇正官` });
       if (gods.includes("七殺")) health.push({ name: "殺攻", detail: `月令${stage}，流年遇七殺` });

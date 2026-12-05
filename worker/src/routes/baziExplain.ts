@@ -13,6 +13,7 @@ import { calculateDayMasterStrength } from "../lib/baziComprehensive";
 import { calculateGroupRelations, calculateAdjacentPillarRelations, calculateOtherPillarRelations } from "../lib/adjacentPillarRelations";
 import { wuxingDistribution, analyzeYear, analyzeLuck } from "../lib/yearAnalysis";
 import { calculateLuckCycles } from "../lib/luckCycles";
+import { ganzhiBirthYear, luckForYear, yearAtAge, xuAge } from "../lib/ages";
 import { taiSuiHits, taiSuiLabels } from "../lib/taiSui";
 import { Solar } from "lunar-javascript";
 import { generateWithQwen } from "../lib/ragGenerate";
@@ -119,9 +120,9 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     const natal = { year: chart.year.stem + chart.year.branch, month: chart.month.stem + chart.month.branch, day: chart.day.stem + chart.day.branch, hour: chart.hour.stem + chart.hour.branch };
     const gz = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
     const { hits } = taiSuiHits(year, natal);
-    const birthYear = birthDt.getFullYear();
-    const lc = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true }).pillars.find((p) => year >= birthYear + p.ageStart && year < birthYear + p.ageEnd);
-    const a = analyzeYear(chart, st, gz, lc ? { ganzhi: lc.ganzhi, stemHalf: year - (birthYear + lc.ageStart) < 5 } : null, hits.length, "always", body.is_male);
+    const lcY = luckForYear(calculateLuckCycles(birthDt, body.is_male, 10, { twinSecond: body.twin_second === true }).pillars, birthDt, year);
+    const lc = lcY?.pillar;
+    const a = analyzeYear(chart, st, gz, lcY ? { ganzhi: lcY.pillar.ganzhi, stemHalf: lcY.stemHalf } : null, hits.length, "always", body.is_male);
     if (!isSection) facts.push(`天干用神：${st.usefulElementsByStem.join("＞") || "無"}；地支用神：${st.usefulElementsByBranch.join("＞") || "無"}`);
     const ye = a.yearElements;
     const huaNote = (ch: string, plain: string, after: string) => (plain === after ? `${ch}=${plain}` : `${ch}本屬${plain}，這年因相合而化為${after}（按${after}看待）`);
@@ -139,15 +140,15 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
 
   if (topic === "luck") {
     // One 大運, recomputed here (the client only says which one).
-    const birthYear = birthDt.getFullYear();
+    const gzBirthYear = ganzhiBirthYear(birthDt);
     const lc = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true }).pillars.find((p) => p.ganzhi === body.luck_ganzhi);
     if (!lc) return c.json({ error: "luck_ganzhi is not one of this chart's 大運" }, 400);
-    const y0 = Math.ceil(birthYear + lc.ageStart - 1e-9);
+    const y0 = yearAtAge(birthDt, lc.ageStart);
     const la = analyzeLuck(chart, st, lc.ganzhi);
     const halfText = (h: typeof la.stem, label: string, from: number) =>
       `${label}（${from}–${from + 4}年，${h.char}）：${h.hua ? `${h.char}本屬${h.plainElement}，${h.hua}，所以按${h.element}看；` : `屬${h.element}；`}十神為${h.tenGod}；對你${h.favourable ? "有利（用神）" : "不利（忌神）"}`;
     facts.push(`天干用神：${st.usefulElementsByStem.join("＞") || "無"}；地支用神：${st.usefulElementsByBranch.join("＞") || "無"}`);
-    facts.push(`大運：${lc.ganzhi}，${y0}–${y0 + 9}年（虛歲${y0 - birthYear + 1}–${y0 - birthYear + 10}歲）。大運十年中，天干管前五年，地支管後五年。`);
+    facts.push(`大運：${lc.ganzhi}，${y0}–${y0 + 9}年（虛歲${xuAge(y0, gzBirthYear)}–${xuAge(y0 + 9, gzBirthYear)}歲）。大運十年中，天干管前五年，地支管後五年。`);
     facts.push(halfText(la.stem, "前五年", y0));
     facts.push(halfText(la.branch, "後五年", y0 + 5));
     facts.push(`十神運的意義：比肩運＝加強人脈；劫財運＝擴展圈子；食神運＝發揮才能；傷官運＝創新改革；正官運＝管理執行；七殺運＝開創行動；正財運＝理財管理；偏財運＝企劃商機；正印運＝進修學習；偏印運＝研究專業。若該十神對你不利，常見的負面情況：比肩＝破財、小人；劫財＝破財、桃花；食神＝沉迷、無能；傷官＝官非、是非；正官＝壓力、小是非；七殺＝官非、意外；正財＝破財、損名聲；偏財＝酒色、破大財；正印＝損名聲、憂鬱；偏印＝憂鬱、孤僻。`);
