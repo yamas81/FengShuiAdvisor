@@ -46,7 +46,7 @@ const systemPrompt = (length: string) => `你是一位親切的八字解說員�
 const POS_NAME: Record<string, string> = { 年: "年柱", 月: "月柱", 日: "日柱", 時: "時柱" };
 
 export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; topic?: string; year?: number; data?: unknown; luck_ganzhi?: string }>();
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; topic?: string; year?: number; data?: unknown; luck_ganzhi?: string }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean" || !TOPICS.includes(body.topic as Topic)) {
     return c.json({ error: "birth_datetime, is_male and topic (yongshen | wealth | groups | year) are required" }, 400);
   }
@@ -58,7 +58,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
   const topic = body.topic as Topic;
   const isSection = topic.startsWith("section");
 
-  const chart = calculateBaziChart(birthDt);
+  const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
   const st = calculateDayMasterStrength(chart);
   const dm = chart.day.stem;
   const dmEl = STEM_EL[dm];
@@ -120,7 +120,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     const gz = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
     const { hits } = taiSuiHits(year, natal);
     const birthYear = birthDt.getFullYear();
-    const lc = calculateLuckCycles(birthDt, body.is_male).pillars.find((p) => year >= birthYear + p.ageStart && year < birthYear + p.ageEnd);
+    const lc = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true }).pillars.find((p) => year >= birthYear + p.ageStart && year < birthYear + p.ageEnd);
     const a = analyzeYear(chart, st, gz, lc ? { ganzhi: lc.ganzhi, stemHalf: year - (birthYear + lc.ageStart) < 5 } : null, hits.length, "always", body.is_male);
     if (!isSection) facts.push(`天干用神：${st.usefulElementsByStem.join("＞") || "無"}；地支用神：${st.usefulElementsByBranch.join("＞") || "無"}`);
     const ye = a.yearElements;
@@ -140,7 +140,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
   if (topic === "luck") {
     // One 大運, recomputed here (the client only says which one).
     const birthYear = birthDt.getFullYear();
-    const lc = calculateLuckCycles(birthDt, body.is_male).pillars.find((p) => p.ganzhi === body.luck_ganzhi);
+    const lc = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true }).pillars.find((p) => p.ganzhi === body.luck_ganzhi);
     if (!lc) return c.json({ error: "luck_ganzhi is not one of this chart's 大運" }, 400);
     const y0 = Math.ceil(birthYear + lc.ageStart - 1e-9);
     const la = analyzeLuck(chart, st, lc.ganzhi);

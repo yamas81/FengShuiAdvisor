@@ -211,11 +211,13 @@ export interface LuckCyclesResponse {
 export async function getLuckCycles(
   birthDatetime: string,
   isMale: boolean,
-  checkYears?: number[]
+  checkYears?: number[],
+  twinSecond?: boolean
 ): Promise<LuckCyclesResponse> {
   return authedFetch("/api/tools/luck-cycles", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
+    twin_second: twinSecond || undefined,
     check_years: checkYears,
   }) as Promise<LuckCyclesResponse>;
 }
@@ -273,6 +275,8 @@ export interface FamilyMember {
   name: string;
   birthDatetime: string;
   isMale: boolean;
+  /** 雙胞胎第二個出生 — 八字全解 then moves the 日柱 to the next 干支. */
+  isTwinSecond?: boolean;
 }
 
 export async function listMembers(): Promise<FamilyMember[]> {
@@ -280,11 +284,12 @@ export async function listMembers(): Promise<FamilyMember[]> {
   return res.members;
 }
 
-export async function createMember(name: string, birthDatetime: string, isMale: boolean): Promise<FamilyMember> {
+export async function createMember(name: string, birthDatetime: string, isMale: boolean, isTwinSecond = false): Promise<FamilyMember> {
   return authedFetch("/api/members", "POST", {
     name,
     birth_datetime: birthDatetime,
     is_male: isMale,
+    is_twin_second: isTwinSecond,
   }) as Promise<FamilyMember>;
 }
 
@@ -292,12 +297,14 @@ export async function updateMember(
   id: number,
   name: string,
   birthDatetime: string,
-  isMale: boolean
+  isMale: boolean,
+  isTwinSecond = false
 ): Promise<FamilyMember> {
   return authedFetch(`/api/members/${id}`, "PATCH", {
     name,
     birth_datetime: birthDatetime,
     is_male: isMale,
+    is_twin_second: isTwinSecond,
   }) as Promise<FamilyMember>;
 }
 
@@ -340,11 +347,13 @@ export interface YearlyFortuneResponse {
 export async function getYearlyFortune(
   birthDatetime: string,
   isMale: boolean,
-  year?: number
+  year?: number,
+  twinSecond?: boolean
 ): Promise<YearlyFortuneResponse> {
   return authedFetch("/api/tools/yearly-fortune", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
+    twin_second: twinSecond || undefined,
     year,
   }) as Promise<YearlyFortuneResponse>;
 }
@@ -437,11 +446,13 @@ export interface WealthAnalysisResponse {
 export async function getWealthAnalysis(
   birthDatetime: string,
   isMale: boolean,
-  year?: number
+  year?: number,
+  twinSecond?: boolean
 ): Promise<WealthAnalysisResponse> {
   return authedFetch("/api/tools/wealth-analysis", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
+    twin_second: twinSecond || undefined,
     year,
   }) as Promise<WealthAnalysisResponse>;
 }
@@ -645,11 +656,13 @@ export interface BaziComprehensiveResponse {
 export async function getBaziComprehensive(
   birthDatetime: string,
   isMale: boolean,
-  year?: number
+  year?: number,
+  twinSecond?: boolean
 ): Promise<BaziComprehensiveResponse> {
   return authedFetch("/api/tools/bazi-comprehensive", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
+    twin_second: twinSecond || undefined,
     year,
   }) as Promise<BaziComprehensiveResponse>;
 }
@@ -657,7 +670,7 @@ export async function getBaziComprehensive(
 export type BaziExplainTopic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "section1" | "section2" | "section3";
 
 /** 「AI 詳解」: friendly explanation of results the worker already calculated (it never changes them). */
-export async function getBaziExplain(birthDatetime: string, isMale: boolean, topic: BaziExplainTopic, year?: number, data?: unknown, luckGanzhi?: string): Promise<{ topic: string; text: string }> {
+export async function getBaziExplain(birthDatetime: string, isMale: boolean, topic: BaziExplainTopic, year?: number, data?: unknown, luckGanzhi?: string, twinSecond?: boolean): Promise<{ topic: string; text: string }> {
   return authedFetch("/api/tools/bazi-explain", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
@@ -665,6 +678,7 @@ export async function getBaziExplain(birthDatetime: string, isMale: boolean, top
     year,
     data,
     luck_ganzhi: luckGanzhi,
+    twin_second: twinSecond || undefined,
   }) as Promise<{ topic: string; text: string }>;
 }
 

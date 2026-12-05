@@ -21,6 +21,7 @@ for personal reference only, not licensed professional advice — say so briefly
 interface YearlyFortuneRequestBody {
   birth_datetime?: string;
   is_male?: boolean;
+  twin_second?: boolean;
   year?: number;
 }
 
@@ -36,8 +37,8 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
   }
   const targetYear = body.year ?? new Date().getFullYear();
 
-  const baziChart = calculateBaziChart(birthDt);
-  const luckCycles = calculateLuckCycles(birthDt, body.is_male);
+  const baziChart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
   const monthlyPillars = calculateMonthlyPillars(targetYear, baziChart.day.stem);
 
   const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
