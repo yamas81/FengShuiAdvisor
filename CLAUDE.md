@@ -22,6 +22,19 @@ Finance Advisor app's invite-code registration. It is still a closed, access-loc
 portal, NOT public sign-up — this matters for constraint #2 below, since the
 source material stays copyrighted regardless of how many trusted users share it.
 
+**Planned (owner decision 2026-12-05, deferred):** later, open to the public with
+**paid self-registration**, extending today's member management. That means invite
+codes plus `users.is_admin`/`is_suspended`/`access_expires_at` in
+`worker/src/routes/auth.ts` and `admin.ts`. It stays **one portal with permissions**:
+admins manage everything and see sources and technical explanations (讲义 page
+refs, 「依讲义」/teacher wording, 「出處」 lines, rule notes). Members see plain-language
+results only. Until it's built, keep every source or technical line in a separable UI element
+so it can be role-gated. Before building paid public registration, raise
+constraint #2 with the owner again: hiding attribution doesn't make course-derived
+text non-copyrighted. Plan and build order: `Docs/documentation.html` → Handover →
+Next steps (first item) and
+[`.claude/memory/membership_permissions.md`](.claude/memory/membership_permissions.md).
+
 The full architecture, tech-stack rationale, data schema, and phased plan live in
 [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md) — read it first for any implementation work.
 This file covers only the constraints and conventions Claude Code must follow in
@@ -65,7 +78,7 @@ every session.
 - `pipeline/`, `schema/`, `worker/`, `portal/`, `data/` — proposed structure per
   `PROJECT_BRIEF.md` §8; created as implementation begins (not all exist yet).
 
-## Build & deploy (as of 2026-12-02)
+## Build & deploy (as of 2026-12-05)
 
 - **Never `npm install` inside this repo.** It lives in a live-synced Google Drive
   folder, and Drive's sync corrupts `node_modules` mid-install (EPERM/EBUSY).
@@ -95,6 +108,20 @@ every session.
   render the component's real markup with the built CSS in headless Chromium
   (`%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win64\chrome.exe --headless
   --screenshot`), in both light and dark (`.dark` wrapper) themes.
+
+## Calculation conventions (八字 tools)
+
+- **Rules come from the course 讲义.** The teacher's own 排盤 PDFs are a cross-check only, never
+  the rule source. Where the books are silent, ask the owner and record the ruling in the code
+  comment and the handover.
+- **干支 relations have ONE source:** `worker/src/lib/branchRelations.ts` (八字秘诀 pp.6-16 +
+  讲义 pp.61-68). Import 合/沖/刑/害/破/暗合/半合/拱/三合/三會 from it, and never re-declare
+  tables locally. Owner rulings: relations between non-adjacent pillars count but are weaker;
+  暗合 is shown; 拱 (三合 pair without 子午卯酉) is a weak, latent 合.
+- **用神:** `worker/src/lib/yongShen.ts`. 八分法 with 合化 exceptions (讲义 p.49, pp.61-71),
+  ranked by 喜用提要 (pp.76-80).
+- **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
+  tap-to-explain over always-on text (owner preference).
 
 ## Handover discipline
 

@@ -4,6 +4,8 @@
 // and pipeline/crawl_zhugece_site.py). Distinct from worker/src/lib/wealthBazi.ts, which is
 // sourced from a different (wealth-focused) course.
 import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, type BaziChartResult } from "./baziChart";
+import { STEM_HE as SHARED_STEM_HE, STEM_CHONG, LIU_HE, SAN_HE, isChong, isHai, isLiuHe, isXing, banHeType } from "./branchRelations";
+import { natalHeHua, stemsHaveYin, branchesHaveYin, xiYongTiyao, rankElements, STEM_EL, type HeHuaNote, type XiYongTiyao } from "./yongShen";
 
 // ---------------------------------------------------------------------------
 // 身強身弱 (Day-Master Strength) — 八分法, the course's own named method.
@@ -52,6 +54,33 @@ export interface DayMasterStrengthResult {
   breakdown: StrengthPosition[];
   usefulGodsByStem: string[];
   usefulGodsByBranch: string[];
+  /** 用神 as elements, ranked by the 讲义 喜用提要 (pp.76-80); first = 首選. */
+  usefulElementsByStem: string[];
+  usefulElementsByBranch: string[];
+  tiyao: XiYongTiyao | null;
+  /** Successful natal 合化 (讲义 pp.61-71) and whether they changed the 印 check of p.49. */
+  heHua: HeHuaNote[];
+  yinChangedByHeHua: { stem: boolean; branch: boolean };
+}
+
+const GOD_REL: Record<string, "same" | "gen" | "out" | "ctrl" | "ctrlby"> = {
+  比肩: "same", 劫財: "same", 正印: "gen", 偏印: "gen", 食神: "out", 傷官: "out", 正財: "ctrl", 偏財: "ctrl", 正官: "ctrlby", 七殺: "ctrlby",
+};
+const NEXT: Record<string, string> = { 木: "火", 火: "土", 土: "金", 金: "水", 水: "木" }; // 生
+const CTRL: Record<string, string> = { 木: "土", 火: "金", 土: "水", 金: "木", 水: "火" }; // 克
+function godsToElements(gods: string[], dm: string): string[] {
+  const out: string[] = [];
+  for (const g of gods) {
+    const r = GOD_REL[g];
+    const el =
+      r === "same" ? dm
+      : r === "gen" ? Object.keys(NEXT).find((k) => NEXT[k] === dm)!
+      : r === "out" ? NEXT[dm]
+      : r === "ctrl" ? CTRL[dm]
+      : Object.keys(CTRL).find((k) => CTRL[k] === dm)!;
+    if (!out.includes(el)) out.push(el);
+  }
+  return out;
 }
 
 export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStrengthResult {
@@ -79,8 +108,22 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
     category = STRENGTH_GODS.has(monthQiGod) ? "身強" : "身弱";
   }
 
-  const stemHasYin = stemPositions.some((p) => YIN_GODS.has(p.god)) ? "印" : "無印";
-  const branchHasYin = branchPositions.some((p) => YIN_GODS.has(p.god)) ? "印" : "無印";
+  const plainStemYin = stemPositions.some((p) => YIN_GODS.has(p.god));
+  const plainBranchYin = branchPositions.some((p) => YIN_GODS.has(p.god));
+  // p.49 exceptions: 印 that is 合化掉 doesn't count; other stems 合化成印 do (lib/yongShen.ts).
+  const gz = {
+    year: chart.year.stem + chart.year.branch,
+    month: chart.month.stem + chart.month.branch,
+    day: chart.day.stem + chart.day.branch,
+    hour: chart.hour.stem + chart.hour.branch,
+  };
+  const hua = natalHeHua(gz);
+  const stemYin = stemsHaveYin(gz, hua);
+  const branchYin = branchesHaveYin(gz, hua);
+  const stemHasYin = stemYin ? "印" : "無印";
+  const branchHasYin = branchYin ? "印" : "無印";
+  const dmEl = STEM_EL[chart.day.stem];
+  const tiyao = xiYongTiyao(chart.day.stem, chart.month.branch);
 
   return {
     score,
@@ -89,6 +132,11 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
     breakdown,
     usefulGodsByStem: USEFUL_GOD_RULES[category][stemHasYin],
     usefulGodsByBranch: USEFUL_GOD_RULES[category][branchHasYin],
+    usefulElementsByStem: rankElements(godsToElements(USEFUL_GOD_RULES[category][stemHasYin], dmEl), tiyao),
+    usefulElementsByBranch: rankElements(godsToElements(USEFUL_GOD_RULES[category][branchHasYin], dmEl), tiyao),
+    tiyao,
+    heHua: hua.notes,
+    yinChangedByHeHua: { stem: stemYin !== plainStemYin, branch: branchYin !== plainBranchYin },
   };
 }
 
@@ -101,19 +149,13 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
 // 暗合 (hidden/secret branch combination) added 2026-07-22, conditions 4 and 5 below —
 // source: 八字秘诀 1-168.pdf (owner's own book) page 15, the 6-pair table now lives in
 // baziChart.ts's AN_HE_PAIRS/branchAnHe (shared, not duplicated here).
-const STEM_HE: Record<string, string> = { 甲: "己", 己: "甲", 乙: "庚", 庚: "乙", 丙: "辛", 辛: "丙", 丁: "壬", 壬: "丁", 戊: "癸", 癸: "戊" };
-const STEM_CHONG: Record<string, string> = { 甲: "庚", 庚: "甲", 乙: "辛", 辛: "乙", 丙: "壬", 壬: "丙", 丁: "癸", 癸: "丁" };
-const BRANCH_HE: Record<string, string> = { 子: "丑", 丑: "子", 寅: "亥", 亥: "寅", 卯: "戌", 戌: "卯", 辰: "酉", 酉: "辰", 巳: "申", 申: "巳", 午: "未", 未: "午" };
-const BRANCHES_ORDER = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-function branchChong(a: string, b: string): boolean {
-  return BRANCHES_ORDER.indexOf(b) === (BRANCHES_ORDER.indexOf(a) + 6) % 12;
-}
-const SAN_HE_GROUP: Record<string, string[]> = {
-  申: ["申", "子", "辰"], 子: ["申", "子", "辰"], 辰: ["申", "子", "辰"],
-  寅: ["寅", "午", "戌"], 午: ["寅", "午", "戌"], 戌: ["寅", "午", "戌"],
-  巳: ["巳", "酉", "丑"], 酉: ["巳", "酉", "丑"], 丑: ["巳", "酉", "丑"],
-  亥: ["亥", "卯", "未"], 卯: ["亥", "卯", "未"], 未: ["亥", "卯", "未"],
-};
+// Relation tables come from the shared branchRelations.ts (single source of truth, 八字秘诀 pp.6-16).
+const STEM_HE: Record<string, string> = Object.fromEntries(Object.entries(SHARED_STEM_HE).map(([k, v]) => [k, v.partner]));
+const BRANCH_HE: Record<string, string> = Object.fromEntries(Object.entries(LIU_HE).map(([k, v]) => [k, v.partner]));
+const branchChong = isChong;
+const SAN_HE_GROUP: Record<string, string[]> = Object.fromEntries(
+  SAN_HE.flatMap((g) => [...g.group].map((b) => [b, [...g.group]])),
+);
 const MU_KU_BRANCHES = new Set(["辰", "戌", "丑", "未"]); // 墓庫
 const TAO_HUA_BRANCHES = new Set(["子", "午", "卯", "酉"]); // 桃花
 const YI_MA_BRANCHES = new Set(["寅", "申", "巳", "亥"]); // 驛馬
@@ -189,7 +231,6 @@ export function calculateRelationshipTiming(
 // ---------------------------------------------------------------------------
 // 合婚判斷法 (Marriage Compatibility Method) — compares two people's 年柱 branches.
 // Source: 超越命運終極班 讲义 (1.pdf page 352), extracted verbatim, no ambiguity.
-const BRANCH_HAI: Record<string, string> = { 子: "未", 未: "子", 丑: "午", 午: "丑", 寅: "巳", 巳: "寅", 卯: "辰", 辰: "卯", 申: "亥", 亥: "申", 酉: "戌", 戌: "酉" };
 
 export interface CompatibilityResult {
   relation: "合" | "衝" | "害" | "同" | "無";
@@ -198,11 +239,15 @@ export interface CompatibilityResult {
 
 export function calculateYearPillarCompatibility(branchA: string, branchB: string): CompatibilityResult {
   if (branchA === branchB) return { relation: "同", detail: "雙方年支相同（同氣），代表雙方家庭背景一致。" };
-  if (BRANCH_HE[branchA] === branchB || SAN_HE_GROUP[branchA]?.includes(branchB)) {
+  if (isLiuHe(branchA, branchB) || banHeType(branchA, branchB) === "半合") {
     return { relation: "合", detail: "雙方年支相合（三合或六合），代表雙方家長會互相走動、往來。" };
   }
+  // 拱 (two of a 三合 group without 子午卯酉): owner ruling 2026-12-05 — still 合, but weak and latent.
+  if (banHeType(branchA, branchB) === "拱合") {
+    return { relation: "合", detail: "雙方年支相拱（潛在、較弱的合），雙方家長有往來的意願，但關係不如六合、三合緊密。" };
+  }
   if (branchChong(branchA, branchB)) return { relation: "衝", detail: "雙方年支相衝，代表雙方家庭背景不同。" };
-  if (BRANCH_HAI[branchA] === branchB) return { relation: "害", detail: "雙方年支相害，代表雙方家長互不往來。" };
+  if (isHai(branchA, branchB)) return { relation: "害", detail: "雙方年支相害，代表雙方家長互不往來。" };
   return { relation: "無", detail: "雙方年支無明顯關係，代表雙方家長互不往來。" };
 }
 
@@ -425,9 +470,7 @@ export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
   // (stem→天干五合 partner, branch→地支六合 partner). Matches the teacher's software on all 5
   // occurrences across 樣本A (戌月: 辛×2 each), 樣本U (子月 天德巳→申), 樣本J (巳月 月德庚→乙).
   {
-    const STEM_HE5: Record<string, string> = { 甲: "己", 己: "甲", 乙: "庚", 庚: "乙", 丙: "辛", 辛: "丙", 丁: "壬", 壬: "丁", 戊: "癸", 癸: "戊" };
-    const BRANCH_HE6: Record<string, string> = { 子: "丑", 丑: "子", 寅: "亥", 亥: "寅", 卯: "戌", 戌: "卯", 辰: "酉", 酉: "辰", 巳: "申", 申: "巳", 午: "未", 未: "午" };
-    const partner = (x: string | undefined) => (x ? STEM_HE5[x] ?? BRANCH_HE6[x] : undefined);
+    const partner = (x: string | undefined) => (x ? STEM_HE[x] ?? BRANCH_HE[x] : undefined);
     add("天德合", stemsOrBranchesIn(partner(TIAN_DE_GUI_REN[monthBranch])));
     add("月德合", stemsOrBranchesIn(partner(YUE_DE_GUI_REN[monthBranch])));
   }
@@ -876,14 +919,7 @@ const FEMALE_UNFAVORABLE_LUCK_GODS = new Set(["正官", "七殺", "正財", "偏
 
 // 三刑 (Three Punishments) — standard classical table (public domain, not specific to this
 // course), needed to evaluate the source's own "地支沖刑"/"天合地刑"/"天剋地刑" wording.
-const XING_GROUPS: string[][] = [["寅", "巳", "申"], ["丑", "戌", "未"]];
-const XING_MUTUAL: Record<string, string> = { 子: "卯", 卯: "子" };
-const XING_SELF = new Set(["辰", "午", "酉", "亥"]);
-function branchXing(a: string, b: string): boolean {
-  if (a === b) return XING_SELF.has(a);
-  for (const g of XING_GROUPS) if (g.includes(a) && g.includes(b)) return true;
-  return XING_MUTUAL[a] === b;
-}
+const branchXing = isXing;
 const ELEMENT_KE: Record<string, string> = { 木: "土", 土: "水", 水: "火", 火: "金", 金: "木" };
 function stemKe(a: string, b: string): boolean {
   return ELEMENT_KE[STEM_ELEMENT_LOCAL[a]] === STEM_ELEMENT_LOCAL[b];

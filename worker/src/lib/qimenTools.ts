@@ -9,17 +9,12 @@
 // Docs/documentation.html handover for the up-to-date blocker list rather than guessing.
 // What IS shipped below are the pieces that have a clean, unambiguous, standalone source.
 import { Solar } from "lunar-javascript";
+import { sanHeOf } from "./branchRelations";
 
 // 驛馬星 (Travelling-Horse Star) by day branch, incl. QiMen's own compass-direction
 // reading (BaZi's 個人吉方 uses the same 三合 grouping for the branch-to-branch mapping,
 // but not the compass direction below — that half is QiMen-specific).
 // Source: 高级奇門策略2023.pdf page 358, 371 (both worked examples agree).
-const SAN_HE_GROUP: Record<string, string> = {
-  申: "申子辰", 子: "申子辰", 辰: "申子辰",
-  寅: "寅午戌", 午: "寅午戌", 戌: "寅午戌",
-  巳: "巳酉丑", 酉: "巳酉丑", 丑: "巳酉丑",
-  亥: "亥卯未", 卯: "亥卯未", 未: "亥卯未",
-};
 const YI_MA_BRANCH: Record<string, string> = { 申子辰: "寅", 寅午戌: "申", 巳酉丑: "亥", 亥卯未: "巳" };
 const YI_MA_DIRECTION: Record<string, string> = { 申子辰: "東北", 寅午戌: "西南", 巳酉丑: "西北", 亥卯未: "東南" };
 
@@ -30,7 +25,7 @@ export interface YiMaResult {
 }
 
 export function calculateQimenYiMa(dayBranch: string): YiMaResult {
-  const group = SAN_HE_GROUP[dayBranch];
+  const group = sanHeOf(dayBranch)?.group;
   if (!group) throw new Error(`unrecognized branch: ${dayBranch}`);
   return { dayBranch, yiMaBranch: YI_MA_BRANCH[group], direction: YI_MA_DIRECTION[group] };
 }

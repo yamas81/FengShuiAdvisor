@@ -11,7 +11,7 @@
 
 Build a **private, invite-only web portal with an AI chat bot** that answers questions grounded in the owner's purchased course materials on 风水 (fengshui), 八字 (bazi), 奇门 (qimen), and 易经 (yijing). Source materials (~404GB) consist of lecture video recordings and 讲义 (course handouts), which must be converted into a structured, searchable knowledge database.
 
-**Access model (corrected 2026-07-09):** multi-user, not single-user. The owner will invite a small, trusted circle (family/friends) — similar to the Finance Advisor app's invite-code registration flow. Still closed and access-locked, not public sign-up.
+**Access model (corrected 2026-07-09):** multi-user, not single-user. The owner will invite a small, trusted circle (family/friends) — similar to the Finance Advisor app's invite-code registration flow. Still closed and access-locked, not public sign-up. **Update 2026-12-05:** the owner plans paid public self-registration later. It will be one portal with role permissions: admins see sources and technical explanations, members see results only. This is deferred, and constraint #2 must be re-discussed before it is built (see CLAUDE.md and the documentation.html handover).
 
 **Scope expansion (2026-07-09):** the portal is not chat-only. In addition to RAG chat, it should include structured **calculator/report tools** (e.g. personal auspicious directions, hexagram casting, BaZi lifetime reports) modeled on an existing paid app the owner subscribes to (four color-coded systems: 八字/风水/奇门/易经, each with individually gated tools). See §10 for the full feature backlog and the master's analytical frameworks that should ground both the chat's reasoning and the calculator roadmap.
 

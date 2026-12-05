@@ -109,39 +109,6 @@ export function calculateLuckCycles(birthDt: Date, isMale: boolean, nCycles = 8)
   return { forward, startAge: Math.round(startAge * 10) / 10, pillars };
 }
 
-// --- Part B: yearly Tai Sui check -------------------------------------------
-
-const SAN_XING_GROUPS: Set<string>[] = [new Set(["寅", "巳", "申"]), new Set(["丑", "戌", "未"])];
-const ZI_XING = new Set(["辰", "午", "酉", "亥"]);
-const ZI_MAO_XING = new Set(["子", "卯"]);
-const LIU_HAI: Record<string, string> = {
-  子: "未", 未: "子", 丑: "午", 午: "丑", 寅: "巳", 巳: "寅",
-  卯: "辰", 辰: "卯", 申: "亥", 亥: "申", 酉: "戌", 戌: "酉",
-};
-
-export function checkYearBranch(personYearBranch: string, checkYearBranch: string): string[] {
-  const labels: string[] = [];
-  const p = personYearBranch;
-  const y = checkYearBranch;
-
-  if (p === y) labels.push("值太岁 / 本命年");
-  if (BRANCHES.indexOf(y) === (BRANCHES.indexOf(p) + 6) % 12) labels.push("冲太岁");
-  if (p === y && ZI_XING.has(p)) {
-    labels.push("刑太岁 (自刑)");
-  } else if (new Set([p, y]).size === 2 && ZI_MAO_XING.has(p) && ZI_MAO_XING.has(y)) {
-    labels.push("刑太岁");
-  } else {
-    for (const group of SAN_XING_GROUPS) {
-      if (group.has(p) && group.has(y) && p !== y) {
-        labels.push("刑太岁");
-        break;
-      }
-    }
-  }
-  if (LIU_HAI[p] === y) labels.push("害太岁");
-  return labels;
-}
-
 export function yearBranchFor(year: number): string {
   return BRANCHES[(((year - 1984) % 12) + 12) % 12];
 }

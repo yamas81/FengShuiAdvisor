@@ -427,6 +427,11 @@ export interface DayMasterStrengthResult {
   breakdown: StrengthPosition[];
   usefulGodsByStem: string[];
   usefulGodsByBranch: string[];
+  usefulElementsByStem?: string[];
+  usefulElementsByBranch?: string[];
+  tiyao?: { dayStem: string; monthBranch: string; stems: string[]; note: string } | null;
+  heHua?: { level: "天干" | "地支"; positions: string[]; chars: string; kind: string; element: string; reason: string }[];
+  yinChangedByHeHua?: { stem: boolean; branch: boolean };
 }
 
 export interface RelationshipTimingSignal {
@@ -522,12 +527,27 @@ export interface DangerPatternHit {
 }
 
 export type AdjacentRelationType =
-  | "天干合" | "地支六合" | "地支三合(半合)" | "地支六沖" | "地支六害" | "地支六破" | "地支三刑" | "地支自刑" | "地支子卯刑";
+  | "天干合" | "地支六合" | "地支三合(半合)" | "地支拱合" | "地支六沖" | "地支六害" | "地支六破"
+  | "地支三刑" | "地支自刑" | "地支子卯刑" | "地支暗合";
+
+export type PillarPair = "時日" | "日月" | "月年" | "時月" | "日年" | "時年";
 
 export interface AdjacentRelation {
-  pillars: "時日" | "日月" | "月年";
+  pillars: PillarPair;
   type: AdjacentRelationType;
   detail: string;
+  /** 1 = neighbouring pillars, 2 = 隔一柱, 3 = 時↔年 (weakest). */
+  distance?: 1 | 2 | 3;
+}
+
+/** Whole-chart groups: all three branches present anywhere. hua = it also 合化 (changes elements). */
+export interface GroupRelation {
+  type: "三合局" | "三會局" | "三刑全";
+  positions: string[];
+  chars: string;
+  element?: string;
+  detail: string;
+  hua?: boolean;
 }
 
 export interface LifeCurveSegment {
@@ -552,6 +572,9 @@ export interface BaziComprehensiveResponse {
   guaTrigram: string;
   yearVoidBranches: [string, string];
   adjacentPillarRelations: AdjacentRelation[];
+  /** Non-adjacent pillar pairs (weaker). Absent on older worker versions. */
+  otherPillarRelations?: AdjacentRelation[];
+  groupRelations?: GroupRelation[];
   dayMasterStrength: DayMasterStrengthResult;
   relationshipTiming: RelationshipTimingSignal[];
   shensha: ShenshaHit[];

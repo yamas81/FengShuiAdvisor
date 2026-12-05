@@ -17,6 +17,7 @@
 // table for re-verification.
 import { tenGod, STEM_ELEMENT, type BaziChartResult } from "./baziChart";
 import { GUI_REN } from "./personalDirections";
+import { banHeType, isLiuHe, isChong, SAN_HUI } from "./branchRelations";
 
 const STEMS = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
 const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
@@ -429,25 +430,9 @@ const ASSET_CLASS_BY_ELEMENT: Record<string, { description: string; examples: st
   土: { description: "房地產與地皮", examples: "房產、地皮" },
 };
 
-const LIU_HE: Record<string, string> = { 子: "丑", 丑: "子", 寅: "亥", 亥: "寅", 卯: "戌", 戌: "卯", 辰: "酉", 酉: "辰", 巳: "申", 申: "巳", 午: "未", 未: "午" };
-const SAN_HE_GROUP: Record<string, string[]> = {
-  申: ["申", "子", "辰"], 子: ["申", "子", "辰"], 辰: ["申", "子", "辰"],
-  寅: ["寅", "午", "戌"], 午: ["寅", "午", "戌"], 戌: ["寅", "午", "戌"],
-  巳: ["巳", "酉", "丑"], 酉: ["巳", "酉", "丑"], 丑: ["巳", "酉", "丑"],
-  亥: ["亥", "卯", "未"], 卯: ["亥", "卯", "未"], 未: ["亥", "卯", "未"],
-};
-// 三會局 (Directional Trio, strongest of the combination types per the source) — adjacent
-// same-season branches, distinct from the 三合 trine groups above. 讲义/超越命運八字2022_
-// Part 2 cybz133888.pdf (clean duplicate "..._2.pdf") page 22.
-const SAN_HUI_GROUP: Record<string, string[]> = {
-  寅: ["寅", "卯", "辰"], 卯: ["寅", "卯", "辰"], 辰: ["寅", "卯", "辰"],
-  巳: ["巳", "午", "未"], 午: ["巳", "午", "未"], 未: ["巳", "午", "未"],
-  申: ["申", "酉", "戌"], 酉: ["申", "酉", "戌"], 戌: ["申", "酉", "戌"],
-  亥: ["亥", "子", "丑"], 子: ["亥", "子", "丑"], 丑: ["亥", "子", "丑"],
-};
-function isChong(a: string, b: string): boolean {
-  return BRANCHES.indexOf(b) === (BRANCHES.indexOf(a) + 6) % 12;
-}
+// 2026-12-05 relations audit: 六合/三合/三會/沖 now from lib/branchRelations.ts (八字秘诀 pp.6-16).
+// Fixes: 半合 needs 子午卯酉 (讲义 p.67) — 拱 is reported as a weaker signal (owner ruling); 三會 only
+// counts when all three branches are present (八字秘诀 p.8 「差一字而不成」, with its season rule).
 // 六害 and 六破 — 超越命運八字2022_Part 2 cybz133888.pdf ("..._2.pdf" clean duplicate) pages
 // 36-37 (六害) and 43-44 (六破), each pair with its own short meaning text in the source.
 // Surfaced here as "留意" (caution) signals on 資產宮/事業宮, distinct from 六沖's more
@@ -484,7 +469,7 @@ const LIU_PO: Record<string, { pair: string; meaning: string }> = {
 export interface InvestmentTimingSignal {
   palace: "資產宮" | "事業宮" | "品牌／專利";
   source: "大運" | "流年";
-  relation: "六合" | "三合" | "三會" | "六沖" | "六害" | "六破" | "天干比對";
+  relation: "六合" | "三合" | "拱合" | "三會" | "六沖" | "六害" | "六破" | "天干比對";
   // Full, self-contained plain-language sentence — written so it makes sense on its own,
   // without the reader needing to already know what 資產宮/六合/etc. mean (2026-07-14,
   // per owner feedback: show the calculated result directly, not a jargon-heavy how-to).
@@ -513,22 +498,31 @@ export function calculateInvestmentTiming(
   const sourceLabel = (source: "大運" | "流年") => (source === "大運" ? "這段大運" : "這一年（流年）");
   const palaceLabel: Record<"資產宮" | "事業宮", string> = { 資產宮: "資產／置產運", 事業宮: "事業運" };
 
+  const chartBranches = [chart.year.branch, chart.month.branch, chart.day.branch, chart.hour.branch];
   const checkPalace = (palace: "資產宮" | "事業宮", natalBranch: string, includeChong: boolean) => {
     for (const [source, cycle] of cycles) {
-      if (LIU_HE[natalBranch] === cycle.branch) {
+      const bh = banHeType(natalBranch, cycle.branch);
+      const hui = SAN_HUI.find((g) => g.group.includes(natalBranch) && g.group.includes(cycle.branch) && natalBranch !== cycle.branch);
+      const huiComplete = hui && [...hui.group].every((ch) => ch === natalBranch || ch === cycle.branch || chartBranches.includes(ch)) && !hui.blockedByMonth.includes(chart.month.branch);
+      if (isLiuHe(natalBranch, cycle.branch)) {
         signals.push({
           palace, source, relation: "六合",
           detail: `您的「${palaceLabel[palace]}」與${sourceLabel(source)}的能量相合，彼此配合、容易得到助力，是比較適合${palace === "資產宮" ? "置產或投資" : "拓展事業、談合作"}的時機。`,
         });
-      } else if (SAN_HE_GROUP[natalBranch]?.includes(cycle.branch) && cycle.branch !== natalBranch) {
+      } else if (bh === "半合") {
         signals.push({
           palace, source, relation: "三合",
           detail: `您的「${palaceLabel[palace]}」與${sourceLabel(source)}的能量匯聚增強，是比較適合${palace === "資產宮" ? "置產或投資" : "拓展事業、談合作"}的時機。`,
         });
-      } else if (SAN_HUI_GROUP[natalBranch]?.includes(cycle.branch) && cycle.branch !== natalBranch) {
+      } else if (huiComplete) {
         signals.push({
           palace, source, relation: "三會",
           detail: `您的「${palaceLabel[palace]}」與${sourceLabel(source)}的能量方位一致、力道最強，是相當有利於${palace === "資產宮" ? "置產或投資" : "拓展事業、談合作"}的時機。`,
+        });
+      } else if (bh === "拱合") {
+        signals.push({
+          palace, source, relation: "拱合",
+          detail: `您的「${palaceLabel[palace]}」與${sourceLabel(source)}的能量有「拱合」（想合而未成的潛在助力，力量較弱），可以留意相關機會，但不宜過度倚重。`,
         });
       }
       if (includeChong && isChong(natalBranch, cycle.branch)) {

@@ -30,7 +30,7 @@ import {
   calculateVoidBranches,
 } from "../lib/baziComprehensive";
 import { getDayPillarProfile } from "../lib/dayPillarProfiles";
-import { calculateAdjacentPillarRelations } from "../lib/adjacentPillarRelations";
+import { calculateAdjacentPillarRelations, calculateOtherPillarRelations, calculateGroupRelations } from "../lib/adjacentPillarRelations";
 import { Solar } from "lunar-javascript";
 import {
   castFromNumbers,
@@ -347,6 +347,12 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     guaTrigram: GUA_TRIGRAM_DISPLAY[personalDirections.gua],
     yearVoidBranches: calculateVoidBranches(chart.year.stem, chart.year.branch),
     adjacentPillarRelations: calculateAdjacentPillarRelations(chart),
+    otherPillarRelations: calculateOtherPillarRelations(chart),
+    // hua: whether the group also 合化 under the 讲义 rule (月支引化 / 庫+透干), per natalHeHua.
+    groupRelations: calculateGroupRelations(chart).map((g) => ({
+      ...g,
+      hua: g.type !== "三刑全" && dayMasterStrength.heHua.some((n) => n.level === "地支" && [...n.chars].sort().join("") === [...g.chars].sort().join("")),
+    })),
     relationshipTiming: calculateRelationshipTiming(chart, { stem: yearGanzhi[0], branch: yearGanzhi[1] }),
     shensha: calculateShensha(chart),
     lifeStages,

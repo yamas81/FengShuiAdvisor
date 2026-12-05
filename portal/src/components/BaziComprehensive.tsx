@@ -12,6 +12,8 @@ import {
   type WealthAnalysisResponse,
   type AdjacentRelation,
   type AdjacentRelationType,
+  type GroupRelation,
+  type PillarPair,
   type ShenshaHit,
   type LifeCurveSegment,
 } from "../lib/api";
@@ -294,7 +296,7 @@ const POSITION_REP: Record<string, { stem: string; branch: string; hidden?: stri
   月: { stem: "公司", branch: "同事", hidden: "事業／內心" },
   年: { stem: "社會", branch: "朋友" },
 };
-const PAIR_SIDES: Record<"時日" | "日月" | "月年", [string, string]> = { 時日: ["時", "日"], 日月: ["日", "月"], 月年: ["月", "年"] };
+const PAIR_SIDES: Record<PillarPair, [string, string]> = { 時日: ["時", "日"], 日月: ["日", "月"], 月年: ["月", "年"], 時月: ["時", "月"], 日年: ["日", "年"], 時年: ["時", "年"] };
 
 // 十二長生 — 八字秘诀 1-168.pdf PDF p.32 (meanings, condensed wording kept) and p.33 「十二長生代表
 // 運勢」 (四旺／四平／四低 grouping + the cycle curve). Stage = 日干 on a 地支 (the teacher's 「運」 row).
@@ -581,54 +583,113 @@ function PositionTag({ text }: { text: string }) {
 
 const COUNTED_NOTE = "+1分：此位置是印或比劫，幫扶日主，計入身強身弱（滿分7，大於4為身強）。";
 
-// Tap-to-explain for one 干/支/藏干 cell (owner 2026-12-05: explain on tap instead of a long legend).
+// 十天干性格 — 21天創造財富 讲义 bzday4 pp.4-13 (one page per stem; 優點/缺點 kept as in the book).
+const STEM_TRAIT: Record<string, { core: string; type: string; good: string; bad: string }> = {
+  甲: { core: "成長力、意志力、堅持力", type: "多元型", good: "責任感、照顧他人、好學、有毅力、正直、不輕薄、能體諒他人", bad: "太直接、固執、欠缺敏捷、過於主觀、過度干涉別人" },
+  乙: { core: "成長力、意志力、堅持力", type: "交際型", good: "柔順溫和、敏捷、反應快、具協調性、客觀、善理財、情緒管理、韌性強", bad: "易見風轉舵、佔有欲強、有心計、易失去信心、依賴" },
+  丙: { core: "熱情、表達力、熱誠", type: "持久型", good: "開朗、直爽、慷慨、待人親切、理解力強、精力充沛、做事積極", bad: "性急、衝動、性情漂浮不定、喜怒無常、較善變" },
+  丁: { core: "熱情、表達力、熱誠", type: "進攻型", good: "溫和有禮、熱情、深思遠慮、行事謹慎、願意犧牲", bad: "不易表達情感、不善拒絕、猶豫不決、易猜忌懷疑" },
+  戊: { core: "沉穩、強硬、誠信", type: "聆聽型", good: "豁達、穩重、耿直、樂天、不善修飾、井井有條、重感情、肯助人", bad: "任性頑固、自我為中心、欠缺通融性、無趣、喜歡奉承、好面子、被動" },
+  己: { core: "沉穩、強硬、誠信", type: "付出型", good: "理解能力強、多才多藝、有彈性、不固執、喜歡充實自己", bad: "內心複雜矛盾、心思不易集中、消極、容易被人利用" },
+  庚: { core: "堅定、隨機、決斷能力", type: "堅持型", good: "剛毅不輸、積極果斷、正義感、不虛偽、能表現、口才佳、善辯", bad: "率直、易得罪人、衝動、自我表現欲強、不細心" },
+  辛: { core: "堅定、隨機、決斷能力", type: "談判型", good: "做事細膩、為人親切、富同情心、喜創新、人際關係好、善惡分明、獨特想法", bad: "愛慕虛榮、任性、注重外表、易貪求而失理性、意志薄弱" },
+  壬: { core: "智慧、適應能力、想像力", type: "生意型", good: "悠閒樂觀、有勇氣、智慧、文武雙全、領導能力", bad: "任性、容易半途而廢、虎頭蛇尾、心思過多" },
+  癸: { core: "智慧、適應能力、想像力", type: "直覺型", good: "重視規劃、有潔癖、勤奮努力、有耐力、心思純潔、溫和", bad: "較拘泥、不切實際、易生悲觀、感情脆弱、神經質、內向" },
+};
+// 十二地支性格 — 21天創造財富 讲义 bzday5 pp.6-7 (桃花星／四庫星／驛馬星 groups).
+const BRANCH_TRAIT: Record<string, string> = {
+  子: "聰明、機靈、心思純潔、冷靜、會盤算、善變、容易猶豫不決、聰明反被聰明誤、容易幻想、感情脆弱",
+  午: "外強內弱的火、健談、喜怒無常、表面上膽大、好勝心強、心腸軟、容易被算計、被利用、多勞碌",
+  卯: "機警、防衛心強、柔順、溫和、心地善良、容易失去信心、隨和、沒方向、善於偽裝、不輕易認錯",
+  酉: "華麗、光鮮、有義氣、過度熱心、缺乏衝勁、審美要求高、自信、自尊心強、虛榮心、喜歡被讚美、容易悲觀",
+  辰: "春天的濕土：外在溫和、穩重、處事有分寸、有神秘感、變化莫測、喜歡被奉承、注重面子、內心偶爾暴躁",
+  戌: "秋天的燥土、大山內的寶石：講信用、喜歡成就他人、幫助別人、心地善良、忠誠、需要按部就班、不易變通、有企圖心",
+  丑: "冬天被雪覆蓋的濕土：容易被冷漠，但有隱藏的實力，要能忍辱負重、腳踏實地、任勞任怨",
+  未: "夏天的土／月光下的沙子：有包容心、願意付出、個性執著、獨立、不愛搶風頭、不逞強",
+  寅: "陽光下的大樹：衝動、獨立、行動力強、有責任感、不服輸、喜當老大、野心大、喜歡單打獨鬥",
+  申: "沉在海底的寶劍：重義氣、學習力強、主觀意識強、沒有心機、做事利落、講話銳利、容易傷人、容易感到孤獨",
+  巳: "剛愎自用、外冷內熱、冷靜、專注、主觀性強、心思細密、敏銳、不服輸、分析能力強、城府深",
+  亥: "大河和森林：充滿資源、智慧過人、重原則、不容易溝通、外表剛強、內心脆弱、眼光獨到、有開創力、渴望成長",
+};
+// 十天干的力量 — bzday4 p.3: whose impression of you each pillar shows (天干＝表現性格, 地支＝內在性格).
+const PILLAR_VIEWER: Record<string, string> = {
+  時: "家裡人對你的印象",
+  日: "你原本最主要的性格",
+  月: "工作上或同事對你的印象",
+  年: "外界或朋友對你的印象",
+};
+
+const PILLAR_WHO: Record<string, string> = { 時: "家裡人", 月: "工作上或同事", 年: "外界或朋友" };
+
+export type CellSel = { label: string; cell: string };
+
+// Tap-to-explain for one 干/支/藏干 cell (owner 2026-12-05: explain on tap instead of a long legend;
+// then "丙在時柱和外表性格代表什麼？" → structured lines with the stem/branch's own personality).
 function CellExplain({
-  label, pillar, cell, hidden, rep, stemCounted, branchCounted,
+  label, pillar, cell, rep, stemCounted, branchCounted,
 }: {
   label: string;
   pillar: Pillar;
   cell: string;
-  hidden: { stem: string; tenGod: string; role: string }[];
   rep?: { stem: string; branch: string; hidden?: string };
   stemCounted?: boolean;
   branchCounted?: boolean;
 }) {
+  const hidden = displayHiddenStems(pillar.hiddenStems.map((hs, i) => ({ ...hs, role: ["本氣", "中氣", "餘氣"][i] ?? "" })));
   const godText = (g: string) => (g === "日主" || g === "日元" ? "日主＝你自己" : `${g}（${TEN_GOD_PLAIN_LABEL[g] ?? ""}）`);
-  const domain = PILLAR_DOMAIN[label];
-  let body: ReactNode;
+  const viewer = PILLAR_VIEWER[label];
+  const Row = ({ k, children }: { k: string; children: ReactNode }) => (
+    <div className="flex gap-2"><span className="shrink-0 w-[4.5em] text-gold">{k}</span><span className="flex-1">{children}</span></div>
+  );
+  let title: ReactNode;
+  let rows: ReactNode;
   if (cell === "stem") {
-    body = (
+    const t = STEM_TRAIT[pillar.stem];
+    title = <>{label}干 {pillar.stem}{STEM_ELEMENT[pillar.stem]}{t && `・${t.type}`}</>;
+    rows = (
       <>
-        <b>{label}干 {pillar.stem}{STEM_ELEMENT[pillar.stem]}</b>：天干＝表現性格（外在、看得到的一面）。
-        {rep && <>在人際上代表<b>{rep.stem}</b>。</>}
-        十神：{godText(pillar.stemTenGod)}。
-        {domain && <>整柱代表{domain}。</>}
-        {stemCounted && <> {COUNTED_NOTE}</>}
+        {viewer && (
+          <Row k="代表">
+            {label === "日" ? <>表現性格＝<b>{viewer}</b>（外在、看得到的你）</> : <>表現性格＝<b>{viewer}</b>：別人眼中、外在看得到的你</>}
+          </Row>
+        )}
+        {t && <Row k={`${pillar.stem}的性格`}>{t.core}。優點：{t.good}；缺點：{t.bad}</Row>}
+        {rep && <Row k="人際">{label === "日" ? "自己" : <>你對<b>{rep.stem}</b>的表現</>}</Row>}
+        <Row k="十神">{godText(pillar.stemTenGod)}</Row>
+        {stemCounted && <Row k="+1分">{COUNTED_NOTE.replace("+1分：", "")}</Row>}
       </>
     );
   } else if (cell === "branch") {
     const main = pillar.hiddenStems[0];
-    body = (
+    title = <>{label}支 {pillar.branch}{BRANCH_ELEMENT[pillar.branch]}</>;
+    rows = (
       <>
-        <b>{label}支 {pillar.branch}{BRANCH_ELEMENT[pillar.branch]}</b>：地支＝內在性格（內心、不外露的一面）。
-        {rep && <>在人際上代表<b>{rep.branch}</b>。</>}
-        {main && <>本氣 {main.stem}・{godText(main.tenGod)}。</>}
-        {domain && <>整柱代表{domain}。</>}
-        {branchCounted && <> {COUNTED_NOTE}</>}
+        {viewer && <Row k="代表">內在性格＝{label === "日" ? <><b>{viewer}</b>的內心一面</> : <><b>{PILLAR_WHO[label]}</b>感受到的你的內心、不外露的一面</>}</Row>}
+        {BRANCH_TRAIT[pillar.branch] && <Row k={`${pillar.branch}的性格`}>{BRANCH_TRAIT[pillar.branch]}</Row>}
+        {rep && <Row k="人際"><b>{rep.branch}</b></Row>}
+        {main && <Row k="本氣十神">{main.stem}・{godText(main.tenGod)}</Row>}
+        {branchCounted && <Row k="+1分">{COUNTED_NOTE.replace("+1分：", "")}</Row>}
       </>
     );
   } else {
     const hs = hidden[Number(cell.slice(1))];
     if (!hs) return null;
-    body = (
+    title = <>藏干 {hs.stem}{STEM_ELEMENT[hs.stem]}（{label}支{pillar.branch}的{hs.role}）</>;
+    rows = (
       <>
-        <b>藏干 {hs.stem}{STEM_ELEMENT[hs.stem]}（{hs.role}）</b>：藏在{pillar.branch}裡的天干，是潛在、慢慢發揮的力量
-        {hs.role === "本氣" ? "，本氣力量最大" : "，力量比本氣小"}。副星：{godText(hs.tenGod)}。
-        {rep?.hidden && <>{label}柱藏干代表{rep.hidden}。</>}
+        <Row k="代表">藏在{pillar.branch}裡的天干，是潛在、慢慢發揮的力量{hs.role === "本氣" ? "；本氣力量最大" : "；力量比本氣小"}</Row>
+        <Row k="副星">{godText(hs.tenGod)}</Row>
+        {rep?.hidden && <Row k={`${label}柱藏干`}>{rep.hidden}</Row>}
       </>
     );
   }
-  return simplify(<span>{body}</span>);
+  return simplify(
+    <div className="text-[11px] leading-relaxed space-y-0.5">
+      <p className="font-medium mb-1">{title}</p>
+      {rows}
+      <p className="text-[9px] opacity-40 pt-1">出處：21天創造財富讲义 bzday4 p.3-13（十天干的力量）、bzday5 p.4（四柱的代表）、pp.6-7（十二地支）</p>
+    </div>
+  );
 }
 
 function PillarColumn({
@@ -641,9 +702,14 @@ function PillarColumn({
   showPositions,
   dayStem,
   fromYear,
+  selectedCell,
+  onCell,
 }: {
   label: string;
   pillar: Pillar;
+  /** When given, the cell explanation is shown by the parent (full width) instead of inside the column. */
+  selectedCell?: string | null;
+  onCell?: (cell: string) => void;
   stemCounted?: boolean;
   branchCounted?: boolean;
   shensha?: ShenshaHit[];
@@ -663,8 +729,9 @@ function PillarColumn({
   const [activeStar, setActiveStar] = useState<number | null>(null);
   const [stageOpen, setStageOpen] = useState(false);
   // Tapped cell: "stem" | "branch" | "h0".."h2" (hidden stem, display order) — explanation below the 藏干 row.
-  const [cell, setCell] = useState<string | null>(null);
-  const toggleCell = (k: string) => setCell(cell === k ? null : k);
+  const [ownCell, setOwnCell] = useState<string | null>(null);
+  const cell = onCell ? selectedCell ?? null : ownCell;
+  const toggleCell = (k: string) => (onCell ? onCell(k) : setOwnCell(ownCell === k ? null : k));
   const rep = showPositions ? POSITION_REP[label] : undefined;
   const hidden = displayHiddenStems(pillar.hiddenStems.map((hs, i) => ({ ...hs, role: ["本氣", "中氣", "餘氣"][i] ?? "" })));
   const cellRing = (k: string) => (cell === k ? "ring-2 ring-inset ring-gold/70" : "");
@@ -710,10 +777,10 @@ function PillarColumn({
           </div>
         ))}
       </div>
-      {cell && (
-        <p className="border-t border-black/10 dark:border-white/10 px-2 py-1.5 text-[10px] leading-snug bg-gold/5">
-          <CellExplain label={label} pillar={pillar} cell={cell} hidden={hidden} rep={rep} stemCounted={stemCounted} branchCounted={branchCounted} />
-        </p>
+      {cell && !onCell && (
+        <div className="border-t border-black/10 dark:border-white/10 px-2 py-1.5 bg-gold/5">
+          <CellExplain label={label} pillar={pillar} cell={cell} />
+        </div>
       )}
       {stage && (
         <div className="border-t border-black/10 dark:border-white/10 flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 py-1 px-0.5">
@@ -770,6 +837,9 @@ const RELATION_BADGE: Record<AdjacentRelationType, { char: string; className: st
   天干合: { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
   地支六合: { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
   "地支三合(半合)": { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
+  // Weak / latent 合 (owner ruling 2026-12-05): dashed border, lighter fill.
+  地支拱合: { char: "拱", className: "bg-jade/5 text-jade dark:text-jadeDark border-dashed border-jade/50" },
+  地支暗合: { char: "暗", className: "bg-jade/5 text-jade dark:text-jadeDark border-dashed border-jade/50" },
   地支六沖: { char: "沖", className: "bg-seal/15 text-seal border-seal/40" },
   地支六害: { char: "害", className: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/40" },
   地支六破: { char: "破", className: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/40" },
@@ -782,6 +852,8 @@ const RELATION_PLAIN_EXPLANATION: Record<AdjacentRelationType, string> = {
   天干合: "兩者互相吸引、合作愉快，容易一拍即合",
   地支六合: "兩者互相扶持、關係和諧，是加分的組合",
   "地支三合(半合)": "兩者有一定的助力和默契，但不如六合那樣完整",
+  地支拱合: "兩者有相合的意願，但缺少居中的子午卯酉，屬潛在、較弱的合，助力有限",
+  地支暗合: "兩者私下暗中相合，表面看不出來，多是暗地裡的默契或往來",
   地支六沖: "兩者容易起衝突、意見不合，或帶來變動與不安",
   地支六害: "兩者暗地裡互相牽制、猜忌，容易有說不清的摩擦",
   地支六破: "兩者容易讓原本的計劃或關係被打破、生變",
@@ -792,7 +864,7 @@ const RELATION_PLAIN_EXPLANATION: Record<AdjacentRelationType, string> = {
 
 // 2026-12-05: badges are tap/click targets (phones have no hover). The explanation shows in one
 // line under the chart (RelationDetail), replacing the always-visible glossary block.
-type RelationSelection = { key: string; pair: "時日" | "日月" | "月年"; label: string; text: string; level: "stem" | "branch" };
+type RelationSelection = { key: string; pair?: PillarPair; label: string; text: string; level: "stem" | "branch"; note?: string };
 function RelationBadge({ type, active, onClick }: { type: AdjacentRelationType; active?: boolean; onClick?: () => void }) {
   const badge = RELATION_BADGE[type];
   return (
@@ -914,13 +986,77 @@ function RelationConnector({
 // each adjacent-pillar-pair's 合/沖/刑/害/破 badge context on WHICH relationship it affects —
 // not re-derived or guessed. 年柱=祖輩/父母宮/幼年運(1-20), 月柱=父母宮/兄弟宮/青年運(21-40)，
 // 日柱=己身(幹)/配偶(支)/中年運(41-60), 時柱=子女宮/晚年運(61-80).
-const PILLAR_PAIR_MEANING: Record<"時日" | "日月" | "月年", string> = {
+const PILLAR_PAIR_MEANING: Record<PillarPair, string> = {
   // 資產 added 2026-12-05 (owner-confirmed): 21天創造財富的八字課程 讲义 bzday2.pdf p.4-5
   // 「時柱 = 資產 最終要求」; 超越命運終極班 2023讲义 p.43 「累積一生的錢財到了晚年…」.
   時日: "時柱＝子女、晚輩、晚年與資產（一生財富的最終歸宿）；日柱＝您自己與配偶——這段關係，反映您與子女、晚輩之間的緣分，以及晚年的財富積累",
   日月: "日柱＝您自己與配偶；月柱＝父母、兄弟姊妹與事業——這段關係，反映您與父母、工作環境之間的互動",
   月年: "月柱＝父母、早年事業；年柱＝祖輩、家族根基——這段關係，反映家族根基與早年運勢的起伏",
+  // Non-adjacent pairs (owner ruling 2026-12-05: counted, but weaker than neighbours).
+  時月: "時柱＝子女、晚年與資產；月柱＝父母、兄弟與事業——反映事業與晚年、子女之間的牽連",
+  日年: "日柱＝您自己與配偶；年柱＝祖輩、家族根基——反映自身、婚姻與家族根基之間的牽連",
+  時年: "時柱＝子女、晚年；年柱＝祖輩、早年——反映一生頭尾的呼應",
 };
+const DISTANCE_LABEL: Record<number, string> = { 1: "相鄰", 2: "隔一柱，力量較弱", 3: "相隔最遠，力量最弱" };
+
+const GROUP_EXPLANATION: Record<GroupRelation["type"], string> = {
+  三會局: "三個地支同屬一個方位（方局），是地支組合中氣勢最強的",
+  三合局: "三個地支合成一局（可以隔柱），彼此團結、互相牽引",
+  三刑全: "三刑齊全，比兩支相刑更重，需留意糾紛、口角、官非或傷病",
+};
+const GROUP_STYLE: Record<GroupRelation["type"], string> = {
+  三會局: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40",
+  三合局: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40",
+  三刑全: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/40",
+};
+
+// 隔柱關係 + 全局組合 (2026-12-05 relations audit). Compact tappable chips under the chart; the
+// explanation goes into the same RelationDetail panel as the adjacent badges.
+function MoreRelations({ others, groups, selectedKey, onSelect }: {
+  others: AdjacentRelation[];
+  groups: GroupRelation[];
+  selectedKey: string | null;
+  onSelect: (sel: RelationSelection) => void;
+}) {
+  if (others.length === 0 && groups.length === 0) return null;
+  const chip = (key: string, cls: string, text: string, onClick: () => void, dim?: boolean) => (
+    <button key={key} type="button" onClick={onClick}
+      className={`px-1.5 py-0.5 rounded-full border text-[10px] leading-none ${cls} ${dim ? "opacity-70" : ""} ${selectedKey === key ? "ring-2 ring-gold" : ""}`}>
+      {text}
+    </button>
+  );
+  return simplify(
+    <div className="mt-2 space-y-1 text-[10px]">
+      {groups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="opacity-60 mr-0.5">全局組合</span>
+          {groups.map((g, i) => {
+            const key = `g-${i}`;
+            const name = g.type === "三刑全" ? `${g.chars}三刑` : `${g.chars}${g.type === "三會局" ? "三會" : "三合"}${g.element ?? ""}局`;
+            const huaNote = g.type === "三刑全" ? undefined
+              : g.hua ? `已合化為${g.element}，該五行力量加大，並改變用神判斷`
+              : "成局但月令不引化（不化），五行屬性與用神判斷不變";
+            return chip(key, GROUP_STYLE[g.type], `${name}（${[...g.positions].sort((a, b) => "時日月年".indexOf(a) - "時日月年".indexOf(b)).join("")}）`, () =>
+              onSelect({ key, label: name, text: GROUP_EXPLANATION[g.type], level: "branch", note: huaNote }));
+          })}
+        </div>
+      )}
+      {others.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="opacity-60 mr-0.5">隔柱關係（較弱）</span>
+          {others.map((r, i) => {
+            const key = `o-${i}`;
+            const [l, rr] = PAIR_SIDES[r.pillars];
+            const name = r.type.replace(/^地支|^天干/, "");
+            return chip(key, RELATION_BADGE[r.type].className, `${l}${rr} ${r.detail.replace(/（力量較弱）$/, "")}`, () =>
+              onSelect({ key, pair: r.pillars, label: `${name}（${r.detail}）`, text: RELATION_PLAIN_EXPLANATION[r.type], level: "branch",
+                note: DISTANCE_LABEL[r.distance ?? 2] }), true);
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function RelationDetail({ selection }: { selection: RelationSelection | null }) {
   if (!selection) return null;
@@ -929,9 +1065,10 @@ function RelationDetail({ selection }: { selection: RelationSelection | null }) 
       <p>
         <span className="font-medium text-gold">{selection.label}：</span>
         {selection.text}
+        {selection.note && <span className="opacity-70">（{selection.note}）</span>}
       </p>
-      {(() => {
-        const [l, r] = PAIR_SIDES[selection.pair];
+      {selection.pair && (() => {
+        const [l, r] = PAIR_SIDES[selection.pair!];
         const isStem = selection.level === "stem";
         const lp = POSITION_REP[l], rp = POSITION_REP[r];
         return (
@@ -943,7 +1080,7 @@ function RelationDetail({ selection }: { selection: RelationSelection | null }) 
           </p>
         );
       })()}
-      <p className="opacity-60 mt-1">{PILLAR_PAIR_MEANING[selection.pair]}</p>
+      {selection.pair && <p className="opacity-60 mt-1">{PILLAR_PAIR_MEANING[selection.pair]}</p>}
     </div>
   );
 }
@@ -1053,13 +1190,33 @@ function TaiSuiDosDonts() {
 
 // 八字喜X的建議 — 超越命運終極班 2023讲义 pp.82-84, per 五行 (text kept as in the book).
 const ELEMENT_ADVICE: Record<string, { color: string; direction: string; numbers: string; time: string; season: string; home: string; health: string; sport: string; work: string }> = {
-  木: { color: "綠色（室內裝璜、穿衣、車子用綠色系）", direction: "東方（住朝東、睡房在東方、睡房東方有窗、辦公桌朝東）", numbers: "3 與 8", time: "上午三點至七點", season: "春天、清風徐來的天氣；卯月、寅月、兔年、虎年", home: "木床有利健康", health: "神經系統、肝、膽", sport: "高爾夫球、公園散步、徒步樹林等戶外運動", work: "和木有關的工作" },
-  火: { color: "紅色（室內裝璜、穿衣、車子用紅色系）", direction: "南方（住朝南、睡房在南方、睡房南方有窗、辦公桌朝南）", numbers: "2 與 7", time: "上午九點至下午一點", season: "夏天、熱天氣；午月、巳月、馬年、蛇年", home: "木床有利健康", health: "心臟系統、血液循環、眼睛", sport: "籃球、網球、排球、騎單車等戶外運動", work: "和火有關的工作" },
-  土: { color: "棕黃色（室內裝璜、穿衣、車子用棕黃色系，帶古玉很不錯）", direction: "中間（睡房在房子中間、辦公桌靠房子中間）", numbers: "0 與 5", time: "上午與下午二點、八點左右", season: "四季交接之時段；丑、辰、未、戌月，牛、龍、羊、狗年", home: "起居環境和氣候不要太乾或太濕", health: "消化系統、脾、肌肉", sport: "園藝、露營、走路；下棋或參加宗教活動", work: "和土有關的工作" },
-  金: { color: "白色（室內裝璜、穿衣、車子用白色系）", direction: "西方（住朝西、睡房在西方、睡房西方有窗、辦公桌朝西）", numbers: "4 與 9", time: "下午三點至七點", season: "秋天；申月、酉月、猴年、雞年", home: "金屬床有利健康", health: "呼吸系統、肺、腸", sport: "武術、擊搏、兵器運動、健身房", work: "和金有關的工作" },
-  水: { color: "黑色（室內裝璜、穿衣、車子用黑色系，帶珠寶也不錯）", direction: "北方（住朝北、睡房在北方、睡房北方有窗、辦公桌朝北）", numbers: "1 與 6", time: "晚上九點至上午一點", season: "冬天、冷天氣；亥月、子月、豬年、鼠年", home: "金屬床或水床有利健康", health: "腎臟系統", sport: "游泳、潛水、滑雪、釣魚、溜冰", work: "和水有關的工作" },
+  木: { color: "綠色為主，也可用青色、碧綠色（室內裝璜、穿衣、車子）", direction: "東方（住朝東、睡房在東方、睡房東方有窗、辦公桌朝東）", numbers: "3 與 8", time: "上午三點至七點", season: "春天、清風徐來的天氣；卯月、寅月、兔年、虎年", home: "木床有利健康", health: "神經系統、肝、膽", sport: "高爾夫球、公園散步、徒步樹林等戶外運動", work: "和木有關的工作" },
+  火: { color: "紅色為主，也可用紫色、赤色（室內裝璜、穿衣、車子）", direction: "南方（住朝南、睡房在南方、睡房南方有窗、辦公桌朝南）", numbers: "2 與 7", time: "上午九點至下午一點", season: "夏天、熱天氣；午月、巳月、馬年、蛇年", home: "木床有利健康", health: "心臟系統、血液循環、眼睛", sport: "籃球、網球、排球、騎單車等戶外運動", work: "和火有關的工作" },
+  土: { color: "棕黃色為主，也可用黃色、棕色、咖啡色（室內裝璜、穿衣、車子；帶古玉很不錯）", direction: "中間（睡房在房子中間、辦公桌靠房子中間）", numbers: "0 與 5", time: "上午與下午二點、八點左右", season: "四季交接之時段；丑、辰、未、戌月，牛、龍、羊、狗年", home: "起居環境和氣候不要太乾或太濕", health: "消化系統、脾、肌肉", sport: "園藝、露營、走路；下棋或參加宗教活動", work: "和土有關的工作" },
+  金: { color: "白色為主，也可用粉色（室內裝璜、穿衣、車子）", direction: "西方（住朝西、睡房在西方、睡房西方有窗、辦公桌朝西）", numbers: "4 與 9", time: "下午三點至七點", season: "秋天；申月、酉月、猴年、雞年", home: "金屬床有利健康", health: "呼吸系統、肺、腸", sport: "武術、擊搏、兵器運動、健身房", work: "和金有關的工作" },
+  水: { color: "黑色為主，也可用藍色、玄色（深黑）（室內裝璜、穿衣、車子；帶珠寶也不錯）", direction: "北方（住朝北、睡房在北方、睡房北方有窗、辦公桌朝北）", numbers: "1 與 6", time: "晚上九點至上午一點", season: "冬天、冷天氣；亥月、子月、豬年、鼠年", home: "金屬床或水床有利健康", health: "腎臟系統", sport: "游泳、潛水、滑雪、釣魚、溜冰", work: "和水有關的工作" },
 };
-const ELEMENT_COLOR_SHORT: Record<string, string> = { 木: "綠色", 火: "紅色", 土: "棕黃色", 金: "白色", 水: "黑色" };
+// 五行行業 — 超越命運終極班 2023讲义 pp.147-148 (verbatim list per element). Replaces the vague
+// 「和X有關的工作」 (owner 2026-12-05: normal people don't know what 木 means).
+const ELEMENT_INDUSTRIES: Record<string, string> = {
+  木: "農業、商品、教育、文化活動、時尚、木工藝品、家具、木材、房地產開發",
+  火: "能源、石油和天然氣、資訊科技與電訊、餐飲和招待、創業（Startups）、娛樂、媒體、醫藥、航空",
+  土: "房地產、保險、託管服務、建築、採礦、土地測量、耐用品、古董、建築材料、信託基金",
+  金: "汽車和製造業、法律、軍工、金融、銀行、首飾、硬件、金匠、西藥、機械",
+  水: "旅遊、食品與飲料、快速消費品、物流運輸、策略顧問、水上運動、新聞",
+};
+// 「借X」 in plain words: the everyday items/choices from the same 讲义 pp.82-84 table, made concrete.
+const ELEMENT_BORROW: Record<string, string[]> = {
+  木: ["穿綠色、青色衣服，用綠色的錢包、手機殼、車子", "家裡用綠色系裝潢，睡木床", "睡房、辦公桌放在東方或朝東", "選用含 3、8 的號碼（電話、車牌、門牌）"],
+  火: ["穿紅色、紫色衣服，用紅色系的錢包、手機殼、車子", "家裡用紅、紫色系裝潢，睡木床", "睡房、辦公桌放在南方或朝南", "選用含 2、7 的號碼（電話、車牌、門牌）"],
+  土: ["穿黃色、棕色、咖啡色衣服，用同色系的錢包、車子；可戴古玉", "家裡用黃、棕色系裝潢，環境不要太乾或太濕", "睡房、辦公桌靠房子中間", "選用含 0、5 的號碼（電話、車牌、門牌）"],
+  金: ["穿白色、粉色衣服，用白色系的錢包、手機殼、車子", "家裡用白色系裝潢，睡金屬床", "睡房、辦公桌放在西方或朝西", "選用含 4、9 的號碼（電話、車牌、門牌）"],
+  水: ["穿黑色、藍色衣服，用黑、藍色系的錢包、手機殼、車子；可戴珠寶", "家裡用黑、藍色系裝潢，睡金屬床或水床", "睡房、辦公桌放在北方或朝北", "選用含 1、6 的號碼（電話、車牌、門牌）"],
+};
+
+// Extra colours per 五行: 奇門風水講義 十天干 pp.27-45 (甲 青綠, 乙 蒼碧綠, 丙丁 紅紫, 戊 黃棕, 己 黃, 庚辛 白粉,
+// 壬 黑藍, 癸 黑玄) and 八卦 pp.53-60 (艮 黃棕咖啡, 離 紅赤紫). 藍 is kept under 水 only (巽木 also lists it).
+const ELEMENT_COLOR_SHORT: Record<string, string> = { 木: "綠、青色", 火: "紅、紫色", 土: "黃、棕、咖啡色", 金: "白、粉色", 水: "黑、藍色" };
 const ELEMENT_DIRECTION_SHORT: Record<string, string> = { 木: "東", 火: "南", 土: "中", 金: "西", 水: "北" };
 
 function InfoDot({ active, onClick }: { active: boolean; onClick: () => void }) {
@@ -1077,11 +1234,33 @@ function InfoDot({ active, onClick }: { active: boolean; onClick: () => void }) 
 
 // 用神 dos & don'ts: 宜 = 讲义 pp.82-84 for each 用神 五行; 少用 = the 五行 that are not 用神 (their
 // colour/direction from the same table) — the book only lists the 喜 side, so 少用 is its mirror.
-function UsefulGodAdvice({ title, elements }: { title: string; elements: string[] }) {
+function UsefulGodAdvice({ title, elements, strength, level }: { title: string; elements: string[]; strength?: StrengthLike; level?: "stem" | "branch" }) {
   const avoid = ["木", "火", "土", "金", "水"].filter((e) => !elements.includes(e));
+  const tiyao = strength?.tiyao;
+  const tiyaoEls = tiyao ? [...new Set(tiyao.stems.map((s) => STEM_ELEMENT[s]))] : [];
+  const heHua = (strength?.heHua ?? []).filter((h) => h.level === (level === "branch" ? "地支" : "天干"));
+  const yinChanged = level ? strength?.yinChangedByHeHua?.[level] : false;
   return simplify(
     <div className="text-[11px] leading-relaxed space-y-2">
-      <p className="opacity-70">{title}：{elements.join("、")}。用神是對你有幫助的五行，日常多用它的顏色、方位、數字等，可借外力補運。</p>
+      <p className="opacity-70">{title}：{elements.join("＞")}。用神是對你有幫助的五行，日常多用它的顏色、方位、數字等，可借外力補運。</p>
+      {elements.length > 1 && (
+        <p>
+          <span className="text-gold font-medium">首選：{elements[0]}</span>
+          {tiyao && tiyaoEls.some((e) => elements.includes(e)) ? (
+            <span className="opacity-80">
+              。依讲义「{tiyao.dayStem}{STEM_ELEMENT[tiyao.dayStem]}喜用提要」{tiyao.monthBranch}月：{tiyao.stems.join("、")}（{tiyao.note}），所以排序為{elements.join("＞")}。
+            </span>
+          ) : (
+            <span className="opacity-80">。讲义「喜用提要」此月未列出這些五行，次序僅供參考。</span>
+          )}
+        </p>
+      )}
+      {heHua.length > 0 && (
+        <p className="opacity-80">
+          合化：{heHua.map((h) => `${h.positions.join("")}${h.level === "天干" ? "干" : "支"}${h.chars}${h.kind}化${h.element}（${h.reason}）`).join("；")}
+          {yinChanged ? "。這個合化改變了「有沒有印」的判斷，所以用神與一般算法不同（讲义 p.49）。" : "。"}
+        </p>
+      )}
       <div className="grid sm:grid-cols-2 gap-2">
         {elements.map((e) => {
           const a = ELEMENT_ADVICE[e];
@@ -1095,7 +1274,7 @@ function UsefulGodAdvice({ title, elements }: { title: string; elements: string[
                 <li>較走運：{a.season}</li>
                 <li>居家：{a.home}</li>
                 <li>運動：{a.sport}</li>
-                <li>工作：{a.work}較容易</li>
+                <li>適合行業：{ELEMENT_INDUSTRIES[e]}</li>
                 <li>健康多注意：{a.health}</li>
               </ul>
             </div>
@@ -1111,7 +1290,7 @@ function UsefulGodAdvice({ title, elements }: { title: string; elements: string[
           </ul>
         </div>
       )}
-      <p className="text-[10px] opacity-50">出處：超越命運終極班讲义 pp.82-84「八字喜木／火／土／金／水的建議」。讲义同頁提醒：五行後天補運只是借外力平衡命格，真正改變命運要靠個人性格、心態的改變。</p>
+      <p className="text-[10px] opacity-50">出處：超越命運終極班讲义 p.49（八分法用神與合化例外）、pp.61-71（合化條件）、pp.76-80（喜用提要排序）、pp.82-84「八字喜木／火／土／金／水的建議」、pp.147-148（五行行業）；其他顏色見奇門風水講義（十天干、八卦顏色）。讲义同頁提醒：五行後天補運只是借外力平衡命格，真正改變命運要靠個人性格、心態的改變。</p>
     </div>
   );
 }
@@ -1126,13 +1305,16 @@ function WealthAdvice({ wealthElement, asset, usefulElements }: { wealthElement:
       <div className={`p-2.5 rounded border ${isUseful ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5"}`}>
         {isUseful ? (
           <>
-            <p className="font-medium text-jade dark:text-jadeDark mb-1">宜：財星{el}也是你的用神，可放心借{el}招財</p>
+            <p className="font-medium text-jade dark:text-jadeDark mb-1">宜：財星{el}也是你的用神，可放心借{el}的能量招財</p>
+            <p className="mb-0.5">怎樣「借{el}」：</p>
             <ul className="list-disc pl-4 space-y-0.5">
+              {ELEMENT_BORROW[el].map((t) => <li key={t}>{t}</li>)}
+              <li>吉時：{a.time}，重要的事可安排在這段時間</li>
+            </ul>
+            <p className="mt-1.5 mb-0.5">用{el}賺錢：</p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              <li>適合行業：{ELEMENT_INDUSTRIES[el]}</li>
               {asset && <li>資產配置：{asset.description}（例如{asset.examples}）</li>}
-              <li>顏色：{a.color}</li>
-              <li>方位：{a.direction}</li>
-              <li>工作：{a.work}較容易</li>
-              <li>數字：{a.numbers}</li>
             </ul>
           </>
         ) : (
@@ -1141,14 +1323,23 @@ function WealthAdvice({ wealthElement, asset, usefulElements }: { wealthElement:
             <ul className="list-disc pl-4 space-y-0.5">
               <li>財多身弱反成負擔，不宜刻意大量使用{ELEMENT_COLOR_SHORT[el]}、{ELEMENT_DIRECTION_SHORT[el]}方來「催財」</li>
               <li>先補用神（{usefulElements.join("、")}），自身底氣夠了才駕馭得住財</li>
+              <li>{el}相關行業（{ELEMENT_INDUSTRIES[el]}）可以做，但先把用神補足再擴大</li>
               {asset && <li>資產配置仍可參考：{asset.description}（例如{asset.examples}），但量力而為、不要 all in</li>}
             </ul>
           </>
         )}
       </div>
-      <p className="text-[10px] opacity-50">出處：21天創造財富讲义（十天干財富基因、五行資產配置）；超越命運終極班讲义 pp.82-84（五行建議）、p.331（財星為喜用可富；財多身弱為忌）。</p>
+      <p className="text-[10px] opacity-50">出處：21天創造財富讲义（十天干財富基因、五行資產配置）；超越命運終極班讲义 pp.147-148（五行行業）；超越命運終極班讲义 pp.82-84（五行建議）、p.331（財星為喜用可富；財多身弱為忌）。</p>
     </div>
   );
+}
+
+type StrengthLike = BaziComprehensiveResponse["dayMasterStrength"];
+function rankedUseful(st: StrengthLike, level: "stem" | "branch", dmEl = ""): string[] {
+  const ranked = level === "stem" ? st.usefulElementsByStem : st.usefulElementsByBranch;
+  if (ranked?.length) return ranked;
+  // Older worker without the ranking: fall back to the plain element list.
+  return usefulGodElements(level === "stem" ? st.usefulGodsByStem : st.usefulGodsByBranch, dmEl).split("").filter(Boolean);
 }
 
 function usefulElementList(tenGods: string[], dayMasterElement: string): string[] {
@@ -1171,6 +1362,7 @@ export default function BaziComprehensive() {
   const [loading, setLoading] = useState(false);
   const [miniChartStuck, setMiniChartStuck] = useState(false);
   const [relationSel, setRelationSel] = useState<RelationSelection | null>(null);
+  const [cellSel, setCellSel] = useState<CellSel | null>(null);
   const miniChartSentinelRef = useRef<HTMLDivElement>(null);
 
   // 迷你八字盤 sticky behaviour is done via IntersectionObserver + `position: fixed` rather than
@@ -1365,12 +1557,12 @@ export default function BaziComprehensive() {
                 <div className="sm:whitespace-nowrap">
                   <span className="opacity-60">天干用神：</span>
                   <span className="font-medium text-jade dark:text-jadeDark">
-                    {usefulGodElements(result.dayMasterStrength.usefulGodsByStem, STEM_ELEMENT[result.chart.day.stem])}
+                    {rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}
                   </span>
                   <InfoDot active={profileInfo === "stem"} onClick={() => setProfileInfo(profileInfo === "stem" ? null : "stem")} />
                   {"　"}<span className="opacity-60">地支用神：</span>
                   <span className="font-medium text-jade dark:text-jadeDark">
-                    {usefulGodElements(result.dayMasterStrength.usefulGodsByBranch, STEM_ELEMENT[result.chart.day.stem])}
+                    {rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}
                   </span>
                   <InfoDot active={profileInfo === "branch"} onClick={() => setProfileInfo(profileInfo === "branch" ? null : "branch")} />
                 </div>
@@ -1388,9 +1580,9 @@ export default function BaziComprehensive() {
                     )}
                   />
                 ) : profileInfo === "stem" ? (
-                  <UsefulGodAdvice title="天干用神" elements={usefulElementList(result.dayMasterStrength.usefulGodsByStem, STEM_ELEMENT[result.chart.day.stem])} />
+                  <UsefulGodAdvice title="天干用神" elements={rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="stem" />
                 ) : profileInfo === "branch" ? (
-                  <UsefulGodAdvice title="地支用神" elements={usefulElementList(result.dayMasterStrength.usefulGodsByBranch, STEM_ELEMENT[result.chart.day.stem])} />
+                  <UsefulGodAdvice title="地支用神" elements={rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="branch" />
                 ) : null}
               </div>
             )}
@@ -1405,6 +1597,8 @@ export default function BaziComprehensive() {
                   shensha={shenshaFor(result.shensha, "時")}
                   stage={result.lifeStages?.["時"]}
                   showPositions
+                  selectedCell={cellSel?.label === "時" ? cellSel.cell : null}
+                  onCell={(c) => setCellSel(cellSel?.label === "時" && cellSel.cell === c ? null : { label: "時", cell: c })}
                 />
               </div>
               <RelationConnector
@@ -1423,6 +1617,8 @@ export default function BaziComprehensive() {
                   shensha={shenshaFor(result.shensha, "日")}
                   stage={result.lifeStages?.["日"]}
                   showPositions
+                  selectedCell={cellSel?.label === "日" ? cellSel.cell : null}
+                  onCell={(c) => setCellSel(cellSel?.label === "日" && cellSel.cell === c ? null : { label: "日", cell: c })}
                 />
               </div>
               <RelationConnector
@@ -1442,6 +1638,8 @@ export default function BaziComprehensive() {
                   shensha={shenshaFor(result.shensha, "月")}
                   stage={result.lifeStages?.["月"]}
                   showPositions
+                  selectedCell={cellSel?.label === "月" ? cellSel.cell : null}
+                  onCell={(c) => setCellSel(cellSel?.label === "月" && cellSel.cell === c ? null : { label: "月", cell: c })}
                   dayStem={result.chart.day.stem}
                   fromYear={result.targetYear}
                 />
@@ -1463,6 +1661,8 @@ export default function BaziComprehensive() {
                   shensha={shenshaFor(result.shensha, "年")}
                   stage={result.lifeStages?.["年"]}
                   showPositions
+                  selectedCell={cellSel?.label === "年" ? cellSel.cell : null}
+                  onCell={(c) => setCellSel(cellSel?.label === "年" && cellSel.cell === c ? null : { label: "年", cell: c })}
                 />
               </div>
               {/* 讲义 bzday5 p.4: 天干＝表現性格、地支＝內在性格 (owner sketch 2026-12-05). */}
@@ -1477,6 +1677,28 @@ export default function BaziComprehensive() {
               </div>
             </div>
             <p className="text-[10px] opacity-50 mt-1.5">點按任一字、藏干、「運」、神煞或柱間小圓標，可看說明；再點一次收起。</p>
+            {cellSel && result && (() => {
+              const map: Record<string, Pillar> = { 時: result.chart.hour, 日: result.chart.day, 月: result.chart.month, 年: result.chart.year };
+              const pos = cellSel.cell === "stem" ? "干" : cellSel.cell === "branch" ? "支" : null;
+              return (
+                <div className="mt-2 p-3 rounded-lg border border-gold/40 bg-gold/5">
+                  <CellExplain
+                    label={cellSel.label}
+                    pillar={map[cellSel.label]}
+                    cell={cellSel.cell}
+                    rep={POSITION_REP[cellSel.label]}
+                    stemCounted={pos === "干" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}干` as never)}
+                    branchCounted={pos === "支" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}支` as never)}
+                  />
+                </div>
+              );
+            })()}
+            <MoreRelations
+              others={result.otherPillarRelations ?? []}
+              groups={result.groupRelations ?? []}
+              selectedKey={relationSel?.key ?? null}
+              onSelect={(sel) => { setRelationSel((cur) => (cur?.key === sel.key ? null : sel)); }}
+            />
             <RelationDetail selection={relationSel} />
           </div>
 
@@ -1532,7 +1754,7 @@ export default function BaziComprehensive() {
                     {result.dayMasterStrength.usefulGodsByStem.join("、")}
                     {"　"}
                     <span className="text-gold">
-                      （{usefulGodElements(result.dayMasterStrength.usefulGodsByStem, STEM_ELEMENT[result.chart.day.stem])}）
+                      （{rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}）
                     </span>
                   </span>
                   <p className="text-[11px] opacity-60 mt-1">
@@ -1545,7 +1767,7 @@ export default function BaziComprehensive() {
                     {result.dayMasterStrength.usefulGodsByBranch.join("、")}
                     {"　"}
                     <span className="text-gold">
-                      （{usefulGodElements(result.dayMasterStrength.usefulGodsByBranch, STEM_ELEMENT[result.chart.day.stem])}）
+                      （{rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}）
                     </span>
                   </span>
                   <p className="text-[11px] opacity-60 mt-1">

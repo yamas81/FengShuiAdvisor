@@ -1,4 +1,5 @@
 import { Solar } from "lunar-javascript";
+import { isChong, isXing, isHai, isPo } from "./branchRelations";
 
 // 犯太歲 / 重太歲 / 嚴重太歲 — 超越命運終極班 2023讲义 p.305 「6.犯太歲」: 「流年太岁既是每年的立春八字，
 // 主要是要分辨，本命的年月日时与太岁的年月日时，产生『反吟』和『伏吟』组合」, with the per-year tables on
@@ -94,18 +95,13 @@ export function taiSuiLabels(hits: TaiSuiHit[]): string[] {
 // Temple / 生肖 reading, shown only as a grey comparison line (owner request 2026-12-05). Compares the
 // 流年地支 with the natal 年支 alone: 值 (same), 沖, 刑, 害, 破 — the five the course's own 增运攻略
 // ebooks use (2022 壬寅: 寅值 申沖 巳刑害 亥破; 2023 癸卯: 卯值 酉沖 子刑 辰害 午破).
-const CHONG_PO: Record<string, string> = { 子: "酉", 酉: "子", 丑: "辰", 辰: "丑", 寅: "亥", 亥: "寅", 卯: "午", 午: "卯", 巳: "申", 申: "巳", 未: "戌", 戌: "未" };
-const HAI: Record<string, string> = { 子: "未", 未: "子", 丑: "午", 午: "丑", 寅: "巳", 巳: "寅", 卯: "辰", 辰: "卯", 申: "亥", 亥: "申", 酉: "戌", 戌: "酉" };
-const XING_GROUPS = ["寅巳申", "丑戌未", "子卯"];
-const ZI_XING = "辰午酉亥";
-
 export function templeTaiSui(natalYearBranch: string, yearBranch: string): string[] {
   const p = natalYearBranch, y = yearBranch;
   const out: string[] = [];
   if (p === y) out.push("值");
-  if (BRANCHES[(BRANCHES.indexOf(p) + 6) % 12] === y) out.push("沖");
-  if ((p === y && ZI_XING.includes(p)) || (p !== y && XING_GROUPS.some((g) => g.includes(p) && g.includes(y)))) out.push("刑");
-  if (HAI[p] === y) out.push("害");
-  if (CHONG_PO[p] === y) out.push("破");
+  if (isChong(p, y)) out.push("沖");
+  if (isXing(p, y)) out.push("刑");
+  if (isHai(p, y)) out.push("害");
+  if (isPo(p, y)) out.push("破");
   return out;
 }
