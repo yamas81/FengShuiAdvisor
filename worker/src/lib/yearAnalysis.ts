@@ -253,7 +253,7 @@ export function analyzeYear(
 // 「本命五行能量」 percentages). Not printed as a formula in the 讲义; decoded from 4 of the teacher's
 // reports (林祥卫, 林楷哲, 林楷婷 exact; 曾丽映 exact once its 合化 is applied):
 //   each 天干 (日干 included) = 1; each 地支 = 1 split over its 藏干: one 藏干 → 1, three → 本氣 0.6 +
-//   中氣 0.2 + 餘氣 0.2, two (午/亥) → 本氣 0.6 + 餘氣 0.4 (assumed: no checked chart has 午 or 亥).
+//   中氣 0.2 + 餘氣 0.2, two (午/亥) → 本氣 0.7 + 餘氣 0.3 (confirmed 2026-12-05 on the teacher's report for 丙午 丙申 辛亥 戊戌: 火2.9 土2.1 金1.8 水0.9 木0.3).
 //   A character that 合化s counts wholly as the 化神 (uses this app's 讲义 合化 result, natalHeHua).
 
 export function wuxingDistribution(chart: BaziChartResult): { element: string; score: number; percent: number }[] {
@@ -266,7 +266,7 @@ export function wuxingDistribution(chart: BaziChartResult): { element: string; s
     const bHua = hua.branches[p];
     if (bHua) { s[bHua] += 10; continue; }
     const hs = HIDDEN_STEMS[pl.branch] ?? [];
-    const w = hs.length === 1 ? [10] : hs.length === 2 ? [6, 4] : [6, 2, 2];
+    const w = hs.length === 1 ? [10] : hs.length === 2 ? [7, 3] : [6, 2, 2];
     hs.forEach((h, i) => (s[STEM_EL[h]] += w[i]));
   }
   const total = Object.values(s).reduce((a, b) => a + b, 0);

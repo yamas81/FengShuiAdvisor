@@ -5,6 +5,7 @@
 // sourced from a different (wealth-focused) course.
 import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, type BaziChartResult } from "./baziChart";
 import { STEM_HE as SHARED_STEM_HE, STEM_CHONG, LIU_HE, SAN_HE, isChong, isHai, isLiuHe, isXing, banHeType } from "./branchRelations";
+import { detectSpecialPattern, type SpecialPattern } from "./specialPattern";
 import { natalHeHua, stemsHaveYin, branchesHaveYin, xiYongTiyao, rankElements, STEM_EL, type HeHuaNote, type XiYongTiyao } from "./yongShen";
 
 // ---------------------------------------------------------------------------
@@ -61,6 +62,9 @@ export interface DayMasterStrengthResult {
   /** Successful natal 合化 (讲义 pp.61-71) and whether they changed the 印 check of p.49. */
   heHua: HeHuaNote[];
   yinChangedByHeHua: { stem: boolean; branch: boolean };
+  /** 變格 (讲义 pp.88-94). When set, its 用神 replace the 八分法 ones (p.88: 適合變格就先取變格);
+   *  category follows it (專旺 → 身強, 從弱 → 身弱). */
+  specialPattern: SpecialPattern | null;
 }
 
 const GOD_REL: Record<string, "same" | "gen" | "out" | "ctrl" | "ctrlby"> = {
@@ -124,6 +128,23 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
   const branchHasYin = branchYin ? "印" : "無印";
   const dmEl = STEM_EL[chart.day.stem];
   const tiyao = xiYongTiyao(chart.day.stem, chart.month.branch);
+  const special = detectSpecialPattern(gz);
+  if (special) {
+    return {
+      score,
+      category: special.family === "專旺格" ? "身強" : "身弱",
+      tiebreakUsed,
+      breakdown,
+      usefulGodsByStem: special.usefulGods,
+      usefulGodsByBranch: special.usefulGods,
+      usefulElementsByStem: special.usefulElements,
+      usefulElementsByBranch: special.usefulElements,
+      tiyao,
+      heHua: hua.notes,
+      yinChangedByHeHua: { stem: false, branch: false },
+      specialPattern: special,
+    };
+  }
 
   return {
     score,
@@ -137,6 +158,7 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
     tiyao,
     heHua: hua.notes,
     yinChangedByHeHua: { stem: stemYin !== plainStemYin, branch: branchYin !== plainBranchYin },
+    specialPattern: null,
   };
 }
 

@@ -466,6 +466,18 @@ export interface DayMasterStrengthResult {
   tiyao?: { dayStem: string; monthBranch: string; stems: string[]; note: string } | null;
   heHua?: { level: "天干" | "地支"; positions: string[]; chars: string; kind: string; element: string; reason: string }[];
   yinChangedByHeHua?: { stem: boolean; branch: boolean };
+  /** 變格 (讲义 pp.88-94); when set, its 用神 replace the 八分法 ones. */
+  specialPattern?: SpecialPattern | null;
+}
+
+export interface SpecialPattern {
+  family: "專旺格" | "從弱格";
+  name: string;
+  short: string;
+  usefulElements: string[];
+  usefulGods: string[];
+  avoidElements: string[];
+  reasons: string[];
 }
 
 export interface RelationshipTimingSignal {

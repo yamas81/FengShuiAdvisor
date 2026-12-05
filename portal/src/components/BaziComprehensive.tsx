@@ -10,6 +10,7 @@ import {
   type FamilyMember,
   type Pillar,
   type LuckHalf,
+  type SpecialPattern,
   type LuckCyclesResponse,
   type YearlyFortuneResponse,
   type WealthAnalysisResponse,
@@ -1216,6 +1217,22 @@ const POSITION_LABEL: Record<string, string> = {
   年支: "年柱地支", 月支: "月柱地支", 日支: "日柱地支", 時支: "時柱地支",
 };
 
+// 變格 (讲义 pp.88-94): what it means for this chart, in plain words; the matched conditions go in the
+// separable 「術語」 line (admin-only later, see CLAUDE.md access model).
+function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) {
+  const [u0, u1] = sp.usefulElements;
+  const plain = sp.family === "專旺格"
+    ? `你的八字幾乎全是${dmEl}，還有生${dmEl}的${u1}，力量非常集中。這種八字不用一般「太強就要削弱」的方法，而是順著這股力量走：多借${u0}、${u1}的能量，發揮你的衝勁和主見；最要避開的是${sp.avoidElements.join("、")}，因為它會跟這股強勢硬碰。`
+    : `你的日主本身幾乎沒有支援，整個八字由${sp.usefulElements.join("、")}的力量主導。這種八字要「順勢而為」：跟著最強的力量走（用神${sp.usefulElements.join("＞")}），善用環境和別人的資源；反而不宜硬去補強自己（${sp.avoidElements.join("、")}）。`;
+  return simplify(
+    <div className="mt-3 p-3 rounded-lg border border-gold/40 bg-gold/5 text-xs leading-relaxed">
+      <p className="font-medium text-gold mb-1">特殊格局：{sp.short}</p>
+      <p>{plain}上面的分數是一般算法，這張八字以特殊格局為準。</p>
+      <p className="text-[10px] opacity-50 mt-1.5">術語：{sp.family}・{sp.name}。{sp.reasons.join("；")}。（讲义 pp.88-94：適合變格就先取變格）</p>
+    </div>
+  );
+}
+
 function StrengthGauge({ score, category }: { score: number; category: "身強" | "身弱" }) {
   const pct = Math.round((score / 7) * 100);
   return simplify(
@@ -1446,8 +1463,9 @@ function InfoDot({ active, onClick }: { active: boolean; onClick: () => void }) 
 // 用神 dos & don'ts: 宜 = 讲义 pp.82-84 for each 用神 五行; 少用 = the 五行 that are not 用神 (their
 // colour/direction from the same table) — the book only lists the 喜 side, so 少用 is its mirror.
 function UsefulGodAdvice({ title, elements, strength, level }: { title: string; elements: string[]; strength?: StrengthLike; level?: "stem" | "branch" }) {
-  const avoid = ["木", "火", "土", "金", "水"].filter((e) => !elements.includes(e));
-  const tiyao = strength?.tiyao;
+  const special = strength?.specialPattern;
+  const avoid = special ? special.avoidElements : ["木", "火", "土", "金", "水"].filter((e) => !elements.includes(e));
+  const tiyao = special ? null : strength?.tiyao;
   const tiyaoEls = tiyao ? [...new Set(tiyao.stems.map((s) => STEM_ELEMENT[s]))] : [];
   const heHua = (strength?.heHua ?? []).filter((h) => h.level === (level === "branch" ? "地支" : "天干"));
   const yinChanged = level ? strength?.yinChangedByHeHua?.[level] : false;
@@ -1457,7 +1475,9 @@ function UsefulGodAdvice({ title, elements, strength, level }: { title: string; 
       {elements.length > 1 && (
         <p>
           <span className="text-gold font-medium">首選：{elements[0]}</span>
-          {tiyao && tiyaoEls.some((e) => elements.includes(e)) ? (
+          {special ? (
+            <span className="opacity-80">。你的八字屬於特殊格局，要順著整盤最強的力量走，所以次序是{elements.join("＞")}。</span>
+          ) : tiyao && tiyaoEls.some((e) => elements.includes(e)) ? (
             <span className="opacity-80">
               。依讲义「{tiyao.dayStem}{STEM_ELEMENT[tiyao.dayStem]}喜用提要」{tiyao.monthBranch}月：{tiyao.stems.join("、")}（{tiyao.note}），所以排序為{elements.join("＞")}。
             </span>
@@ -1501,7 +1521,7 @@ function UsefulGodAdvice({ title, elements, strength, level }: { title: string; 
           </ul>
         </div>
       )}
-      <p className="text-[10px] opacity-50">出處：超越命運終極班讲义 p.49（八分法用神與合化例外）、pp.61-71（合化條件）、pp.76-80（喜用提要排序）、pp.82-84「八字喜木／火／土／金／水的建議」、pp.147-148（五行行業）；其他顏色見奇門風水講義（十天干、八卦顏色）。讲义同頁提醒：五行後天補運只是借外力平衡命格，真正改變命運要靠個人性格、心態的改變。</p>
+      <p className="text-[10px] opacity-50">出處：超越命運終極班讲义 {special ? `pp.88-94（變格：${special.name}）、` : ""}p.49（八分法用神與合化例外）、pp.61-71（合化條件）、pp.76-80（喜用提要排序）、pp.82-84「八字喜木／火／土／金／水的建議」、pp.147-148（五行行業）；其他顏色見奇門風水講義（十天干、八卦顏色）。讲义同頁提醒：五行後天補運只是借外力平衡命格，真正改變命運要靠個人性格、心態的改變。</p>
     </div>
   );
 }
@@ -1868,8 +1888,17 @@ export default function BaziComprehensive() {
                   </ProfileField>
                 )}
                 <ProfileField k="五行強弱">
-                  <span className="font-medium text-gold">{result.dayMasterStrength.category}</span>
-                  <span className="opacity-50">（{result.dayMasterStrength.score}分）</span>
+                  {result.dayMasterStrength.specialPattern ? (
+                    <>
+                      <span className="font-medium text-gold">{result.dayMasterStrength.specialPattern.short}</span>
+                      <span className="opacity-50">（{result.dayMasterStrength.specialPattern.name}）</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-medium text-gold">{result.dayMasterStrength.category}</span>
+                      <span className="opacity-50">（{result.dayMasterStrength.score}分）</span>
+                    </>
+                  )}
                 </ProfileField>
                 <ProfileField k="天干用神">
                   <span className="font-medium text-jade dark:text-jadeDark">{rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}</span>
@@ -2069,6 +2098,9 @@ export default function BaziComprehensive() {
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
             <p className="text-xs opacity-60 mb-3">身強身弱（八分法）</p>
             <StrengthGauge score={result.dayMasterStrength.score} category={result.dayMasterStrength.category} />
+            {result.dayMasterStrength.specialPattern && (
+              <SpecialPatternNote sp={result.dayMasterStrength.specialPattern} dmEl={STEM_ELEMENT[result.chart.day.stem]} />
+            )}
             <p className="text-[11px] opacity-60 mt-3">
               計分位置：{result.dayMasterStrength.breakdown.filter((p) => p.counted).map((p) => POSITION_LABEL[p.position]).join("、")}
               　（已在上方「個人資料」的八字盤中以淡金底＋「+1分」標示）
