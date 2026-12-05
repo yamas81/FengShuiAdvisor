@@ -16,6 +16,8 @@ Two casting modes:
 from dataclasses import dataclass
 from datetime import datetime
 
+from _samples import SAMPLE_BIRTHS  # private test charts, data/private/samples.json (gitignored)
+
 import cnlunar
 
 # 先天八卦数 (Early Heaven trigram numbering) — specific to this divination method,

@@ -13,6 +13,8 @@ Classical formulas used (public-domain, standard across any BaZi reference):
 from dataclasses import dataclass
 from datetime import datetime
 
+from _samples import SAMPLE_BIRTHS  # private test charts, data/private/samples.json (gitignored)
+
 import cnlunar
 
 STEM_ELEMENT = {

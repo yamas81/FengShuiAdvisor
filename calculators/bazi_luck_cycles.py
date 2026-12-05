@@ -25,6 +25,8 @@ members are affected which years," which was the original ask.
 from dataclasses import dataclass
 from datetime import datetime
 
+from _samples import SAMPLE_BIRTHS  # private test charts, data/private/samples.json (gitignored)
+
 import cnlunar
 
 from bazi_chart import STEM_ELEMENT, STEM_YANG, ten_god
