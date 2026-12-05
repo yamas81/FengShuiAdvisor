@@ -52,6 +52,7 @@ export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => (getToken() ? getUser() : null));
   const [tab, setTab] = useState<Tab>("chat");
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     applyTheme(theme);
@@ -72,11 +73,39 @@ export default function App() {
     );
   }
 
+  // 2026-12-05 owner: "mobile phone menu is kind of messy and ugly, please make it nicer and
+  // structured". Below lg the header is a single compact bar (brand · current page · ☰) and the
+  // tabs open in a grouped panel; lg and up keep the single-row inline nav.
+  const groups: { title: string; items: { tab: Tab; label: string }[] }[] = [
+    { title: "常用", items: [{ tab: "chat", label: "问答" }, { tab: "members", label: "家庭成员" }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: "管理" }] : [])] },
+    { title: "八字命理", items: [{ tab: "bazi-comprehensive", label: "八字全解" }, { tab: "compatibility", label: "合婚判斷法" }] },
+    { title: "風水", items: [{ tab: "personal-directions", label: "個人吉方" }, { tab: "fengshui", label: "風水鑑定" }] },
+    { title: "占卜", items: [{ tab: "hexagram", label: "易經起卦" }, { tab: "qimen", label: "奇門排盤" }] },
+  ];
+  const allItems = groups.flatMap((g) => g.items);
+  // Desktop row: 问答 first, the tools, then 家庭成员/管理 at the end (the pre-2026-12-05 order).
+  const desktopItems = [
+    ...allItems.filter((i) => i.tab === "chat"),
+    ...allItems.filter((i) => !["chat", "members", "admin"].includes(i.tab)),
+    ...allItems.filter((i) => i.tab === "members" || i.tab === "admin"),
+  ];
+  const currentLabel = allItems.find((i) => i.tab === tab)?.label ?? "";
+
   function tabClass(t: Tab) {
     return (
-      "text-sm px-3 py-1.5 rounded-lg " +
+      "text-sm px-3 py-1.5 rounded-lg whitespace-nowrap " +
       (tab === t ? "bg-white dark:bg-panel" : "opacity-60 hover:opacity-100")
     );
+  }
+
+  function selectTab(t: Tab) {
+    setTab(t);
+    setMenuOpen(false);
+  }
+
+  function logout() {
+    clearSession();
+    setUser(null);
   }
 
   function renderTab() {
@@ -104,57 +133,84 @@ export default function App() {
   }
 
   return simplify(
-    <div className="min-h-full bg-paper text-ink dark:bg-ink dark:text-paper flex flex-col">
-      <header className="border-b border-black/10 dark:border-white/10 px-6 py-4 flex items-center justify-between">
-        <h1 className="text-lg font-semibold">诸葛测</h1>
-        <nav className="flex gap-1 flex-wrap">
-          <button onClick={() => setTab("chat")} className={tabClass("chat")}>
-            问答
-          </button>
-          <button onClick={() => setTab("personal-directions")} className={tabClass("personal-directions")}>
-            個人吉方
-          </button>
-          <button onClick={() => setTab("hexagram")} className={tabClass("hexagram")}>
-            易經起卦
-          </button>
-          <button onClick={() => setTab("bazi-comprehensive")} className={tabClass("bazi-comprehensive")}>
-            八字全解
-          </button>
-          <button onClick={() => setTab("compatibility")} className={tabClass("compatibility")}>
-            合婚判斷法
-          </button>
-          <button onClick={() => setTab("fengshui")} className={tabClass("fengshui")}>
-            風水鑑定
-          </button>
-          <button onClick={() => setTab("qimen")} className={tabClass("qimen")}>
-            奇門排盤
-          </button>
-          <button onClick={() => setTab("members")} className={tabClass("members")}>
-            家庭成员
-          </button>
-          {user.is_admin && (
-            <button onClick={() => setTab("admin")} className={tabClass("admin")}>
-              管理
+    // 问答 needs a bounded height so its message list scrolls inside the panel; iOS Safari doesn't
+    // resolve h-full against a min-h-full flex parent (2026-12-05: the chat collapsed to its content
+    // height on iPhone), so the chat tab gets a fixed 100dvh shell and flex sizing all the way down.
+    // Other tabs keep the window-scrolling min-h-full layout (the 八字全解 mini bar relies on it).
+    <div className={(tab === "chat" ? "h-[100dvh] overflow-hidden" : "min-h-full") + " bg-paper text-ink dark:bg-ink dark:text-paper flex flex-col"}>
+      {/* Desktop (lg+): one row */}
+      <header className="hidden lg:flex border-b border-black/10 dark:border-white/10 px-6 py-4 items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold whitespace-nowrap">诸葛测</h1>
+        <nav className="flex gap-1">
+          {desktopItems.map((i) => (
+            <button key={i.tab} onClick={() => setTab(i.tab)} className={tabClass(i.tab)}>
+              {i.label}
             </button>
-          )}
+          ))}
         </nav>
         <div className="flex items-center gap-3">
           <span className="text-[10px] opacity-30 tabular-nums" title={`构建时间：${__BUILD_TIME__}`}>
             v{__APP_VERSION__}
           </span>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          <button
-            onClick={() => {
-              clearSession();
-              setUser(null);
-            }}
-            className="text-xs opacity-60 hover:opacity-100"
-          >
+          <button onClick={logout} className="text-xs opacity-60 hover:opacity-100 whitespace-nowrap">
             退出登录
           </button>
         </div>
       </header>
-      <main className="flex-1 min-h-0">
+
+      {/* Phone/tablet (<lg): compact bar + grouped menu panel */}
+      <header className="lg:hidden sticky top-0 z-40 bg-paper/95 dark:bg-ink/95 backdrop-blur border-b border-black/10 dark:border-white/10">
+        <div className="h-12 px-4 flex items-center gap-3">
+          <h1 className="text-base font-semibold">诸葛测</h1>
+          <span className="text-black/20 dark:text-white/20">|</span>
+          <span className="text-sm flex-1 truncate">{currentLabel}</span>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="菜单"
+            aria-expanded={menuOpen}
+            className="w-9 h-9 -mr-1.5 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            <span className="text-xl leading-none">{menuOpen ? "✕" : "☰"}</span>
+          </button>
+        </div>
+        {menuOpen && (
+          <>
+            <div className="fixed inset-0 top-12 bg-black/20 dark:bg-black/40" onClick={() => setMenuOpen(false)} />
+            <div className="absolute left-0 right-0 top-12 bg-paper dark:bg-ink border-b border-black/10 dark:border-white/10 shadow-lg px-4 pt-3 pb-4 max-h-[calc(100vh-3rem)] overflow-y-auto">
+              {groups.map((g) => (
+                <div key={g.title} className="mb-3">
+                  <p className="text-[10px] tracking-widest opacity-40 mb-1.5 px-1">{g.title}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {g.items.map((i) => (
+                      <button
+                        key={i.tab}
+                        onClick={() => selectTab(i.tab)}
+                        className={
+                          "text-sm py-2.5 rounded-lg border " +
+                          (tab === i.tab
+                            ? "bg-seal text-white border-seal"
+                            : "bg-white dark:bg-panel border-black/10 dark:border-white/10")
+                        }
+                      >
+                        {i.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <div className="mt-1 pt-3 border-t border-black/10 dark:border-white/10 flex items-center justify-between">
+                <ThemeToggle theme={theme} onToggle={toggleTheme} />
+                <span className="text-[10px] opacity-30 tabular-nums">v{__APP_VERSION__}</span>
+                <button onClick={logout} className="text-xs opacity-60 hover:opacity-100 border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1">
+                  退出登录
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </header>
+      <main className={tab === "chat" ? "flex-1 min-h-0 flex flex-col" : "flex-1 min-h-0"}>
         {tab === "chat" ? <Chat /> : <div className="h-full overflow-y-auto">{renderTab()}</div>}
       </main>
     </div>

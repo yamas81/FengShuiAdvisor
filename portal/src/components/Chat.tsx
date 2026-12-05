@@ -39,6 +39,8 @@ export default function Chat() {
   const [error, setError] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  // Phones (<md): the thread list is a slide-down panel instead of a fixed 224px sidebar.
+  const [listOpen, setListOpen] = useState(false);
 
   async function refreshThreads() {
     try {
@@ -56,6 +58,7 @@ export default function Chat() {
   }, []);
 
   async function openThread(id: number) {
+    setListOpen(false);
     setError(null);
     setThreadId(id);
     setMessages([]);
@@ -68,6 +71,7 @@ export default function Chat() {
   }
 
   function startNewThread() {
+    setListOpen(false);
     setThreadId(null);
     setMessages([]);
     setError(null);
@@ -170,21 +174,21 @@ export default function Chat() {
         )}
         <button
           onClick={(e) => toggleBookmark(t, e)}
-          className={"shrink-0 text-xs " + (t.bookmarked ? "opacity-100" : "opacity-0 group-hover:opacity-40 hover:!opacity-100")}
+          className={"shrink-0 text-xs " + (t.bookmarked ? "opacity-100" : "opacity-40 md:opacity-0 md:group-hover:opacity-40 hover:!opacity-100")}
           title="收藏"
         >
           {t.bookmarked ? "★" : "☆"}
         </button>
         <button
           onClick={(e) => startRename(t, e)}
-          className="shrink-0 text-xs opacity-0 group-hover:opacity-40 hover:!opacity-100"
+          className="shrink-0 text-xs px-1 opacity-40 md:opacity-0 md:group-hover:opacity-40 hover:!opacity-100"
           title="重新命名"
         >
           ✎
         </button>
         <button
           onClick={(e) => removeThread(t.id, e)}
-          className="shrink-0 text-xs opacity-0 group-hover:opacity-40 hover:!opacity-100 hover:!text-seal"
+          className="shrink-0 text-xs px-1 opacity-40 md:opacity-0 md:group-hover:opacity-40 hover:!opacity-100 hover:!text-seal"
           title="删除"
         >
           ✕
@@ -193,15 +197,8 @@ export default function Chat() {
     );
   }
 
-  return simplify(
-    <div className="flex h-full max-w-4xl mx-auto w-full">
-      <div className="w-56 shrink-0 border-r border-black/10 dark:border-white/10 flex flex-col py-4 px-2 overflow-y-auto">
-        <button
-          onClick={startNewThread}
-          className="mx-1 mb-3 text-sm bg-seal text-white rounded-lg py-2 font-medium"
-        >
-          ＋ 新对话
-        </button>
+  const threadList = (
+    <>
         {threadsLoading ? (
           <p className="text-xs opacity-50 px-2">载入中…</p>
         ) : threads.length === 0 ? (
@@ -230,12 +227,42 @@ export default function Chat() {
             )}
           </div>
         )}
+    </>
+  );
+
+  return simplify(
+    <div className="flex flex-1 min-h-0 max-w-4xl mx-auto w-full relative">
+      <div className="hidden md:flex w-56 shrink-0 border-r border-black/10 dark:border-white/10 flex-col py-4 px-2 overflow-y-auto">
+        <button
+          onClick={startNewThread}
+          className="mx-1 mb-3 text-sm bg-seal text-white rounded-lg py-2 font-medium"
+        >
+          ＋ 新对话
+        </button>
+        {threadList}
       </div>
 
-      <div className="flex-1 min-w-0 flex flex-col h-full">
-        <div className="flex-1 overflow-y-auto px-6 py-7 space-y-5">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+        {/* Phone bar: new chat + history toggle */}
+        <div className="md:hidden flex items-center gap-2 px-3 py-2 border-b border-black/10 dark:border-white/10">
+          <button onClick={startNewThread} className="text-sm bg-seal text-white rounded-lg px-3 py-1.5 font-medium">
+            ＋ 新对话
+          </button>
+          <button
+            onClick={() => setListOpen(!listOpen)}
+            className={"text-sm rounded-lg px-3 py-1.5 border " + (listOpen ? "bg-white dark:bg-panel border-gold" : "border-black/10 dark:border-white/10")}
+          >
+            历史记录{threads.length ? `（${threads.length}）` : ""} {listOpen ? "▴" : "▾"}
+          </button>
+        </div>
+        {listOpen && (
+          <div className="md:hidden absolute left-0 right-0 top-[3.25rem] bottom-0 z-10 bg-white dark:bg-panel px-2 py-3 overflow-y-auto">
+            {threadList}
+          </div>
+        )}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 md:px-6 md:py-7 space-y-5">
           {messages.length === 0 && !loading && (
-            <p className="text-sm opacity-50 text-center mt-10">开始新的对话，或从左侧选择历史记录。</p>
+            <p className="text-sm opacity-50 text-center mt-10">开始新的对话，或从历史记录中选择。</p>
           )}
           {messages.map((m, i) => (
             <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
@@ -267,20 +294,20 @@ export default function Chat() {
           {error && <p className="text-sm text-red-600">{error}</p>}
         </div>
 
-        <div className="border-t border-black/10 dark:border-white/10 px-6 py-4">
-          <div className="flex items-center gap-2 bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg px-4 py-2">
+        <div className="border-t border-black/10 dark:border-white/10 px-3 py-3 md:px-6 md:py-4">
+          <div className="flex items-center gap-2 bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg px-3 md:px-4 py-2">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
               placeholder="问问看……例如「沙发要靠墙吗？」"
-              className="flex-1 bg-transparent text-ink dark:text-paper placeholder:text-ink/40 dark:placeholder:text-paper/40 outline-none text-sm py-1.5"
+              className="flex-1 bg-transparent text-ink dark:text-paper placeholder:text-ink/40 dark:placeholder:text-paper/40 outline-none text-base md:text-sm py-1.5 min-w-0"
             />
             <button
               onClick={send}
               disabled={loading}
-              className="w-8 h-8 rounded bg-seal text-white grid place-items-center disabled:opacity-50"
+              className="shrink-0 w-8 h-8 rounded bg-seal text-white grid place-items-center disabled:opacity-50"
             >
               →
             </button>

@@ -1,9 +1,10 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "../lib/personalDirections";
-import { calculateBaziChart, HIDDEN_STEMS, tenGod } from "../lib/baziChart";
+import { calculateBaziChart, HIDDEN_STEMS, tenGod, lifeStage } from "../lib/baziChart";
 import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
-import { calculateLuckCycles, checkYearBranch, yearBranchFor } from "../lib/luckCycles";
+import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
+import { taiSuiHits, taiSuiLabels, templeTaiSui } from "../lib/taiSui";
 import {
   calculateWealthVault,
   calculateCareerPalace,
@@ -92,7 +93,14 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
 
   const luckCycles = calculateLuckCycles(birthDt, body.is_male);
   const personYearBranch = yearBranchFor(birthDt.getFullYear());
-  const dayStem = calculateBaziChart(birthDt).day.stem;
+  const natalChart = calculateBaziChart(birthDt);
+  const dayStem = natalChart.day.stem;
+  const natalGanzhi = {
+    year: natalChart.year.stem + natalChart.year.branch,
+    month: natalChart.month.stem + natalChart.month.branch,
+    day: natalChart.day.stem + natalChart.day.branch,
+    hour: natalChart.hour.stem + natalChart.hour.branch,
+  };
 
   const currentYear = new Date().getFullYear();
   const years = body.check_years?.length
@@ -103,10 +111,14 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     const yearGanzhi = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
     const yStem = yearGanzhi[0];
     const yBranch = yearGanzhi[1];
+    const { hits } = taiSuiHits(year, natalGanzhi);
     return {
       year,
       yearBranch: yBranch,
-      labels: checkYearBranch(personYearBranch, yBranch),
+      // 讲义 p.305 立春-chart method (lib/taiSui.ts), replacing the 年支-only 值/沖/刑/害 check (2026-12-05).
+      labels: taiSuiLabels(hits),
+      hits,
+      temple: templeTaiSui(natalGanzhi.year[1], yBranch),
       stem: yStem,
       stemTenGod: tenGod(dayStem, yStem),
       hiddenStems: (HIDDEN_STEMS[yBranch] ?? []).map((hs) => ({ stem: hs, tenGod: tenGod(dayStem, hs) })),
@@ -299,6 +311,29 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
   const dayMasterStrength = calculateDayMasterStrength(chart);
   const personalDirections = calculatePersonalDirections(birthDt, body.is_male);
 
+  // 十二長生 (八字秘诀 PDF pp.31-33): 日干's stage on each pillar's 地支 (the teacher's 「運」 row),
+  // and the life curve — 日干's stage on each 大運 地支, preceded by the 月柱 for the years before
+  // 起運 (classical: 月柱 governs until the first 大運 starts).
+  const dayStem = chart.day.stem;
+  const lifeStages = {
+    年: lifeStage(dayStem, chart.year.branch),
+    月: lifeStage(dayStem, chart.month.branch),
+    日: lifeStage(dayStem, chart.day.branch),
+    時: lifeStage(dayStem, chart.hour.branch),
+  };
+  const yearAtAge = (age: number) => new Date(birthDt.getTime() + age * 365.2425 * 86400000).getFullYear();
+  const lifeCurve = [
+    ...(luckCycles.startAge >= 1
+      ? [{ ageStart: 0, ageEnd: luckCycles.startAge, ganzhi: chart.month.stem + chart.month.branch, isPreLuck: true }]
+      : []),
+    ...luckCycles.pillars.map((p) => ({ ageStart: p.ageStart, ageEnd: p.ageEnd, ganzhi: p.ganzhi, isPreLuck: false })),
+  ].map((seg) => ({
+    ...seg,
+    yearStart: yearAtAge(seg.ageStart),
+    yearEnd: yearAtAge(seg.ageEnd) - 1,
+    stage: lifeStage(dayStem, seg.ganzhi[1]),
+  }));
+
   return c.json({
     chart,
     targetYear,
@@ -314,6 +349,8 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     adjacentPillarRelations: calculateAdjacentPillarRelations(chart),
     relationshipTiming: calculateRelationshipTiming(chart, { stem: yearGanzhi[0], branch: yearGanzhi[1] }),
     shensha: calculateShensha(chart),
+    lifeStages,
+    lifeCurve,
     health: calculateHealth(chart, dayMasterStrength),
     voidActivation: calculateVoidActivation(
       chart,
