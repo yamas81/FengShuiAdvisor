@@ -294,7 +294,14 @@ differences follow the 讲义. Added this round:
 - 虛歲 ages
 - an AI 「白話詳解」 that only explains computed results in plain words (`worker/src/routes/baziExplain.ts`)
 
-Calculation rules stay in code: `yearAnalysis.ts`, `yongShen.ts` and `branchRelations.ts`. Details:
+Later the same day (third pass), from the owner's comparisons with the teacher's software and reports:
+- 變格 detection, 專旺格/從弱格 (`specialPattern.ts`, 讲义 pp.88-94)
+- 五行分配 matching the teacher's scores
+- 雙胞胎 second-born option (日柱 +1)
+- the teacher's 六十甲子 lifetime grid (`lifeGrid.ts`), fitted to 10 of his reports
+- 虛歲 by 干支 (立春) year, and the teacher's 大運 start years (`ages.ts`)
+
+Calculation rules stay in code: `yearAnalysis.ts`, `yongShen.ts`, `branchRelations.ts`, `specialPattern.ts`, `lifeGrid.ts` and `ages.ts`. Details:
 `Docs/documentation.html` → Handover.
 
 ### The master's own analytical frameworks (ground both chat reasoning and the tool roadmap)

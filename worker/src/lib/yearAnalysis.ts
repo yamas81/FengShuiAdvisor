@@ -181,7 +181,7 @@ export function analyzeYear(
   const ybEl = transformed(chart, yb, "支", others, mode);
   // 1 忌神攻身. 讲义 p.301 states it for the 正格 (身強怕印、身弱怕食傷). For a 變格 the 忌神 are the
   // pattern's own (p.89/p.92 tables) — e.g. 從兒格 has 食傷 as 用神, so a 食傷 year must not count as
-  // 泄身 (bug found 2026-12-05 on 曾丽映's chart; owner OK'd the fix).
+  // 泄身 (bug found 2026-12-05 on a test chart; owner OK'd the fix).
   const sp = strength.specialPattern;
   if (sp) {
     const hit = [ysEl, ybEl].find((e) => sp.avoidElements.includes(e));

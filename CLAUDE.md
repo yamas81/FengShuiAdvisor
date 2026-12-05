@@ -135,7 +135,10 @@ every session.
   (`ganzhiBirthYear`, `luckForYear`, `yearAtAge`); responses carry `gzBirthYear` and each 大運's `startYear`,
   and the portal never re-derives them.
 - **六十甲子 grid:** `worker/src/lib/lifeGrid.ts` (marks fitted to 10 teacher grids; dataset in
-  `data/grid_test/`). Re-run the fit after any change to `analyzeYear` 健康關.
+  `data/grid_test/`). Re-run the fit after any change to `analyzeYear` 健康關. The course gives no
+  thresholds, so the rule is fitted. 粗圈 = a marked year that also has 凶運 (owner ruling: an approximation).
+  The grid is a health and stress reminder, not a lifespan prediction: the course has no 寿元 rule. Keep
+  that note on the tile.
 - **健康關 for 變格:** 忌神攻身/納音 use the 變格's `avoidElements` (「忌攻」), not 身強→印 / 身弱→食傷.
 - **變格:** `worker/src/lib/specialPattern.ts` (讲义 pp.88-94: 專旺格 + 從弱格; 化氣格 not detected).
   When it matches, its 用神 replace the 八分法 ones. Owner ruling: a 合化 character counts as its new
