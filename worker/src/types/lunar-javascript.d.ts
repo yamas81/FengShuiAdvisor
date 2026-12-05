@@ -4,6 +4,9 @@ declare module "lunar-javascript" {
     getMonth(): string;
     getDay(): string;
     getTime(): string;
+    getMingGong(): string; // 命宮
+    getTaiYuan(): string; // 胎元
+    getTaiXi(): string; // 胎息
   }
   interface JieQi {
     getSolar(): Solar;
@@ -29,6 +32,7 @@ declare module "lunar-javascript" {
     getSecond(): number;
     toYmdHms(): string;
   }
+  export const LunarUtil: { NAYIN: Record<string, string> };
   export const Solar: {
     fromYmdHms(year: number, month: number, day: number, hour: number, minute: number, second: number): Solar;
     fromYmd(year: number, month: number, day: number): Solar;

@@ -147,6 +147,29 @@ export interface LuckCyclePillar {
   ageEnd: number;
   ganzhi: string;
   tenGod: string;
+  /** Added 2026-12-05 (absent on older workers). */
+  hiddenStems?: { stem: string; tenGod: string }[];
+  startYear?: number;
+  analysis?: LuckAnalysis;
+}
+
+/** One half of a 大運 (天干 = first 5 years, 地支 = last 5 — 讲义 p.252), after 合化 (p.71). */
+export interface LuckHalf {
+  char: string;
+  plainElement: string;
+  element: string;
+  tenGod: string;
+  originalTenGod: string;
+  hua: string | null;
+  favourable: boolean;
+}
+export interface LuckAnalysis {
+  stem: LuckHalf;
+  branch: LuckHalf;
+  relations: string[];
+  liuQin: string[];
+  groups: string[];
+  shakes: boolean;
 }
 
 export interface LuckCycles {
@@ -166,6 +189,17 @@ export interface TaiSuiYear {
   stem: string;
   stemTenGod: string;
   hiddenStems: { stem: string; tenGod: string }[];
+  /** Per-year 四柱關係／六親／神煞／健康關／血光 (worker yearAnalysis.ts). Absent on older workers. */
+  analysis?: YearAnalysis;
+}
+
+export interface YearAnalysis {
+  relations: string[];
+  groups: string[];
+  liuQin: string[];
+  shensha: string[];
+  health: { name: string; detail: string }[];
+  bloodLight: string[];
 }
 
 export interface LuckCyclesResponse {
@@ -527,7 +561,7 @@ export interface DangerPatternHit {
 }
 
 export type AdjacentRelationType =
-  | "天干合" | "地支六合" | "地支三合(半合)" | "地支拱合" | "地支六沖" | "地支六害" | "地支六破"
+  | "天干合" | "天干遙合" | "地支六合" | "地支三合(半合)" | "地支拱合" | "地支六沖" | "地支六害" | "地支六破"
   | "地支三刑" | "地支自刑" | "地支子卯刑" | "地支暗合";
 
 export type PillarPair = "時日" | "日月" | "月年" | "時月" | "日年" | "時年";
@@ -590,6 +624,10 @@ export interface BaziComprehensiveResponse {
   childrenPalace: ChildrenPalaceResult;
   dayPillarProfile: DayPillarProfile | null;
   dangerPatterns: DangerPatternHit[];
+  /** 命宮／胎元／胎息 (干支). Absent on older workers. */
+  natalExtras?: { mingGong: string; taiYuan: string; taiXi: string };
+  /** 五行分配 — stems 1, 藏干 weighted, 合化 counted as the 化神; sorted high → low. */
+  wuxingDistribution?: { element: string; score: number; percent: number }[];
 }
 
 export async function getBaziComprehensive(
@@ -602,6 +640,20 @@ export async function getBaziComprehensive(
     is_male: isMale,
     year,
   }) as Promise<BaziComprehensiveResponse>;
+}
+
+export type BaziExplainTopic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "section1" | "section2" | "section3";
+
+/** 「AI 詳解」: friendly explanation of results the worker already calculated (it never changes them). */
+export async function getBaziExplain(birthDatetime: string, isMale: boolean, topic: BaziExplainTopic, year?: number, data?: unknown, luckGanzhi?: string): Promise<{ topic: string; text: string }> {
+  return authedFetch("/api/tools/bazi-explain", "POST", {
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+    topic,
+    year,
+    data,
+    luck_ganzhi: luckGanzhi,
+  }) as Promise<{ topic: string; text: string }>;
 }
 
 export interface CompatibilityResponse {

@@ -120,8 +120,27 @@ every session.
   暗合 is shown; 拱 (三合 pair without 子午卯酉) is a weak, latent 合.
 - **用神:** `worker/src/lib/yongShen.ts`. 八分法 with 合化 exceptions (讲义 p.49, pp.61-71),
   ranked by 喜用提要 (pp.76-80).
+- **流年/大運 analysis:** `worker/src/lib/yearAnalysis.ts` (`analyzeYear`, `analyzeLuck`,
+  `wuxingDistribution`). A 合 brought by a 大運/流年/流月 always 化 (讲义 p.71); the 月令
+  condition (pp.61-68) is for the natal chart only. 健康關 = the 7 大凶局 (pp.301-318), 血光
+  pp.158/170, 大運 天干 = first 5 years and 地支 = last 5 (p.252). Conventions the books leave
+  open follow the teacher's 八字终身报告: 22 of 24 years match. The 2 differences are deliberate
+  讲义 choices (1984 搖動 via 破, p.302; 1988 飛刃, p.158). Re-run that comparison after any change.
+- **Ages are 虛歲** (owner ruling, as in the teacher's report): calendar year − birth year + 1.
+  A 大運 starts in ceil(birth year + ageStart), in both the worker and the portal.
+- **用神:** ignore the teacher's 2026 report, which names 金火土. Keep the current calculation
+  (owner ruling).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).
+- **Explanations for members must be 白話** (owner): say what a result means *for this person's
+  chart*, in friendly everyday words, not what the term means. Technical terms go only in a
+  small, separable 「術語」 line, so they can be made admin-only later.
+- **「白話詳解」 (AI) only explains, never calculates.** `worker/src/routes/baziExplain.ts` recomputes
+  the chart server-side and sends the model a fact sheet of computed results. The model must not
+  change or add conclusions, bring in other schools' rules, or mention 讲义/courses/software.
+  No 讲义 text is sent. Offered per section (① ② ③), per 流年 and per 大運. Model: the current
+  Workers AI `CHAT_MODEL` (free tier). DeepSeek can replace it behind the same endpoint if the
+  owner wants: key via `wrangler secret`, but member birth data would then leave Cloudflare.
 
 ## Handover discipline
 

@@ -1,3 +1,4 @@
+import { handleBaziExplain } from "./routes/baziExplain";
 import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
@@ -56,6 +57,7 @@ app.post("/api/tools/annual-flying-stars", requireAuth, handleAnnualFlyingStars)
 app.post("/api/tools/yearly-fortune", requireAuth, handleYearlyFortune);
 app.post("/api/tools/wealth-analysis", requireAuth, handleWealthAnalysis);
 app.post("/api/tools/bazi-comprehensive", requireAuth, handleBaziComprehensive);
+app.post("/api/tools/bazi-explain", requireAuth, handleBaziExplain);
 app.post("/api/tools/compatibility", requireAuth, handleCompatibility);
 app.post("/api/tools/fengshui", requireAuth, handleFengshuiTools);
 app.post("/api/tools/qimen", requireAuth, handleQimenTools);

@@ -4,9 +4,12 @@ import {
   getLuckCycles,
   getYearlyFortune,
   getWealthAnalysis,
+  getBaziExplain,
+  type BaziExplainTopic,
   type BaziComprehensiveResponse,
   type FamilyMember,
   type Pillar,
+  type LuckHalf,
   type LuckCyclesResponse,
   type YearlyFortuneResponse,
   type WealthAnalysisResponse,
@@ -28,6 +31,116 @@ const STEM_ELEMENT: Record<string, string> = {
 };
 const BRANCH_ELEMENT: Record<string, string> = {
   子: "水", 丑: "土", 寅: "木", 卯: "木", 辰: "土", 巳: "火", 午: "火", 未: "土", 申: "金", 酉: "金", 戌: "土", 亥: "水",
+};
+const WUXING_BG: Record<string, string> = {
+  木: "bg-jade", 火: "bg-seal", 土: "bg-amber-600", 金: "bg-gold", 水: "bg-sky-600",
+};
+// 十神運 — 21天創造財富 讲义 bzday20 p.12: 「啟動八字的好運氣」 (what each 運 is good for) and the
+// 「負面的歹運基因」 (what goes wrong when that 十神 is unfavourable), in plain words.
+const LUCK_GOD_GOOD: Record<string, string> = {
+  比肩: "加強人脈——多交朋友、和同伴合作", 劫財: "擴展圈子——認識新朋友、走出舒適圈", 食神: "發揮才能——把專長表現出來，也懂得享受生活",
+  傷官: "創新改革——敢於改變、嘗試新做法", 正官: "管理執行——按規矩做事、承擔責任，利升職", 七殺: "開創行動——主動出擊、開創新局面",
+  正財: "理財管理——穩定賺錢、好好管錢", 偏財: "企劃商機——留意商機與投資機會", 正印: "進修學習——讀書、考證照、充實自己",
+  偏印: "研究專業——鑽研專業、學一門獨特技能",
+};
+const LUCK_GOD_BAD: Record<string, string> = {
+  比肩: "破財、遇到小人", 劫財: "破財、桃花糾紛", 食神: "沉迷享樂、提不起勁", 傷官: "官非、口舌是非", 正官: "壓力大、小是非",
+  七殺: "官非、意外", 正財: "破財、損名聲", 偏財: "沉迷酒色、破大財", 正印: "損名聲、心情憂鬱", 偏印: "心情憂鬱、變得孤僻",
+};
+
+// Plain names for the 年度分析 chips (technical names stay in the small 「術語」 line).
+const HEALTH_PLAIN_NAME: Record<string, string> = {
+  印攻: "能量過盛", 泄身: "體力透支", 凶運: "運勢偏弱", 搖動: "變動大", 納音: "流年不利", 破格: "助力被破",
+  太歲: "犯太歲", 官攻: "壓力大", 殺攻: "衝擊大",
+};
+const BLOOD_PLAIN_NAME: Record<string, string> = {
+  三刑: "碰撞手術", 自刑: "自己受傷", 七殺: "衝擊意外", 羊刃: "刀傷急躁", 飛刃: "意外見血", 血刃: "小傷見血",
+};
+const FAMILY_KIND_PLAIN: Record<string, string> = {
+  合: "互相牽絆較多（可能更親近、合作，也可能被拖累）", 沖: "容易有變動、分隔兩地或爭執", 刑: "容易有摩擦、口角或糾紛",
+  害: "容易暗中不和、互相誤會", 剋: "對方較辛苦、壓力大，要多關心",
+};
+function plainFamily(liuQin: string[]): { who: string; text: string }[] {
+  // "父母被沖被刑" → 父母：容易有變動…；容易有摩擦… — people with the same kinds are merged.
+  const byKinds = new Map<string, string[]>();
+  for (const item of liuQin) {
+    const [who, ...kinds] = item.split("被");
+    const k = kinds.join("、");
+    byKinds.set(k, [...(byKinds.get(k) ?? []), who]);
+  }
+  return [...byKinds.entries()].map(([k, whos]) => ({
+    who: whos.join("、"),
+    text: k.split("、").map((x) => FAMILY_KIND_PLAIN[x] ?? x).join("；"),
+  }));
+}
+const AREA_OF_POS: Record<string, string> = { 年: "社會、朋友", 月: "事業、工作", 日: "自己、配偶", 時: "子女、下屬、投資" };
+const AREA_KIND_PLAIN: Record<string, string> = { 合: "有牽連、合作或牽絆", 沖: "有變動", 刑: "有摩擦", 害: "暗中不順", 剋: "受壓", 暗合: "私下的往來" };
+function plainAreas(relations: string[]): { area: string; text: string }[] {
+  const byArea = new Map<string, string[]>();
+  for (const r of relations) {
+    const pos = r[0];
+    const kind = r.includes("暗合") ? "暗合" : r.slice(r.indexOf("被") + 1);
+    const area = AREA_OF_POS[pos];
+    if (!area || !AREA_KIND_PLAIN[kind]) continue;
+    const list = byArea.get(area) ?? [];
+    if (!list.includes(AREA_KIND_PLAIN[kind])) list.push(AREA_KIND_PLAIN[kind]);
+    byArea.set(area, list);
+  }
+  return [...byArea.entries()].map(([area, t]) => ({ area, text: t.join("、") }));
+}
+// Year 神煞 in plain words (what it means when the star arrives in that year).
+const SHENSHA_YEAR_TONE: Record<string, "吉" | "凶" | "中"> = {
+  天乙貴人: "吉", 文昌: "吉", 祿神: "吉", 學堂: "吉", 金輿: "吉", 將星: "吉", 金匱: "吉", 紅鸞: "吉", 天喜: "吉", 太極貴人: "吉",
+  羊刃: "凶", 飛刃: "凶", 流霞: "凶", 劫煞: "凶", 亡神: "凶", 孤辰: "凶", 寡宿: "凶", 勾絞: "凶", 年血刃: "凶", 隔角: "凶", 元辰: "凶",
+  紅艷: "中", 華蓋: "中", 驛馬: "中", 日桃花: "中", 年桃花: "中",
+};
+const YEAR_SHENSHA_PLAIN: Record<string, string> = {
+  天乙貴人: "天乙貴人：這年容易遇到貴人相助，遇到難題較易逢凶化吉。",
+  文昌: "文昌：利讀書、考試、寫作與需要動腦的工作。",
+  祿神: "祿神：工作與收入較穩定，衣食無憂。",
+  學堂: "學堂：適合進修、學新東西，學習效果好。",
+  金輿: "金輿：生活較舒適，有福氣，也利感情與家庭。",
+  將星: "將星：有表現、帶領別人的機會，容易被看重。",
+  金匱: "金匱：利理財、管錢，財務上較有收穫。",
+  紅鸞: "紅鸞：感情運旺，單身者容易有戀情，有伴者利婚事。",
+  天喜: "天喜：容易有值得慶祝的喜事。",
+  太極貴人: "太極貴人：有貴人與好運，利學術、研究與靈感。",
+  羊刃: "羊刃：脾氣較急、衝動，要注意刀傷、手術與意外。",
+  飛刃: "飛刃：要注意意外、見血與破財，出入小心。",
+  流霞: "流霞：注意口角、交通與血光；女性留意孕產安全。",
+  劫煞: "劫煞：容易有是非或破財，錢財與人事都要謹慎。",
+  亡神: "亡神：心事較多、容易想太多，處事要光明坦白。",
+  孤辰: "孤辰：這年較容易感到孤單，多與家人朋友互動。",
+  寡宿: "寡宿：這年較容易感到孤單，感情要多溝通。",
+  勾絞: "勾絞：容易被是非、口舌或合約糾紛牽連，簽約要小心。",
+  年血刃: "血刃：容易有小傷、開刀或見血，注意安全。",
+  隔角: "隔角：注意官非、糾紛，凡事守法守規矩。",
+  元辰: "元辰：這年心情或運勢容易起伏、不順心，宜低調穩守。",
+  紅艷: "紅艷：人緣與魅力提升，異性緣好，但感情上要守分寸。",
+  華蓋: "華蓋：思考深入，適合進修、研究或藝術，但較容易感到孤單。",
+  驛馬: "驛馬：這年多奔波、出差或搬遷，有變動也有機會。",
+  日桃花: "桃花：人緣好、異性緣旺，社交機會多。",
+  年桃花: "桃花：人緣好、異性緣旺，社交機會多。",
+};
+// Per-year 健康關 (7 大凶局) and 血光, in plain words — shown on tap in the 流年太岁 year panel.
+const YEAR_HEALTH_PLAIN: Record<string, string> = {
+  印攻: "你本身能量已經很足，這年又再「加料」，就像吃太飽一樣，身體容易負荷過重。少熬夜、別過勞，多運動幫身體「消化」。",
+  泄身: "你本身能量偏弱，這年又要大量付出，就像手機一直耗電，體力精神容易透支。記得多休息、量力而為。",
+  凶運: "這幾年的大環境（大運）和這一年本身都對你不太有利，像逆風騎車。健康要多照顧，重大決定宜保守。",
+  搖動: "這年對你八字的各方面都有衝擊，生活變動較多，心情與身體容易不穩，盡量保持作息規律。",
+  納音: "這年的整體氣場和你不太合拍，身體容易小毛病多，要多留意健康。",
+  破格: "平時最能幫你的那股力量，這年被打擊、變弱了，助力少了，身體也較容易出狀況。",
+  太歲: "這年犯太歲，俗稱「太歲當頭」，健康與運勢都容易起伏，凡事多留意、低調一點。",
+  官攻: "這年工作、責任或規矩帶來的壓力較大，容易累，要懂得放鬆，照顧好身體。",
+  殺攻: "這年外來的壓力和衝擊比較猛烈，容易累也容易出意外，健康與安全都要多注意。",
+};
+const YEAR_BLOOD_PLAIN: Record<string, string> = {
+  三刑: "這年容易有碰撞、跌傷或需要動手術之類的事，開車、運動、做粗重工作要小心。",
+  自刑: "這年容易自己不小心弄傷自己，例如切到手、扭傷，做事放慢一點。",
+  七殺: "這年衝擊力較大，容易有突發的意外，出門、開車、運動都要多注意安全。",
+  羊刃: "這年脾氣較急、容易衝動，要注意刀傷、手術與意外，遇事先冷靜。",
+  飛刃: "這年容易有意外見血或破財，出入、駕駛要多小心。",
+  血刃: "這年容易有小傷、見血之事，例如小割傷或小手術，注意安全即可。",
 };
 const WUXING_COLOR: Record<string, string> = {
   木: "text-jade dark:text-jadeDark", 火: "text-seal", 土: "text-amber-700 dark:text-amber-400", 金: "text-gold", 水: "text-sky-700 dark:text-sky-400",
@@ -496,7 +609,7 @@ const toneOf = (name: string): ShenshaTone => SHENSHA_TONE[name] ?? "中";
 // moves the 地支 one step, so 日干's 十二長生 stage also moves one step per decade: a person's life
 // is a contiguous stretch of the book's cycle curve. Heights = the book's curve (STAGE_CURVE_Y);
 // dot colour = the book's 四旺／四平／四低 table. Tap a point (or its column) for the explanation.
-function LifeCurve({ segments, targetYear }: { segments: LifeCurveSegment[]; targetYear: number }) {
+function LifeCurve({ segments, targetYear, birthYear }: { segments: LifeCurveSegment[]; targetYear: number; birthYear: number }) {
   const current = segments.findIndex((sg) => targetYear >= sg.yearStart && targetYear <= sg.yearEnd);
   const [sel, setSel] = useState<number | null>(current >= 0 ? current : null);
   const colW = 84;
@@ -515,7 +628,8 @@ function LifeCurve({ segments, targetYear }: { segments: LifeCurveSegment[]; tar
     const p3 = pts[i + 2] ?? p2;
     d += ` C ${p1.x + (p2.x - p0.x) / 6} ${p1.y + (p2.y - p0.y) / 6}, ${p2.x - (p3.x - p1.x) / 6} ${p2.y - (p3.y - p1.y) / 6}, ${p2.x} ${p2.y}`;
   }
-  const ageText = (sg: LifeCurveSegment) => `${Math.round(sg.ageStart)}~${Math.max(Math.round(sg.ageStart), Math.round(sg.ageEnd) - 1)}歲`;
+  // 虛歲 from the segment's calendar years (birth year = 1歲), matching the teacher's report.
+  const ageText = (sg: LifeCurveSegment) => `${sg.yearStart - birthYear + 1}~${Math.max(sg.yearStart, sg.yearEnd) - birthYear + 1}歲`;
   const selSeg = sel !== null ? segments[sel] : null;
   return simplify(
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
@@ -835,6 +949,7 @@ function PillarColumn({
 
 const RELATION_BADGE: Record<AdjacentRelationType, { char: string; className: string }> = {
   天干合: { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
+  天干遙合: { char: "遙", className: "bg-jade/5 text-jade dark:text-jadeDark border-dashed border-jade/50" },
   地支六合: { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
   "地支三合(半合)": { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
   // Weak / latent 合 (owner ruling 2026-12-05): dashed border, lighter fill.
@@ -850,6 +965,7 @@ const RELATION_BADGE: Record<AdjacentRelationType, { char: string; className: st
 
 const RELATION_PLAIN_EXPLANATION: Record<AdjacentRelationType, string> = {
   天干合: "兩者互相吸引、合作愉快，容易一拍即合",
+  天干遙合: "兩者隔著一柱遙遙相合，有好感、有牽連，但距離遠、不會合化，力量較弱",
   地支六合: "兩者互相扶持、關係和諧，是加分的組合",
   "地支三合(半合)": "兩者有一定的助力和默契，但不如六合那樣完整",
   地支拱合: "兩者有相合的意願，但缺少居中的子午卯酉，屬潛在、較弱的合，助力有限",
@@ -1048,8 +1164,8 @@ function MoreRelations({ others, groups, selectedKey, onSelect }: {
             const key = `o-${i}`;
             const [l, rr] = PAIR_SIDES[r.pillars];
             const name = r.type.replace(/^地支|^天干/, "");
-            return chip(key, RELATION_BADGE[r.type].className, `${l}${rr} ${r.detail.replace(/（力量較弱）$/, "")}`, () =>
-              onSelect({ key, pair: r.pillars, label: `${name}（${r.detail}）`, text: RELATION_PLAIN_EXPLANATION[r.type], level: "branch",
+            return chip(key, RELATION_BADGE[r.type].className, `${l}${rr} ${r.detail.replace(/（[^）]*）$/, "")}`, () =>
+              onSelect({ key, pair: r.pillars, label: `${name}（${r.detail}）`, text: RELATION_PLAIN_EXPLANATION[r.type], level: r.type.startsWith("天干") ? "stem" : "branch",
                 note: DISTANCE_LABEL[r.distance ?? 2] }), true);
           })}
         </div>
@@ -1115,19 +1231,85 @@ function StrengthGauge({ score, category }: { score: number; category: "身強" 
   );
 }
 
+// Ages are 虛歲 (owner ruling 2026-12-05, to match the teacher's 八字终身报告): 1 in the birth
+// year, +1 each calendar year, i.e. 虛歲 = year − birth year + 1 (林祥卫 1981: 46 in 2026, 大運 5~14).
 function ageFromDate(dateStr: string): number {
-  const birth = new Date(dateStr);
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const beforeBirthday =
-    today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate());
-  if (beforeBirthday) age -= 1;
-  return age;
+  return new Date().getFullYear() - new Date(dateStr).getFullYear() + 1;
+}
+/** First calendar year of a 大運 — exactly the worker's rule (tools.ts: year ≥ birth year + ageStart),
+ *  which also decides the 天干/地支 halves used for 凶運. */
+function luckStartYear(dateStr: string, ageStart: number): number {
+  return Math.ceil(new Date(dateStr).getFullYear() + ageStart - 1e-9);
+}
+/** 大運 age range (worker gives exact 周歲 like 4.3–14.3) → 虛歲 of its first and last calendar year. */
+function xuAgeRange(dateStr: string, ageStart: number, ageEnd: number): string {
+  const by = new Date(dateStr).getFullYear();
+  const y0 = luckStartYear(dateStr, ageStart);
+  const y1 = Math.max(y0, luckStartYear(dateStr, ageEnd) - 1);
+  return `${y0 - by + 1}~${y1 - by + 1}`;
 }
 
 // 三組分區標題 (owner request 2026-07-19: "八字全解的排版次序好像不太理想" — 24 張卡片原本平鋪
 // 一路排下去，沒有分組。分成「我是誰」（命局本身，不隨年份變動）／「時機」（大運流年觸發的一切）／
 // 「人生各領域」（感情/子女/健康/財富）三組，並加上小標題，方便掃視與定位。詳見已核准的預覽稿。
+// 「犯太歲（時柱 丙申・投資/子女/下屬）」… → the most serious level only, e.g. 「嚴重太歲」.
+const TAI_SUI_ORDER = ["嚴重太歲", "严重太岁", "重太歲", "重太岁", "犯太歲", "犯太岁"];
+function taiSuiLevel(labels: string[]): string | null {
+  const levels = labels.map((l) => l.split("（")[0].trim());
+  return TAI_SUI_ORDER.find((o) => levels.includes(o)) ?? levels[0] ?? null;
+}
+
+function ProfileField({ k, children }: { k: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-2 min-w-0">
+      <span className="opacity-60 shrink-0 whitespace-nowrap w-[5em]">{k}：</span>
+      <span className="whitespace-nowrap min-w-0">{children}</span>
+    </div>
+  );
+}
+
+// Personal (not definitional) reading of 五行分配: which elements dominate / are scarce, what that
+// role means for THIS day master, and how it lines up with the person's 用神 (all computed values).
+const ROLE_PLAIN: Record<string, string> = {
+  same: "你自己和朋友、同伴、競爭者的力量", gen: "靠山、長輩、學習與保護的力量", out: "才華、表達、創意與付出的力量",
+  ctrl: "賺錢、理財與掌控的力量", ctrlby: "事業、責任、規矩與壓力的力量",
+};
+const GEN_OF: Record<string, string> = { 木: "火", 火: "土", 土: "金", 金: "水", 水: "木" };
+const CTRL_OF: Record<string, string> = { 木: "土", 火: "金", 土: "水", 金: "木", 水: "火" };
+function roleOf(el: string, dmEl: string): string {
+  if (el === dmEl) return "same";
+  if (GEN_OF[el] === dmEl) return "gen";
+  if (GEN_OF[dmEl] === el) return "out";
+  if (CTRL_OF[dmEl] === el) return "ctrl";
+  return "ctrlby";
+}
+function wuxingPersonal(dist: { element: string; percent: number }[], dmEl: string, useful: string[]): string {
+  const sorted = [...dist].sort((a, b) => b.percent - a.percent);
+  const top = sorted[0];
+  const second = sorted[1];
+  const minP = sorted[sorted.length - 1].percent;
+  const lows = sorted.filter((w) => w.percent <= Math.max(minP, 5));
+  const parts: string[] = [];
+  parts.push(`你的八字裡「${top.element}」最多（${top.percent}%），代表${ROLE_PLAIN[roleOf(top.element, dmEl)]}在你身上最明顯；「${second.element}」其次（${second.percent}%），是${ROLE_PLAIN[roleOf(second.element, dmEl)]}。`);
+  if (lows.length && lows[0] !== top) {
+    parts.push(`最少的是${lows.map((w) => `「${w.element}」（${w.percent}%）`).join("、")}，也就是${lows.map((w) => ROLE_PLAIN[roleOf(w.element, dmEl)]).join("，以及")}比較不足。`);
+  }
+  const usefulLow = useful.filter((u) => lows.some((w) => w.element === u));
+  const usefulTop = useful.filter((u) => u === top.element || u === second.element);
+  if (useful.length) {
+    if (usefulLow.length) {
+      parts.push(`對你最有幫助的五行是${useful.join("、")}，其中${usefulLow.join("、")}正好是你八字裡最缺的——就像田地缺水，要從生活中「借」進來：多用${usefulLow.map((e) => ELEMENT_COLOR_SHORT[e]).join("、")}，多往${usefulLow.map((e) => ELEMENT_DIRECTION_SHORT[e]).join("、")}方發展。`);
+    } else if (usefulTop.length) {
+      parts.push(`對你最有幫助的五行是${useful.join("、")}，你八字裡本身就有不少${usefulTop.join("、")}，好好發揮就是你的優勢。`);
+    } else {
+      parts.push(`對你最有幫助的五行是${useful.join("、")}，生活中可以多借助它們的力量。`);
+    }
+  }
+  if (!useful.includes(top.element)) parts.push(`「${top.element}」已經很多，不需要再刻意加強。`);
+  parts.push("五行多或少本身沒有好壞，重點是讓整體平衡。");
+  return parts.join("");
+}
+
 function SectionHeading({ n, label }: { n: string; label: string }) {
   return simplify(
     <p className="text-xs font-semibold text-gold tracking-wide flex items-center gap-2 pt-2">
@@ -1346,6 +1528,61 @@ function usefulElementList(tenGods: string[], dayMasterElement: string): string[
   return usefulGodElements(tenGods, dayMasterElement).split("");
 }
 
+// 「AI 詳解」 (owner request 2026-12-05): a friendly, plain-language explanation of results that are
+// ALREADY calculated from the 讲义 rules. The worker recomputes the chart and only asks the AI to
+// explain those results; nothing here or there changes any calculation. Loaded on tap (costs an AI
+// call), cached per person+topic while the page is open.
+const aiExplainCache = new Map<string, string>();
+function renderAiText(text: string): ReactNode {
+  return text.split(/\n+/).map((raw, i) => {
+    const line = raw.replace(/\*\*/g, "").replace(/^#+\s*/, "").trim();
+    if (!line || /^[-—=]{3,}$/.test(line)) return null;
+    const heading = /^#/.test(raw.trim()) || (/^(\p{Extended_Pictographic}|\d+[.、]|[一二三四五六七八九十]+、)/u.test(line) && line.length <= 40);
+    if (heading) return <p key={i} className="font-semibold text-gold mt-2 first:mt-0">{line}</p>;
+    if (line.startsWith("一句話總結") || line.startsWith("一句话总结")) return <p key={i} className="mt-2 p-2 rounded bg-gold/10 font-medium">{line}</p>;
+    return <p key={i} className="mt-1">{line.replace(/^[-*•]\s*/, "・")}</p>;
+  });
+}
+function AiExplain({ birthDatetime, isMale, topic, year, luckGanzhi, data, big, label = "白話詳解" }: { birthDatetime: string; isMale: boolean; topic: BaziExplainTopic; year?: number; luckGanzhi?: string; data?: () => unknown; big?: boolean; label?: string }) {
+  const key = `${birthDatetime}|${isMale}|${topic}|${year ?? ""}|${luckGanzhi ?? ""}`;
+  const [text, setText] = useState<string | null>(aiExplainCache.get(key) ?? null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { setText(aiExplainCache.get(key) ?? null); setOpen(false); setErr(null); }, [key]);
+  async function load() {
+    if (open) { setOpen(false); return; }
+    setOpen(true);
+    if (text) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await getBaziExplain(birthDatetime, isMale, topic, year, data?.(), luckGanzhi);
+      aiExplainCache.set(key, r.text);
+      setText(r.text);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "白話詳解暫時無法使用，請稍後再試");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className={big ? "" : "mt-2"}>
+      <button type="button" onClick={load}
+        className={`${big ? "text-xs px-3 py-1" : "text-[11px] px-2 py-0.5"} rounded-full border ${open ? "border-gold bg-gold/15 text-gold" : "border-gold/50 text-gold hover:bg-gold/10"}`}>
+        ✨ {label}{open ? " ▴" : " ▾"}
+      </button>
+      {open && simplify(
+        <div className="mt-2 p-3 rounded-lg border border-gold/30 bg-white/70 dark:bg-black/20 text-xs leading-relaxed">
+          {busy ? <p className="opacity-60">正在整理白話說明，約需 20–60 秒…</p>
+            : err ? <p className="text-seal">{err}</p>
+            : text ? <>{renderAiText(text)}<p className="mt-2 text-[10px] opacity-40">以上由 AI 依已算出的結果改寫成白話，僅供參考；結論以上方計算為準。</p></>
+            : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function BaziComprehensive() {
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
@@ -1354,8 +1591,47 @@ export default function BaziComprehensive() {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [result, setResult] = useState<BaziComprehensiveResponse | null>(null);
   const [luckCycles, setLuckCycles] = useState<LuckCyclesResponse | null>(null);
-  const [openTaiSui, setOpenTaiSui] = useState<string | null>(null);
-  const [profileInfo, setProfileInfo] = useState<"wealth" | "stem" | "branch" | null>(null);
+  const [profileInfo, setProfileInfo] = useState<"wealth" | "stem" | "branch" | "extras" | "wuxing" | null>(null);
+  const [openYear, setOpenYear] = useState<number | null>(null);
+  // Tapped cell in the 流年太岁 / 流月 grids — explained in ONE full-width box under the grid
+  // (owner 2026-12-05: the in-column text was squeezed one character per line in narrow columns).
+  const [gridCell, setGridCell] = useState<{ grid: "year" | "month" | "luck"; label: string; cell: string; pillar: Pillar } | null>(null);
+  const [openLuck, setOpenLuck] = useState<string | null>(null);
+  const gridCellProps = (grid: "year" | "month" | "luck", label: string, pillar: Pillar) => ({
+    selectedCell: gridCell?.grid === grid && gridCell.label === label ? gridCell.cell : null,
+    onCell: (c: string) => { setGridCell(gridCell?.grid === grid && gridCell.label === label && gridCell.cell === c ? null : { grid, label, cell: c, pillar }); if (grid === "year") setOpenYear(null); if (grid === "luck") setOpenLuck(null); },
+  });
+  // 白話詳解 per section: the results this page already shows for that section (narratives, citations and
+  // the duplicate charts stripped). The worker recomputes the core facts itself and uses these as the rest.
+  const sectionData = (n: 1 | 2 | 3): unknown => {
+    if (!result) return null;
+    if (n === 1) return {
+      命卦: `${result.guaStarName}星命・${result.guaTrigram}卦`, chart: result.chart, dayMasterStrength: result.dayMasterStrength,
+      dayPillarProfile: result.dayPillarProfile, pattern: result.pattern, successFailure: result.successFailure,
+      adjacentPillarRelations: result.adjacentPillarRelations, otherPillarRelations: result.otherPillarRelations, groupRelations: result.groupRelations,
+      natalShensha: result.shensha.map((x) => `${x.name}（${x.pillars.join("")}）`), lifeStages: result.lifeStages, lifeCurve: result.lifeCurve,
+      natalExtras: result.natalExtras, wuxingDistribution: result.wuxingDistribution, wealthDna: wealth?.wealthDna,
+    };
+    if (n === 2) return {
+      luckCycles: luckCycles?.luckCycles,
+      years: luckCycles?.taiSuiByYear.map((y) => ({ year: y.year, ganzhi: y.stem + y.yearBranch, tenGod: y.stemTenGod, taiSui: y.labels, temple: y.temple, analysis: y.analysis })),
+      thisYear: yearlyFortune && { year: yearlyFortune.targetYear, ganzhi: yearlyFortune.yearGanzhi, tenGod: yearlyFortune.yearTenGod, currentLuckCycle: yearlyFortune.currentLuckCycle,
+        taiSui: yearlyFortune.taiSuiLabels, combinations: yearlyFortune.combinations, months: yearlyFortune.monthlyPillars.map((m) => `${m.monthLabel} ${m.ganzhi} ${m.tenGod}`) },
+      guiRen: result.guiRen, yiMa: result.yiMa, taoHua: result.taoHua, wenChang: result.wenChang,
+      dangerPatterns: result.dangerPatterns, voidActivation: result.voidActivation, fuYinFanYin: result.fuYinFanYin,
+    };
+    const { chart: _c, ...w } = wealth ?? ({} as Record<string, unknown>);
+    void _c;
+    return { relationshipTiming: result.relationshipTiming, childrenPalace: result.childrenPalace, health: result.health, wealth: w };
+  };
+  const gridCellBox = (grid: "year" | "month" | "luck") => gridCell?.grid === grid && (
+    <div className="mt-3 p-3 rounded-lg border border-gold/30 bg-gold/5 relative">
+      <button type="button" onClick={() => setGridCell(null)} className="absolute top-1.5 right-2 text-xs opacity-50 hover:opacity-100" aria-label="關閉">✕</button>
+      <CellExplain label={gridCell.label} pillar={gridCell.pillar} cell={gridCell.cell} />
+    </div>
+  );
+  const [submitted, setSubmitted] = useState<{ birthDatetime: string; isMale: boolean } | null>(null);
+  const [openYearItem, setOpenYearItem] = useState<string | null>(null);
   const [yearlyFortune, setYearlyFortune] = useState<YearlyFortuneResponse | null>(null);
   const [wealth, setWealth] = useState<WealthAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1399,6 +1675,7 @@ export default function BaziComprehensive() {
     try {
       const birthDatetime = `${date}T${time}:00`;
       const isMale = gender === "male";
+      setSubmitted({ birthDatetime, isMale });
       const [comprehensive, cycles, fortune, wealthAnalysis] = await Promise.all([
         getBaziComprehensive(birthDatetime, isMale, Number(year)),
         getLuckCycles(birthDatetime, isMale),
@@ -1507,65 +1784,83 @@ export default function BaziComprehensive() {
         <div className="mt-6 space-y-5">
           {/* ① 我是誰 — 命局本身 */}
           <SectionHeading n="①" label="我是誰" />
+          {submitted && (
+            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} topic="section1" year={result.targetYear}
+              data={() => sectionData(1)} label="白話詳解：我是誰" big />
+          )}
 
           {/* 個人資料（含八字圖表） */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
             <p className="text-xs opacity-60 mb-3">個人資料</p>
 
-            <div className="flex flex-col sm:flex-row gap-4 sm:items-center mb-4">
-              <div className="flex items-center gap-3 border border-gold/40 bg-gold/5 rounded-lg px-4 py-3 shrink-0">
+            {/* 2026-12-05 relayout (owner: "still not aligned"): one grid of label/value fields that
+                wraps by available width — every field is a fixed label column + a no-wrap value, so
+                nothing breaks mid-line; 五行分配 gets its own full-width row with evenly spaced bars. */}
+            <div className="flex flex-col sm:flex-row gap-4 sm:items-start mb-4">
+              <div className="flex items-center gap-3 border border-gold/40 bg-gold/5 rounded-lg px-4 py-3 shrink-0 self-start">
                 <div>
                   <p className="text-sm font-semibold text-gold leading-tight">{result.guaStarName}星命</p>
                   <p className="text-xs opacity-60 leading-tight mt-0.5">{result.guaTrigram}卦</p>
                 </div>
                 <span className="text-3xl text-seal leading-none">{TRIGRAM_UNICODE[result.guaTrigram] ?? ""}</span>
               </div>
-
-              {/* 3rd column (owner request 2026-12-02, modeled on a reference app's 客戶資料 box):
-                  五行強弱 + 天干/地支用神 as elements, beside the 空亡 rows. Row 1's 命主/財富能量
-                  spans columns 2-3 since it's the longest line. */}
-              <div className="grid sm:grid-cols-[auto_auto_1fr] gap-x-8 gap-y-1.5 text-xs flex-1">
-                <div>
-                  <span className="opacity-60">姓名：</span>{name || "－"} <span className="opacity-60">性別：</span>{gender === "male" ? "男" : "女"} <span className="opacity-60">年齡：</span>{ageFromDate(date)}歲
-                </div>
-                <div className="sm:col-span-2">
-                  <span className="opacity-60">命主：</span>
-                  <span className="font-medium text-gold">
-                    {result.chart.day.stem}{STEM_ELEMENT[result.chart.day.stem]}
-                  </span>
-                  {wealth && (
-                    <>
-                      {" "}<span className="opacity-60">財富能量：</span>
-                      <span className="font-medium text-gold">{wealth.wealthDna.wealthElement}</span>
-                      <InfoDot active={profileInfo === "wealth"} onClick={() => setProfileInfo(profileInfo === "wealth" ? null : "wealth")} />
-                    </>
-                  )}
-                </div>
-                <div><span className="opacity-60">陽曆生辰：</span>{date} {time}</div>
-                {result.dayPillarProfile ? (
-                  <div><span className="opacity-60">日空亡：</span>{result.dayPillarProfile.voidBranches.join("、")}</div>
-                ) : (
-                  <div />
+              <div className="flex-1 min-w-0 grid grid-cols-[repeat(auto-fill,minmax(15.5rem,1fr))] gap-x-6 gap-y-1.5 text-xs">
+                <ProfileField k="姓名">{name || "－"}</ProfileField>
+                <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{ageFromDate(date)}歲</ProfileField>
+                <ProfileField k="生肖">{result.chart.zodiac}</ProfileField>
+                <ProfileField k="陽曆生辰">{date} {time}</ProfileField>
+                <ProfileField k="農曆生辰">{result.chart.lunarDateStr} {result.chart.hour.branch}時</ProfileField>
+                <ProfileField k="空亡">
+                  {result.dayPillarProfile && <>日 {result.dayPillarProfile.voidBranches.join("")}　</>}年 {result.yearVoidBranches.join("")}
+                </ProfileField>
+                <ProfileField k="命主">
+                  <span className="font-medium text-gold">{result.chart.day.stem}{STEM_ELEMENT[result.chart.day.stem]}</span>
+                </ProfileField>
+                {wealth && (
+                  <ProfileField k="財富能量">
+                    <span className="font-medium text-gold">{wealth.wealthDna.wealthElement}</span>
+                    <InfoDot active={profileInfo === "wealth"} onClick={() => setProfileInfo(profileInfo === "wealth" ? null : "wealth")} />
+                  </ProfileField>
                 )}
-                <div className="sm:whitespace-nowrap">
-                  <span className="opacity-60">五行強弱：</span>
+                <ProfileField k="五行強弱">
                   <span className="font-medium text-gold">{result.dayMasterStrength.category}</span>
                   <span className="opacity-50">（{result.dayMasterStrength.score}分）</span>
-                </div>
-                <div><span className="opacity-60">農曆生辰：</span>{result.chart.lunarDateStr} {result.chart.hour.branch}時 <span className="opacity-60">生肖：</span>{result.chart.zodiac}</div>
-                <div><span className="opacity-60">年空亡：</span>{result.yearVoidBranches.join("、")}</div>
-                <div className="sm:whitespace-nowrap">
-                  <span className="opacity-60">天干用神：</span>
-                  <span className="font-medium text-jade dark:text-jadeDark">
-                    {rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}
-                  </span>
+                </ProfileField>
+                <ProfileField k="天干用神">
+                  <span className="font-medium text-jade dark:text-jadeDark">{rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}</span>
                   <InfoDot active={profileInfo === "stem"} onClick={() => setProfileInfo(profileInfo === "stem" ? null : "stem")} />
-                  {"　"}<span className="opacity-60">地支用神：</span>
-                  <span className="font-medium text-jade dark:text-jadeDark">
-                    {rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}
-                  </span>
+                </ProfileField>
+                <ProfileField k="地支用神">
+                  <span className="font-medium text-jade dark:text-jadeDark">{rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}</span>
                   <InfoDot active={profileInfo === "branch"} onClick={() => setProfileInfo(profileInfo === "branch" ? null : "branch")} />
-                </div>
+                </ProfileField>
+                {result.natalExtras && (
+                  <>
+                    <ProfileField k="命宮">
+                      {result.natalExtras.mingGong}
+                      <InfoDot active={profileInfo === "extras"} onClick={() => setProfileInfo(profileInfo === "extras" ? null : "extras")} />
+                    </ProfileField>
+                    <ProfileField k="胎元">{result.natalExtras.taiYuan}</ProfileField>
+                    <ProfileField k="胎息">{result.natalExtras.taiXi}</ProfileField>
+                  </>
+                )}
+                {result.wuxingDistribution && (
+                  <div className="col-span-full flex items-center gap-2 pt-1.5 mt-0.5 border-t border-black/5 dark:border-white/10">
+                    <span className="opacity-60 shrink-0 w-[5em]">五行分配：</span>
+                    <div className="flex-1 grid grid-cols-5 gap-x-3 max-w-xl">
+                      {result.wuxingDistribution.map((w) => (
+                        <span key={w.element} className="flex items-center gap-1 min-w-0">
+                          <span className={`font-medium ${WUXING_COLOR[w.element]}`}>{w.element}</span>
+                          <span className="flex-1 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                            <span className={`block h-full ${WUXING_BG[w.element]}`} style={{ width: `${w.percent}%` }} />
+                          </span>
+                          <span className="opacity-60 tabular-nums w-[2.4em] text-right">{w.percent}%</span>
+                        </span>
+                      ))}
+                    </div>
+                    <InfoDot active={profileInfo === "wuxing"} onClick={() => setProfileInfo(profileInfo === "wuxing" ? null : "wuxing")} />
+                  </div>
+                )}
               </div>
             </div>
             {profileInfo && (
@@ -1583,6 +1878,18 @@ export default function BaziComprehensive() {
                   <UsefulGodAdvice title="天干用神" elements={rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="stem" />
                 ) : profileInfo === "branch" ? (
                   <UsefulGodAdvice title="地支用神" elements={rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="branch" />
+                ) : profileInfo === "extras" && result.natalExtras ? simplify(
+                  <p className="text-xs leading-relaxed">
+                    你的命宮是<b>{result.natalExtras.mingGong}</b>，像是你人生的「主場」，反映你一生性格的底色、比較常遇到的處境；
+                    胎元是<b>{result.natalExtras.taiYuan}</b>，代表你在媽媽肚子裡成形時的先天根基與體質；
+                    胎息是<b>{result.natalExtras.taiXi}</b>，代表你內心深處、不輕易表露的想法與個性。
+                    這三項是四柱以外的補充參考，本頁其他判斷（用神、運勢等）都不以它們為準，所以不必擔心好壞，也不用刻意去補。
+                  </p>
+                ) : profileInfo === "wuxing" && result.wuxingDistribution ? simplify(
+                  <p className="text-xs leading-relaxed">
+                    {wuxingPersonal(result.wuxingDistribution, STEM_ELEMENT[result.chart.day.stem],
+                      [...new Set([...rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]), ...rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem])])])}
+                  </p>
                 ) : null}
               </div>
             )}
@@ -1703,7 +2010,7 @@ export default function BaziComprehensive() {
           </div>
 
           {result.lifeCurve?.length > 0 && (
-            <LifeCurve segments={result.lifeCurve} targetYear={result.targetYear} />
+            <LifeCurve segments={result.lifeCurve} targetYear={result.targetYear} birthYear={new Date(date).getFullYear()} />
           )}
 
           {/* 迷你八字盤 sentinel — owner: worried the full chart takes over the whole screen on
@@ -1930,22 +2237,104 @@ export default function BaziComprehensive() {
 
           {/* ② 時機 — 大運流年怎麼走 */}
           <SectionHeading n="②" label="時機" />
+          {submitted && (
+            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} topic="section2" year={result.targetYear}
+              data={() => sectionData(2)} label="白話詳解：時機" big />
+          )}
 
           {/* 八字流年大運圖表 */}
           {luckCycles && (
             <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
               <p className="text-xs opacity-60 mb-3">
-                大運（{luckCycles.luckCycles.forward ? "順排" : "逆排"}，起運年齡 {luckCycles.luckCycles.startAge} 岁）
+                大運（{luckCycles.luckCycles.forward ? "順排" : "逆排"}，起運：虛歲 {xuAgeRange(date, luckCycles.luckCycles.startAge, luckCycles.luckCycles.startAge + 10).split("~")[0]} 岁）
               </p>
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-                {luckCycles.luckCycles.pillars.map((p, i) => (
-                  <div key={i} className="border border-black/10 dark:border-white/10 rounded-lg p-2 text-center">
-                    <p className="text-[11px] opacity-50">{p.ageStart}-{p.ageEnd}岁</p>
-                    <p className="text-sm font-medium mt-0.5">{p.ganzhi}</p>
-                    <p className="text-[11px] opacity-60">{p.tenGod}</p>
-                  </div>
-                ))}
+              {/* 大運 laid out like 流年 (owner 2026-12-05). 讲义 p.252: 天干管上五年，地支管下五年 — shown once,
+                  as a bracket at the right of the row (a one-line note on phones, where the cards wrap). */}
+              <p className="sm:hidden text-[10px] opacity-60 mb-2">每個大運十年：上面的天干管<b className="text-gold">前5年</b>，下面的地支管<b className="text-gold">後5年</b>。</p>
+              <div className="grid grid-cols-4 sm:grid-cols-[repeat(8,minmax(0,1fr))_auto] gap-2">
+                {luckCycles.luckCycles.pillars.map((p) => {
+                  const xu = xuAgeRange(date, p.ageStart, p.ageEnd);
+                  const y0 = p.startYear ?? luckStartYear(date, p.ageStart);
+                  const pillar = { stem: p.ganzhi[0], branch: p.ganzhi[1], stemTenGod: p.tenGod, hiddenStems: p.hiddenStems ?? [] };
+                  const a = p.analysis;
+                  const open = openLuck === p.ganzhi;
+                  const current = result.targetYear >= y0 && result.targetYear <= y0 + 9;
+                  const word = (fav: boolean) => <span className={fav ? "text-jade dark:text-jadeDark" : "text-seal"}>{fav ? "順" : "慎"}</span>;
+                  return (
+                    <div key={p.ganzhi}>
+                      <PillarColumn label={`${xu}歲`} pillar={pillar} {...gridCellProps("luck", `${xu}歲`, pillar)} />
+                      <button
+                        type="button"
+                        onClick={() => { setOpenLuck(open ? null : p.ganzhi); setGridCell(null); }}
+                        className={`mt-1.5 w-full h-12 rounded-md border px-1 flex flex-col items-center justify-center leading-tight ${open ? "border-gold bg-gold/15" : current ? "border-gold" : "border-gold/40 hover:bg-gold/10"}`}
+                      >
+                        <span className="text-[11px] font-medium whitespace-nowrap">
+                          {a ? <>前{word(a.stem.favourable)}・後{word(a.branch.favourable)}</> : `${y0}–${String(y0 + 9).slice(-2)}`}
+                        </span>
+                        <span className="text-[10px] text-gold mt-0.5 whitespace-nowrap">{current ? "目前・" : ""}{y0}年起 {open ? "▴" : "▾"}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+                <div className="hidden sm:flex flex-col" aria-hidden="true">
+                  <div className="h-9" />
+                  {(["前5年", "後5年"] as const).map((t) => (
+                    <div key={t} className="h-16 flex items-center gap-1">
+                      <span className="w-1.5 h-12 border-y border-r border-gold/70 rounded-r-sm" />
+                      <span className="text-[10px] text-gold font-medium [writing-mode:vertical-rl] [text-orientation:upright] tracking-widest">{t}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
+              {gridCellBox("luck")}
+              {(() => {
+                const p = luckCycles.luckCycles.pillars.find((x) => x.ganzhi === openLuck);
+                const a = p?.analysis;
+                if (!p || !a) return null;
+                const y0 = p.startYear ?? luckStartYear(date, p.ageStart);
+                const halfRow = (icon: string, label: string, from: number, h: LuckHalf) => (
+                  <>
+                    <span className="text-gold font-medium">{icon} {label}</span>
+                    <div>
+                      <span className="opacity-60">{from}–{from + 4}年・{h.char}　</span>
+                      {h.favourable
+                        ? <>這五年<b className="text-jade dark:text-jadeDark">對你有利</b>，走「{h.tenGod}運」，適合{LUCK_GOD_GOOD[h.tenGod] ?? ""}。</>
+                        : <>這五年<b className="text-seal">對你較不利</b>，走「{h.tenGod}運」：仍可{LUCK_GOD_GOOD[h.tenGod] ?? ""}，但要小心{LUCK_GOD_BAD[h.tenGod] ?? ""}，凡事宜穩。</>}
+                      {h.hua && <span className="block opacity-70">（{h.char}{h.hua}，所以按「{h.tenGod}」來看。）</span>}
+                    </div>
+                  </>
+                );
+                const family = plainFamily(a.liuQin);
+                const areas = plainAreas(a.relations);
+                return simplify(
+                  <div className="mt-3 p-4 rounded-lg border border-gold/30 bg-gold/5 text-xs leading-relaxed relative">
+                    <button type="button" onClick={() => setOpenLuck(null)} className="absolute top-2 right-3 text-xs opacity-50 hover:opacity-100" aria-label="關閉">✕</button>
+                    <p className="font-semibold text-sm mb-2">{p.ganzhi}大運・{y0}–{y0 + 9}年（{xuAgeRange(date, p.ageStart, p.ageEnd)}歲）這十年怎麼走</p>
+                    <div className="grid sm:grid-cols-[6em_1fr] gap-x-3 gap-y-2">
+                      {halfRow("🌅", "前5年", y0, a.stem)}
+                      {halfRow("🌇", "後5年", y0 + 5, a.branch)}
+                      <span className="text-gold font-medium">👪 家人</span>
+                      <div>{family.length ? family.map((f, i) => <div key={i}><b>{f.who}</b>：{f.text}</div>) : "家人關係沒有特別的變動提醒。"}</div>
+                      {areas.length > 0 && <>
+                        <span className="text-gold font-medium">🧭 生活範圍</span>
+                        <div>{areas.map((ar, i) => <div key={i}><b>{ar.area}</b>：{ar.text}</div>)}</div>
+                      </>}
+                      {(a.groups.length > 0 || a.shakes) && <>
+                        <span className="text-gold font-medium">⚡ 特別提醒</span>
+                        <div>
+                          {a.groups.map((g, i) => {
+                            const el = g.match(/[三會合]+(.)局/)?.[1];
+                            return <div key={i}>{g.includes("不成") ? `差一點組成${el}局，但力量不足，影響不大。` : `這十年和你的八字組成「${el}局」，${el}的力量明顯變強。`}</div>;
+                          })}
+                          {a.shakes && <div>這十年對你八字的各方面都有衝擊，生活變動較多，健康要多留意。</div>}
+                        </div>
+                      </>}
+                    </div>
+                    <p className="mt-2 text-[10px] opacity-40">術語：前5年 {a.stem.char}（{a.stem.originalTenGod}{a.stem.hua ? `→${a.stem.tenGod}` : ""}・{a.stem.favourable ? "喜用" : "忌"}）、後5年 {a.branch.char}（{a.branch.originalTenGod}{a.branch.hua ? `→${a.branch.tenGod}` : ""}・{a.branch.favourable ? "喜用" : "忌"}）{[...a.liuQin, ...a.relations, ...a.groups].length ? "、" : ""}{[...a.liuQin, ...a.relations, ...a.groups].join("、")}</p>
+                    {submitted && <AiExplain key={p.ganzhi} birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} topic="luck" luckGanzhi={p.ganzhi} label={`白話詳解：${p.ganzhi}大運`} />}
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -1962,40 +2351,103 @@ export default function BaziComprehensive() {
                     <PillarColumn
                       label={String(y.year)}
                       pillar={{ stem: y.stem, branch: y.yearBranch, stemTenGod: y.stemTenGod, hiddenStems: y.hiddenStems }}
+                      {...gridCellProps("year", String(y.year), { stem: y.stem, branch: y.yearBranch, stemTenGod: y.stemTenGod, hiddenStems: y.hiddenStems })}
                     />
-                    {y.labels.length ? (
-                      <div className="mt-1 space-y-1">
-                        {y.labels.map((l, i) => {
-                          const hit = y.hits?.[i];
-                          const key = `${y.year}-${i}`;
-                          const note = hit ? TAI_SUI_PILLAR_NOTE[hit.natalPillar] : undefined;
-                          return (
-                            <div key={i}>
-                              <button
-                                type="button"
-                                onClick={() => setOpenTaiSui(openTaiSui === key ? null : key)}
-                                className="w-full text-[10px] leading-snug text-center text-seal font-medium underline decoration-dotted underline-offset-2"
-                              >
-                                {l}
-                              </button>
-                              {openTaiSui === key && note && (
-                                <p className="text-[10px] leading-snug mt-1 p-1.5 rounded bg-seal/5 border border-seal/20 text-left">
-                                  {hit!.natalPillar}柱：{note}
-                                </p>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-[10px] text-center mt-1 opacity-40">无太岁交涉</p>
-                    )}
-                    {y.temple && y.temple.length > 0 && (
-                      <p className="text-[9px] text-center mt-1 opacity-45">生肖：{y.temple.join("・")}太岁</p>
-                    )}
+                    {/* Owner 2026-12-05: one tidy, same-height footer per year — just the 太歲 level and the
+                        number of reminders; all details open in the full-width panel below the grid. */}
+                    {(() => {
+                      const level = taiSuiLevel(y.labels);
+                      const n = (y.analysis?.health.length ?? 0) + (y.analysis?.bloodLight.length ?? 0);
+                      const open = openYear === y.year;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => { setOpenYear(open ? null : y.year); setOpenYearItem(null); setGridCell(null); }}
+                          className={`mt-1.5 w-full h-12 rounded-md border px-1 flex flex-col items-center justify-center leading-tight ${open ? "border-gold bg-gold/15" : "border-gold/40 hover:bg-gold/10"}`}
+                        >
+                          <span className={`text-[11px] font-medium whitespace-nowrap ${level ? "text-seal" : "opacity-40"}`}>{level ?? "無太歲"}</span>
+                          <span className="text-[10px] text-gold mt-0.5 whitespace-nowrap">{n ? `${n}項提醒` : "較平穩"} {open ? "▴" : "▾"}</span>
+                        </button>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
+              {gridCellBox("year")}
+              {(() => {
+                const y = luckCycles.taiSuiByYear.find((t) => t.year === openYear);
+                const a = y?.analysis;
+                if (!y || !a) return null;
+                const chip = (key: string, text: string, cls: string) => (
+                  <button key={key} type="button" onClick={() => setOpenYearItem(openYearItem === key ? null : key)}
+                    className={`px-2 py-0.5 rounded-full border text-[11px] leading-snug ${cls} ${openYearItem === key ? "ring-2 ring-gold" : ""}`}>
+                    {text}
+                  </button>
+                );
+                const explainOf = (key: string | null): string | null => {
+                  if (!key) return null;
+                  const [kind, name] = [key.slice(0, 1), key.slice(2)];
+                  if (kind === "h") return YEAR_HEALTH_PLAIN[name] ?? null;
+                  if (kind === "b") return YEAR_BLOOD_PLAIN[name] ?? null;
+                  if (kind === "s") return YEAR_SHENSHA_PLAIN[name] ?? null;
+                  return null;
+                };
+                const sel = explainOf(openYearItem);
+                const family = plainFamily(a.liuQin);
+                const areas = plainAreas(a.relations);
+                const good = a.shensha.filter((n) => SHENSHA_YEAR_TONE[n] === "吉");
+                return simplify(
+                  <div className="mt-3 p-4 rounded-lg border border-gold/30 bg-gold/5 text-xs leading-relaxed relative">
+                    <button type="button" onClick={() => setOpenYear(null)} className="absolute top-2 right-3 text-xs opacity-50 hover:opacity-100" aria-label="關閉">✕</button>
+                    <p className="font-semibold text-sm mb-2">{y.year}年（{y.stem}{y.yearBranch}）這一年要注意什麼</p>
+                    <div className="grid sm:grid-cols-[6em_1fr] gap-x-3 gap-y-2">
+                      <span className="text-gold font-medium">🏮 太歲</span>
+                      <div>
+                        {y.labels.length ? y.labels.map((l, i) => {
+                          const hit = y.hits?.[i];
+                          const area = l.match(/・([^）]*)）/)?.[1]?.replace(/\//g, "、");
+                          return (
+                            <div key={i} className={i ? "mt-1" : ""}>
+                              <b className="text-seal">{l.split("（")[0]}</b>{area && <>：這年要多留意<b>{area}</b>方面</>}
+                              {hit && <span className="block opacity-80">{TAI_SUI_PILLAR_NOTE[hit.natalPillar]}</span>}
+                            </div>
+                          );
+                        }) : "這年沒有犯太歲。"}
+                        {y.temple && y.temple.length > 0 && <span className="block opacity-60 mt-0.5">以生肖來看：{y.temple.join("・")}太歲（可參考上方「太歲宜忌」）。</span>}
+                      </div>
+                      <span className="text-gold font-medium">🩺 身體</span>
+                      <div>
+                        {a.health.length ? <>有 <b>{a.health.length}</b> 個健康提醒，這年要多照顧身體、避免過勞。點下面看原因：</> : "沒有特別的健康提醒。"}
+                        {a.health.length > 0 && <div className="flex flex-wrap gap-1 mt-1">{a.health.map((h) => chip(`h-${h.name}`, HEALTH_PLAIN_NAME[h.name] ?? h.name, "bg-seal/10 text-seal border-seal/40"))}</div>}
+                      </div>
+                      <span className="text-gold font-medium">🛡️ 安全</span>
+                      <div>
+                        {a.bloodLight.length ? <>有 <b>{a.bloodLight.length}</b> 個見血／意外提醒，開車、運動、動刀（手術）都要多小心：</> : "沒有特別的意外或見血提醒。"}
+                        {a.bloodLight.length > 0 && <div className="flex flex-wrap gap-1 mt-1">{a.bloodLight.map((b) => chip(`b-${b}`, BLOOD_PLAIN_NAME[b] ?? b, "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/40"))}</div>}
+                      </div>
+                      <span className="text-gold font-medium">👪 家人</span>
+                      <div>{family.length ? family.map((f, i) => <div key={i}><b>{f.who}</b>：{f.text}</div>) : "家人關係沒有特別的變動提醒。"}</div>
+                      {areas.length > 0 && <>
+                        <span className="text-gold font-medium">🧭 生活範圍</span>
+                        <div>{areas.map((ar, i) => <div key={i}><b>{ar.area}</b>：{ar.text}</div>)}</div>
+                      </>}
+                      {a.shensha.length > 0 && <>
+                        <span className="text-gold font-medium">✨ 這年的星</span>
+                        <div>
+                          {good.length > 0 && <span>有{good.length === a.shensha.length ? "" : "部分"}吉星幫忙。</span>}點星名看意思：
+                          <div className="flex flex-wrap gap-1 mt-1">{a.shensha.map((n) => chip(`s-${n}`, n,
+                            SHENSHA_YEAR_TONE[n] === "吉" ? "bg-jade/10 text-jade dark:text-jadeDark border-jade/40"
+                            : SHENSHA_YEAR_TONE[n] === "凶" ? "bg-seal/10 text-seal border-seal/40" : "bg-gold/10 text-gold border-gold/40"))}</div>
+                        </div>
+                      </>}
+                    </div>
+                    {sel && <p className="mt-2 p-2 rounded bg-white/80 dark:bg-black/25 leading-snug">{sel}</p>}
+                    <p className="mt-2 text-[10px] opacity-40">術語：{[...a.health.map((h) => h.name), ...a.bloodLight, ...a.liuQin, ...a.relations, ...a.groups].join("、") || "－"}</p>
+                    {/* Owner 2026-12-05: keep this per-year 白話詳解 alongside the per-section ones. */}
+                    {submitted && <AiExplain key={y.year} birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} topic="year" year={y.year} label={`白話詳解：${y.year}年`} />}
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -2008,9 +2460,11 @@ export default function BaziComprehensive() {
                     key={m.monthLabel}
                     label={m.monthLabel}
                     pillar={{ stem: m.ganzhi[0], branch: m.ganzhi[1], stemTenGod: m.tenGod, hiddenStems: m.hiddenStems }}
+                    {...gridCellProps("month", m.monthLabel, { stem: m.ganzhi[0], branch: m.ganzhi[1], stemTenGod: m.tenGod, hiddenStems: m.hiddenStems })}
                   />
                 ))}
               </div>
+              {gridCellBox("month")}
             </div>
           )}
 
@@ -2046,7 +2500,7 @@ export default function BaziComprehensive() {
                 <div>
                   <span className="opacity-60">当前大運：</span>
                   {yearlyFortune.currentLuckCycle
-                    ? `${yearlyFortune.currentLuckCycle.ganzhi}（${yearlyFortune.currentLuckCycle.tenGod}，${yearlyFortune.currentLuckCycle.ageStart}-${yearlyFortune.currentLuckCycle.ageEnd}岁）`
+                    ? `${yearlyFortune.currentLuckCycle.ganzhi}（${yearlyFortune.currentLuckCycle.tenGod}，${xuAgeRange(date, yearlyFortune.currentLuckCycle.ageStart, yearlyFortune.currentLuckCycle.ageEnd)}岁）`
                     : "无"}
                 </div>
                 <div>
@@ -2153,6 +2607,10 @@ export default function BaziComprehensive() {
 
           {/* ③ 人生各領域 */}
           <SectionHeading n="③" label="人生各領域" />
+          {submitted && (
+            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} topic="section3" year={result.targetYear}
+              data={() => sectionData(3)} label="白話詳解：人生各領域" big />
+          )}
 
           {/* 感情婚姻應期分析 */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">

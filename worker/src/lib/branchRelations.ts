@@ -77,7 +77,7 @@ export function banHeType(a: string, b: string): "半合" | "拱合" | null {
 }
 
 export type PairRelationType =
-  | "天干合" | "地支六合" | "地支三合(半合)" | "地支拱合" | "地支六沖" | "地支六害" | "地支六破"
+  | "天干合" | "天干遙合" | "地支六合" | "地支三合(半合)" | "地支拱合" | "地支六沖" | "地支六害" | "地支六破"
   | "地支三刑" | "地支自刑" | "地支子卯刑" | "地支暗合";
 
 export interface PairRelation { type: PairRelationType; detail: string }
@@ -89,7 +89,12 @@ export interface PairRelation { type: PairRelationType; detail: string }
 export function pairRelations(a: { stem: string; branch: string }, b: { stem: string; branch: string }, adjacent: boolean): PairRelation[] {
   const out: PairRelation[] = [];
   const x = a.branch, y = b.branch;
-  if (adjacent && STEM_HE[a.stem]?.partner === b.stem) out.push({ type: "天干合", detail: `${a.stem}${b.stem}合${STEM_HE[a.stem].element}` });
+  if (STEM_HE[a.stem]?.partner === b.stem) {
+    // Neighbours 合 (and may 化); non-neighbours only 遙合 — never 化 (讲义 p.61 隔位不合), shown as weak
+    // per the owner's non-adjacent ruling; the teacher's chart prints e.g. 「辛丙遙合」 for 年干辛/時干丙.
+    if (adjacent) out.push({ type: "天干合", detail: `${a.stem}${b.stem}合${STEM_HE[a.stem].element}` });
+    else out.push({ type: "天干遙合", detail: `${a.stem}${b.stem}遙合（隔柱，不化，力量較弱）` });
+  }
   if (adjacent && isLiuHe(x, y)) {
     out.push({ type: "地支六合", detail: `${x}${y}合${LIU_HE[x].element ?? ""}` });
   } else {

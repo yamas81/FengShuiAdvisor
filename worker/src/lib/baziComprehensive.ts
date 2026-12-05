@@ -167,7 +167,8 @@ export interface RelationshipTimingSignal {
 
 export function calculateRelationshipTiming(
   chart: BaziChartResult,
-  flowingYear: { stem: string; branch: string }
+  flowingYear: { stem: string; branch: string },
+  isMale?: boolean
 ): RelationshipTimingSignal[] {
   const signals: RelationshipTimingSignal[] = [];
   const dayStem = chart.day.stem;
@@ -219,10 +220,11 @@ export function calculateRelationshipTiming(
   const flowingYearStemGod = tenGod(dayStem, flowingYear.stem);
   const OFFICER_GODS = new Set(["正官", "七殺"]);
   const WEALTH_GODS = new Set(["正財", "偏財"]);
-  if (OFFICER_GODS.has(flowingYearStemGod) || OFFICER_GODS.has(flowingYearBranchMainQi)) {
+  // Condition 6 is gender-specific (女命夫星 = 官殺, 男命妻星 = 財); only the matching one is shown.
+  if (isMale !== true && (OFFICER_GODS.has(flowingYearStemGod) || OFFICER_GODS.has(flowingYearBranchMainQi))) {
     signals.push({ condition: 6, detail: `流年出現官殺星（女命夫星），容易有感情或婚姻的感應（此條主要適用於女命）。` });
   }
-  if (WEALTH_GODS.has(flowingYearStemGod) || WEALTH_GODS.has(flowingYearBranchMainQi)) {
+  if (isMale !== false && (WEALTH_GODS.has(flowingYearStemGod) || WEALTH_GODS.has(flowingYearBranchMainQi))) {
     signals.push({ condition: 6, detail: `流年出現正偏財星（男命妻星），容易有感情或婚姻的感應（此條主要適用於男命）。` });
   }
   return signals;
@@ -410,6 +412,37 @@ const SHENSHA_MEANING: Record<string, string> = {
   陰陽煞: "異性緣特別旺盛，需留意感情不專一的風險。",
   隔角: "易牽涉牢災或官訴之事；日、時柱見之，主孤寡、少失六親。",
 };
+
+/**
+ * 神煞 carried by one extra branch (a 流年 or 大運 地支), using the same branch-keyed tables as the natal
+ * chart: keyed by 日干 / 日支 / 月支 / 年支 / 年干. Whole-pillar stars (魁罡, 十惡大敗 …) and stem-only
+ * stars are not applied to 流年 — the teacher's year rows list only branch-keyed stars (checked against
+ * the 八字终身报告 for 林祥卫, e.g. 2026 午 = 天乙貴人、紅鸞、年桃花).
+ */
+export function branchShensha(chart: BaziChartResult, branch: string, isMale?: boolean): string[] {
+  const d = chart.day.stem, db = chart.day.branch, mb = chart.month.branch, yb = chart.year.branch, ys = chart.year.stem;
+  const out: string[] = [];
+  const hit = (name: string, v: string | string[] | undefined) => {
+    if (v && (Array.isArray(v) ? v.includes(branch) : v === branch) && !out.includes(name)) out.push(name);
+  };
+  hit("天乙貴人", TIAN_YI_GUI_REN[d]); hit("文昌", WEN_CHANG[d]); hit("祿神", LU_SHEN[d]); hit("羊刃", YANG_REN[d]);
+  hit("紅艷", HONG_YAN_BOOK[d]); hit("學堂", XUE_TANG[d]); hit("流霞", LIU_XIA[d]); hit("飛刃", FEI_REN[d]); hit("金輿", JIN_YU[d]);
+  hit("華蓋", HUA_GAI[db]); hit("將星", JIANG_XING[db]); hit("驛馬", YI_MA[db]); hit("日桃花", TAO_HUA[db]);
+  hit("孤辰", GU_CHEN[db]); hit("寡宿", GUA_SU[db]); hit("金匱", JIN_KUI[db]); hit("劫煞", JIE_SHA[db]); hit("亡神", WANG_SHEN[db]);
+  void mb; // 月支-keyed stars (天德/月德/天醫) describe the natal month only; the teacher's year rows omit them.
+  hit("金匱", JIN_KUI[yb]); hit("紅鸞", HONG_LUAN[yb]); hit("勾絞", GOU_JIAO_BY_YEAR[yb]); hit("年桃花", TAO_HUA[yb]);
+  hit("年血刃", YEAR_XUE_REN[yb]); hit("天喜", TIAN_XI[yb]);
+  hit("太極貴人", [...(TAI_JI_BOOK[ys] ?? []), ...(TAI_JI_BOOK[d] ?? [])]);
+  hit("隔角", GE_JIAO_PAIR[db]);
+  // 元辰 — 超越命運 2023讲义 p.165, by 年支: 陽男陰女 子→未 (年支 +7), 陰男陽女 子→巳 (年支 +5).
+  if (isMale !== undefined) {
+    const order = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+    const yangYear = "甲丙戊庚壬".includes(ys);
+    const shift = yangYear === isMale ? 7 : 5;
+    hit("元辰", order[(order.indexOf(yb) + shift) % 12]);
+  }
+  return out;
+}
 
 export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
   const pillars = [
