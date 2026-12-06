@@ -406,11 +406,15 @@ const PILLAR_DOMAIN: Record<string, string> = {
 // 四柱的代表 (八字 8 positions) — 21天創造財富的八字課程 讲义 bzday5.pdf p.4 「四柱的代表」 +
 // 「十天干：天干＝表現性格、地支＝內在性格」 (owner 2026-12-05). Separate from PILLAR_DOMAIN (the
 // whole-pillar family/age reading): this one names each 干 and 支 individually.
-const POSITION_REP: Record<string, { stem: string; branch: string; hidden?: string }> = {
-  時: { stem: "下屬", branch: "子女", hidden: "事業／理想" },
-  日: { stem: "自己", branch: "配偶" },
-  月: { stem: "公司", branch: "同事", hidden: "事業／內心" },
-  年: { stem: "社會", branch: "朋友" },
+// 2026-12-06 owner: 「add on the missing 代表」 — the owner's 四柱的代表 chart (course slide) also
+// gives 時支 下屬, 月支 父母・兄弟 and 年支 祖輩, which bzday5 p.4 / bzday15 p.8 / bzday20 p.14
+// leave out. Each entry is a list of people/areas; the first one is the 讲义's own word.
+type PositionRep = { stem: string[]; branch: string[]; hidden?: string };
+const POSITION_REP: Record<string, PositionRep> = {
+  時: { stem: ["下屬"], branch: ["子女", "下屬"], hidden: "事業・理想" },
+  日: { stem: ["自己"], branch: ["配偶"] },
+  月: { stem: ["公司"], branch: ["同事", "父母", "兄弟"], hidden: "事業・內心" },
+  年: { stem: ["社會"], branch: ["朋友", "祖輩"] },
 };
 const PAIR_SIDES: Record<PillarPair, [string, string]> = { 時日: ["時", "日"], 日月: ["日", "月"], 月年: ["月", "年"], 時月: ["時", "月"], 日年: ["日", "年"], 時年: ["時", "年"] };
 
@@ -693,12 +697,17 @@ function LifeCurve({ segments, targetYear, birthYear }: { segments: LifeCurveSeg
 // the 天干/地支 rows. Taller on phones, where each column is only ~55px wide and lines wrap.
 const PILLAR_HEADER_H = "h-[5.75rem] sm:h-[3.75rem]";
 
-function PositionTag({ text }: { text: string }) {
+function PositionTag({ items }: { items: string[] }) {
   // 讲义 bzday5 p.4 per-干/支 position. (The small 「人際」 prefix was removed 2026-12-05 — owner: too messy.)
-  return <span className="absolute top-1 right-1 sm:right-1.5 leading-none text-[9px] text-gold/90">{text}</span>;
+  // Stacked like the owner's chart (月支 同事/父母/兄弟). Phones (~55px columns) show only the
+  // first word so it stays clear of the big character; the tap panel lists them all.
+  return (
+    <span className="absolute top-1 right-1 sm:right-1.5 flex flex-col items-end gap-px leading-none text-[9px] text-gold/90">
+      {items.map((t, i) => <span key={t} className={i ? "hidden sm:block" : ""}>{t}</span>)}
+    </span>
+  );
 }
 
-const COUNTED_NOTE = "+1分：此位置是印或比劫，幫扶日主，計入身強身弱（滿分7，大於4為身強）。";
 
 // 十天干性格 — 21天創造財富 讲义 bzday4 pp.4-13 (one page per stem; 優點/缺點 kept as in the book).
 const STEM_TRAIT: Record<string, { core: string; type: string; good: string; bad: string }> = {
@@ -740,71 +749,279 @@ const PILLAR_WHO: Record<string, string> = { 時: "家裡人", 月: "工作上�
 
 export type CellSel = { label: string; cell: string };
 
-// Tap-to-explain for one 干/支/藏干 cell (owner 2026-12-05: explain on tap instead of a long legend;
-// then "丙在時柱和外表性格代表什麼？" → structured lines with the stem/branch's own personality).
+// ── 白話 reading of one 干/支 (owner 2026-12-06: "make the explanation plain and friendly so normal
+// people can understand it"). Same method as the 讲义's own examples (bzday20 pp.14-19: a star in
+// 【月】→「公司同事能在事業上給予指導」): WHO the position stands for (四柱的代表) × WHAT this
+// character is to the 日主 (its 十神 family), written as what it means for this person. No new
+// rule: the 十神 is the computed one, and the five families are the standard 生我/同我/我生/我剋/剋我.
+type GodFamily = "gen" | "same" | "out" | "ctrl" | "ctrlby";
+const GOD_FAMILY: Record<string, GodFamily> = {
+  正印: "gen", 偏印: "gen", 比肩: "same", 劫財: "same", 食神: "out", 傷官: "out",
+  正財: "ctrl", 偏財: "ctrl", 正官: "ctrlby", 七殺: "ctrlby",
+};
+// What the family is to you, in one everyday phrase (shown as the colored headline).
+const FAMILY_HEADLINE: Record<GodFamily, string> = {
+  gen: "幫你、照顧你", same: "跟你平起平坐", out: "你付出、你表現", ctrl: "你能掌握、帶來收穫", ctrlby: "給你規矩、推你成長",
+};
+// The finer 正/偏 flavor, one short clause.
+const GOD_NUANCE: Record<string, string> = {
+  正印: "這份照顧比較正面、穩定。",
+  偏印: "這份照顧比較含蓄，常常是默默地幫，不一定說出口。",
+  比肩: "比較是互相扶持、有義氣的夥伴。",
+  劫財: "競爭的味道比較重，要留意錢財和功勞被分走。",
+  食神: "是輕鬆、愉快的付出，做起來也享受。",
+  傷官: "表達比較直接、有個性，不太喜歡被管。",
+  正財: "是穩定、靠努力得來的收穫。",
+  偏財: "比較是機會型、意外的收穫，來得快也去得快。",
+  正官: "壓力是正規、有規矩的，扛得住會帶來名聲和地位。",
+  七殺: "壓力比較猛、挑戰比較大，扛得住就能成大事。",
+};
+// Per position × family. Keys: 時干 時支 月干 月支 年干 年支 日支 (日干 = you), plus 時藏 / 月藏 for
+// the 藏干 lines the owner's chart labels 事業・理想 / 事業・內心.
+const POSITION_PLAIN: Record<string, Record<GodFamily, string>> = {
+  年干: {
+    gen: "在外面的大環境、社會上，你容易得到幫助——常遇到願意提點你的前輩和好心人，出外比較吃得開。",
+    same: "在社會上你會遇到很多跟你很像的人：可以是朋友，也可以是對手，大家平起平坐，互相幫忙也互相較勁。",
+    out: "你在社會上習慣付出和表現：喜歡把想法說出來、把才華秀出來，外人多半覺得你有想法、有才藝。",
+    ctrl: "外面的大環境對你來說是賺錢的地方：你對社會上的機會比較敏感，容易從外面找到賺錢的門路。",
+    ctrlby: "外面的大環境對你要求比較多，讓你早早就懂得守規矩、有責任感；扛得住，也會因此得到名聲。",
+  },
+  年支: {
+    gen: "祖輩或家族給了你很好的底子，朋友也多半是照顧你、幫你的人——這是你從小就有的靠山和底氣。",
+    same: "你的朋友多是跟你氣味相投、平起平坐的人，彼此有義氣、互相支持，私底下也會互相比較。",
+    out: "你對朋友和家族比較願意付出：常常是你在照顧朋友、為家裡出力，也很樂意跟朋友分享。",
+    ctrl: "家族背景或朋友圈是你的資源：容易從家裡或朋友身上得到實際的收穫和賺錢機會。",
+    ctrlby: "家族的規矩比較多，小時候可能感受到管教或壓力；朋友之中也有對你要求高、會督促你的人。",
+  },
+  月干: {
+    gen: "在工作上，你很容易遇到願意提拔你的上司，或是能給你保護和資源的好公司、好平台。",
+    same: "在公司裡，你身邊多是能力跟你差不多的人，像戰友也像對手；適合團隊合作，但要留意功勞和資源被分走。",
+    out: "你在工作上是出點子、出才華的人，能把專業和創意展現出來；但也容易對規矩或上司有意見。",
+    ctrl: "工作平台是你賺錢的地方：你對公司的資源和業績很有掌握力，適合管錢、跑業務、做生意。",
+    ctrlby: "公司給你的是責任和壓力：上司要求嚴、規矩多，但這股壓力也推著你往上走，容易得到職位和名聲。",
+  },
+  月支: {
+    gen: "父母、家人或身邊的同事，對你的生活和事業支持很大，是你很穩的後盾。",
+    same: "兄弟姊妹和同事跟你是平輩：互相幫忙也互相競爭，在家裡或公司都要處理好分配和人情。",
+    out: "你對父母、兄弟姊妹和同事付出比較多：常常是你在照顧家人、幫同事，心思也花在他們身上。",
+    ctrl: "家人和同事這一層人脈是你的資源，能帶給你實際的收入和機會。",
+    ctrlby: "父母、家裡或同事對你管得比較嚴、要求比較多，讓你有壓力，但也讓你更自律、更負責。",
+  },
+  日支: {
+    gen: "另一半在私底下很包容你、照顧你，是你的避風港；你自己內心也比較求穩，需要安全感。",
+    same: "你和另一半像朋友、像夥伴，很有話聊，但兩個人都有主見，有時會各不相讓；你內心也是獨立、有主見的人。",
+    out: "在感情裡多半是你付出、照顧對方；你內心有很多想法和創意，很想表達出來。",
+    ctrl: "你很用心經營另一半和家庭生活，重視實際和經濟；你內心是務實的人，對錢和生活品質有自己的想法。",
+    ctrlby: "另一半對你比較有約束力，可能比較強勢或要求多，但也讓你更有責任感；你內心對自己要求很高，常給自己壓力。",
+  },
+  時干: {
+    gen: "下屬和晚輩會反過來支持你、幫你；到了晚年也容易得到照顧，生活有依靠。",
+    same: "你和下屬、晚輩像朋友一樣相處，比較沒有架子；晚年身邊有伴、有人陪。",
+    out: "你很願意栽培下屬和晚輩，把經驗和本事傳下去；晚年也還有很多想做、想表達的事。",
+    ctrl: "下屬和晚輩是你能帶領、能管理的人，也代表你晚年手上有資產、有收穫。",
+    ctrlby: "下屬或晚輩會帶給你責任和壓力，要你費心管理；但也代表你有管人的能力，晚年有名聲和地位。",
+  },
+  時支: {
+    gen: "子女和下屬將來是你的靠山，會照顧你、幫你，晚年生活比較有保障。",
+    same: "你和子女、下屬像朋友一樣，關係平等、有話直說，也會有互不相讓的時候；他們多半很能幹，能幫你打硬仗。",
+    out: "你對子女和下屬付出很多心力，喜歡教導他們；他們多半聰明、有想法。",
+    ctrl: "子女和下屬是你能帶領的人，也能為你帶來實際的收穫；晚年手上有資產。",
+    ctrlby: "子女或下屬會讓你操心、有壓力，要花心思管教；但也督促你一直保持責任感。",
+  },
+  月藏: {
+    gen: "你內心想要的是穩定和保障：事業上希望有靠山，重視學習、資格和名聲。",
+    same: "你內心不服輸、想靠自己：事業上想跟人一較高下，也重視夥伴。",
+    out: "你內心有很多點子，想在事業上發揮才華、做自己真正喜歡的事。",
+    ctrl: "你內心很看重賺錢和實際成果，事業上想掌握資源、把錢賺進來。",
+    ctrlby: "你內心很有事業心，想闖出一番成就，對自己要求很高；表面不一定看得出來。",
+  },
+  時藏: {
+    gen: "你對事業的理想是穩定、受人尊重，而且能一直學習進修。",
+    same: "你理想中的事業是自己作主，和志同道合的夥伴一起打拚。",
+    out: "你理想中的事業是能發揮創意和才華、有表現空間的事。",
+    ctrl: "你對事業的理想很務實：想要一步步累積財富和資產。",
+    ctrlby: "你對事業的理想是有地位、能帶人、有名聲，也敢挑戰大事。",
+  },
+};
+// 日干 = you. The image is a common teaching picture of each stem (not a 讲义 rule; 讲义 bzday4
+// pp.4-13 gives the traits that follow it).
+const STEM_IMAGE: Record<string, string> = {
+  甲: "像一棵大樹", 乙: "像花草藤蔓", 丙: "像太陽", 丁: "像燈火、燭光", 戊: "像一座高山",
+  己: "像田園的泥土", 庚: "像刀劍、鋼鐵", 辛: "像珠寶首飾", 壬: "像江河大海", 癸: "像雨露",
+};
+const FAMILY_TONE: Record<GodFamily, string> = {
+  gen: "text-jade dark:text-jadeDark", same: "text-gold", out: "text-sky-600 dark:text-sky-400",
+  ctrl: "text-gold", ctrlby: "text-amber-700 dark:text-amber-400",
+};
+// First n traits; a leading picture (「夏天的土／月光下的沙子：…」) is kept whole.
+const firstFew = (s: string, n: number) => {
+  const i = s.indexOf("：");
+  const [lead, rest] = i >= 0 ? [s.slice(0, i + 1), s.slice(i + 1)] : ["", s];
+  return lead + rest.split("、").slice(0, n).join("、");
+};
+
+// ── This character's 合/沖/刑/害/破 with the other natal characters (owner 2026-12-06: 「除了每個字
+// 的關係，需要提到個別字的合刑沖破害嗎？」 e.g. 時干丙 + 日干辛 = 丙辛合). Relations are the computed
+// ones from branchRelations.ts (via the API); only the wording is here, naming the people on both sides.
+export type CellRelations = {
+  pairs: AdjacentRelation[];
+  groups: GroupRelation[];
+  heHua?: { level: "天干" | "地支"; positions: string[]; chars: string; element: string }[];
+};
+const RELATION_PERSON: Record<AdjacentRelationType, (a: string, b: string) => string> = {
+  天干合: (a, b) => `${a}和${b}互相吸引、合得來，彼此容易親近、合作。`,
+  天干遙合: (a, b) => `${a}和${b}彼此有好感、有牽連，但隔得比較遠，影響較小。`,
+  地支六合: (a, b) => `${a}和${b}關係和諧、互相扶持，是加分的組合。`,
+  "地支三合(半合)": (a, b) => `${a}和${b}有默契、能互相幫忙，但不如六合那樣緊密。`,
+  地支拱合: (a, b) => `${a}和${b}有想靠近的意思，但缺了中間的一環，幫助有限。`,
+  地支暗合: (a, b) => `${a}和${b}私下有默契、暗中往來，表面看不太出來。`,
+  地支六沖: (a, b) => `${a}和${b}容易起衝突、意見不合，這兩方面也比較多變動。`,
+  地支六害: (a, b) => `${a}和${b}之間容易互相猜忌、有說不清的摩擦。`,
+  地支六破: (a, b) => `${a}和${b}之間的計劃或關係容易被打亂、生變。`,
+  地支三刑: (a, b) => `${a}和${b}之間容易有口角、糾紛，彼此消耗。`,
+  地支自刑: (a, b) => `${a}和${b}是同一個字，容易自己為難自己、鑽牛角尖、進退兩難。`,
+  地支子卯刑: (a, b) => `${a}和${b}之間容易因為說話不得體、不懂分寸而起摩擦。`,
+};
+const RELATION_SHORT: Record<AdjacentRelationType, string> = {
+  天干合: "合", 天干遙合: "遙合", 地支六合: "六合", "地支三合(半合)": "半合", 地支拱合: "拱", 地支暗合: "暗合",
+  地支六沖: "沖", 地支六害: "害", 地支六破: "破", 地支三刑: "刑", 地支自刑: "自刑", 地支子卯刑: "刑",
+};
+const RELATION_GOOD = (t: AdjacentRelationType) => t.includes("合");
+// "你的下屬" / "你自己" / "你的另一半" — the people of one natal 干/支.
+function whoOf(label: string, level: "stem" | "branch"): string {
+  if (label === "日") return level === "stem" ? "你自己" : "你的另一半（和你的內心）";
+  const r = POSITION_REP[label];
+  return `你的${(level === "stem" ? r.stem : r.branch).join("、")}`;
+}
+function CellRelationList({ label, level, chart, rel }: {
+  label: string; level: "stem" | "branch"; chart: Record<string, Pillar>; rel: CellRelations;
+}) {
+  const isStem = level === "stem";
+  const me = whoOf(label, level);
+  const ch = (l: string) => (isStem ? chart[l]?.stem : chart[l]?.branch) ?? "";
+  const items: ReactNode[] = [];
+  for (const r of rel.pairs) {
+    if (r.type.startsWith("天干") !== isStem) continue;
+    const [l, rr] = PAIR_SIDES[r.pillars];
+    if (l !== label && rr !== label) continue;
+    const other = l === label ? rr : l;
+    const hua = RELATION_GOOD(r.type) && rel.heHua?.find((h) => h.level === (isStem ? "天干" : "地支") && h.positions.length === 2 && h.positions.includes(label) && h.positions.includes(other));
+    const weak = (r.distance ?? 1) > 1 && r.type !== "天干遙合"; // 遙合 already says so
+    items.push(
+      <li key={`${r.pillars}${r.type}`}>
+        <span className={`font-medium ${RELATION_GOOD(r.type) ? "text-jade dark:text-jadeDark" : "text-seal"}`}>
+          {RELATION_SHORT[r.type]}・{other}{isStem ? "干" : "支"} {ch(other)}：
+        </span>
+        {RELATION_PERSON[r.type](me, whoOf(other, level))}
+        {weak && <span className="opacity-70">（中間隔了柱，影響比較輕）</span>}
+        <span className="text-[10px] opacity-50">　術語：{r.detail}{hua ? `，合化成${hua.element}` : ""}</span>
+      </li>
+    );
+  }
+  if (!isStem) {
+    for (const g of rel.groups) {
+      if (!g.positions.includes(label)) continue;
+      const others = g.positions.filter((x) => x !== label);
+      const people = others.map((o) => whoOf(o, "branch")).join("、");
+      const good = g.type !== "三刑全";
+      items.push(
+        <li key={g.detail}>
+          <span className={`font-medium ${good ? "text-jade dark:text-jadeDark" : "text-seal"}`}>{g.type}・{g.chars}：</span>
+          {good
+            ? `${me}和${people}連成一氣，結成一股很強的${g.element ?? ""}的力量，這幾方面的人和事會緊緊綁在一起。`
+            : `${me}和${people}三個字湊齊了相刑，糾紛、消耗比一般相刑更重，這幾方面要特別留意。`}
+          <span className="text-[10px] opacity-50">　術語：{g.detail}</span>
+        </li>
+      );
+    }
+  }
+  if (items.length === 0) return <p className="opacity-70">和其他字：沒有合、沖、刑、害、破，這一格比較單純、穩定。</p>;
+  return (
+    <div>
+      <p className="font-medium">和其他字的關係：</p>
+      <ul className="list-disc pl-4 space-y-0.5">{items}</ul>
+    </div>
+  );
+}
+
+// Tap-to-explain for one 干/支/藏干 cell (owner 2026-12-05: explain on tap instead of a long legend).
+// 2026-12-06 rewrite: a short 白話 story first (who → what it means for you → personality), technical
+// terms only in the small separable 「術語」 line, and the source in the 「出處」 line (both admin-only
+// candidates, see membership_permissions).
 function CellExplain({
-  label, pillar, cell, rep, stemCounted, branchCounted,
+  label, pillar, cell, rep, stemCounted, branchCounted, chart, relations,
 }: {
   label: string;
   pillar: Pillar;
   cell: string;
-  rep?: { stem: string; branch: string; hidden?: string };
+  rep?: PositionRep;
+  /** Natal chart + its relations: lists this character's 合/沖/刑/害/破 (natal 干/支 only). */
+  chart?: Record<string, Pillar>;
+  relations?: CellRelations;
   stemCounted?: boolean;
   branchCounted?: boolean;
 }) {
   const hidden = displayHiddenStems(pillar.hiddenStems.map((hs, i) => ({ ...hs, role: ["本氣", "中氣", "餘氣"][i] ?? "" })));
-  const godText = (g: string) => (g === "日主" || g === "日元" ? "日主＝你自己" : `${g}（${TEN_GOD_PLAIN_LABEL[g] ?? ""}）`);
-  const viewer = PILLAR_VIEWER[label];
-  const Row = ({ k, children }: { k: string; children: ReactNode }) => (
-    <div className="flex gap-2"><span className="shrink-0 w-[4.5em] text-gold">{k}</span><span className="flex-1">{children}</span></div>
-  );
-  let title: ReactNode;
-  let rows: ReactNode;
+  const natal = !!rep;
+  const pillarName = natal ? `${label}柱` : label;
+  let char = "", element = "", god = "", where = "", who: string[] = [], plainKey = "";
+  let personality: ReactNode = null;
+  let termExtra = "";
   if (cell === "stem") {
-    const t = STEM_TRAIT[pillar.stem];
-    title = <>{label}干 {pillar.stem}{STEM_ELEMENT[pillar.stem]}{t && `・${t.type}`}</>;
-    rows = (
-      <>
-        {viewer && (
-          <Row k="代表">
-            {label === "日" ? <>表現性格＝<b>{viewer}</b>（外在、看得到的你）</> : <>表現性格＝<b>{viewer}</b>：別人眼中、外在看得到的你</>}
-          </Row>
-        )}
-        {t && <Row k={`${pillar.stem}的性格`}>{t.core}。優點：{t.good}；缺點：{t.bad}</Row>}
-        {rep && <Row k="人際">{label === "日" ? "自己" : <>你對<b>{rep.stem}</b>的表現</>}</Row>}
-        <Row k="十神">{godText(pillar.stemTenGod)}</Row>
-        {stemCounted && <Row k="+1分">{COUNTED_NOTE.replace("+1分：", "")}</Row>}
-      </>
-    );
+    char = pillar.stem; element = STEM_ELEMENT[char]; god = pillar.stemTenGod;
+    where = `${pillarName}天干`; who = rep?.stem ?? []; plainKey = `${label}干`;
+    const t = STEM_TRAIT[char];
+    if (t && natal) {
+      personality = label === "日"
+        ? <>{STEM_IMAGE[char] ? `${STEM_IMAGE[char]}，` : ""}{t.core}。優點是{firstFew(t.good, 4)}；要留意{firstFew(t.bad, 3)}。</>
+        : <>天干是「別人看得到的你」，這一格是<b>{PILLAR_VIEWER[label]}</b>：{t.core}，{firstFew(t.good, 3)}；有時也會{firstFew(t.bad, 2)}。</>;
+    }
   } else if (cell === "branch") {
     const main = pillar.hiddenStems[0];
-    title = <>{label}支 {pillar.branch}{BRANCH_ELEMENT[pillar.branch]}</>;
-    rows = (
-      <>
-        {viewer && <Row k="代表">內在性格＝{label === "日" ? <><b>{viewer}</b>的內心一面</> : <><b>{PILLAR_WHO[label]}</b>感受到的你的內心、不外露的一面</>}</Row>}
-        {BRANCH_TRAIT[pillar.branch] && <Row k={`${pillar.branch}的性格`}>{BRANCH_TRAIT[pillar.branch]}</Row>}
-        {rep && <Row k="人際"><b>{rep.branch}</b></Row>}
-        {main && <Row k="本氣十神">{main.stem}・{godText(main.tenGod)}</Row>}
-        {branchCounted && <Row k="+1分">{COUNTED_NOTE.replace("+1分：", "")}</Row>}
-      </>
-    );
+    char = pillar.branch; element = BRANCH_ELEMENT[char]; god = main?.tenGod ?? "";
+    where = `${pillarName}地支`; who = rep?.branch ?? []; plainKey = `${label}支`;
+    if (BRANCH_TRAIT[char] && natal) {
+      personality = <>地支是「不外露的你」{label === "日" ? "，日支就是你自己的內心" : <>，這一格是<b>{PILLAR_WHO[label]}</b>感受到的你</>}：{firstFew(BRANCH_TRAIT[char], 4)}。</>;
+    }
+    if (main) termExtra = `；以本氣${main.stem}論`;
   } else {
     const hs = hidden[Number(cell.slice(1))];
     if (!hs) return null;
-    title = <>藏干 {hs.stem}{STEM_ELEMENT[hs.stem]}（{label}支{pillar.branch}的{hs.role}）</>;
-    rows = (
-      <>
-        <Row k="代表">藏在{pillar.branch}裡的天干，是潛在、慢慢發揮的力量{hs.role === "本氣" ? "；本氣力量最大" : "；力量比本氣小"}</Row>
-        <Row k="副星">{godText(hs.tenGod)}</Row>
-        {rep?.hidden && <Row k={`${label}柱藏干`}>{rep.hidden}</Row>}
-      </>
-    );
+    char = hs.stem; element = STEM_ELEMENT[char]; god = hs.tenGod;
+    where = `${pillarName}地支${pillar.branch}裡藏著的天干`;
+    plainKey = rep?.hidden ? `${label}藏` : "";
+    termExtra = `；藏干${hs.role}${hs.role === "本氣" ? "，力量最大" : "，力量較小"}`;
   }
+  const isSelf = god === "日主" || god === "日元";
+  const fam = GOD_FAMILY[god];
+  const plain = fam && plainKey ? POSITION_PLAIN[plainKey]?.[fam] : undefined;
+  const counted = (cell === "stem" && stemCounted) || (cell === "branch" && branchCounted);
   return simplify(
-    <div className="text-[11px] leading-relaxed space-y-0.5">
-      <p className="font-medium mb-1">{title}</p>
-      {rows}
-      <p className="text-[9px] opacity-40 pt-1">出處：21天創造財富讲义 bzday4 p.3-13（十天干的力量）、bzday5 p.4（四柱的代表）、pp.6-7（十二地支）</p>
+    <div className="text-[12px] leading-relaxed space-y-1.5">
+      <p className="font-medium">
+        {where}：{char}（{element}）
+        {who.length > 0 && <span className="text-gold">　＝ {who.join("、")}</span>}
+        {cell.startsWith("h") && rep?.hidden && <span className="text-gold">　＝ {rep.hidden}</span>}
+      </p>
+      {isSelf ? (
+        <p>這個字就是<b>你自己</b>，整張八字都是拿其他七個字跟它比，看誰幫你、誰跟你競爭、誰給你壓力。</p>
+      ) : fam ? (
+        <p>
+          <span className={`font-medium ${FAMILY_TONE[fam]}`}>對你來說：{FAMILY_HEADLINE[fam]}。</span>
+          {plain ?? <>這個字帶來的是{ROLE_PLAIN[fam]}{cell.startsWith("h") ? "，藏在裡面、慢慢才發揮出來" : ""}。</>}
+          {GOD_NUANCE[god] && <span className="opacity-80">{GOD_NUANCE[god]}</span>}
+        </p>
+      ) : null}
+      {chart && relations && (cell === "stem" || cell === "branch") && (
+        <CellRelationList label={label} level={cell} chart={chart} rel={relations} />
+      )}
+      {personality && <p className="opacity-90">{personality}</p>}
+      {counted && <p className="opacity-80">這個字是幫你的力量，算進「身強身弱」的分數裡（+1分）。</p>}
+      <p className="text-[10px] opacity-50">
+        術語：{isSelf ? "日主" : `十神 ${god}${fam ? `（${{ gen: "生我", same: "同我", out: "我生", ctrl: "我剋", ctrlby: "剋我" }[fam]}）` : ""}`}{termExtra}
+        {counted ? "；印／比劫，計入身強身弱（滿分7，大於4為身強）" : ""}
+      </p>
+      <p className="text-[9px] opacity-40">出處：21天創造財富讲义 bzday4 pp.3-13（十天干的力量）、bzday5 p.4／bzday20 p.14（四柱的代表）、pp.6-7（十二地支）</p>
     </div>
   );
 }
@@ -878,7 +1095,7 @@ function PillarColumn({
       </div>
       <div onClick={() => toggleCell("stem")} className={`h-16 flex items-center justify-center gap-1 relative cursor-pointer ${stemCounted ? "bg-gold/5" : ""} ${cellRing("stem")}`}>
         {stemCounted && <CountedTag />}
-        {rep && <PositionTag text={rep.stem} />}
+        {rep && <PositionTag items={rep.stem} />}
         <span className="text-4xl font-bold leading-none">{pillar.stem}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[STEM_ELEMENT[pillar.stem]] ?? ""}`}>
           {STEM_ELEMENT[pillar.stem]}
@@ -886,7 +1103,7 @@ function PillarColumn({
       </div>
       <div onClick={() => toggleCell("branch")} className={`h-16 flex items-center justify-center gap-1 relative cursor-pointer border-t border-black/5 dark:border-white/5 ${branchCounted ? "bg-gold/5" : ""} ${cellRing("branch")}`}>
         {branchCounted && <CountedTag />}
-        {rep && <PositionTag text={rep.branch} />}
+        {rep && <PositionTag items={rep.branch} />}
         <span className="text-4xl font-bold leading-none">{pillar.branch}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[BRANCH_ELEMENT[pillar.branch]] ?? ""}`}>
           {BRANCH_ELEMENT[pillar.branch]}
@@ -1203,7 +1420,7 @@ function RelationDetail({ selection }: { selection: RelationSelection | null }) 
         return (
           <p className="mt-1">
             <span className="text-gold">
-              {l}{isStem ? "干" : "支"}「{isStem ? lp.stem : lp.branch}」↔ {r}{isStem ? "干" : "支"}「{isStem ? rp.stem : rp.branch}」
+              {l}{isStem ? "干" : "支"}「{(isStem ? lp.stem : lp.branch).join("・")}」↔ {r}{isStem ? "干" : "支"}「{(isStem ? rp.stem : rp.branch).join("・")}」
             </span>
             <span className="opacity-60">（{isStem ? "天干＝表現性格，外在、看得見的互動" : "地支＝內在性格，內在、深層的關係"}）</span>
           </p>
@@ -2178,6 +2395,12 @@ export default function BaziComprehensive() {
                     pillar={map[cellSel.label]}
                     cell={cellSel.cell}
                     rep={POSITION_REP[cellSel.label]}
+                    chart={map}
+                    relations={{
+                      pairs: [...result.adjacentPillarRelations, ...(result.otherPillarRelations ?? [])],
+                      groups: result.groupRelations ?? [],
+                      heHua: result.dayMasterStrength.heHua,
+                    }}
                     stemCounted={pos === "干" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}干` as never)}
                     branchCounted={pos === "支" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}支` as never)}
                   />
