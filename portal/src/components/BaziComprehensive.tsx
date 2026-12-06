@@ -887,11 +887,16 @@ const RELATION_SHORT: Record<AdjacentRelationType, string> = {
   地支六沖: "沖", 地支六害: "害", 地支六破: "破", 地支三刑: "刑", 地支自刑: "自刑", 地支子卯刑: "刑",
 };
 const RELATION_GOOD = (t: AdjacentRelationType) => t.includes("合");
-// "你的下屬" / "你自己" / "你的另一半" — the people of one natal 干/支.
+// How to name the people/area of one natal 干/支 inside a sentence. Written out per position
+// (owner 2026-12-06: 「"你的社會"是什麼意思？」 — 「你的」 + an area like 社會/公司 is not natural).
+const WHO_PLAIN: Record<string, string> = {
+  年干: "外面的社會、大環境", 年支: "你的朋友和祖輩",
+  月干: "你工作的公司、平台", 月支: "你的同事、父母和兄弟姊妹",
+  日干: "你自己", 日支: "你的另一半（和你的內心）",
+  時干: "你的下屬和晚輩", 時支: "你的子女和下屬",
+};
 function whoOf(label: string, level: "stem" | "branch"): string {
-  if (label === "日") return level === "stem" ? "你自己" : "你的另一半（和你的內心）";
-  const r = POSITION_REP[label];
-  return `你的${(level === "stem" ? r.stem : r.branch).join("、")}`;
+  return WHO_PLAIN[`${label}${level === "stem" ? "干" : "支"}`] ?? label;
 }
 function CellRelationList({ label, level, chart, rel }: {
   label: string; level: "stem" | "branch"; chart: Record<string, Pillar>; rel: CellRelations;
