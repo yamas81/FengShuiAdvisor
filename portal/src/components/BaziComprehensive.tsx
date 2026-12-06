@@ -11,6 +11,7 @@ import {
   type Pillar,
   type LuckHalf,
   type SpecialPattern,
+  type DayMasterStrengthResult,
   type LifeGridYear,
   type LuckCyclesResponse,
   type YearlyFortuneResponse,
@@ -1512,6 +1513,49 @@ function ProfileField({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
+// 五行強弱 in 白話 (owner 2026-12-06: 「什麼是從兒格？」 — the pattern name is jargon). The row shows
+// a plain label; ⓘ explains what it means for this chart; the 讲义 name and reasons go to 術語.
+const PATTERN_PLAIN_LABEL: Record<string, string> = {
+  從財格: "從弱（順勢求財）", 從殺格: "從弱（順勢擔責任、求地位）", 從兒格: "從弱（順勢發揮才華）", 從勢格: "從弱（順著大勢走）",
+};
+function patternLabel(sp: SpecialPattern): string {
+  return sp.family === "專旺格" ? `從強（${sp.short.replace(/^從強（全盤(.)氣）$/, "$1")}氣特別旺）` : PATTERN_PLAIN_LABEL[sp.name] ?? sp.short;
+}
+function StrengthExplain({ strength, dmEl }: { strength: DayMasterStrengthResult; dmEl: string }) {
+  const sp = strength.specialPattern;
+  const out = GEN_OF[dmEl], wealthEl = CTRL_OF[dmEl];
+  const officerEl = Object.keys(CTRL_OF).find((k) => CTRL_OF[k] === dmEl) ?? "";
+  let body: ReactNode;
+  if (!sp) {
+    body = strength.category === "身強"
+      ? <>你的命主（{dmEl}）在八字裡力量足、有底氣，像一個體力很好的人：適合把力氣用出去——發揮才華、賺錢、承擔事業，反而最順。</>
+      : <>你的命主（{dmEl}）在八字裡力量偏弱，像一個需要補給的人：有人支持（長輩、貴人、學習）和有夥伴幫忙的時候最順，不適合一個人硬扛太多。</>;
+  } else if (sp.family === "專旺格") {
+    body = <>你的八字幾乎被「{dmEl}」這一股氣佔滿，一氣獨旺。這種情況不要去壓它，而是順著這股氣發揮：做符合自己本性的事，靠自己的強項走出路。</>;
+  } else {
+    const intro = <>你的命主（{dmEl}）在八字裡力量很弱，周圍幾乎都是另一股很強的力量。這時不是去「補強自己」，而是像小船順著大水走——<b>順著那股最旺的力量，反而最順</b>。</>;
+    const tail: Record<string, ReactNode> = {
+      從兒格: <>這股力量是「{out}」，代表你的<b>才華、表達、創意和付出</b>。所以順著它走：多發揮所長、多表現，靠點子、手藝和表達帶來收入（「{out}」再生出的「{CTRL_OF[dmEl]}」就是你的財）。</>,
+      從財格: <>這股力量是「{wealthEl}」，代表<b>錢財、資源和實際收穫</b>。所以順著它走：專心經營、理財、做生意，把心力放在能賺錢、能累積的事上。</>,
+      從殺格: <>這股力量是「{officerEl}」，代表<b>責任、規矩、地位和壓力</b>。所以順著它走：進入有制度的機構、擔起責任、往管理和職位發展，而不是單打獨鬥。</>,
+      從勢格: <>這裡沒有單一最旺的力量，而是<b>才華、錢財、責任</b>幾股一起很旺。所以順著整體大勢走，配合環境和團隊，不要硬撐自己。</>,
+    };
+    body = <>{intro}{tail[sp.name] ?? null}</>;
+  }
+  return simplify(
+    <div className="text-xs leading-relaxed space-y-1.5">
+      <p>{body}</p>
+      {sp && (
+        <p>對你最有利的五行依次是<b className="text-jade dark:text-jadeDark">{sp.usefulElements.join("＞")}</b>；最好避開<b className="text-seal">{sp.avoidElements.join("、")}</b>——那等於逆著大勢走。</p>
+      )}
+      <p className="text-[10px] opacity-50">
+        術語：{sp ? `${sp.name}（${sp.family}）；${sp.reasons.join("；")}` : `${strength.category}，八分法 ${strength.score}分（滿分7，大於4為身強）`}
+      </p>
+      <p className="text-[9px] opacity-40">出處：{sp ? "讲义 pp.88-94（專旺格、從弱格）" : "讲义 p.49（八分法）"}</p>
+    </div>
+  );
+}
+
 // Personal (not definitional) reading of 五行分配: which elements dominate / are scarce, what that
 // role means for THIS day master, and how it lines up with the person's 用神 (all computed values).
 const ROLE_PLAIN: Record<string, string> = {
@@ -1978,7 +2022,7 @@ export default function BaziComprehensive() {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [result, setResult] = useState<BaziComprehensiveResponse | null>(null);
   const [luckCycles, setLuckCycles] = useState<LuckCyclesResponse | null>(null);
-  const [profileInfo, setProfileInfo] = useState<"wealth" | "stem" | "branch" | "wuxing" | null>(null);
+  const [profileInfo, setProfileInfo] = useState<"wealth" | "stem" | "branch" | "wuxing" | "strength" | null>(null);
   const [openYear, setOpenYear] = useState<number | null>(null);
   // Tapped cell in the 流年太岁 / 流月 grids — explained in ONE full-width box under the grid
   // (owner 2026-12-05: the in-column text was squeezed one character per line in narrow columns).
@@ -2235,17 +2279,10 @@ export default function BaziComprehensive() {
                   </ProfileField>
                 )}
                 <ProfileField k="五行強弱">
-                  {result.dayMasterStrength.specialPattern ? (
-                    <>
-                      <span className="font-medium text-gold">{result.dayMasterStrength.specialPattern.short}</span>
-                      <span className="opacity-50">（{result.dayMasterStrength.specialPattern.name}）</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-medium text-gold">{result.dayMasterStrength.category}</span>
-                      <span className="opacity-50">（{result.dayMasterStrength.score}分）</span>
-                    </>
-                  )}
+                  <span className="font-medium text-gold">
+                    {result.dayMasterStrength.specialPattern ? patternLabel(result.dayMasterStrength.specialPattern) : result.dayMasterStrength.category}
+                  </span>
+                  <InfoDot active={profileInfo === "strength"} onClick={() => setProfileInfo(profileInfo === "strength" ? null : "strength")} />
                 </ProfileField>
                 <ProfileField k="天干用神">
                   <span className="font-medium text-jade dark:text-jadeDark">{rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}</span>
@@ -2287,6 +2324,8 @@ export default function BaziComprehensive() {
                       STEM_ELEMENT[result.chart.day.stem]
                     )}
                   />
+                ) : profileInfo === "strength" ? (
+                  <StrengthExplain strength={result.dayMasterStrength} dmEl={STEM_ELEMENT[result.chart.day.stem]} />
                 ) : profileInfo === "stem" ? (
                   <UsefulGodAdvice title="天干用神" elements={rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="stem" />
                 ) : profileInfo === "branch" ? (

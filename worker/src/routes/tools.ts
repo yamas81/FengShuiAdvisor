@@ -392,7 +392,7 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
       hua: g.type !== "三刑全" && dayMasterStrength.heHua.some((n) => n.level === "地支" && [...n.chars].sort().join("") === [...g.chars].sort().join("")),
     })),
     relationshipTiming: calculateRelationshipTiming(chart, { stem: yearGanzhi[0], branch: yearGanzhi[1] }, body.is_male),
-    shensha: calculateShensha(chart),
+    shensha: calculateShensha(chart, body.is_male),
     lifeStages,
     lifeCurve,
     health: calculateHealth(chart, dayMasterStrength),

@@ -450,7 +450,10 @@ export function branchShensha(chart: BaziChartResult, branch: string, isMale?: b
   hit("天乙貴人", TIAN_YI_GUI_REN[d]); hit("文昌", WEN_CHANG[d]); hit("祿神", LU_SHEN[d]); hit("羊刃", YANG_REN[d]);
   hit("紅艷", HONG_YAN_BOOK[d]); hit("學堂", XUE_TANG[d]); hit("流霞", LIU_XIA[d]); hit("飛刃", FEI_REN[d]); hit("金輿", JIN_YU[d]);
   hit("華蓋", HUA_GAI[db]); hit("將星", JIANG_XING[db]); hit("驛馬", YI_MA[db]); hit("日桃花", TAO_HUA[db]);
-  hit("孤辰", GU_CHEN[db]); hit("寡宿", GUA_SU[db]); hit("金匱", JIN_KUI[db]); hit("劫煞", JIE_SHA[db]); hit("亡神", WANG_SHEN[db]);
+  // 孤辰/寡宿: by 年支, 男孤辰・女寡宿 (owner ruling 2026-12-06, see calculateShensha).
+  if (isMale !== false) hit("孤辰", GU_CHEN[yb]);
+  if (isMale !== true) hit("寡宿", GUA_SU[yb]);
+  hit("金匱", JIN_KUI[db]); hit("劫煞", JIE_SHA[db]); hit("亡神", WANG_SHEN[db]);
   void mb; // 月支-keyed stars (天德/月德/天醫) describe the natal month only; the teacher's year rows omit them.
   hit("金匱", JIN_KUI[yb]); hit("紅鸞", HONG_LUAN[yb]); hit("勾絞", GOU_JIAO_BY_YEAR[yb]); hit("年桃花", TAO_HUA[yb]);
   hit("年血刃", YEAR_XUE_REN[yb]); hit("天喜", TIAN_XI[yb]);
@@ -466,7 +469,7 @@ export function branchShensha(chart: BaziChartResult, branch: string, isMale?: b
   return out;
 }
 
-export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
+export function calculateShensha(chart: BaziChartResult, isMale?: boolean): ShenshaHit[] {
   const pillars = [
     { label: "年", stem: chart.year.stem, branch: chart.year.branch },
     { label: "月", stem: chart.month.stem, branch: chart.month.branch },
@@ -509,11 +512,12 @@ export function calculateShensha(chart: BaziChartResult): ShenshaHit[] {
   add("將星", branchesIn(one(JIANG_XING[dayBranch]), "日"));
   add("驛馬", branchesIn(one(YI_MA[dayBranch]), "日"));
   add("日桃花", branchesIn(one(TAO_HUA[dayBranch]), "日"));
-  // 孤辰/寡宿 by 日支: 八字秘诀 p75 and 超越命運 2023讲义 p.154 both key the table by 日支. The
-  // teacher's software uses 年支 + 男孤辰/女寡宿 (only in 八字神煞速查表, not the 讲义) — owner
-  // ruling 2026-12-05: calculations follow the 讲义; teacher PDFs are cross-checks only.
-  add("孤辰", branchesIn(one(GU_CHEN[dayBranch]), "日"));
-  add("寡宿", branchesIn(one(GUA_SU[dayBranch]), "日"));
+  // 孤辰/寡宿: 八字秘诀 p75 and 超越命運 2023讲义 p.154 key the table by 日支, but the owner ruled
+  // (2026-12-06, after the teacher's report showed no 孤辰 where p.75 put one on 時柱) to follow the
+  // classical way the teacher's software uses: keyed by 年支 (found in the other three branches),
+  // 男命 shows 孤辰 and 女命 shows 寡宿 (八字神煞速查表). Gender unknown → both.
+  if (isMale !== false) add("孤辰", branchesIn(one(GU_CHEN[yearBranch]), "年"));
+  if (isMale !== true) add("寡宿", branchesIn(one(GUA_SU[yearBranch]), "年"));
   add("金匱", branchesIn(one(JIN_KUI[dayBranch]), "日"));
   add("劫煞", branchesIn(one(JIE_SHA[dayBranch]), "日"));
   add("亡神", branchesIn(one(WANG_SHEN[dayBranch]), "日"));
