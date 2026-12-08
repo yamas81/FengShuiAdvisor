@@ -1458,6 +1458,15 @@ function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) 
   );
 }
 
+// 空亡 for 大運/流年/流月 (owner 2026-12-09: 「把空亡年月標記出來，或者註明在流年提醒裡」). Course: 超越命運八字
+// 2022 Part 2 p.94 (日空亡所代表的凶相) and pp.98-99 (大運空亡 = a 大運 whose 地支 is one of the 日空亡). The
+// slides show 大運 only; 流年/流月 use the same check at the owner's request.
+const VOID_PLAIN = "容易錢財留不住、運勢不太順、情緒起伏、得不到別人幫忙、常忘東忘西、容易做錯決定";
+const VOID_ADVICE = "重要決定多想一步、多找可靠的人商量，理財保守一點，重要事情記下來。";
+function VoidTag({ className = "" }: { className?: string }) {
+  return <span className={`px-1 py-px rounded text-[9px] leading-none bg-black/60 text-white dark:bg-white/70 dark:text-ink font-medium ${className}`}>空亡</span>;
+}
+
 // 日主分數 out of 8 (owner ruling 2026-12-09: the teacher's weighted score; was the 八分法 count out of 7).
 function StrengthGauge({ score, category }: { score: number; category: "身強" | "身弱" }) {
   const pct = Math.round((score / 8) * 100);
@@ -2081,6 +2090,8 @@ export default function BaziComprehensive() {
   const [miniChartStuck, setMiniChartStuck] = useState(false);
   const [relationSel, setRelationSel] = useState<RelationSelection | null>(null);
   const [cellSel, setCellSel] = useState<CellSel | null>(null);
+  // 日空亡 (the 空亡 the course uses for 大運/流年/流月 checks); the 日柱 already includes the 雙胞胎 shift.
+  const dayVoid: string[] = result?.dayPillarProfile?.voidBranches ?? [];
   const miniChartSentinelRef = useRef<HTMLDivElement>(null);
 
   // 迷你八字盤 sticky behaviour is done via IntersectionObserver + `position: fixed` rather than
@@ -2716,6 +2727,7 @@ export default function BaziComprehensive() {
                   const a = p.analysis;
                   const open = openLuck === p.ganzhi;
                   const current = result.targetYear >= y0 && result.targetYear <= y0 + 9;
+                  const isVoid = dayVoid.includes(p.ganzhi[1]);
                   const word = (fav: boolean) => <span className={fav ? "text-jade dark:text-jadeDark" : "text-seal"}>{fav ? "順" : "慎"}</span>;
                   return (
                     <div key={p.ganzhi}>
@@ -2730,6 +2742,7 @@ export default function BaziComprehensive() {
                         </span>
                         {/* 「目前」 as a tag on the top edge — inline it overflowed narrow cards (owner 2026-12-05). */}
                         {current && <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-px rounded text-[9px] leading-none bg-gold text-ink font-medium">目前</span>}
+                        {isVoid && <VoidTag className="absolute -top-2 right-1" />}
                         <span className="text-[10px] text-gold mt-0.5 whitespace-nowrap">{y0}年起 {open ? "▴" : "▾"}</span>
                       </button>
                     </div>
@@ -2772,6 +2785,10 @@ export default function BaziComprehensive() {
                     <div className="grid sm:grid-cols-[6em_1fr] gap-x-3 gap-y-2">
                       {halfRow("🌅", "前5年", y0, a.stem)}
                       {halfRow("🌇", "後5年", y0 + 5, a.branch)}
+                      {dayVoid.includes(p.ganzhi[1]) && <>
+                        <span className="text-gold font-medium">🕳️ 空亡</span>
+                        <div>這步大運的地支「{p.ganzhi[1]}」正好落在你的空亡，尤其<b>後5年</b>（{y0 + 5}–{y0 + 9}年）{VOID_PLAIN}。{VOID_ADVICE}</div>
+                      </>}
                       <span className="text-gold font-medium">👪 家人</span>
                       <div>{family.length ? family.map((f, i) => <div key={i}><b>{f.who}</b>：{f.text}</div>) : "家人關係沒有特別的變動提醒。"}</div>
                       {areas.length > 0 && <>
@@ -2816,14 +2833,16 @@ export default function BaziComprehensive() {
                         number of reminders; all details open in the full-width panel below the grid. */}
                     {(() => {
                       const level = taiSuiLevel(y.labels);
-                      const n = (y.analysis?.health.length ?? 0) + (y.analysis?.bloodLight.length ?? 0);
+                      const isVoid = dayVoid.includes(y.yearBranch);
+                      const n = (y.analysis?.health.length ?? 0) + (y.analysis?.bloodLight.length ?? 0) + (isVoid ? 1 : 0);
                       const open = openYear === y.year;
                       return (
                         <button
                           type="button"
                           onClick={() => { setOpenYear(open ? null : y.year); setOpenYearItem(null); setGridCell(null); }}
-                          className={`mt-1.5 w-full h-12 rounded-md border px-1 flex flex-col items-center justify-center leading-tight ${open ? "border-gold bg-gold/15" : "border-gold/40 hover:bg-gold/10"}`}
+                          className={`relative mt-1.5 w-full h-12 rounded-md border px-1 flex flex-col items-center justify-center leading-tight ${open ? "border-gold bg-gold/15" : "border-gold/40 hover:bg-gold/10"}`}
                         >
+                          {isVoid && <VoidTag className="absolute -top-2 right-1" />}
                           <span className={`text-[11px] font-medium whitespace-nowrap ${level ? "text-seal" : "opacity-40"}`}>{level ?? "無太歲"}</span>
                           <span className="text-[10px] text-gold mt-0.5 whitespace-nowrap">{n ? `${n}項提醒` : "較平穩"} {open ? "▴" : "▾"}</span>
                         </button>
@@ -2884,6 +2903,10 @@ export default function BaziComprehensive() {
                         {a.bloodLight.length ? <>有 <b>{a.bloodLight.length}</b> 個見血／意外提醒，開車、運動、動刀（手術）都要多小心：</> : "沒有特別的意外或見血提醒。"}
                         {a.bloodLight.length > 0 && <div className="flex flex-wrap gap-1 mt-1">{a.bloodLight.map((b) => chip(`b-${b}`, BLOOD_PLAIN_NAME[b] ?? b, "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/40"))}</div>}
                       </div>
+                      {dayVoid.includes(y.yearBranch) && <>
+                        <span className="text-gold font-medium">🕳️ 空亡</span>
+                        <div>這一年的地支「{y.yearBranch}」正好落在你的空亡：這年{VOID_PLAIN}。{VOID_ADVICE}</div>
+                      </>}
                       <span className="text-gold font-medium">👪 家人</span>
                       <div>{family.length ? family.map((f, i) => <div key={i}><b>{f.who}</b>：{f.text}</div>) : "家人關係沒有特別的變動提醒。"}</div>
                       {areas.length > 0 && <>
@@ -2901,7 +2924,8 @@ export default function BaziComprehensive() {
                       </>}
                     </div>
                     {sel && <p className="mt-2 p-2 rounded bg-white/80 dark:bg-black/25 leading-snug">{sel}</p>}
-                    <p className="mt-2 text-[10px] opacity-40">術語：{[...a.health.map((h) => h.name), ...a.bloodLight, ...a.liuQin, ...a.relations, ...a.groups].join("、") || "－"}</p>
+                    <p className="mt-2 text-[10px] opacity-40">術語：{[...a.health.map((h) => h.name), ...a.bloodLight, ...a.liuQin, ...a.relations, ...a.groups, ...(dayVoid.includes(y.yearBranch) ? [`流年地支${y.yearBranch}落日空亡（${dayVoid.join("")}）`] : [])].join("、") || "－"}</p>
+                    {dayVoid.includes(y.yearBranch) && <p className="text-[9px] opacity-40">出處：超越命運八字 Part 2 p.94（日空亡所代表的凶相）、pp.98-99（大運空亡；流年同理）</p>}
                     {/* Owner 2026-12-05: keep this per-year 白話詳解 alongside the per-section ones. */}
                     {submitted && <AiExplain key={y.year} birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="year" year={y.year} label={`白話詳解：${y.year}年`} />}
                   </div>
@@ -2915,14 +2939,20 @@ export default function BaziComprehensive() {
               <p className="text-xs opacity-60 mb-3">流月運勢（{yearlyFortune.targetYear}年）</p>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {yearlyFortune.monthlyPillars.map((m) => (
-                  <PillarColumn
-                    key={m.monthLabel}
-                    label={m.monthLabel}
-                    pillar={{ stem: m.ganzhi[0], branch: m.ganzhi[1], stemTenGod: m.tenGod, hiddenStems: m.hiddenStems }}
-                    {...gridCellProps("month", m.monthLabel, { stem: m.ganzhi[0], branch: m.ganzhi[1], stemTenGod: m.tenGod, hiddenStems: m.hiddenStems })}
-                  />
+                  <div key={m.monthLabel}>
+                    <PillarColumn
+                      label={m.monthLabel}
+                      pillar={{ stem: m.ganzhi[0], branch: m.ganzhi[1], stemTenGod: m.tenGod, hiddenStems: m.hiddenStems }}
+                      {...gridCellProps("month", m.monthLabel, { stem: m.ganzhi[0], branch: m.ganzhi[1], stemTenGod: m.tenGod, hiddenStems: m.hiddenStems })}
+                    />
+                    {/* Same-height footer for every month so the grid stays level; only 空亡 months show the tag. */}
+                    <div className="h-5 mt-1 flex items-center justify-center">{dayVoid.includes(m.ganzhi[1]) && <VoidTag />}</div>
+                  </div>
                 ))}
               </div>
+              {yearlyFortune.monthlyPillars.some((m) => dayVoid.includes(m.ganzhi[1])) && simplify(
+                <p className="mt-2 text-[11px] leading-relaxed"><VoidTag /> 這個月的地支落在你的空亡（{dayVoid.join("、")}）：{VOID_PLAIN}。{VOID_ADVICE}</p>
+              )}
               {gridCellBox("month")}
             </div>
           )}
