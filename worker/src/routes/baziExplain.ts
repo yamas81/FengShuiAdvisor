@@ -90,7 +90,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     roles,
     st.specialPattern
       ? `格局強弱：屬於特殊格局「${st.specialPattern.name}」（${st.specialPattern.short}）。原因：${st.specialPattern.reasons.join("；")}。特殊格局要順著這股最強的力量走，不能用一般「身強就洩、身弱就補」的方法，所以用神以此為準`
-      : `身強身弱：${st.category}（幫身力量 ${st.score} 分，滿分 7；計入幫身的位置：${counted}）`,
+      : `身強身弱：${st.category}（日主分數 ${st.score} 分，滿分 8，大於 4 為身強；幫身的位置：${counted}）`,
     `五行分配：${dist}`,
   ];
   if (topic === "yongshen" || topic === "wealth" || isSection) {

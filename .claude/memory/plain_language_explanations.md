@@ -12,3 +12,10 @@
   grid, never squeezed inside a narrow column.
 - Other rulings the same day: ages are 虛歲; ignore the teacher's 2026-report 用神 (金火土) and
   keep the current 用神. 表現/內在性格 applies to the natal 四柱 only, not to 大運/流年/流月.
+- 2026-12-06: the 八字 tap panel was rewritten on these lines: who the position is → 「對你來說」 (5 plain
+  十神 families) → a position-specific sentence → that character's 合/沖/刑/害/破 → short personality → 術語 →
+  出處. Owner feedback the same day: 「你的社會」 is not understandable (use natural per-position wording,
+  `WHO_PLAIN`); the 藏干 label row (事業・理想／內心) broke the chart alignment and was removed (keep
+  such meanings in the tap panel, not as extra chart rows); 從兒格 must be shown in plain words.
+- Open: the 日干 picture line (`STEM_IMAGE`, e.g. 辛＝珠寶首飾) is common teaching, not 讲义. The owner hasn't
+  ruled on keeping it yet.

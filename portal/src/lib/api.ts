@@ -468,7 +468,10 @@ export interface StrengthPosition {
 }
 
 export interface DayMasterStrengthResult {
+  /** 日主分數 (比劫+印 五行 score incl. 日干, out of 8); >4 身強. */
   score: number;
+  /** Old 讲义 八分法 count (0-7), reference only. */
+  positionScore?: number;
   category: "身強" | "身弱";
   tiebreakUsed: boolean;
   breakdown: StrengthPosition[];

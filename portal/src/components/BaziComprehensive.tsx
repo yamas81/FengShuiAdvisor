@@ -373,7 +373,7 @@ function VaultCompass({
 function CountedTag() {
   return (
     <span className="absolute top-1 left-1 sm:left-2 text-[9px] font-bold text-gold bg-gold/10 rounded-full px-1 leading-tight">
-      +1<span className="hidden sm:inline">分</span>
+      幫<span className="hidden sm:inline">身</span>
     </span>
   );
 }
@@ -1022,10 +1022,10 @@ function CellExplain({
         <CellRelationList label={label} level={cell} chart={chart} rel={relations} />
       )}
       {personality && <p className="opacity-90">{personality}</p>}
-      {counted && <p className="opacity-80">這個字是幫你的力量，算進「身強身弱」的分數裡（+1分）。</p>}
+      {counted && <p className="opacity-80">這個字是幫你的力量，算進「日主分數」裡（分數越高，你越強）。</p>}
       <p className="text-[10px] opacity-50">
         術語：{isSelf ? "日主" : `十神 ${god}${fam ? `（${{ gen: "生我", same: "同我", out: "我生", ctrl: "我剋", ctrlby: "剋我" }[fam]}）` : ""}`}{termExtra}
-        {counted ? "；印／比劫，計入身強身弱（滿分7，大於4為身強）" : ""}
+        {counted ? "；印／比劫，計入日主分數（滿分8，大於4為身強）" : ""}
       </p>
       <p className="text-[9px] opacity-40">出處：21天創造財富讲义 bzday4 pp.3-13（十天干的力量）、bzday5 p.4／bzday20 p.14（四柱的代表）、pp.6-7（十二地支）</p>
     </div>
@@ -1458,14 +1458,15 @@ function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) 
   );
 }
 
+// 日主分數 out of 8 (owner ruling 2026-12-09: the teacher's weighted score; was the 八分法 count out of 7).
 function StrengthGauge({ score, category }: { score: number; category: "身強" | "身弱" }) {
-  const pct = Math.round((score / 7) * 100);
+  const pct = Math.round((score / 8) * 100);
   return simplify(
     <div>
       <div className="flex items-baseline justify-between mb-1.5">
         <span className="text-2xl font-semibold text-gold">
           {category}
-          <span className="text-sm font-normal opacity-60 ml-2">{score} / 7 分</span>
+          <span className="text-sm font-normal opacity-60 ml-2">日主 {score} / 8 分</span>
         </span>
       </div>
       <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
@@ -1477,7 +1478,7 @@ function StrengthGauge({ score, category }: { score: number; category: "身強" 
       <div className="flex justify-between text-[10px] opacity-50 mt-1">
         <span>0 · 極弱</span>
         <span>4 · 中和</span>
-        <span>7 · 極強</span>
+        <span>8 · 極強</span>
       </div>
     </div>
   );
@@ -1549,9 +1550,9 @@ function StrengthExplain({ strength, dmEl }: { strength: DayMasterStrengthResult
         <p>對你最有利的五行依次是<b className="text-jade dark:text-jadeDark">{sp.usefulElements.join("＞")}</b>；最好避開<b className="text-seal">{sp.avoidElements.join("、")}</b>——那等於逆著大勢走。</p>
       )}
       <p className="text-[10px] opacity-50">
-        術語：{sp ? `${sp.name}（${sp.family}）；${sp.reasons.join("；")}` : `${strength.category}，八分法 ${strength.score}分（滿分7，大於4為身強）`}
+        術語：{sp ? `${sp.name}（${sp.family}）；${sp.reasons.join("；")}` : `${strength.category}，日主 ${strength.score}分（比劫＋印的五行分數，滿分8，大於4為身強）`}
       </p>
-      <p className="text-[9px] opacity-40">出處：{sp ? "讲义 pp.88-94（專旺格、從弱格）" : "讲义 p.49（八分法）"}</p>
+      <p className="text-[9px] opacity-40">出處：{sp ? "讲义 pp.88-94（專旺格、從弱格）" : "老師排盤的日主分數（五行分配）；用神規則 讲义 p.49"}</p>
     </div>
   );
 }
@@ -2282,6 +2283,7 @@ export default function BaziComprehensive() {
                   <span className="font-medium text-gold">
                     {result.dayMasterStrength.specialPattern ? patternLabel(result.dayMasterStrength.specialPattern) : result.dayMasterStrength.category}
                   </span>
+                  <span className="opacity-60">（日主 {result.dayMasterStrength.score}分）</span>
                   <InfoDot active={profileInfo === "strength"} onClick={() => setProfileInfo(profileInfo === "strength" ? null : "strength")} />
                 </ProfileField>
                 <ProfileField k="天干用神">
@@ -2308,6 +2310,7 @@ export default function BaziComprehensive() {
                         </span>
                       ))}
                     </div>
+                    <span className="shrink-0 whitespace-nowrap"><span className="opacity-60">日主</span> <span className="font-medium text-gold tabular-nums">{result.dayMasterStrength.score}分</span></span>
                     <InfoDot active={profileInfo === "wuxing"} onClick={() => setProfileInfo(profileInfo === "wuxing" ? null : "wuxing")} />
                   </div>
                 )}
@@ -2488,14 +2491,14 @@ export default function BaziComprehensive() {
 
           {/* 身強身弱 */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">身強身弱（八分法）</p>
+            <p className="text-xs opacity-60 mb-3">身強身弱（日主分數）</p>
             <StrengthGauge score={result.dayMasterStrength.score} category={result.dayMasterStrength.category} />
             {result.dayMasterStrength.specialPattern && (
               <SpecialPatternNote sp={result.dayMasterStrength.specialPattern} dmEl={STEM_ELEMENT[result.chart.day.stem]} />
             )}
             <p className="text-[11px] opacity-60 mt-3">
-              計分位置：{result.dayMasterStrength.breakdown.filter((p) => p.counted).map((p) => POSITION_LABEL[p.position]).join("、")}
-              　（已在上方「個人資料」的八字盤中以淡金底＋「+1分」標示）
+              日主分數＝你自己的五行加上生你的五行（比劫＋印），在「五行分配」裡的分數合計（滿分8，大於4為身強）。幫你的字：{result.dayMasterStrength.breakdown.filter((p) => p.counted).map((p) => POSITION_LABEL[p.position]).join("、") || "無"}
+              　（八字盤中以淡金底＋「幫身」標示）
             </p>
             {result.dayMasterStrength.tiebreakUsed && (
               <p className="text-[11px] opacity-60 mt-3">

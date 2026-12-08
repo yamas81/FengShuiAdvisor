@@ -125,8 +125,14 @@ every session.
   讲义 pp.61-68). Import 合/沖/刑/害/破/暗合/半合/拱/三合/三會 from it, and never re-declare
   tables locally. Owner rulings: relations between non-adjacent pillars count but are weaker;
   暗合 is shown; 拱 (三合 pair without 子午卯酉) is a weak, latent 合.
-- **用神:** `worker/src/lib/yongShen.ts`. 八分法 with 合化 exceptions (讲义 p.49, pp.61-71),
-  ranked by 喜用提要 (pp.76-80).
+- **身強身弱 = 日主分數 (owner ruling 2026-12-09, deliberate exception to the 讲义 八分法):** the teacher's
+  software score. `helpScore` in `worker/src/lib/wuxingScore.ts` adds the 五行分配 score of the 日主's element
+  plus its 印 element, out of 8. The 日干 counts, 地支 are split over their 藏干 (1 / 0.7+0.3 / 0.6+0.2+0.2), and a
+  合化 character counts as its new element. Above 4 is 身強, below 4 is 身弱, and exactly 4.0 uses the 讲义 月令
+  tiebreak. It matches the teacher on all readable test charts. The teacher's report prints it as 「日主 X分」, and the
+  portal shows it the same way. The old 7-position count is kept as `positionScore`, used only for the 日主極弱 flag.
+- **用神:** `worker/src/lib/yongShen.ts`. 讲义 p.49 rules applied to the 身強/身弱 above, with 合化 exceptions
+  (pp.61-71), ranked by 喜用提要 (pp.76-80).
 - **流年/大運 analysis:** `worker/src/lib/yearAnalysis.ts` (`analyzeYear`, `analyzeLuck`,
   `wuxingDistribution`). A 合 brought by a 大運/流年/流月 always 化 (讲义 p.71); the 月令
   condition (pp.61-68) is for the natal chart only. 健康關 = the 7 大凶局 (pp.301-318), 血光
@@ -153,11 +159,22 @@ every session.
   從弱 uses 假從 (owner): ONE rootless 天干 比劫/印 (no 地支 of its element) does not stop 從.
 - **用神:** ignore the teacher's 2026 report, which names 金火土. Keep the current calculation
   (owner ruling).
+- **神煞 孤辰/寡宿 (owner ruling 2026-12-06):** key them by 年支, searched in the other three branches.
+  男命 shows only 孤辰 and 女命 only 寡宿, as the teacher's software does. This is a deliberate exception
+  to "rules come from the 讲义": 八字秘诀 p.75 keys them by 日支. It applies to the natal chart and 流年
+  (`calculateShensha(chart, isMale)`, `branchShensha`).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).
 - **Explanations for members must be 白話** (owner): say what a result means *for this person's
   chart*, in friendly everyday words, not what the term means. Technical terms go only in a
-  small, separable 「術語」 line, so they can be made admin-only later.
+  small, separable 「術語」 line, so they can be made admin-only later. A raw pattern name such as
+  從兒格 is jargon: show a plain label (e.g. 從弱（順勢發揮才華）) and put the name in 術語.
+- **八字 tap-to-explain** (`CellExplain` in `BaziComprehensive.tsx`) reads each natal 干/支 as WHO
+  the position is × WHAT the character is to the 日主. WHO comes from `POSITION_REP` (讲义 四柱的代表 plus the
+  owner's chart: 時支 子女・下屬, 月支 同事・父母・兄弟, 年支 朋友・祖輩). WHAT is the computed 十神 grouped into 5 plain
+  families (`POSITION_PLAIN`). The panel also lists the character's computed 合/沖/刑/害/破 (`CellRelationList`). Name people
+  in sentences with `WHO_PLAIN`, which has natural wording per position. Never build 「你的」 + an area (「你的社會」 confused
+  the owner). Don't add extra readings the rules don't compute, e.g. 丙辛合 → 「晚年出名」.
 - **「白話詳解」 (AI) only explains, never calculates.** `worker/src/routes/baziExplain.ts` recomputes
   the chart server-side and sends the model a fact sheet of computed results. The model must not
   change or add conclusions, bring in other schools' rules, or mention 讲义/courses/software.

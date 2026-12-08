@@ -6,6 +6,7 @@
 import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, type BaziChartResult } from "./baziChart";
 import { STEM_HE as SHARED_STEM_HE, STEM_CHONG, LIU_HE, SAN_HE, isChong, isHai, isLiuHe, isXing, banHeType } from "./branchRelations";
 import { detectSpecialPattern, type SpecialPattern } from "./specialPattern";
+import { helpScore } from "./wuxingScore";
 import { natalHeHua, stemsHaveYin, branchesHaveYin, xiYongTiyao, rankElements, STEM_EL, type HeHuaNote, type XiYongTiyao } from "./yongShen";
 
 // ---------------------------------------------------------------------------
@@ -49,7 +50,10 @@ export interface StrengthPosition {
 }
 
 export interface DayMasterStrengthResult {
-  score: number; // 0-7
+  /** 幫身分數 (比劫+印 五行 score incl. 日干, out of 8) — decides 身強 (>4) / 身弱 (<4). */
+  score: number;
+  /** Old 讲义 八分法 count (0-7), kept for reference and the 日主極弱 flag. */
+  positionScore: number;
   category: "身強" | "身弱";
   tiebreakUsed: boolean;
   breakdown: StrengthPosition[];
@@ -100,7 +104,11 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
     { position: "時支", god: chart.hour.hiddenStems[0].tenGod, counted: STRENGTH_GODS.has(chart.hour.hiddenStems[0].tenGod) },
   ];
   const breakdown = [...stemPositions, ...branchPositions];
-  const score = breakdown.filter((p) => p.counted).length;
+  // 2026-12-09 owner ruling: 強弱 by the teacher's weighted 幫身分數 (wuxingScore.helpScore, out of 8),
+  // not the 讲义 八分法 count. breakdown/positionScore keep the old per-position view (portal 「幫身」
+  // marks, 日主極弱 flag). Exactly 4.0 still uses the 讲义 月令 tiebreak (the teacher's tie rule is unknown).
+  const positionScore = breakdown.filter((p) => p.counted).length;
+  const score = helpScore(chart);
 
   let category: "身強" | "身弱";
   let tiebreakUsed = false;
@@ -132,6 +140,7 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
   if (special) {
     return {
       score,
+      positionScore,
       category: special.family === "專旺格" ? "身強" : "身弱",
       tiebreakUsed,
       breakdown,
@@ -148,6 +157,7 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
 
   return {
     score,
+    positionScore,
     category,
     tiebreakUsed,
     breakdown,
@@ -677,7 +687,7 @@ export function calculateHealth(chart: BaziChartResult, dayMasterStrength: DayMa
   const riskFlags: string[] = [];
   if (shangGuanCount >= 2) riskFlags.push("傷官太重");
   if (guanShaCount >= 2) riskFlags.push("官殺太重");
-  if (dayMasterStrength.score <= 1) riskFlags.push("日主極弱");
+  if (dayMasterStrength.positionScore <= 1) riskFlags.push("日主極弱"); // old 八分法 scale
   if (stemElements.size <= 3) riskFlags.push("五行不均");
 
   const healthyFlags: string[] = [];
