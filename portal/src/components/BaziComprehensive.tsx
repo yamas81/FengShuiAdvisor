@@ -1451,10 +1451,24 @@ const POSITION_LABEL: Record<string, string> = {
   年支: "年柱地支", 月支: "月柱地支", 日支: "日柱地支", 時支: "時柱地支",
 };
 
+// 從強 with 官殺 among the 用神 (owner 2026-12-09): 「以身弱取用神」 + 天干有印 → 官殺 is a 用神 (讲义 p.49), because it feeds
+// the 印 (殺印相生). Members asked why 「壓力」 is good for them, so say it in 白話; the rule goes to 術語.
+function officerFeedsYin(sp: SpecialPattern, dmEl: string): { plain: string; term: string } | null {
+  if (sp.family !== "專旺格") return null;
+  const officerEl = Object.keys(CTRL_OF).find((k) => CTRL_OF[k] === dmEl) ?? "";
+  const yinEl = Object.keys(GEN_OF).find((k) => GEN_OF[k] === dmEl) ?? "";
+  if (!sp.usefulElements.includes(officerEl)) return null;
+  return {
+    plain: `為什麼「${officerEl}」也有用？${officerEl}本來代表壓力和約束，會剋${dmEl}；但你的八字裡有${yinEl}接住它：${officerEl}生${yinEl}、${yinEl}生${dmEl}，所以這股壓力不會直接打到你，反而變成養分。`,
+    term: `官殺生印（殺印相生）：身弱且天干有印，官殺也是用神（讲义 p.49）`,
+  };
+}
+
 // 從強/從弱 (teacher's 日主分數 cut-offs, owner 2026-12-09): what it means for this chart, in plain words; the reason goes in the
 // separable 「術語」 line (admin-only later, see CLAUDE.md access model).
 function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) {
   const [u0, u1] = sp.usefulElements;
+  const feeds = officerFeedsYin(sp, dmEl);
   const plain = sp.family === "專旺格"
     ? `你的八字裡${dmEl}和生${dmEl}的${u1}佔了絕大部分，力量非常集中。這種八字不用一般「太強就要削弱」的方法，而是順著這股力量走：多借${u0}、${u1}的能量，發揮你的衝勁和主見；最要避開的是${sp.avoidElements.join("、")}，因為它會跟這股強勢硬碰。`
     : `你的日主本身幾乎沒有支援，整個八字由${sp.usefulElements.join("、")}的力量主導。這種八字要「順勢而為」：跟著最強的力量走（用神${sp.usefulElements.join("＞")}），善用環境和別人的資源；反而不宜硬去補強自己（${sp.avoidElements.join("、")}）。`;
@@ -1462,7 +1476,8 @@ function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) 
     <div className="mt-3 p-3 rounded-lg border border-gold/40 bg-gold/5 text-xs leading-relaxed">
       <p className="font-medium text-gold mb-1">特殊格局：{sp.short}</p>
       <p>{plain}</p>
-      <p className="text-[10px] opacity-50 mt-1.5">術語：{sp.name}。{sp.reasons.join("；")}。</p>
+      {feeds && <p className="mt-1">{feeds.plain}</p>}
+      <p className="text-[10px] opacity-50 mt-1.5">術語：{sp.name}。{sp.reasons.join("；")}。{feeds ? `${feeds.term}。` : ""}</p>
     </div>
   );
 }
@@ -1477,13 +1492,14 @@ function VoidTag({ className = "" }: { className?: string }) {
 }
 
 // 日主分數 out of 8 (owner ruling 2026-12-09: the teacher's weighted score; was the 八分法 count out of 7).
-function StrengthGauge({ score, category }: { score: number; category: "身強" | "身弱" }) {
+// label: 身強/身弱, or 從強/從弱 for a 從 chart (whose category is the 用神 side, i.e. the opposite word).
+function StrengthGauge({ score, label }: { score: number; label: string }) {
   const pct = Math.round((score / 8) * 100);
   return simplify(
     <div>
       <div className="flex items-baseline justify-between mb-1.5">
         <span className="text-2xl font-semibold text-gold">
-          {category}
+          {label}
           <span className="text-sm font-normal opacity-60 ml-2">日主 {score} / 8 分</span>
         </span>
       </div>
@@ -1567,10 +1583,11 @@ function StrengthExplain({ strength, dmEl }: { strength: DayMasterStrengthResult
       {sp && (
         <p>對你最有利的五行依次是<b className="text-jade dark:text-jadeDark">{sp.usefulElements.join("＞")}</b>；最好避開<b className="text-seal">{sp.avoidElements.join("、")}</b>——那等於逆著大勢走。</p>
       )}
+      {sp && officerFeedsYin(sp, dmEl) && <p>{officerFeedsYin(sp, dmEl)!.plain}</p>}
       <p className="text-[10px] opacity-50">
-        術語：{sp ? `${sp.name}（${sp.family}）；${sp.reasons.join("；")}` : `${strength.category}，日主 ${strength.score}分（比劫＋印的五行分數，滿分8，大於4為身強）`}
+        術語：{sp ? `${sp.name}（${sp.family}）；${sp.reasons.join("；")}${officerFeedsYin(sp, dmEl) ? `；${officerFeedsYin(sp, dmEl)!.term}` : ""}` : `${strength.category}，日主 ${strength.score}分（比劫＋印的五行分數，滿分8，大於4為身強）`}
       </p>
-      <p className="text-[9px] opacity-40">出處：{sp ? "讲义 pp.88-94（專旺格、從弱格）" : "老師排盤的日主分數（五行分配）；用神規則 讲义 p.49"}</p>
+      <p className="text-[9px] opacity-40">出處：{sp ? "老師排盤的日主分數（≥6.5 從強、≤1.8 從弱）" : "老師排盤的日主分數（五行分配）；用神規則 讲义 p.49"}</p>
     </div>
   );
 }
@@ -1925,17 +1942,22 @@ function UsefulGodAdvice({ title, elements, strength, level }: { title: string; 
   );
 }
 
-function WealthAdvice({ wealthElement, asset, usefulElements }: { wealthElement: string; asset?: { description: string; examples: string }; usefulElements: string[] }) {
-  const el = wealthElement[0];
+// 財富能量 (owner OK 2026-12-09, the teacher's report field): the element through which this chart earns — 財星 on the
+// 身強 side of the 用神, 比劫 on the 身弱 side (incl. 從強). The 財星 (錢本身) stays a separate line.
+function WealthAdvice({ energy, caiXing, asset, usefulElements }: { energy: { element: string; family: string }; caiXing?: string; asset?: { description: string; examples: string }; usefulElements: string[] }) {
+  const el = energy.element;
   const isUseful = usefulElements.includes(el);
   const a = ELEMENT_ADVICE[el];
+  const intro = energy.family === "比劫"
+    ? `你的財富能量是「${el}」——和你同一種五行的力量（朋友、夥伴、同行）。你的八字適合和合作夥伴、朋友、同行一起賺錢，借團隊和人脈的力量，而不是一個人硬拼。`
+    : `你的財富能量是「${el}」——就是你的財星。你本身有力量去開拓，自己經營、理財、做生意都適合，把力氣用在能賺錢的事上最順。`;
   return simplify(
     <div className="text-[11px] leading-relaxed space-y-2">
-      <p className="opacity-70">財富能量＝日主所克的五行（財星）：{wealthElement}。正財是穩定收入、守得住的財；偏財是投資、副業、機會財。</p>
+      <p>{intro}</p>
       <div className={`p-2.5 rounded border ${isUseful ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5"}`}>
         {isUseful ? (
           <>
-            <p className="font-medium text-jade dark:text-jadeDark mb-1">宜：財星{el}也是你的用神，可放心借{el}的能量招財</p>
+            <p className="font-medium text-jade dark:text-jadeDark mb-1">宜：{el}也是你的用神，可放心借{el}的能量招財</p>
             <p className="mb-0.5">怎樣「借{el}」：</p>
             <ul className="list-disc pl-4 space-y-0.5">
               {ELEMENT_BORROW[el].map((t) => <li key={t}>{t}</li>)}
@@ -1944,22 +1966,52 @@ function WealthAdvice({ wealthElement, asset, usefulElements }: { wealthElement:
             <p className="mt-1.5 mb-0.5">用{el}賺錢：</p>
             <ul className="list-disc pl-4 space-y-0.5">
               <li>適合行業：{ELEMENT_INDUSTRIES[el]}</li>
-              {asset && <li>資產配置：{asset.description}（例如{asset.examples}）</li>}
             </ul>
           </>
         ) : (
           <>
-            <p className="font-medium text-seal mb-1">注意：財星{el}不是你的用神</p>
+            <p className="font-medium text-seal mb-1">注意：{el}不是你的用神</p>
             <ul className="list-disc pl-4 space-y-0.5">
-              <li>財多身弱反成負擔，不宜刻意大量使用{ELEMENT_COLOR_SHORT[el]}、{ELEMENT_DIRECTION_SHORT[el]}方來「催財」</li>
+              <li>不宜刻意大量使用{ELEMENT_COLOR_SHORT[el]}、{ELEMENT_DIRECTION_SHORT[el]}方來「催財」</li>
               <li>先補用神（{usefulElements.join("、")}），自身底氣夠了才駕馭得住財</li>
-              <li>{el}相關行業（{ELEMENT_INDUSTRIES[el]}）可以做，但先把用神補足再擴大</li>
-              {asset && <li>資產配置仍可參考：{asset.description}（例如{asset.examples}），但量力而為、不要 all in</li>}
             </ul>
           </>
         )}
       </div>
-      <p className="text-[10px] opacity-50">出處：21天創造財富讲义（十天干財富基因、五行資產配置）；超越命運終極班讲义 pp.147-148（五行行業）；超越命運終極班讲义 pp.82-84（五行建議）、p.331（財星為喜用可富；財多身弱為忌）。</p>
+      {caiXing && (
+        <p className="opacity-80">你的財星（錢本身）：{caiXing}。正財是穩定收入、守得住的財；偏財是投資、副業、機會財。財富能量講「怎樣去求財」，財星講「錢本身」，兩者不一定相同。{asset && <>資產配置可參考：{asset.description}（例如{asset.examples}）。</>}</p>
+      )}
+      <p className="text-[10px] opacity-50">術語：財富能量＝{energy.family}。依用神取向：身強（或從弱）取財星，身弱（或從強）取比劫。</p>
+      <p className="text-[9px] opacity-40">出處：老師八字分析報告（2027版）「財富能量」；21天創造財富讲义（十天干財富基因、五行資產配置）；超越命運終極班讲义 pp.147-148（五行行業）、pp.82-84（五行建議）。</p>
+    </div>
+  );
+}
+
+// 貴家康能量 (貴人・家庭・健康; the teacher's report field, owner OK 2026-12-09): 印星 on the 身弱 side, 食傷 on the 身強 side.
+function GuiJiaKangExplain({ energy }: { energy: { element: string; family: string } }) {
+  const el = energy.element;
+  const plain = energy.family === "印星"
+    ? `你的貴家康能量是「${el}」——生你、支持你的力量。你的貴人、家庭和健康，主要來自長輩、老師、學習和身邊願意支持你的人：多和他們保持往來、多學習充電，身心和家庭都會更穩。`
+    : `你的貴家康能量是「${el}」——你發揮出來的才華和付出。你的貴人、家庭和健康，來自多表達、多分享、多照顧別人：把能力用出去，人緣和身心都會更好。`;
+  return simplify(
+    <div className="text-[11px] leading-relaxed space-y-1.5">
+      <p>{plain}</p>
+      <p>生活中可以多借{el}的能量：{ELEMENT_COLOR_SHORT[el]}，多往{ELEMENT_DIRECTION_SHORT[el]}方。</p>
+      <p className="text-[10px] opacity-50">術語：貴家康＝貴人・家庭・健康；{energy.family}。依用神取向：身強（或從弱）取食傷，身弱（或從強）取印星。</p>
+      <p className="text-[9px] opacity-40">出處：老師八字分析報告（2027版）「貴家康能量」。</p>
+    </div>
+  );
+}
+
+// 調候 (owner OK 2026-12-09): the 讲义 喜用提要 entry, which equals the 「調候」 field on the teacher's reports. Background only:
+// the teacher's 小羅AI says daily colour, direction and industry follow the 用神, not 調候.
+function TiaoHouExplain({ tiyao }: { tiyao: { dayStem: string; monthBranch: string; stems: string[]; note: string } }) {
+  return simplify(
+    <div className="text-[11px] leading-relaxed space-y-1.5">
+      <p>調候是按出生季節，調和八字的「冷熱燥濕」：{tiyao.dayStem}{STEM_ELEMENT[tiyao.dayStem]}生在{tiyao.monthBranch}月，喜{tiyao.stems.map((s) => `${s}${STEM_ELEMENT[s]}`).join("、")}來調和。</p>
+      <p>這是幫助理解八字的背景資料；<b>日常的顏色、方位、行業，請以上面的用神為準。</b></p>
+      <p className="text-[10px] opacity-50">術語：喜用提要（{tiyao.dayStem}{tiyao.monthBranch}月）：{tiyao.note}</p>
+      <p className="text-[9px] opacity-40">出處：超越命運終極班讲义 pp.76-80（喜用提要）；與老師報告的「調候」一致。</p>
     </div>
   );
 }
@@ -2041,7 +2093,7 @@ export default function BaziComprehensive() {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [result, setResult] = useState<BaziComprehensiveResponse | null>(null);
   const [luckCycles, setLuckCycles] = useState<LuckCyclesResponse | null>(null);
-  const [profileInfo, setProfileInfo] = useState<"wealth" | "stem" | "branch" | "wuxing" | "strength" | null>(null);
+  const [profileInfo, setProfileInfo] = useState<"wealth" | "gjk" | "tiaohou" | "stem" | "branch" | "wuxing" | "strength" | null>(null);
   const [openYear, setOpenYear] = useState<number | null>(null);
   // Tapped cell in the 流年太岁 / 流月 grids — explained in ONE full-width box under the grid
   // (owner 2026-12-05: the in-column text was squeezed one character per line in narrow columns).
@@ -2295,10 +2347,16 @@ export default function BaziComprehensive() {
                 <ProfileField k="命主">
                   <span className="font-medium text-gold">{result.chart.day.stem}{STEM_ELEMENT[result.chart.day.stem]}</span>
                 </ProfileField>
-                {wealth && (
+                {(result.dayMasterStrength.energies || wealth) && (
                   <ProfileField k="財富能量">
-                    <span className="font-medium text-gold">{wealth.wealthDna.wealthElement}</span>
+                    <span className="font-medium text-gold">{result.dayMasterStrength.energies ? `${result.dayMasterStrength.energies.wealth.element}（${result.dayMasterStrength.energies.wealth.family}）` : wealth!.wealthDna.wealthElement}</span>
                     <InfoDot active={profileInfo === "wealth"} onClick={() => setProfileInfo(profileInfo === "wealth" ? null : "wealth")} />
+                  </ProfileField>
+                )}
+                {result.dayMasterStrength.energies && (
+                  <ProfileField k="貴家康能量">
+                    <span className="font-medium text-gold">{result.dayMasterStrength.energies.guiJiaKang.element}（{result.dayMasterStrength.energies.guiJiaKang.family}）</span>
+                    <InfoDot active={profileInfo === "gjk"} onClick={() => setProfileInfo(profileInfo === "gjk" ? null : "gjk")} />
                   </ProfileField>
                 )}
                 <ProfileField k="五行強弱">
@@ -2316,6 +2374,12 @@ export default function BaziComprehensive() {
                   <span className="font-medium text-jade dark:text-jadeDark">{rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}</span>
                   <InfoDot active={profileInfo === "branch"} onClick={() => setProfileInfo(profileInfo === "branch" ? null : "branch")} />
                 </ProfileField>
+                {result.dayMasterStrength.tiyao && (
+                  <ProfileField k="調候">
+                    <span className="font-medium">{result.dayMasterStrength.tiyao.stems.join("")}（{[...new Set(result.dayMasterStrength.tiyao.stems.map((s) => STEM_ELEMENT[s]))].join("")}）</span>
+                    <InfoDot active={profileInfo === "tiaohou"} onClick={() => setProfileInfo(profileInfo === "tiaohou" ? null : "tiaohou")} />
+                  </ProfileField>
+                )}
               </div>
               </div>
                 {result.wuxingDistribution && (
@@ -2340,10 +2404,15 @@ export default function BaziComprehensive() {
             </div>
             {profileInfo && (
               <div className="mb-4 -mt-1 p-3 rounded-lg border border-gold/30 bg-gold/5">
-                {profileInfo === "wealth" && wealth ? (
+                {profileInfo === "gjk" && result.dayMasterStrength.energies ? (
+                  <GuiJiaKangExplain energy={result.dayMasterStrength.energies.guiJiaKang} />
+                ) : profileInfo === "tiaohou" && result.dayMasterStrength.tiyao ? (
+                  <TiaoHouExplain tiyao={result.dayMasterStrength.tiyao} />
+                ) : profileInfo === "wealth" && (result.dayMasterStrength.energies || wealth) ? (
                   <WealthAdvice
-                    wealthElement={wealth.wealthDna.wealthElement}
-                    asset={wealth.investmentTiming?.assetRecommendation}
+                    energy={result.dayMasterStrength.energies?.wealth ?? { element: wealth!.wealthDna.wealthElement[0], family: "財星" }}
+                    caiXing={wealth?.wealthDna.wealthElement}
+                    asset={wealth?.investmentTiming?.assetRecommendation}
                     usefulElements={usefulElementList(
                       [...result.dayMasterStrength.usefulGodsByStem, ...result.dayMasterStrength.usefulGodsByBranch],
                       STEM_ELEMENT[result.chart.day.stem]
@@ -2514,7 +2583,7 @@ export default function BaziComprehensive() {
           {/* 身強身弱 */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
             <p className="text-xs opacity-60 mb-3">身強身弱（日主分數）</p>
-            <StrengthGauge score={result.dayMasterStrength.score} category={result.dayMasterStrength.category} />
+            <StrengthGauge score={result.dayMasterStrength.score} label={result.dayMasterStrength.specialPattern ? (result.dayMasterStrength.specialPattern.name.startsWith("從強") ? "從強" : "從弱") : result.dayMasterStrength.category} />
             {result.dayMasterStrength.specialPattern && (
               <SpecialPatternNote sp={result.dayMasterStrength.specialPattern} dmEl={STEM_ELEMENT[result.chart.day.stem]} />
             )}
@@ -3029,7 +3098,7 @@ export default function BaziComprehensive() {
             <DomainCard title="💰 財富與事業">
               <Tile title="十天干財富基因">
                 <p className="text-base font-semibold text-gold">{wealth.wealthDna.metaphor}</p>
-                <p className="opacity-60 mt-0.5">財富元素：{wealth.wealthDna.wealthElement}</p>
+                <p className="opacity-60 mt-0.5">財星：{wealth.wealthDna.wealthElement}</p>
                 <p className="text-sm mt-2">{wealth.wealthDna.label}</p>
               </Tile>
               <Tile title="事業宮才能">
@@ -3111,7 +3180,7 @@ export default function BaziComprehensive() {
                 <p className="text-sm">
                   比較適合您的資產類型是
                   <span className="font-medium text-gold mx-1">{wealth.investmentTiming.assetRecommendation.description}</span>
-                  （例如{wealth.investmentTiming.assetRecommendation.examples}），因為這與您命局中的財富五行「{wealth.investmentTiming.wealthElement}」相符。
+                  （例如{wealth.investmentTiming.assetRecommendation.examples}），因為這與您命局中的財星五行「{wealth.investmentTiming.wealthElement}」相符。
                 </p>
               </Tile>
               <Tile title="恐懼／追求">

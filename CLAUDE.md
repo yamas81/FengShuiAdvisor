@@ -165,6 +165,10 @@ every session.
   A 半合 between 年 and 時 never 化 (teacher's software, owner 2026-12-09).
 - **用神:** ignore the teacher's 2026 report, which names 金火土. Keep the current calculation
   (owner ruling).
+- **財富能量 / 貴家康能量 (owner OK 2026-12-09, teacher's 2027 report):** fixed for life (本命). On the
+  身強 side of the 用神 (身強 or 從弱): 財富能量 = 財星, 貴家康 = 食傷. On the 身弱 side (身弱 or 從強): 財富能量 =
+  比劫, 貴家康 = 印. `chartEnergies()` in `baziComprehensive.ts`. 調候 (讲义 喜用提要) is shown as info only;
+  daily colour, direction and industry advice follows 用神 (the teacher's 小羅AI confirmed).
 - **神煞 孤辰/寡宿 (owner ruling 2026-12-06):** key them by 年支, searched in the other three branches.
   男命 shows only 孤辰 and 女命 only 寡宿, as the teacher's software does. This is a deliberate exception
   to "rules come from the 讲义": 八字秘诀 p.75 keys them by 日支. It applies to the natal chart and 流年

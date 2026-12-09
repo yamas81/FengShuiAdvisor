@@ -484,6 +484,8 @@ export interface DayMasterStrengthResult {
   yinChangedByHeHua?: { stem: boolean; branch: boolean };
   /** 變格 (讲义 pp.88-94); when set, its 用神 replace the 八分法 ones. */
   specialPattern?: SpecialPattern | null;
+  /** 財富能量 / 貴家康能量 (teacher's report fields): 身強 side → 財星/食傷, 身弱 side (incl. 從強) → 比劫/印星. */
+  energies?: { wealth: { element: string; family: string }; guiJiaKang: { element: string; family: string } };
 }
 
 export interface SpecialPattern {

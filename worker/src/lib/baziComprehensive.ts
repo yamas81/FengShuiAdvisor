@@ -69,6 +69,24 @@ export interface DayMasterStrengthResult {
   /** 從強 (family 專旺格) / 從弱 (family 從弱格) by the 日主分數 cut-offs (teacher's software, owner 2026-12-09);
    *  category is then the side its 用神 come from (從強 → 身弱, 從弱 → 身強 — 「以身弱/身強取用神」). */
   specialPattern: SpecialPattern | null;
+  /** 財富能量 / 貴家康能量 (teacher's report fields, owner OK 2026-12-09), fixed for life. */
+  energies: ChartEnergies;
+}
+
+export interface ChartEnergies {
+  wealth: { element: string; family: "財星" | "比劫" };
+  guiJiaKang: { element: string; family: "食傷" | "印星" };
+}
+// The teacher's 「財富能量」 and 「貴家康能量」 follow the side the 用神 come from (category, already flipped for
+// 從強/從弱): 身強 side → 財 and 食傷 (a strong 日主 earns by spending its strength); 身弱 side → 比劫 and 印 (earn
+// with partners and peers; 貴人, family and health come from support). Decoded from 3 teacher reports: #29 ~2023
+// (身強) 木/水 → 2027 (從強) 金/土, and #26 (從弱) 土/火. The teacher's 「小羅AI」 confirmed both are 本命, fixed,
+// and that 金 here means earning 「通過合作夥伴、朋友、同行」 (比劫).
+export function chartEnergies(dmEl: string, category: "身強" | "身弱"): ChartEnergies {
+  const yin = Object.keys(NEXT).find((k) => NEXT[k] === dmEl) ?? "";
+  return category === "身強"
+    ? { wealth: { element: CTRL[dmEl], family: "財星" }, guiJiaKang: { element: NEXT[dmEl], family: "食傷" } }
+    : { wealth: { element: dmEl, family: "比劫" }, guiJiaKang: { element: yin, family: "印星" } };
 }
 
 const GOD_REL: Record<string, "same" | "gen" | "out" | "ctrl" | "ctrlby"> = {
@@ -188,6 +206,7 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
     heHua: hua.notes,
     yinChangedByHeHua: { stem: stemYin !== plainStemYin, branch: branchYin !== plainBranchYin },
     specialPattern: special,
+    energies: chartEnergies(STEM_EL[chart.day.stem], category),
   };
 }
 
