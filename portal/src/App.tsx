@@ -8,6 +8,7 @@ import BaziComprehensive from "./components/BaziComprehensive";
 import Compatibility from "./components/Compatibility";
 import FengShuiDivination from "./components/FengShuiDivination";
 import QimenTools from "./components/QimenTools";
+import DailyCalendar from "./components/DailyCalendar";
 import Admin from "./components/Admin";
 import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
 import { applyTheme, getInitialTheme, type Theme } from "./lib/theme";
@@ -27,6 +28,7 @@ type Tab =
   | "compatibility"
   | "fengshui"
   | "qimen"
+  | "daily-calendar"
   | "members"
   | "admin";
 
@@ -78,7 +80,7 @@ export default function App() {
   // tabs open in a grouped panel; lg and up keep the single-row inline nav.
   const groups: { title: string; items: { tab: Tab; label: string }[] }[] = [
     { title: "常用", items: [{ tab: "chat", label: "问答" }, { tab: "members", label: "家庭成员" }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: "管理" }] : [])] },
-    { title: "八字命理", items: [{ tab: "bazi-comprehensive", label: "八字全解" }, { tab: "compatibility", label: "合婚判斷法" }] },
+    { title: "八字命理", items: [{ tab: "bazi-comprehensive", label: "八字全解" }, { tab: "compatibility", label: "合婚判斷法" }, { tab: "daily-calendar", label: "每日通勝" }] },
     { title: "風水", items: [{ tab: "personal-directions", label: "個人吉方" }, { tab: "fengshui", label: "風水鑑定" }] },
     { title: "占卜", items: [{ tab: "hexagram", label: "易經起卦" }, { tab: "qimen", label: "奇門排盤" }] },
   ];
@@ -124,6 +126,8 @@ export default function App() {
         return <FengShuiDivination />;
       case "qimen":
         return <QimenTools />;
+      case "daily-calendar":
+        return <DailyCalendar />;
       case "members":
         return <FamilyMembers />;
       case "admin":

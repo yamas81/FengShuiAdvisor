@@ -416,9 +416,9 @@ function pillarGanzhi(chart: BaziChartResult) {
 //   - 咸池 (p74, by 日干) not shown: the teacher's software shows 日桃花/年桃花 (p75/p76 桃花) instead.
 //   - Kept from 超越命運終極班 2023讲义 pp.150-170 (not in 八字秘诀 70-77): 八專, 九丑, 陰差陽錯, 陰陽煞,
 //     天喜, 隔角, 天赦貴 (also p71). 天德合/月德合 added (classical, see below). Not yet implemented: 學士 (rule not found), 元辰 (p165, needs gender), 月血刃 (rule not found).
-const TIAN_YI_GUI_REN: Record<string, string[]> = { 甲: ["未", "丑"], 乙: ["申", "子"], 丙: ["酉", "亥"], 丁: ["酉", "亥"], 戊: ["丑", "未"], 己: ["子", "申"], 庚: ["丑", "未"], 辛: ["午", "寅"], 壬: ["卯", "巳"], 癸: ["卯", "巳"] };
+export const TIAN_YI_GUI_REN: Record<string, string[]> = { 甲: ["未", "丑"], 乙: ["申", "子"], 丙: ["酉", "亥"], 丁: ["酉", "亥"], 戊: ["丑", "未"], 己: ["子", "申"], 庚: ["丑", "未"], 辛: ["午", "寅"], 壬: ["卯", "巳"], 癸: ["卯", "巳"] };
 const WEN_CHANG: Record<string, string> = { 甲: "巳", 乙: "午", 丙: "申", 丁: "酉", 戊: "申", 己: "酉", 庚: "亥", 辛: "子", 壬: "寅", 癸: "卯" };
-const YI_MA: Record<string, string> = { 子: "寅", 丑: "亥", 寅: "申", 卯: "巳", 辰: "寅", 巳: "亥", 午: "申", 未: "巳", 申: "寅", 酉: "亥", 戌: "申", 亥: "巳" };
+export const YI_MA: Record<string, string> = { 子: "寅", 丑: "亥", 寅: "申", 卯: "巳", 辰: "寅", 巳: "亥", 午: "申", 未: "巳", 申: "寅", 酉: "亥", 戌: "申", 亥: "巳" };
 const TAO_HUA: Record<string, string> = { 子: "酉", 丑: "午", 寅: "卯", 卯: "子", 辰: "酉", 巳: "午", 午: "卯", 未: "子", 申: "酉", 酉: "午", 戌: "卯", 亥: "子" };
 const YEAR_XUE_REN: Record<string, string> = { 子: "戌", 丑: "酉", 寅: "申", 卯: "未", 辰: "午", 巳: "巳", 午: "辰", 未: "卯", 申: "寅", 酉: "丑", 戌: "子", 亥: "亥" };
 const JIE_SHA: Record<string, string> = { 子: "巳", 丑: "寅", 寅: "亥", 卯: "申", 辰: "巳", 巳: "寅", 午: "亥", 未: "申", 申: "巳", 酉: "寅", 戌: "亥", 亥: "申" };

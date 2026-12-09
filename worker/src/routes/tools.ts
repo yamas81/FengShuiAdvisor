@@ -6,6 +6,7 @@ import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightM
 import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
 import { ganzhiBirthYear, luckForYear, yearAtAge } from "../lib/ages";
 import { calculateLifeGrid } from "../lib/lifeGrid";
+import { calendarRange } from "../lib/dailyCalendar";
 import { taiSuiHits, taiSuiLabels, templeTaiSui } from "../lib/taiSui";
 import {
   calculateWealthVault,
@@ -488,4 +489,24 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
     nineStars: QIMEN_NINE_STARS,
     vignettes: STRATEGY_VIGNETTES,
   });
+}
+
+// 每日通勝 (2026-12-09) — personal daily calendar for one month, or the whole year (for the .ics download).
+// Rules and their validation: worker/src/lib/dailyCalendar.ts.
+export async function handleDailyCalendar(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; year?: number; month?: number }>();
+  if (!body.birth_datetime || typeof body.is_male !== "boolean") {
+    return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
+  }
+  const birthDt = new Date(body.birth_datetime);
+  if (Number.isNaN(birthDt.getTime())) {
+    return c.json({ error: "birth_datetime is not a valid date" }, 400);
+  }
+  const year = Number(body.year);
+  if (!Number.isInteger(year) || year < 1901 || year > 2099) return c.json({ error: "year must be 1901-2099" }, 400);
+  const month = body.month === undefined ? undefined : Number(body.month);
+  if (month !== undefined && (!Number.isInteger(month) || month < 1 || month > 12)) return c.json({ error: "month must be 1-12" }, 400);
+  const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
+  const yearPillar = chart.year.stem + chart.year.branch;
+  return c.json({ yearPillar, dayMaster: chart.day.stem, days: calendarRange(yearPillar, chart.day.stem, year, month) });
 }

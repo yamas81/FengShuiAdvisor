@@ -797,3 +797,41 @@ export interface QimenToolsResponse {
 export async function getQimenTools(datetime?: string): Promise<QimenToolsResponse> {
   return authedFetch("/api/tools/qimen", "POST", { datetime }) as Promise<QimenToolsResponse>;
 }
+
+// 每日通勝 (2026-12-09) — see worker/src/lib/dailyCalendar.ts.
+export interface CalendarDay {
+  date: string;
+  weekday: number;
+  lunar: string;
+  jieQi: string;
+  yearGz: string;
+  monthGz: string;
+  dayGz: string;
+  jianChu: string;
+  xiu: string;
+  shiShen: string;
+  type: { negative: "天克地冲" | "冲" | "三杀" | "三刑" | null; tags: ("旺财" | "人缘" | "贵人" | "健康")[]; label: string };
+  suitable: string[];
+  unsuitable: string[];
+  directions: { xi: string; cai: string; gui: string };
+}
+export interface DailyCalendarResponse {
+  yearPillar: string;
+  dayMaster: string;
+  days: CalendarDay[];
+}
+export async function getDailyCalendar(
+  birthDatetime: string,
+  isMale: boolean,
+  twinSecond: boolean,
+  year: number,
+  month?: number
+): Promise<DailyCalendarResponse> {
+  return authedFetch("/api/tools/daily-calendar", "POST", {
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+    twin_second: twinSecond,
+    year,
+    month,
+  }) as Promise<DailyCalendarResponse>;
+}

@@ -27,6 +27,17 @@ declare module "lunar-javascript" {
     getMonth(): number; // lunar month number (negative = leap month)
     getDay(): number; // lunar day-of-month number
     getJieQiTable(): Record<string, Solar>; // e.g. ["立春"] = the 立春 instant of this lunar year
+    // 每日通勝 (dailyCalendar.ts)
+    getYearInGanZhiExact(): string;
+    getMonthInGanZhiExact(): string;
+    getDayInGanZhiExact(): string;
+    getDayYi(): string[]; // 通書 宜
+    getDayJi(): string[]; // 通書 忌
+    getJieQi(): string; // 節氣 falling on this day, or ""
+    getXiu(): string; // 二十八宿
+    getDayPositionXiDesc(): string;
+    getDayPositionCaiDesc(): string;
+    getDayPositionYangGuiDesc(): string;
   }
   interface Solar {
     getLunar(): Lunar;
@@ -37,6 +48,7 @@ declare module "lunar-javascript" {
     getMinute(): number;
     getSecond(): number;
     toYmdHms(): string;
+    getWeek(): number; // 0 = Sunday
   }
   export const LunarUtil: { NAYIN: Record<string, string> };
   export const Solar: {

@@ -178,6 +178,9 @@ every session.
   (壬亥 癸寅); 隔角 = 喪門 = 日支+2; new 學士 (祿 of the 日干's 正印), 日血刃 (血刃 table by 日支), 龍德 (年支+7), natal 元辰;
   not shown: 天德合/月德合/天醫/陰陽煞/天赦貴/金神貴. Twins: keyed by the original 日柱. Rule list and data:
   comment above `calculateShensha`, `data/private/teacher_bazi_validation/`.
+- **每日通勝 (daily calendar, 2026-12-09):** `worker/src/lib/dailyCalendar.ts`. The 本命 day type compares the day 干支 with the
+  person's **年柱** both ways (rules decoded from the teacher's calendars; 樣本A 365/365, see the file header). On 節 days the
+  month is the one in force at 12:00. Colours and hours are not decoded, so not shown; don't guess them. Live since worker 3827cd81 / portal v1.0.90.
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).
