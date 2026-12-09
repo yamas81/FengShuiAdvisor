@@ -124,11 +124,14 @@ every session.
 - **干支 relations have ONE source:** `worker/src/lib/branchRelations.ts` (八字秘诀 pp.6-16 +
   讲义 pp.61-68). Import 合/沖/刑/害/破/暗合/半合/拱/三合/三會 from it, and never re-declare
   tables locally. Owner rulings: relations between non-adjacent pillars count but are weaker;
-  暗合 is shown; 拱 (三合 pair without 子午卯酉) is a weak, latent 合.
+  暗合 is shown; 拱 (三合 pair without 子午卯酉) is a weak, latent 合. 天干五合 and 地支六合 between
+  non-adjacent pillars are shown as 遙合 (never 化), as the teacher's software prints them (owner 2026-12-09).
 - **身強身弱 = 日主分數 (owner ruling 2026-12-09, deliberate exception to the 讲义 八分法):** the teacher's
   software score. `helpScore` in `worker/src/lib/wuxingScore.ts` adds the 五行分配 score of the 日主's element
   plus its 印 element, out of 8. The 日干 counts, 地支 are split over their 藏干 (1 / 0.7+0.3 / 0.6+0.2+0.2), and a
-  合化 character counts as its new element. Above 4 is 身強, below 4 is 身弱, and exactly 4.0 uses the 讲义 月令
+  合化 character counts as its new element. Plus a 官殺 bonus (殺印相生 by row, decoded 2026-12-09 from 8 test reports
+  the owner made on the teacher's platform; 39/39): a 官殺 天干 adds 1 if another 天干 is 印, and a 地支 whose 本氣 is
+  官殺 adds that 本氣 weight if another 地支's 本氣 is 印 (`guanShaBonus`). The 五行分配 pie is unchanged. Above 4 is 身強, below 4 is 身弱, and exactly 4.0 uses the 讲义 月令
   tiebreak. It matches the teacher on all readable test charts. The teacher's report prints it as 「日主 X分」, and the
   portal shows it the same way. The old 7-position count is kept as `positionScore`, used only for the 日主極弱 flag.
 - **用神:** `worker/src/lib/yongShen.ts`. 讲义 p.49 rules applied to the 身強/身弱 above, with 合化 exceptions
@@ -144,25 +147,34 @@ every session.
   `twin_second`; any new 八字 endpoint must pass it through.
 - **Ages are 虛歲 by 干支 year** (owner rulings, as in the teacher's reports): year − 干支 birth year + 1,
   where the 干支 birth year is the 立春 year (a January birth counts from the previous year). A 大運 starts
-  in the calendar year of birth date + ageStart. Both rules live only in `worker/src/lib/ages.ts`
-  (`ganzhiBirthYear`, `luckForYear`, `yearAtAge`); responses carry `gzBirthYear` and each 大運's `startYear`,
-  and the portal never re-derives them.
+  in the 立春 year of its exact 起運 date (lunar-javascript `getYun(…, 2).getStartSolar()`; 30/30 teacher
+  reports, 2026-12-09). Each 大運 carries `startYear` (computed in `luckCycles.ts`); `luckForYear` reads it;
+  responses carry `gzBirthYear`, and the portal never re-derives them.
 - **六十甲子 grid:** `worker/src/lib/lifeGrid.ts` (marks fitted to 10 teacher grids; dataset in
   `data/grid_test/`). Re-run the fit after any change to `analyzeYear` 健康關. The course gives no
   thresholds, so the rule is fitted. 粗圈 = a marked year that also has 凶運 (owner ruling: an approximation).
   The grid is a health and stress reminder, not a lifespan prediction: the course has no 寿元 rule. Keep
   that note on the tile.
-- **健康關 for 變格:** 忌神攻身/納音 use the 變格's `avoidElements` (「忌攻」), not 身強→印 / 身弱→食傷.
-- **變格:** `worker/src/lib/specialPattern.ts` (讲义 pp.88-94: 專旺格 + 從弱格; 化氣格 not detected).
-  When it matches, its 用神 replace the 八分法 ones. Owner ruling: a 合化 character counts as its new
-  element, 爭合 still 化, and one character may join several 合 of the same element (`natalHeHua`).
-  從弱 uses 假從 (owner): ONE rootless 天干 比劫/印 (no 地支 of its element) does not stop 從.
+- **從強/從弱 (owner ruling 2026-12-09, the teacher's software):** by 日主分數 alone: ≥ 6.5 → 從強
+  「以身弱取用神」, ≤ 1.8 → 從弱 「以身強取用神」 (his Dec-2025 reports: 6.6+ 從強, 6.4 身強, 1.6- 從弱, 2.0 身弱;
+  the course transcript ties 特殊格局 to 1.x / 6-7.x / 8 分). `category` is then the side the 用神 come from
+  (從強 → 身弱, 從弱 → 身強), so 用神, 忌神攻身 and the grid treat it as an ordinary chart (grid fit 811/900);
+  `specialPattern` (name 從強格/從弱格) only carries the label. The 讲义 pp.88-94 structural check
+  (`specialPattern.ts` `detectSpecialPattern`) is kept for reference but no longer decides anything.
+  Owner ruling still in force for 合化 scoring: a 合化 character counts as its new element (`natalHeHua`).
+  A 半合 between 年 and 時 never 化 (teacher's software, owner 2026-12-09).
 - **用神:** ignore the teacher's 2026 report, which names 金火土. Keep the current calculation
   (owner ruling).
 - **神煞 孤辰/寡宿 (owner ruling 2026-12-06):** key them by 年支, searched in the other three branches.
   男命 shows only 孤辰 and 女命 only 寡宿, as the teacher's software does. This is a deliberate exception
   to "rules come from the 讲义": 八字秘诀 p.75 keys them by 日支. It applies to the natal chart and 流年
   (`calculateShensha(chart, isMale)`, `branchShensha`).
+- **All 神煞 follow the teacher's 「八字分析」 software (owner ruling 2026-12-09; 31 reports match except one 月德):**
+  keyed stars also count on their own key pillar; 太極 by 年干 only; 金匱 by 年支 only; 紅艷 甲午/乙申; 流霞 女命 only
+  (壬亥 癸寅); 隔角 = 喪門 = 日支+2; new 學士 (祿 of the 日干's 正印), 日血刃 (血刃 table by 日支), 龍德 (年支+7), natal 元辰;
+  not shown: 天德合/月德合/天醫/陰陽煞/天赦貴/金神貴. Twins: keyed by the original 日柱. Rule list and data:
+  comment above `calculateShensha`, `data/private/teacher_bazi_validation/`.
+- **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).
 - **Explanations for members must be 白話** (owner): say what a result means *for this person's

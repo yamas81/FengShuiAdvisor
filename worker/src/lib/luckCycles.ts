@@ -18,6 +18,7 @@ import { nextGanzhi, type ChartOptions } from "./baziChart";
 // different classical schools define it differently.
 import { Solar } from "lunar-javascript";
 import { STEM_YANG, tenGod } from "./baziChart";
+import { ganzhiBirthYear } from "./ages";
 
 const STEMS = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
 const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
@@ -41,6 +42,8 @@ export interface LuckCyclePillar {
   ageEnd: number;
   ganzhi: string;
   tenGod: string;
+  /** The 流年 (calendar year, counted by 立春) in which this 大運 starts — see the 起運 note below. */
+  startYear: number;
 }
 
 export interface LuckCycles {
@@ -68,29 +71,13 @@ export function calculateLuckCycles(birthDt: Date, isMale: boolean, nCycles = 8,
 
   const forward = STEM_YANG[yearStem] === isMale; // 阳男阴女顺排, 阴男阳女逆排
 
-  const nextJieSolar = lunar.getNextJie().getSolar();
-  const prevJieSolar = lunar.getPrevJie().getSolar();
-  const nextJieDate = new Date(
-    nextJieSolar.getYear(),
-    nextJieSolar.getMonth() - 1,
-    nextJieSolar.getDay(),
-    nextJieSolar.getHour(),
-    nextJieSolar.getMinute(),
-    nextJieSolar.getSecond()
-  );
-  const prevJieDate = new Date(
-    prevJieSolar.getYear(),
-    prevJieSolar.getMonth() - 1,
-    prevJieSolar.getDay(),
-    prevJieSolar.getHour(),
-    prevJieSolar.getMinute(),
-    prevJieSolar.getSecond()
-  );
-
-  const days = forward
-    ? (nextJieDate.getTime() - birthDt.getTime()) / 86400000
-    : (birthDt.getTime() - prevJieDate.getTime()) / 86400000;
-  const startAge = days / 3; // classical: 3 days = 1 year
+  // 起運 (2026-12-09, validated on 30 of the teacher's 八字分析 reports): take lunar-javascript's exact 起運 date
+  // (getYun, sect 2 = minute precision) and count the year it falls in by 立春. The old way added a decimal
+  // age (days / 3) to the birth date, which put 2 of 30 charts one year late when the start fell near New Year.
+  const startSolar = eightChar.getYun(isMale ? 1 : 0, 2).getStartSolar();
+  const startDate = new Date(startSolar.getYear(), startSolar.getMonth() - 1, startSolar.getDay(), startSolar.getHour(), startSolar.getMinute());
+  const startAge = (startDate.getTime() - birthDt.getTime()) / (365.2425 * 86400000);
+  const firstYear = ganzhiBirthYear(startDate);
 
   const startIndex = cycleIndex(monthStem, monthBranch);
   const pillars: LuckCyclePillar[] = [];
@@ -104,6 +91,7 @@ export function calculateLuckCycles(birthDt: Date, isMale: boolean, nCycles = 8,
       ageEnd: Math.round(ageEnd * 10) / 10,
       ganzhi,
       tenGod: tenGod(dayStem, ganzhi[0]),
+      startYear: firstYear + n * 10,
     });
   }
 

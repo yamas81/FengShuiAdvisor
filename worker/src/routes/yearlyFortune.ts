@@ -70,7 +70,7 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
 
   // 虛歲 by 干支 year and 大運 years (lib/ages.ts, owner ruling 2026-12-05, as in the teacher's reports).
   const gzBirthYear = ganzhiBirthYear(birthDt);
-  const currentLuck = luckForYear(luckCycles.pillars, birthDt, targetYear);
+  const currentLuck = luckForYear(luckCycles.pillars, targetYear);
   const currentLuckCycle = currentLuck?.pillar ?? null;
 
   const yearTenGod = tenGod(baziChart.day.stem, flowingStem);

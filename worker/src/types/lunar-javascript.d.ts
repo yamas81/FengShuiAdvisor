@@ -7,9 +7,14 @@ declare module "lunar-javascript" {
     getMingGong(): string; // 命宮
     getTaiYuan(): string; // 胎元
     getTaiXi(): string; // 胎息
+    getYun(gender: number, sect?: number): Yun; // 1 = male, 0 = female
+  }
+  interface Yun {
+    getStartSolar(): Solar; // exact 起運 date
   }
   interface JieQi {
     getSolar(): Solar;
+    getName(): string;
   }
   interface Lunar {
     getEightChar(): EightChar;
@@ -18,6 +23,7 @@ declare module "lunar-javascript" {
     getDayInChinese(): string;
     getNextJie(): JieQi;
     getPrevJie(): JieQi;
+    getPrevQi(): JieQi; // the latest 中氣 at or before this moment
     getMonth(): number; // lunar month number (negative = leap month)
     getDay(): number; // lunar day-of-month number
     getJieQiTable(): Record<string, Solar>; // e.g. ["立春"] = the 立春 instant of this lunar year

@@ -120,7 +120,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     const natal = { year: chart.year.stem + chart.year.branch, month: chart.month.stem + chart.month.branch, day: chart.day.stem + chart.day.branch, hour: chart.hour.stem + chart.hour.branch };
     const gz = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
     const { hits } = taiSuiHits(year, natal);
-    const lcY = luckForYear(calculateLuckCycles(birthDt, body.is_male, 10, { twinSecond: body.twin_second === true }).pillars, birthDt, year);
+    const lcY = luckForYear(calculateLuckCycles(birthDt, body.is_male, 10, { twinSecond: body.twin_second === true }).pillars, year);
     const lc = lcY?.pillar;
     const a = analyzeYear(chart, st, gz, lcY ? { ganzhi: lcY.pillar.ganzhi, stemHalf: lcY.stemHalf } : null, hits.length, "always", body.is_male);
     if (!isSection) facts.push(`天干用神：${st.usefulElementsByStem.join("＞") || "無"}；地支用神：${st.usefulElementsByBranch.join("＞") || "無"}`);
@@ -143,7 +143,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     const gzBirthYear = ganzhiBirthYear(birthDt);
     const lc = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true }).pillars.find((p) => p.ganzhi === body.luck_ganzhi);
     if (!lc) return c.json({ error: "luck_ganzhi is not one of this chart's 大運" }, 400);
-    const y0 = yearAtAge(birthDt, lc.ageStart);
+    const y0 = lc.startYear;
     const la = analyzeLuck(chart, st, lc.ganzhi);
     const halfText = (h: typeof la.stem, label: string, from: number) =>
       `${label}（${from}–${from + 4}年，${h.char}）：${h.hua ? `${h.char}本屬${h.plainElement}，${h.hua}，所以按${h.element}看；` : `屬${h.element}；`}十神為${h.tenGod}；對你${h.favourable ? "有利（用神）" : "不利（忌神）"}`;

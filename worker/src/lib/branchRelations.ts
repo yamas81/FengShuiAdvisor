@@ -77,14 +77,16 @@ export function banHeType(a: string, b: string): "半合" | "拱合" | null {
 }
 
 export type PairRelationType =
-  | "天干合" | "天干遙合" | "地支六合" | "地支三合(半合)" | "地支拱合" | "地支六沖" | "地支六害" | "地支六破"
+  | "天干合" | "天干遙合" | "地支六合" | "地支遙合" | "地支三合(半合)" | "地支拱合" | "地支六沖" | "地支六害" | "地支六破"
   | "地支三刑" | "地支自刑" | "地支子卯刑" | "地支暗合";
 
 export interface PairRelation { type: PairRelationType; detail: string }
 
 /**
  * Relations between two pillars. `adjacent` = neighbouring pillars: 天干五合 and 地支六合 only form
- * between neighbours (讲义 pp.61, 68); everything else is checked for any pair.
+ * (and may 化) between neighbours (讲义 pp.61, 68); between non-neighbours they are shown as 遙合 (never 化),
+ * as the teacher's software prints them (天干 e.g. 「辛丙遙合」; 地支 e.g. 「酉辰遙合」, owner ruling 2026-12-09).
+ * Everything else is checked for any pair.
  */
 export function pairRelations(a: { stem: string; branch: string }, b: { stem: string; branch: string }, adjacent: boolean): PairRelation[] {
   const out: PairRelation[] = [];
@@ -97,6 +99,8 @@ export function pairRelations(a: { stem: string; branch: string }, b: { stem: st
   }
   if (adjacent && isLiuHe(x, y)) {
     out.push({ type: "地支六合", detail: `${x}${y}合${LIU_HE[x].element ?? ""}` });
+  } else if (isLiuHe(x, y)) {
+    out.push({ type: "地支遙合", detail: `${x}${y}遙合（隔柱，不化，力量較弱）` });
   } else {
     const bh = banHeType(x, y);
     if (bh === "半合") out.push({ type: "地支三合(半合)", detail: `${x}${y}半合${sanHeOf(x)!.element}` });

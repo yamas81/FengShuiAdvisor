@@ -93,7 +93,8 @@ function plainAreas(relations: string[]): { area: string; text: string }[] {
 }
 // Year 神煞 in plain words (what it means when the star arrives in that year).
 const SHENSHA_YEAR_TONE: Record<string, "吉" | "凶" | "中"> = {
-  天乙貴人: "吉", 文昌: "吉", 祿神: "吉", 學堂: "吉", 金輿: "吉", 將星: "吉", 金匱: "吉", 紅鸞: "吉", 天喜: "吉", 太極貴人: "吉",
+  天乙貴人: "吉", 文昌: "吉", 祿神: "吉", 學堂: "吉", 金輿: "吉", 將星: "吉", 金匱: "吉", 紅鸞: "吉", 天喜: "吉", 太極貴人: "吉", 學士: "吉", 龍德: "吉",
+  日血刃: "凶", 喪門: "凶",
   羊刃: "凶", 飛刃: "凶", 流霞: "凶", 劫煞: "凶", 亡神: "凶", 孤辰: "凶", 寡宿: "凶", 勾絞: "凶", 年血刃: "凶", 隔角: "凶", 元辰: "凶",
   紅艷: "中", 華蓋: "中", 驛馬: "中", 日桃花: "中", 年桃花: "中",
 };
@@ -119,6 +120,10 @@ const YEAR_SHENSHA_PLAIN: Record<string, string> = {
   年血刃: "血刃：容易有小傷、開刀或見血，注意安全。",
   隔角: "隔角：注意官非、糾紛，凡事守法守規矩。",
   元辰: "元辰：這年心情或運勢容易起伏、不順心，宜低調穩守。",
+  學士: "學士：利讀書、進修與考試，學習有成。",
+  龍德: "龍德：這年凡事較平順，遇到難題也較易逢凶化吉。",
+  日血刃: "血刃：容易有小傷、開刀或見血，注意安全。",
+  喪門: "喪門：盡量少去喪事、探病場合；凡事較易不順或損財，宜謹慎。",
   紅艷: "紅艷：人緣與魅力提升，異性緣好，但感情上要守分寸。",
   華蓋: "華蓋：思考深入，適合進修、研究或藝術，但較容易感到孤單。",
   驛馬: "驛馬：這年多奔波、出差或搬遷，有變動也有機會。",
@@ -602,7 +607,8 @@ const SHENSHA_TONE: Record<string, ShenshaTone> = {
   天乙貴人: "吉", 天德貴人: "吉", 月德貴人: "吉", 天德合: "吉", 月德合: "吉", 太極貴人: "吉", 文昌: "吉",
   學堂: "吉", 金輿: "吉", 祿神: "吉", 福星貴: "吉", 天醫: "吉", 將星: "吉", 金匱: "吉", 進神: "吉",
   六秀: "吉", 十靈: "吉", 三奇貴格: "吉", 金神貴: "吉", 天赦貴: "吉", 紅鸞: "吉", 天喜: "吉",
-  羊刃: "凶", 飛刃: "凶", 流霞: "凶", 年血刃: "凶", 劫煞: "凶", 亡神: "凶", 孤辰: "凶", 寡宿: "凶",
+  學士: "吉", 龍德: "吉",
+  羊刃: "凶", 飛刃: "凶", 流霞: "凶", 年血刃: "凶", 日血刃: "凶", 喪門: "凶", 元辰: "凶", 劫煞: "凶", 亡神: "凶", 孤辰: "凶", 寡宿: "凶",
   勾絞: "凶", 隔角: "凶", 十惡大敗: "凶", 陰差陽錯: "凶", 九丑: "凶", 八專: "凶",
   華蓋: "中", 驛馬: "中", 紅艷: "中", 日桃花: "中", 年桃花: "中", 魁罡: "中", 陰陽煞: "中",
 };
@@ -872,6 +878,7 @@ export type CellRelations = {
 const RELATION_PERSON: Record<AdjacentRelationType, (a: string, b: string) => string> = {
   天干合: (a, b) => `${a}和${b}互相吸引、合得來，彼此容易親近、合作。`,
   天干遙合: (a, b) => `${a}和${b}彼此有好感、有牽連，但隔得比較遠，影響較小。`,
+  地支遙合: (a, b) => `${a}和${b}彼此有好感、有牽連，但隔得比較遠，影響較小。`,
   地支六合: (a, b) => `${a}和${b}關係和諧、互相扶持，是加分的組合。`,
   "地支三合(半合)": (a, b) => `${a}和${b}有默契、能互相幫忙，但不如六合那樣緊密。`,
   地支拱合: (a, b) => `${a}和${b}有想靠近的意思，但缺了中間的一環，幫助有限。`,
@@ -884,7 +891,7 @@ const RELATION_PERSON: Record<AdjacentRelationType, (a: string, b: string) => st
   地支子卯刑: (a, b) => `${a}和${b}之間容易因為說話不得體、不懂分寸而起摩擦。`,
 };
 const RELATION_SHORT: Record<AdjacentRelationType, string> = {
-  天干合: "合", 天干遙合: "遙合", 地支六合: "六合", "地支三合(半合)": "半合", 地支拱合: "拱", 地支暗合: "暗合",
+  天干合: "合", 天干遙合: "遙合", 地支六合: "六合", 地支遙合: "遙合", "地支三合(半合)": "半合", 地支拱合: "拱", 地支暗合: "暗合",
   地支六沖: "沖", 地支六害: "害", 地支六破: "破", 地支三刑: "刑", 地支自刑: "自刑", 地支子卯刑: "刑",
 };
 const RELATION_GOOD = (t: AdjacentRelationType) => t.includes("合");
@@ -912,7 +919,7 @@ function CellRelationList({ label, level, chart, rel }: {
     if (l !== label && rr !== label) continue;
     const other = l === label ? rr : l;
     const hua = RELATION_GOOD(r.type) && rel.heHua?.find((h) => h.level === (isStem ? "天干" : "地支") && h.positions.length === 2 && h.positions.includes(label) && h.positions.includes(other));
-    const weak = (r.distance ?? 1) > 1 && r.type !== "天干遙合"; // 遙合 already says so
+    const weak = (r.distance ?? 1) > 1 && r.type !== "天干遙合" && r.type !== "地支遙合"; // 遙合 already says so
     items.push(
       <li key={`${r.pillars}${r.type}`}>
         <span className={`font-medium ${RELATION_GOOD(r.type) ? "text-jade dark:text-jadeDark" : "text-seal"}`}>
@@ -1186,6 +1193,7 @@ function PillarColumn({
 const RELATION_BADGE: Record<AdjacentRelationType, { char: string; className: string }> = {
   天干合: { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
   天干遙合: { char: "遙", className: "bg-jade/5 text-jade dark:text-jadeDark border-dashed border-jade/50" },
+  地支遙合: { char: "遙", className: "bg-jade/5 text-jade dark:text-jadeDark border-dashed border-jade/50" },
   地支六合: { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
   "地支三合(半合)": { char: "合", className: "bg-jade/15 text-jade dark:text-jadeDark border-jade/40" },
   // Weak / latent 合 (owner ruling 2026-12-05): dashed border, lighter fill.
@@ -1202,6 +1210,7 @@ const RELATION_BADGE: Record<AdjacentRelationType, { char: string; className: st
 const RELATION_PLAIN_EXPLANATION: Record<AdjacentRelationType, string> = {
   天干合: "兩者互相吸引、合作愉快，容易一拍即合",
   天干遙合: "兩者隔著一柱遙遙相合，有好感、有牽連，但距離遠、不會合化，力量較弱",
+  地支遙合: "兩者隔著一柱遙遙相合，有好感、有牽連，但距離遠、不會合化，力量較弱",
   地支六合: "兩者互相扶持、關係和諧，是加分的組合",
   "地支三合(半合)": "兩者有一定的助力和默契，但不如六合那樣完整",
   地支拱合: "兩者有相合的意願，但缺少居中的子午卯酉，屬潛在、較弱的合，助力有限",
@@ -1442,18 +1451,18 @@ const POSITION_LABEL: Record<string, string> = {
   年支: "年柱地支", 月支: "月柱地支", 日支: "日柱地支", 時支: "時柱地支",
 };
 
-// 變格 (讲义 pp.88-94): what it means for this chart, in plain words; the matched conditions go in the
+// 從強/從弱 (teacher's 日主分數 cut-offs, owner 2026-12-09): what it means for this chart, in plain words; the reason goes in the
 // separable 「術語」 line (admin-only later, see CLAUDE.md access model).
 function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) {
   const [u0, u1] = sp.usefulElements;
   const plain = sp.family === "專旺格"
-    ? `你的八字幾乎全是${dmEl}，還有生${dmEl}的${u1}，力量非常集中。這種八字不用一般「太強就要削弱」的方法，而是順著這股力量走：多借${u0}、${u1}的能量，發揮你的衝勁和主見；最要避開的是${sp.avoidElements.join("、")}，因為它會跟這股強勢硬碰。`
+    ? `你的八字裡${dmEl}和生${dmEl}的${u1}佔了絕大部分，力量非常集中。這種八字不用一般「太強就要削弱」的方法，而是順著這股力量走：多借${u0}、${u1}的能量，發揮你的衝勁和主見；最要避開的是${sp.avoidElements.join("、")}，因為它會跟這股強勢硬碰。`
     : `你的日主本身幾乎沒有支援，整個八字由${sp.usefulElements.join("、")}的力量主導。這種八字要「順勢而為」：跟著最強的力量走（用神${sp.usefulElements.join("＞")}），善用環境和別人的資源；反而不宜硬去補強自己（${sp.avoidElements.join("、")}）。`;
   return simplify(
     <div className="mt-3 p-3 rounded-lg border border-gold/40 bg-gold/5 text-xs leading-relaxed">
       <p className="font-medium text-gold mb-1">特殊格局：{sp.short}</p>
-      <p>{plain}上面的分數是一般算法，這張八字以特殊格局為準。</p>
-      <p className="text-[10px] opacity-50 mt-1.5">術語：{sp.family}・{sp.name}。{sp.reasons.join("；")}。（讲义 pp.88-94：適合變格就先取變格）</p>
+      <p>{plain}</p>
+      <p className="text-[10px] opacity-50 mt-1.5">術語：{sp.name}。{sp.reasons.join("；")}。</p>
     </div>
   );
 }
@@ -1526,7 +1535,7 @@ function ProfileField({ k, children }: { k: string; children: ReactNode }) {
 // 五行強弱 in 白話 (owner 2026-12-06: 「什麼是從兒格？」 — the pattern name is jargon). The row shows
 // a plain label; ⓘ explains what it means for this chart; the 讲义 name and reasons go to 術語.
 const PATTERN_PLAIN_LABEL: Record<string, string> = {
-  從財格: "從弱（順勢求財）", 從殺格: "從弱（順勢擔責任、求地位）", 從兒格: "從弱（順勢發揮才華）", 從勢格: "從弱（順著大勢走）",
+  從財格: "從弱（順勢求財）", 從殺格: "從弱（順勢擔責任、求地位）", 從兒格: "從弱（順勢發揮才華）", 從勢格: "從弱（順著大勢走）", 從弱格: "從弱（順著大勢走）",
 };
 function patternLabel(sp: SpecialPattern): string {
   return sp.family === "專旺格" ? `從強（${sp.short.replace(/^從強（全盤(.)氣）$/, "$1")}氣特別旺）` : PATTERN_PLAIN_LABEL[sp.name] ?? sp.short;
@@ -2092,6 +2101,8 @@ export default function BaziComprehensive() {
   const [cellSel, setCellSel] = useState<CellSel | null>(null);
   // 日空亡 (the 空亡 the course uses for 大運/流年/流月 checks); the 日柱 already includes the 雙胞胎 shift.
   const dayVoid: string[] = result?.dayPillarProfile?.voidBranches ?? [];
+  // 大運 空亡 = 日空亡 ∪ 年空亡, as the teacher's software marks his 大運 row (owner ruling 2026-12-09, validated on 31 reports).
+  const luckVoid: string[] = [...new Set([...dayVoid, ...(result?.yearVoidBranches ?? [])])];
   const miniChartSentinelRef = useRef<HTMLDivElement>(null);
 
   // 迷你八字盤 sticky behaviour is done via IntersectionObserver + `position: fixed` rather than
@@ -2727,7 +2738,7 @@ export default function BaziComprehensive() {
                   const a = p.analysis;
                   const open = openLuck === p.ganzhi;
                   const current = result.targetYear >= y0 && result.targetYear <= y0 + 9;
-                  const isVoid = dayVoid.includes(p.ganzhi[1]);
+                  const isVoid = luckVoid.includes(p.ganzhi[1]);
                   const word = (fav: boolean) => <span className={fav ? "text-jade dark:text-jadeDark" : "text-seal"}>{fav ? "順" : "慎"}</span>;
                   return (
                     <div key={p.ganzhi}>
@@ -2785,7 +2796,7 @@ export default function BaziComprehensive() {
                     <div className="grid sm:grid-cols-[6em_1fr] gap-x-3 gap-y-2">
                       {halfRow("🌅", "前5年", y0, a.stem)}
                       {halfRow("🌇", "後5年", y0 + 5, a.branch)}
-                      {dayVoid.includes(p.ganzhi[1]) && <>
+                      {luckVoid.includes(p.ganzhi[1]) && <>
                         <span className="text-gold font-medium">🕳️ 空亡</span>
                         <div>這步大運的地支「{p.ganzhi[1]}」正好落在你的空亡，尤其<b>後5年</b>（{y0 + 5}–{y0 + 9}年）{VOID_PLAIN}。{VOID_ADVICE}</div>
                       </>}

@@ -38,7 +38,6 @@ interface Strength {
   category: string;
   usefulElementsByStem?: string[];
   usefulElementsByBranch?: string[];
-  specialPattern?: { name: string; avoidElements: string[] } | null;
 }
 
 export function gridMark(a: YearAnalysis): { mark: GridMark; score: number; items: string[] } {
@@ -58,7 +57,7 @@ export function gridMark(a: YearAnalysis): { mark: GridMark; score: number; item
 export function calculateLifeGrid(
   chart: BaziChartResult,
   strength: Strength,
-  luckPillars: { ageStart: number; ganzhi: string }[],
+  luckPillars: { startYear: number; ganzhi: string }[],
   birthDt: Date,
   gzBirthYear: number,
   isMale: boolean,
@@ -76,7 +75,7 @@ export function calculateLifeGrid(
   for (let age = 1; age <= years; age++) {
     const year = gzBirthYear + age - 1;
     const ganzhi = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
-    const lc = luckForYear(luckPillars, birthDt, year);
+    const lc = luckForYear(luckPillars, year);
     const a = analyzeYear(chart, strength, ganzhi, lc ? { ganzhi: lc.pillar.ganzhi, stemHalf: lc.stemHalf } : null, taiSuiHits(year, natal).hits.length, "always", isMale);
     const m = gridMark(a);
     out.push({

@@ -101,6 +101,9 @@ export function natalHeHua(c: Chart4, opts: { banHeOnTaken?: boolean } = {}): { 
       pos.push(p);
     }
     if (pos.every((p) => taken.has(p))) return; // nothing new
+    // A 半合 between 年 and 時 (three pillars apart) does not 化 — the teacher's software (owner ruling 2026-12-09;
+    // 2 teacher reports: his 日主分 counts 午戌 at 年/時 unchanged).
+    if (kind === "半合" && pos.includes("年") && pos.includes("時")) return;
     const reason = huaReason(el, monthBranch, stems);
     if (!reason) return;
     pos.forEach((p) => { taken.set(p, el); branchOut[p] = el; });

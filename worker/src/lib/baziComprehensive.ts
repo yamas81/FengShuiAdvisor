@@ -3,9 +3,9 @@
 // zhugece, briefly re-published 2026-07-15 for this crawl — see data/zhugece_site_mirror/
 // and pipeline/crawl_zhugece_site.py). Distinct from worker/src/lib/wealthBazi.ts, which is
 // sourced from a different (wealth-focused) course.
-import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, type BaziChartResult } from "./baziChart";
+import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, prevGanzhi, type BaziChartResult } from "./baziChart";
 import { STEM_HE as SHARED_STEM_HE, STEM_CHONG, LIU_HE, SAN_HE, isChong, isHai, isLiuHe, isXing, banHeType } from "./branchRelations";
-import { detectSpecialPattern, type SpecialPattern } from "./specialPattern";
+import { type SpecialPattern } from "./specialPattern";
 import { helpScore } from "./wuxingScore";
 import { natalHeHua, stemsHaveYin, branchesHaveYin, xiYongTiyao, rankElements, STEM_EL, type HeHuaNote, type XiYongTiyao } from "./yongShen";
 
@@ -66,8 +66,8 @@ export interface DayMasterStrengthResult {
   /** Successful natal 合化 (讲义 pp.61-71) and whether they changed the 印 check of p.49. */
   heHua: HeHuaNote[];
   yinChangedByHeHua: { stem: boolean; branch: boolean };
-  /** 變格 (讲义 pp.88-94). When set, its 用神 replace the 八分法 ones (p.88: 適合變格就先取變格);
-   *  category follows it (專旺 → 身強, 從弱 → 身弱). */
+  /** 從強 (family 專旺格) / 從弱 (family 從弱格) by the 日主分數 cut-offs (teacher's software, owner 2026-12-09);
+   *  category is then the side its 用神 come from (從強 → 身弱, 從弱 → 身強 — 「以身弱/身強取用神」). */
   specialPattern: SpecialPattern | null;
 }
 
@@ -90,6 +90,10 @@ function godsToElements(gods: string[], dm: string): string[] {
   }
   return out;
 }
+
+/** 從強/從弱 cut-offs on the 日主分數 (teacher's software, see calculateDayMasterStrength). */
+export const CONG_QIANG_MIN = 6.5;
+export const CONG_RUO_MAX = 1.8;
 
 export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStrengthResult {
   const stemPositions: StrengthPosition[] = [
@@ -136,22 +140,37 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
   const branchHasYin = branchYin ? "印" : "無印";
   const dmEl = STEM_EL[chart.day.stem];
   const tiyao = xiYongTiyao(chart.day.stem, chart.month.branch);
-  const special = detectSpecialPattern(gz);
-  if (special) {
-    return {
-      score,
-      positionScore,
-      category: special.family === "專旺格" ? "身強" : "身弱",
-      tiebreakUsed,
-      breakdown,
-      usefulGodsByStem: special.usefulGods,
-      usefulGodsByBranch: special.usefulGods,
-      usefulElementsByStem: special.usefulElements,
-      usefulElementsByBranch: special.usefulElements,
-      tiyao,
-      heHua: hua.notes,
-      yinChangedByHeHua: { stem: false, branch: false },
-      specialPattern: special,
+
+  // 從強/從弱 — owner ruling 2026-12-09: the teacher's software, not the 讲义 pp.88-94 structure
+  // (detectSpecialPattern, kept in specialPattern.ts for reference). His reports label by 日主分數 alone:
+  // 6.6/7.0/7.2/7.4 從強 (6.4 still 身強), 1.2/1.4/1.6 從弱 (2.0/2.8 still 身弱) — cut-offs set at the midpoints.
+  // 從強 「以身弱取用神」, 從弱 「以身強取用神」: the 用神 are the ordinary 身弱 / 身強 ones (matches his 7 從 reports).
+  // category = the side the 用神 are taken from (從強 → 身弱, 從弱 → 身強), so 用神, 忌神攻身 and the grid
+  // follow the teacher; the 從 label itself is specialPattern (portal shows it instead of category).
+  const cong = score >= CONG_QIANG_MIN ? "從強" : score <= CONG_RUO_MAX ? "從弱" : null;
+  if (cong) category = cong === "從強" ? "身弱" : "身強";
+  const useCat = category;
+  const gods = { stem: USEFUL_GOD_RULES[useCat][stemHasYin], branch: USEFUL_GOD_RULES[useCat][branchHasYin] };
+  let elStem = rankElements(godsToElements(gods.stem, dmEl), tiyao);
+  let elBranch = rankElements(godsToElements(gods.branch, dmEl), tiyao);
+  let special: SpecialPattern | null = null;
+  if (cong) {
+    const genEl = Object.keys(NEXT).find((k) => NEXT[k] === dmEl)!;
+    // 從強 follows its own strength: 比劫 first, then 印 (the 白話 note relies on this order).
+    const lead = (els: string[]) => (cong === "從強" ? [dmEl, genEl].filter((e) => els.includes(e)).concat(els.filter((e) => e !== dmEl && e !== genEl)) : els);
+    elStem = lead(elStem);
+    elBranch = lead(elBranch);
+    const all = [...new Set([...elStem, ...elBranch])];
+    special = {
+      family: cong === "從強" ? "專旺格" : "從弱格",
+      name: cong === "從強" ? "從強格" : "從弱格",
+      short: cong === "從強" ? `從強（全盤${dmEl}氣）` : "從弱（順著大勢走）",
+      usefulElements: all,
+      usefulGods: gods.stem,
+      avoidElements: ["木", "火", "土", "金", "水"].filter((e) => !all.includes(e)),
+      reasons: [cong === "從強"
+        ? `日主分數 ${score} ≥ ${CONG_QIANG_MIN}：從強，以身弱取用神`
+        : `日主分數 ${score} ≤ ${CONG_RUO_MAX}：從弱，以身強取用神`],
     };
   }
 
@@ -161,14 +180,14 @@ export function calculateDayMasterStrength(chart: BaziChartResult): DayMasterStr
     category,
     tiebreakUsed,
     breakdown,
-    usefulGodsByStem: USEFUL_GOD_RULES[category][stemHasYin],
-    usefulGodsByBranch: USEFUL_GOD_RULES[category][branchHasYin],
-    usefulElementsByStem: rankElements(godsToElements(USEFUL_GOD_RULES[category][stemHasYin], dmEl), tiyao),
-    usefulElementsByBranch: rankElements(godsToElements(USEFUL_GOD_RULES[category][branchHasYin], dmEl), tiyao),
+    usefulGodsByStem: gods.stem,
+    usefulGodsByBranch: gods.branch,
+    usefulElementsByStem: elStem,
+    usefulElementsByBranch: elBranch,
     tiyao,
     heHua: hua.notes,
     yinChangedByHeHua: { stem: stemYin !== plainStemYin, branch: branchYin !== plainBranchYin },
-    specialPattern: null,
+    specialPattern: special,
   };
 }
 
@@ -339,7 +358,6 @@ const JIU_CHOU = ["戊子", "戊午", "丁酉", "己酉", "辛酉", "己卯", "�
 const SHI_E_DA_BAI = ["甲辰", "乙巳", "丙申", "丁亥", "戊戌", "己丑", "庚辰", "辛巳", "壬申", "癸亥"]; // day pillar
 const LIU_XIU = ["丙午", "丁未", "戊子", "戊午", "己丑", "己未"]; // day pillar
 const SHI_LING = ["甲辰", "乙亥", "丙辰", "丁酉", "戊午", "庚戌", "庚寅", "辛亥", "壬寅", "癸未"]; // day pillar only, explicitly not year/month/hour
-const JIN_SHEN = ["戊午", "丙子"]; // day pillar, 陰陽煞
 
 export interface ShenshaHit {
   name: string;
@@ -381,25 +399,25 @@ function pillarGanzhi(chart: BaziChartResult) {
 //     天喜, 隔角, 天赦貴 (also p71). 天德合/月德合 added (classical, see below). Not yet implemented: 學士 (rule not found), 元辰 (p165, needs gender), 月血刃 (rule not found).
 const TIAN_YI_GUI_REN: Record<string, string[]> = { 甲: ["未", "丑"], 乙: ["申", "子"], 丙: ["酉", "亥"], 丁: ["酉", "亥"], 戊: ["丑", "未"], 己: ["子", "申"], 庚: ["丑", "未"], 辛: ["午", "寅"], 壬: ["卯", "巳"], 癸: ["卯", "巳"] };
 const WEN_CHANG: Record<string, string> = { 甲: "巳", 乙: "午", 丙: "申", 丁: "酉", 戊: "申", 己: "酉", 庚: "亥", 辛: "子", 壬: "寅", 癸: "卯" };
-const HONG_YAN_BOOK: Record<string, string[]> = { 甲: ["申", "午"], 乙: ["申", "午"], 丙: ["寅"], 丁: ["未"], 戊: ["辰"], 己: ["辰"], 庚: ["戌"], 辛: ["酉"], 壬: ["子"], 癸: ["申"] };
 const YI_MA: Record<string, string> = { 子: "寅", 丑: "亥", 寅: "申", 卯: "巳", 辰: "寅", 巳: "亥", 午: "申", 未: "巳", 申: "寅", 酉: "亥", 戌: "申", 亥: "巳" };
 const TAO_HUA: Record<string, string> = { 子: "酉", 丑: "午", 寅: "卯", 卯: "子", 辰: "酉", 巳: "午", 午: "卯", 未: "子", 申: "酉", 酉: "午", 戌: "卯", 亥: "子" };
 const YEAR_XUE_REN: Record<string, string> = { 子: "戌", 丑: "酉", 寅: "申", 卯: "未", 辰: "午", 巳: "巳", 午: "辰", 未: "卯", 申: "寅", 酉: "丑", 戌: "子", 亥: "亥" };
 const JIE_SHA: Record<string, string> = { 子: "巳", 丑: "寅", 寅: "亥", 卯: "申", 辰: "巳", 巳: "寅", 午: "亥", 未: "申", 申: "巳", 酉: "寅", 戌: "亥", 亥: "申" };
 const WANG_SHEN: Record<string, string> = { 子: "亥", 丑: "申", 寅: "巳", 卯: "寅", 辰: "亥", 巳: "申", 午: "巳", 未: "寅", 申: "亥", 酉: "申", 戌: "巳", 亥: "寅" };
-const JIN_SHEN_GUI_PILLARS = ["乙丑", "己巳", "癸酉"];
-const JIN_SHEN_GUI_STEMS = new Set(["甲", "己"]);
-const JIN_SHEN_GUI_FIRE_MONTHS = new Set(["巳", "午"]);
 const JIN_XIN = ["甲子", "甲午", "己卯", "己酉"]; // 進神, p73「四柱有」
 const SHI_LING_BOOK = ["甲辰", "庚戌", "乙亥", "庚寅", "丙辰", "辛亥", "丁酉", "壬寅", "戊午", "癸未"]; // p73
 const LIU_XIU_BOOK = ["丙午", "戊午", "丁未", "己丑", "戊子", "己未"]; // p73
 const TAI_JI_BOOK: Record<string, string[]> = { 甲: ["子", "午"], 乙: ["子", "午"], 丙: ["卯", "酉"], 丁: ["卯", "酉"], 戊: ["辰", "戌", "丑", "未"], 己: ["辰", "戌", "丑", "未"], 庚: ["寅", "亥"], 辛: ["寅", "亥"], 壬: ["巳", "申"], 癸: ["巳", "申"] };
 const GOU_JIAO_BY_YEAR: Record<string, string> = { 子: "卯", 丑: "辰", 寅: "巳", 卯: "午", 辰: "未", 巳: "申", 午: "酉", 未: "戌", 申: "亥", 酉: "子", 戌: "丑", 亥: "寅" }; // p76
-const GE_JIAO_PAIR: Record<string, string> = { 子: "亥", 亥: "子", 丑: "戌", 戌: "丑", 寅: "酉", 酉: "寅", 卯: "申", 申: "卯", 辰: "未", 未: "辰", 巳: "午", 午: "巳" };
 
 // Meanings: 八字秘诀 pp.70-72 where the book has one (condensed, wording kept), else the earlier
 // 超越命運 讲义-sourced text.
 const SHENSHA_MEANING: Record<string, string> = {
+  學士: "才華洋溢，有讀書命，多半有高學歷。",
+  日血刃: "生平較易有意外受傷、流血、手術等事，對刀具等尖銳物品比常人敏感，接觸時要小心。",
+  龍德: "萬事稱心如意，凡事平順，遇事可逢凶化吉。",
+  喪門: "平常盡量避免送葬、探病，以免沖犯煞氣而生病轉壞運；流年不佳時凡事較不順，或有損財之事。",
+  元辰: "又名大耗：凡事容易顛三倒四，生活較難安寧，與人合作較不易；處事宜多思量。",
   天乙貴人: "尊貴之神，所至之地一切凶煞自然而避，凡事能逢凶化吉。聰明、有智慧、人緣佳、易得人助、能交際、有功名、可得富貴。",
   金輿: "可得良緣或得配偶，是有財富者。可蔭六親，人際關係良好，男女長相柔和、親切，生活快樂，親情濃厚。",
   華蓋: "思想獨特，具才藝、藝術、音樂、設計、審美之天賦，聰明好學，喜研究哲理、玄學、宗教，有出世之心，與神佛有緣。華蓋落空亡，較易走孤寡路線。",
@@ -452,23 +470,25 @@ const SHENSHA_MEANING: Record<string, string> = {
  * the 八字终身报告 for 樣本A, e.g. 2026 午 = 天乙貴人、紅鸞、年桃花).
  */
 export function branchShensha(chart: BaziChartResult, branch: string, isMale?: boolean): string[] {
-  const d = chart.day.stem, db = chart.day.branch, mb = chart.month.branch, yb = chart.year.branch, ys = chart.year.stem;
+  const keyDay = shenshaKeyDay(chart);
+  const d = keyDay[0], db = keyDay[1], mb = chart.month.branch, yb = chart.year.branch, ys = chart.year.stem;
   const out: string[] = [];
   const hit = (name: string, v: string | string[] | undefined) => {
     if (v && (Array.isArray(v) ? v.includes(branch) : v === branch) && !out.includes(name)) out.push(name);
   };
   hit("天乙貴人", TIAN_YI_GUI_REN[d]); hit("文昌", WEN_CHANG[d]); hit("祿神", LU_SHEN[d]); hit("羊刃", YANG_REN[d]);
-  hit("紅艷", HONG_YAN_BOOK[d]); hit("學堂", XUE_TANG[d]); hit("流霞", LIU_XIA[d]); hit("飛刃", FEI_REN[d]); hit("金輿", JIN_YU[d]);
+  hit("紅艷", HONG_YAN[d]); hit("學堂", XUE_TANG[d]); if (isMale === false) hit("流霞", LIU_XIA_TEACHER[d]); hit("飛刃", FEI_REN[d]); hit("金輿", JIN_YU[d]);
+  hit("學士", LU_SHEN[ZHENG_YIN[d]]); hit("日血刃", YEAR_XUE_REN[db]); hit("喪門", plusBranch(db, 2));
   hit("華蓋", HUA_GAI[db]); hit("將星", JIANG_XING[db]); hit("驛馬", YI_MA[db]); hit("日桃花", TAO_HUA[db]);
   // 孤辰/寡宿: by 年支, 男孤辰・女寡宿 (owner ruling 2026-12-06, see calculateShensha).
   if (isMale !== false) hit("孤辰", GU_CHEN[yb]);
   if (isMale !== true) hit("寡宿", GUA_SU[yb]);
-  hit("金匱", JIN_KUI[db]); hit("劫煞", JIE_SHA[db]); hit("亡神", WANG_SHEN[db]);
+  hit("劫煞", JIE_SHA[db]); hit("亡神", WANG_SHEN[db]);
   void mb; // 月支-keyed stars (天德/月德/天醫) describe the natal month only; the teacher's year rows omit them.
   hit("金匱", JIN_KUI[yb]); hit("紅鸞", HONG_LUAN[yb]); hit("勾絞", GOU_JIAO_BY_YEAR[yb]); hit("年桃花", TAO_HUA[yb]);
   hit("年血刃", YEAR_XUE_REN[yb]); hit("天喜", TIAN_XI[yb]);
-  hit("太極貴人", [...(TAI_JI_BOOK[ys] ?? []), ...(TAI_JI_BOOK[d] ?? [])]);
-  hit("隔角", GE_JIAO_PAIR[db]);
+  hit("太極貴人", TAI_JI_BOOK[ys]); hit("龍德", plusBranch(yb, 7));
+  hit("隔角", plusBranch(db, 2));
   // 元辰 — 超越命運 2023讲义 p.165, by 年支: 陽男陰女 子→未 (年支 +7), 陰男陽女 子→巳 (年支 +5).
   if (isMale !== undefined) {
     const order = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
@@ -479,6 +499,27 @@ export function branchShensha(chart: BaziChartResult, branch: string, isMale?: b
   return out;
 }
 
+// 神煞 rules switched to the teacher's software (owner ruling 2026-12-09), after validating against 31 of his
+// 「八字分析」 reports (data/private/teacher_bazi_validation; every star then matches except one 月德 on one report):
+//   - stars keyed by 日支 or 年支 also count on the key pillar itself (將星/華蓋 on 日, 年血刃/金匱 on 年);
+//   - 太極貴人 by 年干 only; 金匱 by 年支 only; 紅艷 one branch per 日干 (甲午 乙申 …);
+//   - 流霞 女命 only, 壬→亥 癸→寅; 隔角 = 日支 + 2 (not the 讲义 p.164 pairs) and 喪門 the same branch;
+//   - new: 學士 = 祿 of the 日干's 正印 (讲义 p.169 meaning), 日血刃 = the 血刃 table keyed by 日支, 龍德 = 年支 + 7,
+//     元辰 (讲义 p.165) on the natal chart;
+//   - not shown (the teacher never shows them): 天德合, 月德合, 天醫, 陰陽煞, 天赦貴, 金神貴;
+//   - 雙胞胎 second-born: keyed by the ORIGINAL 日柱 (before the shift), found on the displayed pillars.
+const ZHENG_YIN: Record<string, string> = { 甲: "癸", 乙: "壬", 丙: "乙", 丁: "甲", 戊: "丁", 己: "丙", 庚: "己", 辛: "戊", 壬: "辛", 癸: "庚" };
+const LIU_XIA_TEACHER: Record<string, string> = { ...LIU_XIA, 壬: "亥", 癸: "寅" };
+const BRANCH_ORDER = "子丑寅卯辰巳午未申酉戌亥";
+function plusBranch(b: string, n: number): string {
+  return BRANCH_ORDER[(BRANCH_ORDER.indexOf(b) + n) % 12];
+}
+/** The 日柱 that keys 神煞: the original one for a 雙胞胎 second-born (the teacher's software). */
+function shenshaKeyDay(chart: BaziChartResult): string {
+  const d = chart.day.stem + chart.day.branch;
+  return chart.twinSecond ? prevGanzhi(d) : d;
+}
+
 export function calculateShensha(chart: BaziChartResult, isMale?: boolean): ShenshaHit[] {
   const pillars = [
     { label: "年", stem: chart.year.stem, branch: chart.year.branch },
@@ -486,12 +527,12 @@ export function calculateShensha(chart: BaziChartResult, isMale?: boolean): Shen
     { label: "日", stem: chart.day.stem, branch: chart.day.branch },
     { label: "時", stem: chart.hour.stem, branch: chart.hour.branch },
   ];
-  const dayStem = chart.day.stem;
-  const dayBranch = chart.day.branch;
+  const keyDay = shenshaKeyDay(chart);
+  const dayStem = keyDay[0];
+  const dayBranch = keyDay[1];
   const monthBranch = chart.month.branch;
   const yearBranch = chart.year.branch;
 
-  // One entry per star; pillar labels de-duplicated (a star found via two keys still lists each pillar once).
   const acc = new Map<string, Set<string>>();
   const add = (name: string, labels: string[]) => {
     if (!labels.length) return;
@@ -499,62 +540,56 @@ export function calculateShensha(chart: BaziChartResult, isMale?: boolean): Shen
     labels.forEach((l) => set.add(l));
     acc.set(name, set);
   };
-  const branchesIn = (targets: string[] | undefined, excludeLabel?: string) =>
-    targets ? pillars.filter((p) => p.label !== excludeLabel && targets.includes(p.branch)).map((p) => p.label) : [];
+  const branchesIn = (targets: string[] | undefined) =>
+    targets ? pillars.filter((p) => targets.includes(p.branch)).map((p) => p.label) : [];
   const stemsOrBranchesIn = (target: string | undefined) =>
     target ? pillars.filter((p) => p.stem === target || p.branch === target).map((p) => p.label) : [];
   const pillarsIn = (list: string[]) => pillars.filter((p) => list.includes(p.stem + p.branch)).map((p) => p.label);
   const one = (v: string | undefined) => (v ? [v] : undefined);
 
-  // p74 — keyed by 日干, found in any branch.
+  // 八字秘诀 p74 — keyed by 日干.
   add("天乙貴人", branchesIn(TIAN_YI_GUI_REN[dayStem]));
   add("文昌", branchesIn(one(WEN_CHANG[dayStem])));
   add("祿神", branchesIn(one(LU_SHEN[dayStem])));
   add("羊刃", branchesIn(one(YANG_REN[dayStem])));
-  add("紅艷", branchesIn(HONG_YAN_BOOK[dayStem]));
+  add("紅艷", branchesIn(one(HONG_YAN[dayStem])));
   add("學堂", branchesIn(one(XUE_TANG[dayStem])));
-  add("流霞", branchesIn(one(LIU_XIA[dayStem])));
+  if (isMale === false) add("流霞", branchesIn(one(LIU_XIA_TEACHER[dayStem])));
   add("飛刃", branchesIn(one(FEI_REN[dayStem])));
   add("金輿", branchesIn(one(JIN_YU[dayStem])));
+  add("學士", branchesIn(one(LU_SHEN[ZHENG_YIN[dayStem]])));
 
-  // p75 — keyed by 日支, found in the OTHER three branches.
-  add("華蓋", branchesIn(one(HUA_GAI[dayBranch]), "日"));
-  add("將星", branchesIn(one(JIANG_XING[dayBranch]), "日"));
-  add("驛馬", branchesIn(one(YI_MA[dayBranch]), "日"));
-  add("日桃花", branchesIn(one(TAO_HUA[dayBranch]), "日"));
-  // 孤辰/寡宿: 八字秘诀 p75 and 超越命運 2023讲义 p.154 key the table by 日支, but the owner ruled
-  // (2026-12-06, after the teacher's report showed no 孤辰 where p.75 put one on 時柱) to follow the
-  // classical way the teacher's software uses: keyed by 年支 (found in the other three branches),
-  // 男命 shows 孤辰 and 女命 shows 寡宿 (八字神煞速查表). Gender unknown → both.
-  if (isMale !== false) add("孤辰", branchesIn(one(GU_CHEN[yearBranch]), "年"));
-  if (isMale !== true) add("寡宿", branchesIn(one(GUA_SU[yearBranch]), "年"));
-  add("金匱", branchesIn(one(JIN_KUI[dayBranch]), "日"));
-  add("劫煞", branchesIn(one(JIE_SHA[dayBranch]), "日"));
-  add("亡神", branchesIn(one(WANG_SHEN[dayBranch]), "日"));
+  // p75 — keyed by 日支 (the 日支 itself included).
+  add("華蓋", branchesIn(one(HUA_GAI[dayBranch])));
+  add("將星", branchesIn(one(JIANG_XING[dayBranch])));
+  add("驛馬", branchesIn(one(YI_MA[dayBranch])));
+  add("日桃花", branchesIn(one(TAO_HUA[dayBranch])));
+  add("日血刃", branchesIn(one(YEAR_XUE_REN[dayBranch])));
+  add("劫煞", branchesIn(one(JIE_SHA[dayBranch])));
+  add("亡神", branchesIn(one(WANG_SHEN[dayBranch])));
+  add("喪門", branchesIn(one(plusBranch(dayBranch, 2))));
+  add("隔角", branchesIn(one(plusBranch(dayBranch, 2))));
+  // 孤辰/寡宿 by 年支, 男孤辰・女寡宿 (owner ruling 2026-12-06; 八字秘诀 p75 keys them by 日支). Gender unknown → both.
+  if (isMale !== false) add("孤辰", branchesIn(one(GU_CHEN[yearBranch])));
+  if (isMale !== true) add("寡宿", branchesIn(one(GUA_SU[yearBranch])));
 
   // p76 月神 — keyed by 月支. 天德's result can be a stem or a branch (卯→申, 午→亥, 酉→寅, 子→巳).
   add("天德貴人", stemsOrBranchesIn(TIAN_DE_GUI_REN[monthBranch]));
   add("月德貴人", stemsOrBranchesIn(YUE_DE_GUI_REN[monthBranch]));
-  // 天德合 / 月德合: not in 八字秘诀 70-77; classical rule = whatever 合s with that month's 天德/月德
-  // (stem→天干五合 partner, branch→地支六合 partner). Matches the teacher's software on all 5
-  // occurrences across 樣本A (戌月: 辛×2 each), 樣本U (子月 天德巳→申), 樣本J (巳月 月德庚→乙).
-  {
-    const partner = (x: string | undefined) => (x ? STEM_HE[x] ?? BRANCH_HE[x] : undefined);
-    add("天德合", stemsOrBranchesIn(partner(TIAN_DE_GUI_REN[monthBranch])));
-    add("月德合", stemsOrBranchesIn(partner(YUE_DE_GUI_REN[monthBranch])));
-  }
-  {
-    const order = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-    add("天醫", branchesIn([order[(order.indexOf(monthBranch) + 11) % 12]]));
-  }
 
-  // p76 — keyed by 年支, found in the OTHER three branches.
-  add("金匱", branchesIn(one(JIN_KUI[yearBranch]), "年"));
-  add("紅鸞", branchesIn(one(HONG_LUAN[yearBranch]), "年"));
-  add("勾絞", branchesIn(one(GOU_JIAO_BY_YEAR[yearBranch]), "年"));
-  add("年桃花", branchesIn(one(TAO_HUA[yearBranch]), "年"));
-  add("年血刃", branchesIn(one(YEAR_XUE_REN[yearBranch]), "年"));
-  add("天喜", branchesIn(one(TIAN_XI[yearBranch]), "年")); // 超越命運 讲义
+  // p76 — keyed by 年支 (the 年支 itself included).
+  add("金匱", branchesIn(one(JIN_KUI[yearBranch])));
+  add("紅鸞", branchesIn(one(HONG_LUAN[yearBranch])));
+  add("勾絞", branchesIn(one(GOU_JIAO_BY_YEAR[yearBranch])));
+  add("年桃花", branchesIn(one(TAO_HUA[yearBranch])));
+  add("年血刃", branchesIn(one(YEAR_XUE_REN[yearBranch])));
+  add("天喜", branchesIn(one(TIAN_XI[yearBranch]))); // 超越命運 讲义
+  add("龍德", branchesIn(one(plusBranch(yearBranch, 7))));
+  // 元辰 — 超越命運 2023讲义 p.165: 陽男陰女 年支 +7, 陰男陽女 年支 +5.
+  if (isMale !== undefined) {
+    const yangYear = "甲丙戊庚壬".includes(chart.year.stem);
+    add("元辰", branchesIn(one(plusBranch(yearBranch, yangYear === isMale ? 7 : 5))));
+  }
 
   // p73 八字神煞表 — whole-pillar lists, 四柱 (owner ruling, incl. 福星貴/十惡大敗 which p73 prints as 日柱).
   add("魁罡", pillarsIn(KUI_GANG));
@@ -563,30 +598,17 @@ export function calculateShensha(chart: BaziChartResult, isMale?: boolean): Shen
   add("十靈", pillarsIn(SHI_LING_BOOK));
   add("進神", pillarsIn(JIN_XIN));
   add("十惡大敗", pillarsIn(SHI_E_DA_BAI));
-  for (const keyStem of [chart.year.stem, dayStem]) add("太極貴人", branchesIn(TAI_JI_BOOK[keyStem]));
+  add("太極貴人", branchesIn(TAI_JI_BOOK[chart.year.stem]));
   {
-    const seq = [dayStem, chart.month.stem, chart.year.stem];
+    const seq = [chart.day.stem, chart.month.stem, chart.year.stem];
     const triads = [["甲", "戊", "庚"], ["壬", "癸", "辛"], ["乙", "丙", "丁"]];
     if (triads.some((t) => t.every((s, i) => s === seq[i]))) add("三奇貴格", ["日", "月", "年"]);
-  }
-  {
-    const found = pillars.filter((p) => (p.label === "時" || p.label === "日") && JIN_SHEN_GUI_PILLARS.includes(p.stem + p.branch)).map((p) => p.label);
-    if (JIN_SHEN_GUI_STEMS.has(dayStem) && JIN_SHEN_GUI_FIRE_MONTHS.has(monthBranch)) add("金神貴", found);
-  }
-  {
-    const season = ["寅", "卯", "辰"].includes(monthBranch) ? "春" : ["巳", "午", "未"].includes(monthBranch) ? "夏" : ["申", "酉", "戌"].includes(monthBranch) ? "秋" : "冬";
-    const want = { 春: "戊寅", 夏: "甲午", 秋: "戊申", 冬: "甲子" }[season];
-    if (chart.day.stem + chart.day.branch === want) add("天赦貴", ["日"]);
   }
 
   // 超越命運終極班 2023讲义 pp.150-170 stars (not in 八字秘诀 70-77), 四柱 per owner ruling.
   add("八專", pillarsIn(BA_ZHUAN));
   add("九丑", pillarsIn(JIU_CHOU));
   add("陰差陽錯", pillarsIn(YIN_CHA_YANG_CUO));
-  add("陰陽煞", pillarsIn(JIN_SHEN));
-  // 隔角: 超越命運 2023讲义 p.164 pairs (子見亥…巳見午). The teacher's software instead shows the
-  // branch two after 日支; not used — the 讲义 rule governs (owner 2026-12-05).
-  add("隔角", branchesIn(one(GE_JIAO_PAIR[dayBranch]), "日"));
 
   const order = ["年", "月", "日", "時"];
   return [...acc.entries()].map(([name, set]) => ({
@@ -691,7 +713,7 @@ export function calculateHealth(chart: BaziChartResult, dayMasterStrength: DayMa
   if (stemElements.size <= 3) riskFlags.push("五行不均");
 
   const healthyFlags: string[] = [];
-  if (dayMasterStrength.category === "身強") healthyFlags.push("日主偏強，體質基礎較佳");
+  if (dayMasterStrength.score > 4) healthyFlags.push("日主偏強，體質基礎較佳"); // score, not category (a 從強 chart takes category 身弱)
   if (allGods.includes("正印") || allGods.includes("偏印")) healthyFlags.push("印星近日主");
 
   const injuryHits = buildInjuryRules(chart)

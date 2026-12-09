@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "../lib/personalDirections";
-import { calculateBaziChart, HIDDEN_STEMS, tenGod, lifeStage } from "../lib/baziChart";
+import { calculateBaziChart, HIDDEN_STEMS, tenGod, lifeStage, mingGong } from "../lib/baziChart";
 import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
 import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
 import { ganzhiBirthYear, luckForYear, yearAtAge } from "../lib/ages";
@@ -117,7 +117,7 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     const yBranch = yearGanzhi[1];
     const { hits } = taiSuiHits(year, natalGanzhi);
     // 大運 running that year (the cycle's 天干 governs its first 5 years, 地支 the last 5 — 讲义 p.301).
-    const lc = luckForYear(luckCycles.pillars, birthDt, year);
+    const lc = luckForYear(luckCycles.pillars, year);
     const analysis = analyzeYear(
       natalChart,
       strength,
@@ -147,7 +147,6 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     pillars: luckCycles.pillars.map((p) => ({
       ...p,
       hiddenStems: (HIDDEN_STEMS[p.ganzhi[1]] ?? []).map((hs) => ({ stem: hs, tenGod: tenGod(dayStem, hs) })),
-      startYear: yearAtAge(birthDt, p.ageStart),
       analysis: analyzeLuck(natalChart, strength, p.ganzhi),
     })),
   };
@@ -279,7 +278,7 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
 
   const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
   const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
-  const currentLuckCycle = luckForYear(luckCycles.pillars, birthDt, targetYear)?.pillar ?? null;
+  const currentLuckCycle = luckForYear(luckCycles.pillars, targetYear)?.pillar ?? null;
 
   const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
   const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
@@ -331,7 +330,7 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
   const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
 
   const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
-  const currentLuckCycle = luckForYear(luckCycles.pillars, birthDt, targetYear)?.pillar ?? null;
+  const currentLuckCycle = luckForYear(luckCycles.pillars, targetYear)?.pillar ?? null;
 
   const dayMasterStrength = calculateDayMasterStrength(chart);
   const personalDirections = calculatePersonalDirections(birthDt, body.is_male);
@@ -350,11 +349,11 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     ...(luckCycles.startAge >= 1
       ? [{ ageStart: 0, ageEnd: luckCycles.startAge, ganzhi: chart.month.stem + chart.month.branch, isPreLuck: true }]
       : []),
-    ...luckCycles.pillars.map((p) => ({ ageStart: p.ageStart, ageEnd: p.ageEnd, ganzhi: p.ganzhi, isPreLuck: false })),
+    ...luckCycles.pillars.map((p) => ({ ageStart: p.ageStart, ageEnd: p.ageEnd, ganzhi: p.ganzhi, isPreLuck: false, startYear: p.startYear })),
   ].map((seg) => ({
     ...seg,
-    yearStart: yearAtAge(birthDt, seg.ageStart),
-    yearEnd: yearAtAge(birthDt, seg.ageEnd) - 1,
+    yearStart: "startYear" in seg ? seg.startYear : yearAtAge(birthDt, seg.ageStart),
+    yearEnd: ("startYear" in seg ? seg.startYear + 10 : luckCycles.pillars[0]?.startYear ?? yearAtAge(birthDt, seg.ageEnd)) - 1,
     stage: lifeStage(dayStem, seg.ganzhi[1]),
   }));
 
@@ -380,11 +379,11 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     adjacentPillarRelations: calculateAdjacentPillarRelations(chart),
     otherPillarRelations: calculateOtherPillarRelations(chart),
     // hua: whether the group also 合化 under the 讲义 rule (月支引化 / 庫+透干), per natalHeHua.
-    // 命宮/胎元/胎息: lunar-javascript EightChar; matches the teacher's report (樣本A 己亥/己丑/丙午) and
-    // all three 讲义 worked examples (1.pdf pp.142, 235, 242).
+    // 胎元/胎息: lunar-javascript EightChar (matches the 讲义 worked examples, 1.pdf pp.142, 235, 242).
+    // 命宮: the teacher's software, month by 中氣 (baziChart.mingGong; 31/31 teacher reports, lunar-javascript 16/31).
     natalExtras: (() => {
       const ec = Solar.fromYmdHms(birthDt.getFullYear(), birthDt.getMonth() + 1, birthDt.getDate(), birthDt.getHours(), birthDt.getMinutes(), 0).getLunar().getEightChar();
-      return { mingGong: ec.getMingGong(), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi() };
+      return { mingGong: mingGong(birthDt), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi() };
     })(),
     wuxingDistribution: wuxingDistribution(chart),
     groupRelations: calculateGroupRelations(chart).map((g) => ({

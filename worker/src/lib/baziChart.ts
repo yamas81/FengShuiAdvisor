@@ -135,6 +135,11 @@ export function nextGanzhi(gz: string): string {
   return STEMS10[(STEMS10.indexOf(gz[0]) + 1) % 10] + BRANCHES12[(BRANCHES12.indexOf(gz[1]) + 1) % 12];
 }
 
+/** The previous 干支 in the 60 甲子 cycle (庚申 → 己未) — the original 日柱 of a 雙胞胎 second-born. */
+export function prevGanzhi(gz: string): string {
+  return STEMS10[(STEMS10.indexOf(gz[0]) + 9) % 10] + BRANCHES12[(BRANCHES12.indexOf(gz[1]) + 11) % 12];
+}
+
 /** Chart options. twinSecond — 雙胞胎 second-born (超越命運八字班 辅导班, the twins Q&A): the 日柱 moves to
  *  the NEXT 干支 in the 60 甲子 cycle; 年/月/時柱 stay unchanged; so the 日主, every 十神, the 日支 藏干,
  *  用神 and the 大運 十神 all follow the new 日柱. 龍鳳胎 use the same rule, with 大運 direction by each
@@ -184,4 +189,23 @@ export function calculateBaziChart(birthDt: Date, opts: ChartOptions = {}): Bazi
     day: buildPillar(dayPillar, true),
     hour: buildPillar(timePillar, false),
   };
+}
+
+// 命宮 — the teacher's software (validated 2026-12-09 on 31 八字分析 reports; lunar-javascript's getMingGong
+// matched only 16). The month is counted by 中氣 (雨水 → 1 … 大寒 → 12), the hour by 時支 (子 → 1 … 亥 → 12);
+// 命宮 number = 15 − month − hour (wrapped to 1..12, 1 = 寅), and the stem comes from the year stem by 五虎遁.
+const ZHONG_QI = ["雨水", "春分", "谷雨", "小满", "夏至", "大暑", "处暑", "秋分", "霜降", "小雪", "冬至", "大寒"];
+const ZHONG_QI_T = ["雨水", "春分", "穀雨", "小滿", "夏至", "大暑", "處暑", "秋分", "霜降", "小雪", "冬至", "大寒"];
+export function mingGong(birthDt: Date): string {
+  const lunar = Solar.fromYmdHms(birthDt.getFullYear(), birthDt.getMonth() + 1, birthDt.getDate(), birthDt.getHours(), birthDt.getMinutes(), 0).getLunar();
+  const ec = lunar.getEightChar();
+  const qi = lunar.getPrevQi().getName();
+  const month = Math.max(ZHONG_QI.indexOf(qi), ZHONG_QI_T.indexOf(qi)) + 1;
+  const hour = BRANCHES12.indexOf(ec.getTime()[1]) + 1;
+  let n = 15 - month - hour;
+  while (n <= 0) n += 12;
+  while (n > 12) n -= 12;
+  const branch = BRANCHES12[(n + 1) % 12];
+  const yinStart = [2, 4, 6, 8, 0][STEMS10.indexOf(ec.getYear()[0]) % 5]; // 五虎遁: the 寅 stem for this year stem
+  return STEMS10[(yinStart + n - 1) % 10] + branch;
 }

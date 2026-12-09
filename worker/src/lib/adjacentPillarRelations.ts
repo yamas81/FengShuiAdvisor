@@ -50,7 +50,7 @@ export function calculateAdjacentPillarRelations(chart: Chart4): AdjacentRelatio
   return relationsFor(chart, (d) => d === 1);
 }
 
-/** Non-adjacent pairs (時月, 日年 = 隔一柱; 時年 = 隔兩柱). 天干五合／地支六合 never form here. */
+/** Non-adjacent pairs (時月, 日年 = 隔一柱; 時年 = 隔兩柱). 天干五合／地支六合 show only as 遙合 (never 化). */
 export function calculateOtherPillarRelations(chart: Chart4): AdjacentRelation[] {
   return relationsFor(chart, (d) => d > 1);
 }

@@ -36,10 +36,38 @@ export function wuxingDistribution(chart: BaziChartResult): { element: string; s
 // 日干 included, 地支 split over 藏干, 合化 counted as the new element. Decoded from the teacher's
 // reports: it matches his 身強/身弱 label on all 6 readable test charts (data/grid_test), where the
 // 八分法 missed 2.
+//
+// 官殺 bonus (殺印相生, owner ruling 2026-12-09, item 3b): the teacher's 日主分 also counts a 官殺 that can feed a 印
+// in the same row. A 官殺 天干 adds 1 if another 天干 is 印; a 地支 whose 本氣 is 官殺 adds that 本氣 weight
+// (1 / 0.7 / 0.6, or 1 if the 地支 合化s) if another 地支's 本氣 is 印. Elements are taken after 合化. The 五行分配
+// pie is not changed. Decoded from 8 controlled test reports on his platform plus the 31 Dec-2025 reports: 39/39
+// (data/private/teacher_bazi_validation/3b_tests.md).
 const PRODUCED_BY: Record<string, string> = { 木: "水", 火: "木", 土: "火", 金: "土", 水: "金" };
+const CONTROLLED_BY: Record<string, string> = { 木: "金", 火: "水", 土: "木", 金: "火", 水: "土" };
 export function helpScore(chart: BaziChartResult): number {
   const dmEl = STEM_EL[chart.day.stem];
   const dist = wuxingDistribution(chart);
   const sc = (e: string) => dist.find((d) => d.element === e)?.score ?? 0;
-  return Math.round((sc(dmEl) + sc(PRODUCED_BY[dmEl])) * 10) / 10;
+  return Math.round((sc(dmEl) + sc(PRODUCED_BY[dmEl]) + guanShaBonus(chart)) * 10) / 10;
+}
+
+function guanShaBonus(chart: BaziChartResult): number {
+  const gz = { year: chart.year.stem + chart.year.branch, month: chart.month.stem + chart.month.branch, day: chart.day.stem + chart.day.branch, hour: chart.hour.stem + chart.hour.branch };
+  const hua = natalHeHua(gz);
+  const dmEl = STEM_EL[chart.day.stem];
+  const yin = PRODUCED_BY[dmEl], guan = CONTROLLED_BY[dmEl];
+  const pillars: [Pos, { stem: string; branch: string }][] = [["年", chart.year], ["月", chart.month], ["日", chart.day], ["時", chart.hour]];
+  const stems = pillars.filter(([p]) => p !== "日").map(([p, pl]) => hua.stems[p] ?? STEM_EL[pl.stem]);
+  const branches = pillars.map(([p, pl]) => {
+    const h = hua.branches[p];
+    if (h) return { el: h, w: 10 };
+    const hs = HIDDEN_STEMS[pl.branch] ?? [];
+    return { el: STEM_EL[hs[0]], w: hs.length === 1 ? 10 : hs.length === 2 ? 7 : 6 };
+  });
+  let bonus = 0;
+  if (stems.includes(yin)) bonus += stems.filter((e) => e === guan).length * 10;
+  branches.forEach((b, i) => {
+    if (b.el === guan && branches.some((o, j) => j !== i && o.el === yin)) bonus += b.w;
+  });
+  return bonus / 10;
 }
