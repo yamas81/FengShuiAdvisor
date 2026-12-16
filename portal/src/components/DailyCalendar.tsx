@@ -150,7 +150,7 @@ function DayColours({ d, useful }: { d: CalendarDay; useful: string[] }) {
             {COLOUR_WORDS[el]}
           </p>
         ))}
-        <p className="text-[10px] opacity-50 mt-1.5">本站按当天的五行推算，跟每个人无关，不是老师的通胜颜色</p>
+        <p className="text-[10px] opacity-50 mt-1.5">当天的五行，跟个人无关</p>
       </div>
       {useful.length > 0 && (
         <div className="border border-jade/30 bg-jade/5 rounded-lg p-3">
@@ -221,6 +221,11 @@ function DayDetail({ d, useful }: { d: CalendarDay; useful: string[] }) {
 
 // 找良辰吉日 (owner 2026-12-16): filter the coming months by purpose (通书 宜, and not in 忌), 建除, 黄道 and the
 // person's 本命 day type. 本命 冲/三杀/三刑 days are always left out. Runs in the browser over the year data.
+function shortDates(days: CalendarDay[]) {
+  const s = days.slice(0, 6).map((d) => `${+d.date.slice(5, 7)}/${+d.date.slice(8, 10)}`).join("、");
+  return days.length > 6 ? s + "…" : s;
+}
+
 function GoodDaySearch({ fetchYear, onPick }: { fetchYear: (y: number) => Promise<CalendarDay[]>; onPick: (date: string) => void }) {
   const [months, setMonths] = useState(3);
   const [purpose, setPurpose] = useState(-1);
@@ -228,6 +233,8 @@ function GoodDaySearch({ fetchYear, onPick }: { fetchYear: (y: number) => Promis
   const [huangDaoOnly, setHuangDaoOnly] = useState(true);
   const [benMingOnly, setBenMingOnly] = useState(false);
   const [found, setFound] = useState<CalendarDay[] | null>(null);
+  // Days that match range + purpose + 建除 but were dropped by the other filters, so 0 results can be explained.
+  const [dropped, setDropped] = useState<{ neg: CalendarDay[]; hei: CalendarDay[]; ping: CalendarDay[] }>({ neg: [], hei: [], ping: [] });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -242,18 +249,19 @@ function GoodDaySearch({ fetchYear, onPick }: { fetchYear: (y: number) => Promis
       const years = [...new Set([t.getFullYear(), endD.getFullYear()])];
       const all = (await Promise.all(years.map(fetchYear))).flat();
       const p = purpose >= 0 ? PURPOSES[purpose] : null;
-      setFound(
-        all.filter(
-          (d) =>
-            d.date >= start &&
-            d.date < end &&
-            !d.type.negative &&
-            (!huangDaoOnly || d.huangDao) &&
-            (!benMingOnly || d.type.tags.length > 0) &&
-            (jianChu.length === 0 || jianChu.includes(d.jianChu)) &&
-            (!p || (p.yi.some((y) => d.suitable.includes(y)) && !p.yi.some((y) => d.unsuitable.includes(y))))
-        )
+      // Purpose match uses the 通書 宜 (on 冲/三杀/三刑 days `suitable` is the fixed bad-day list, but those are dropped anyway).
+      const base = all.filter(
+        (d) =>
+          d.date >= start &&
+          d.date < end &&
+          (jianChu.length === 0 || jianChu.includes(d.jianChu)) &&
+          (!p || d.type.negative || (p.yi.some((y) => d.suitable.includes(y)) && !p.yi.some((y) => d.unsuitable.includes(y))))
       );
+      const neg = base.filter((d) => d.type.negative);
+      const hei = base.filter((d) => !d.type.negative && huangDaoOnly && !d.huangDao);
+      const ping = base.filter((d) => !d.type.negative && (!huangDaoOnly || d.huangDao) && benMingOnly && d.type.tags.length === 0);
+      setDropped({ neg, hei, ping });
+      setFound(base.filter((d) => !d.type.negative && (!huangDaoOnly || d.huangDao) && (!benMingOnly || d.type.tags.length > 0)));
     } catch (e) {
       setErr(e instanceof Error ? e.message : "搜索失败");
     } finally {
@@ -319,7 +327,20 @@ function GoodDaySearch({ fetchYear, onPick }: { fetchYear: (y: number) => Promis
       </button>
       {found && (
         <div className="space-y-1.5">
-          <p className="text-xs opacity-60">找到 {found.length} 天{found.length > 60 ? "（只列出前 60 天，可加条件缩小范围）" : ""}　点一天看详情</p>
+          <p className="text-xs opacity-60">找到 {found.length} 天{found.length > 60 ? "（只列出前 60 天，可加条件缩小范围）" : ""}{found.length > 0 && "　点一天看详情"}</p>
+          {(dropped.hei.length > 0 || dropped.neg.length > 0 || dropped.ping.length > 0) && (
+            <p className="text-xs opacity-70 leading-relaxed">
+              另有：
+              {[
+                dropped.hei.length > 0 && `${dropped.hei.length} 天是黑道日（${shortDates(dropped.hei)}），取消「只要黄道吉日」就会列出`,
+                dropped.ping.length > 0 && `${dropped.ping.length} 天对你本命是平日（${shortDates(dropped.ping)}）`,
+                dropped.neg.length > 0 && `${dropped.neg.length} 天和你生肖相冲、三杀或三刑（${shortDates(dropped.neg)}），不建议用`,
+              ]
+                .filter(Boolean)
+                .join("；")}
+              。
+            </p>
+          )}
           {found.slice(0, 60).map((d) => (
             <button
               key={d.date}

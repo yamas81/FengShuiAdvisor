@@ -188,7 +188,7 @@ every session.
   person's **年柱** both ways (rules decoded from the teacher's calendars; 樣本A 365/365, see the file header). On 節 days the
   month is the one in force at 12:00. The teacher's personal 吉/平/凶 hours are not decoded: don't guess them (the 通書 吉時 below are
   a different, labelled thing). Live since worker 3827cd81 / portal v1.0.90.
-  Colours (owner 2026-12-16): the teacher's colour rule is not decoded, so the day shows OUR OWN colour, labelled 本站推算
+  Colours (owner 2026-12-16): the teacher's colour rule is not decoded, so the day shows OUR OWN colour (on-screen note, owner wording 2026-12-16: 「当天的五行，跟个人无关」)
   (`dayColours`: 大吉 = the element the day branch generates, 次吉 = the day branch, 小吉 = what 大吉 controls; matches the
   teacher on ~57-63% of 2025/2026 days), plus the person's fixed 用神 colours (same 用神 as 八字全解). Never present them as the teacher's.
   Live since worker d687a381 / portal v1.0.92.
