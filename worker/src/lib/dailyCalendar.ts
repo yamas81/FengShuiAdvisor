@@ -27,6 +27,12 @@
 // day branch generates (so 次吉 = the day branch's own element): the best simple rule, 512/1096 overall
 // (樣本A 2026 207/365, 樣本B 2025 230/365, 2024 only 75/366). The day's own element matches only 12-15%.
 // Data and scripts: data/private/daily_calendar_colours/. The 用神 colours come from the route.
+//
+// 建除 / 黃道 / 吉時 (owner 2026-12-16: show 建除 in the calendar, search days by it, and find 良辰吉日): general
+// 通書 almanac data from lunar-javascript, NOT the teacher's. 黃道/黑道 = the day's 值神 (青龍, 明堂, …). goodHours =
+// the 通書 黃道 時辰, minus any hour whose branch clashes the person's 年支 (the one hour rule the teacher's calendars do
+// show: that hour is always 凶). The teacher's own 吉/平/凶 hours differ (e.g. 2026-12-22 his 未 hour is 吉 but 黑道),
+// so the portal labels these 通書黃道時辰, never the teacher's.
 import { Solar } from "lunar-javascript";
 import { BRANCHES, isChong, isLiuHe, isXing, sanHeOf } from "./branchRelations";
 import { lifeStage, tenGod } from "./baziChart";
@@ -102,6 +108,18 @@ export interface CalendarDay {
   directions: { xi: string; cai: string; gui: string };
   /** Our own day-colour elements (本站推算, not the teacher's) */
   colours: { best: string; second: string; third: string };
+  /** 通書 值神 of the day and whether it is a 黃道 day */
+  tianShen: string;
+  huangDao: boolean;
+  /** 通書 黃道 時辰, minus the hour that clashes the person's 年支 */
+  goodHours: { zhi: string; range: string; tianShen: string }[];
+}
+
+function goodHours(L: ReturnType<ReturnType<typeof Solar.fromYmdHms>["getLunar"]>, yearBranch: string) {
+  const times = L.getTimes().slice(0, 12); // 早子 … 亥; the 晚子 (23:00) belongs to the same 子 hour
+  return times
+    .filter((t) => t.getTianShenType() === "黄道" && !isChong(t.getZhi(), yearBranch))
+    .map((t) => ({ zhi: t.getZhi(), range: t.getZhi() === "子" ? "23:00-00:59" : `${t.getMinHm()}-${t.getMaxHm()}`, tianShen: t.getTianShen() }));
 }
 
 export function calendarDay(yearPillar: string, dayMaster: string, y: number, m: number, d: number): CalendarDay {
@@ -133,6 +151,9 @@ export function calendarDay(yearPillar: string, dayMaster: string, y: number, m:
       gui: dayGz[0] === "庚" ? "东北" : L.getDayPositionYangGuiDesc(),
     },
     colours: dayColours(dayGz),
+    tianShen: L.getDayTianShen(),
+    huangDao: L.getDayTianShenType() === "黄道",
+    goodHours: goodHours(L, yearPillar[1]),
   };
 }
 

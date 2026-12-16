@@ -698,6 +698,10 @@
       <div class="ho-block">
         <h3>📝 Change log</h3>
         <div class="log-entry">
+          <div class="date">2026-12-16 — 每日通勝: 建除 in the grid, 黃道/值神 + 通書吉時 in the day detail, new 「找良辰吉日」 search (DEPLOYED: worker 9f5abd6d, portal v1.0.93)</div>
+          <p style="margin:4px 0 0;">Owner: 「满，成，平，定…can those be display in calendar as well… feature to search for all those and also 良辰吉日」. Worker <code>dailyCalendar.ts</code> adds <code>tianShen</code>, <code>huangDao</code> and <code>goodHours</code> (通書 黃道 時辰 minus the hour clashing the 年支). The teacher's 吉時 are a different rule: 小羅AI gave 未 and 酉 as 吉 on 2026-12-22, and 未 is 黑道 that day. So the portal labels them 通书一般说法, not the teacher's. Portal: each grid cell shows its 建除 (gold = 黃道, grey = 黑道); the detail shows 建除 with a plain meaning, 黃道/黑道 and 吉時; the .ics carries them too. 「找良辰吉日」 filters the coming 1/3/6/12 months by purpose (12 purposes mapped to 通書 宜 words; a match needs the word in 宜 and not in 忌), 建除 (multi-select), 黃道 only (default on) and 本命 吉 only; 本命 冲/三杀/三刑 days are always left out. Tapping a result opens that day. The 建除 meanings are general almanac wording: the course has no 擇日 rules for them.</p>
+        </div>
+        <div class="log-entry">
           <div class="date">2026-12-16 — 每日通勝 colours: our own 「今日颜色」 (本站推算) + the person's 用神 colours, worker d687a381, portal v1.0.92</div>
           <p style="margin:4px 0 0;">The teacher's colour rule could not be decoded (four calendars, 小羅AI declined), so the owner chose our own labelled day colour plus 用神 colours. Deployed from the codespace with an API token (see CLAUDE.md → Codespace). See 「🔄 In progress」 first entry.</p>
         </div>

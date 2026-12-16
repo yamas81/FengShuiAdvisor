@@ -38,6 +38,16 @@ declare module "lunar-javascript" {
     getDayPositionXiDesc(): string;
     getDayPositionCaiDesc(): string;
     getDayPositionYangGuiDesc(): string;
+    getDayTianShen(): string; // 值神 (青龍/明堂/…)
+    getDayTianShenType(): string; // 黃道 / 黑道
+    getTimes(): LunarTime[]; // 13 時辰: 早子 … 亥, 晚子
+  }
+  interface LunarTime {
+    getZhi(): string;
+    getTianShen(): string;
+    getTianShenType(): string; // 黃道 / 黑道
+    getMinHm(): string;
+    getMaxHm(): string;
   }
   interface Solar {
     getLunar(): Lunar;

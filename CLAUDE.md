@@ -190,7 +190,11 @@ every session.
   Colours (owner 2026-12-16): the teacher's colour rule is not decoded, so the day shows OUR OWN colour, labelled 本站推算
   (`dayColours`: 大吉 = the element the day branch generates, 次吉 = the day branch, 小吉 = what 大吉 controls; matches the
   teacher on ~57-63% of 2025/2026 days), plus the person's fixed 用神 colours (same 用神 as 八字全解). Never present them as the teacher's.
-  Live since worker d687a381 / portal v1.0.92. The teacher's 小羅AI only answers questions inside the 2026 大會報告: it won't explain calendar rules, so don't send it more.
+  Live since worker d687a381 / portal v1.0.92.
+  建除 / 黃道 / 良辰吉日 (owner 2026-12-16): general 通書 data from lunar-javascript (`tianShen`, `huangDao`, `goodHours` =
+  黃道 時辰 minus the hour clashing the 年支), shown and labelled 通书一般说法, never as the teacher's (his 吉時 differ, e.g.
+  12-22 未). Portal 「找良辰吉日」 filters the coming 1-12 months in the browser by purpose (宜 word present, not in 忌), 建除,
+  黃道 and 本命 tags; 本命 冲/三杀/三刑 days are always excluded. Live since worker 9f5abd6d / portal v1.0.93. The teacher's 小羅AI only answers questions inside the 2026 大會報告: it won't explain calendar rules, so don't send it more.
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).

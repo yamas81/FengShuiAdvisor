@@ -816,6 +816,10 @@ export interface CalendarDay {
   directions: { xi: string; cai: string; gui: string };
   /** Our own day-colour elements (本站推算, not the teacher's) */
   colours: { best: string; second: string; third: string };
+  /** 通書 值神, 黃道 day, and 黃道 hours minus the hour clashing the 年支 (general almanac, not the teacher's) */
+  tianShen: string;
+  huangDao: boolean;
+  goodHours: { zhi: string; range: string; tianShen: string }[];
 }
 export interface DailyCalendarResponse {
   yearPillar: string;
