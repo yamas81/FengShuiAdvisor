@@ -102,6 +102,9 @@ every session.
   grepping the live JS bundle on https://fs.stsys.co for the new version number.
 - **Deploys and pushes need the owner's explicit OK each time.** Claude Code's
   auto-mode blocks them otherwise.
+- **Codespace (Linux) sessions:** the Windows paths above don't apply. Typecheck/build in a scratch copy outside the repo
+  (rsync `worker/`/`portal/` without `node_modules`, `npm install` there), and copy the bumped `portal/version.json` back.
+  The codespace has no wrangler login: deploying needs `npx wrangler login` or a `CLOUDFLARE_API_TOKEN` first. The branch is `main` here.
 - **If wrangler fails with "Failed to fetch auth token: 400",** the OAuth login has
   expired. The owner must run `npx wrangler login`, since it's interactive.
 - **Git:** remote `origin` = GitHub `yamas81/FengShuiAdvisor`. Work on local `master`,
@@ -180,7 +183,11 @@ every session.
   comment above `calculateShensha`, `data/private/teacher_bazi_validation/`.
 - **每日通勝 (daily calendar, 2026-12-09):** `worker/src/lib/dailyCalendar.ts`. The 本命 day type compares the day 干支 with the
   person's **年柱** both ways (rules decoded from the teacher's calendars; 樣本A 365/365, see the file header). On 節 days the
-  month is the one in force at 12:00. Colours and hours are not decoded, so not shown; don't guess them. Live since worker 3827cd81 / portal v1.0.90.
+  month is the one in force at 12:00. Hours are not decoded, so not shown; don't guess them. Live since worker 3827cd81 / portal v1.0.90.
+  Colours (owner 2026-12-16): the teacher's colour rule is not decoded, so the day shows OUR OWN colour, labelled 本站推算
+  (`dayColours`: 大吉 = the element the day branch generates, 次吉 = the day branch, 小吉 = what 大吉 controls; matches the
+  teacher on ~57-63% of 2025/2026 days), plus the person's fixed 用神 colours (same 用神 as 八字全解). Never present them as the teacher's.
+  Portal v1.0.91. The teacher's 小羅AI only answers questions inside the 2026 大會報告: it won't explain calendar rules, so don't send it more.
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).

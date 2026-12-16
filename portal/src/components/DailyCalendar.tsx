@@ -21,6 +21,16 @@ const NEG_PLAIN: Record<string, string> = {
   三刑: "今天容易有口角、误会或小伤，说话做事多留一步。",
 };
 const PING_PLAIN = "没有特别的吉凶，照常安排即可。";
+
+// Colours (owner 2026-12-16): our own day colour (rule in worker dailyCalendar.ts, labelled 本站推算, never the
+// teacher's) plus the person's fixed 用神 colours. Colour words per 五行 as in 八字全解 (奇門風水講義 十天干/八卦).
+const COLOUR_WORDS: Record<string, string> = { 木: "绿、青色", 火: "红、紫色", 土: "黄、棕、咖啡色", 金: "白、粉色", 水: "黑、蓝色" };
+const SWATCH: Record<string, string> = { 木: "#3f8f4f", 火: "#c8323c", 土: "#b8873a", 金: "#e8e4dc", 水: "#1f3550" };
+const GEN_BY: Record<string, string> = { 火: "木", 土: "火", 金: "土", 水: "金", 木: "水" };
+
+function Swatch({ el }: { el: string }) {
+  return <span className="inline-block w-3 h-3 rounded-full border border-black/20 dark:border-white/30 align-[-1px] mr-1" style={{ background: SWATCH[el] }} />;
+}
 const SHORT: Record<string, string> = { 旺财: "财", 人缘: "缘", 贵人: "贵", 健康: "康", 冲: "冲", 天克地冲: "克冲", 三杀: "杀", 三刑: "刑" };
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
@@ -61,7 +71,7 @@ function dayMeaning(d: CalendarDay) {
   if (d.type.negative) return NEG_PLAIN[d.type.negative];
   return d.type.tags.length ? d.type.tags.map((t) => TAG_PLAIN[t]).join("") : PING_PLAIN;
 }
-export function buildIcs(year: number, days: CalendarDay[]) {
+export function buildIcs(year: number, days: CalendarDay[], useful: string[] = []) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//zhugece//daily-tongsheng//ZH", "CALSCALE:GREGORIAN", `X-WR-CALNAME:每日通胜 ${year}`];
   for (const d of days) {
@@ -72,6 +82,8 @@ export function buildIcs(year: number, days: CalendarDay[]) {
       `本命${d.type.label}：${dayMeaning(d)}`,
       `适合：${d.suitable.join("，") || "-"}`,
       `不适合：${d.unsuitable.join("，") || "-"}`,
+      `今日颜色（本站推算）：大吉 ${COLOUR_WORDS[d.colours.best]}；次吉 ${COLOUR_WORDS[d.colours.second]}；小吉 ${COLOUR_WORDS[d.colours.third]}`,
+      ...(useful.length ? [`你的用神颜色：${useful.map((e) => COLOUR_WORDS[e]).join("；")}`] : []),
       `喜神 ${d.directions.xi}　财神 ${d.directions.cai}　贵神 ${d.directions.gui}`,
       `农历${d.lunar}${d.jieQi ? "（" + d.jieQi + "）" : ""}　${d.yearGz}年 ${d.monthGz}月 ${d.dayGz}日　${d.jianChu}日・${d.xiu}宿`,
     ].join("\n");
@@ -91,7 +103,38 @@ export function buildIcs(year: number, days: CalendarDay[]) {
   return lines.join("\r\n") + "\r\n";
 }
 
-function DayDetail({ d }: { d: CalendarDay }) {
+function DayColours({ d, useful }: { d: CalendarDay; useful: string[] }) {
+  const rows: [string, string][] = [["大吉", d.colours.best], ["次吉", d.colours.second], ["小吉", d.colours.third]];
+  return (
+    <div className="grid sm:grid-cols-2 gap-3 text-sm">
+      <div className="border border-black/10 dark:border-white/10 rounded-lg p-3">
+        <p className="text-xs opacity-60 mb-1">今日颜色</p>
+        {rows.map(([k, el]) => (
+          <p key={k}>
+            <span className="text-xs opacity-60 mr-1.5">{k}</span>
+            <Swatch el={el} />
+            {COLOUR_WORDS[el]}
+          </p>
+        ))}
+        <p className="text-[10px] opacity-50 mt-1.5">本站按当天的五行推算，跟每个人无关，不是老师的通胜颜色</p>
+      </div>
+      {useful.length > 0 && (
+        <div className="border border-jade/30 bg-jade/5 rounded-lg p-3">
+          <p className="text-xs opacity-60 mb-1">你的用神颜色（每天都适用）</p>
+          {useful.map((el) => (
+            <p key={el}>
+              <Swatch el={el} />
+              {COLOUR_WORDS[el]}
+            </p>
+          ))}
+          <p className="text-[10px] opacity-50 mt-1.5">对你本人最有帮助的颜色。重要场合两者都可以搭配，以用神颜色为主。</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DayDetail({ d, useful }: { d: CalendarDay; useful: string[] }) {
   return simplify(
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
@@ -112,6 +155,7 @@ function DayDetail({ d }: { d: CalendarDay }) {
           <p>{d.unsuitable.join("、") || "-"}</p>
         </div>
       </div>
+      <DayColours d={d} useful={useful} />
       <div className="grid grid-cols-3 gap-2 text-center text-sm">
         {[["喜神", d.directions.xi], ["财神", d.directions.cai], ["贵神", d.directions.gui]].map(([k, v]) => (
           <div key={k} className="border border-black/10 dark:border-white/10 rounded-lg py-2">
@@ -121,7 +165,7 @@ function DayDetail({ d }: { d: CalendarDay }) {
         ))}
       </div>
       <p className="text-[11px] opacity-50">
-        术语：{d.yearGz}年 {d.monthGz}月 {d.dayGz}日・{d.jianChu}日・{d.xiu}宿・日干为你的{d.shiShen}
+        术语：{d.yearGz}年 {d.monthGz}月 {d.dayGz}日・{d.jianChu}日・{d.xiu}宿・日干为你的{d.shiShen}・今日颜色＝日支{d.dayGz[1]}属{d.colours.second}，{GEN_BY[d.colours.best]}生{d.colours.best}{useful.length > 0 && `・用神${useful.join("")}`}
       </p>
     </div>
   );
@@ -172,7 +216,7 @@ export default function DailyCalendar() {
     setError(null);
     try {
       const r = await getDailyCalendar(`${date}T${time}:00`, gender === "male", twinSecond, year);
-      const blob = new Blob([buildIcs(year, r.days)], { type: "text/calendar;charset=utf-8" });
+      const blob = new Blob([buildIcs(year, r.days, r.usefulElements ?? [])], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -286,7 +330,7 @@ export default function DailyCalendar() {
             </p>
           </div>
 
-          {sel && <DayDetail d={sel} />}
+          {sel && <DayDetail d={sel} useful={result.usefulElements ?? []} />}
 
           <button
             onClick={downloadIcs}

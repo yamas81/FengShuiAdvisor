@@ -17,8 +17,16 @@
 //
 // Almanac fields (lunar-javascript, checked on 樣本A's 365 days): on a 節 day the teacher uses the month in
 // force at 12:00 (Beijing time) for both the month 干支 and 建除 (365/365; lunar's getZhiXing gets 357); 貴 = 陽貴 except
-// 庚 days, which the teacher puts at 東北. Not decoded yet, so not shown: the 當旺五行 colours, the
-// 吉/平/凶 hours, and the teacher's own 適合/不適合 wording on ordinary days (we show the general 通書 宜忌).
+// 庚 days, which the teacher puts at 東北. Not decoded yet, so not shown: the 吉/平/凶 hours and the teacher's own
+// 適合/不適合 wording on ordinary days (we show the general 通書 宜忌).
+//
+// Day colours (owner 2026-12-16: 「当日五行颜色 加上 每个人自己的用神颜色」) are OUR OWN rule, shown labelled
+// 本站推算, never as the teacher's. The teacher's 當旺五行 colour is the same for everyone (樣本A = 樣本B 2025)
+// and always a triple E / the element that generates E / the element E controls (1096/1096 days), but E itself
+// was not decoded (no model above 55%; the teacher's 小羅AI would not explain it). We take E = the element the
+// day branch generates (so 次吉 = the day branch's own element): the best simple rule, 512/1096 overall
+// (樣本A 2026 207/365, 樣本B 2025 230/365, 2024 only 75/366). The day's own element matches only 12-15%.
+// Data and scripts: data/private/daily_calendar_colours/. The 用神 colours come from the route.
 import { Solar } from "lunar-javascript";
 import { BRANCHES, isChong, isLiuHe, isXing, sanHeOf } from "./branchRelations";
 import { lifeStage, tenGod } from "./baziChart";
@@ -26,6 +34,15 @@ import { TIAN_YI_GUI_REN, YI_MA } from "./baziComprehensive";
 
 const STEM_ELEMENT: Record<string, string> = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水" };
 const CONTROLS: Record<string, string> = { 木: "土", 土: "水", 水: "火", 火: "金", 金: "木" };
+const GENERATES: Record<string, string> = { 木: "火", 火: "土", 土: "金", 金: "水", 水: "木" };
+const BRANCH_ELEMENT: Record<string, string> = { 子: "水", 丑: "土", 寅: "木", 卯: "木", 辰: "土", 巳: "火", 午: "火", 未: "土", 申: "金", 酉: "金", 戌: "土", 亥: "水" };
+
+/** Our own day-colour triple (see header): 大吉 = what the day branch generates, 次吉 = the day branch, 小吉 = what 大吉 controls. */
+export function dayColours(dayPillar: string): { best: string; second: string; third: string } {
+  const second = BRANCH_ELEMENT[dayPillar[1]];
+  const best = GENERATES[second];
+  return { best, second, third: CONTROLS[best] };
+}
 const SUI_SHA: Record<string, string> = { 申子辰: "未", 寅午戌: "丑", 巳酉丑: "辰", 亥卯未: "戌" };
 const JIAN_CHU = ["建", "除", "满", "平", "定", "执", "破", "危", "成", "收", "开", "闭"];
 /** 冲/三杀/三刑 days: the teacher's fixed 適合 list. */
@@ -83,6 +100,8 @@ export interface CalendarDay {
   suitable: string[];
   unsuitable: string[];
   directions: { xi: string; cai: string; gui: string };
+  /** Our own day-colour elements (本站推算, not the teacher's) */
+  colours: { best: string; second: string; third: string };
 }
 
 export function calendarDay(yearPillar: string, dayMaster: string, y: number, m: number, d: number): CalendarDay {
@@ -113,6 +132,7 @@ export function calendarDay(yearPillar: string, dayMaster: string, y: number, m:
       cai: L.getDayPositionCaiDesc(),
       gui: dayGz[0] === "庚" ? "东北" : L.getDayPositionYangGuiDesc(),
     },
+    colours: dayColours(dayGz),
   };
 }
 

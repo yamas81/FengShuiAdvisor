@@ -508,5 +508,8 @@ export async function handleDailyCalendar(c: Context<{ Bindings: Bindings }>) {
   if (month !== undefined && (!Number.isInteger(month) || month < 1 || month > 12)) return c.json({ error: "month must be 1-12" }, 400);
   const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
   const yearPillar = chart.year.stem + chart.year.branch;
-  return c.json({ yearPillar, dayMaster: chart.day.stem, days: calendarRange(yearPillar, chart.day.stem, year, month) });
+  // 用神 colours (owner 2026-12-16): the same 用神 as 八字全解, 天干 set first, then any extra 地支 elements.
+  const strength = calculateDayMasterStrength(chart);
+  const usefulElements = [...new Set([...strength.usefulElementsByStem, ...strength.usefulElementsByBranch])];
+  return c.json({ yearPillar, dayMaster: chart.day.stem, usefulElements, days: calendarRange(yearPillar, chart.day.stem, year, month) });
 }

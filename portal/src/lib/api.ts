@@ -814,10 +814,14 @@ export interface CalendarDay {
   suitable: string[];
   unsuitable: string[];
   directions: { xi: string; cai: string; gui: string };
+  /** Our own day-colour elements (本站推算, not the teacher's) */
+  colours: { best: string; second: string; third: string };
 }
 export interface DailyCalendarResponse {
   yearPillar: string;
   dayMaster: string;
+  /** 用神 elements (same as 八字全解), 天干 set first */
+  usefulElements: string[];
   days: CalendarDay[];
 }
 export async function getDailyCalendar(
