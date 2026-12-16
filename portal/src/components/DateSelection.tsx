@@ -3,7 +3,7 @@ import { getDateSelection, type BenMingRow, type DateSelectionResponse, type Fam
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
 
-// 老师通胜择日 (owner 2026-12-17): the course's 基础择日学 method for 1-5 people (worker lib/dateSelection.ts).
+// 择日 card (owner 2026-12-17; title 「择日」 per owner): the course's 基础择日学 method for 1-5 people (worker lib/dateSelection.ts).
 // Plain words first; the 本命 table terms (堆禄, 进马, 箭刃…) sit in separable 「术语」 lines.
 
 const PURPOSES: { key: SelectionPurpose; label: string }[] = [
@@ -101,7 +101,7 @@ export default function DateSelection({ firstPerson }: { firstPerson?: { date: s
   return simplify(
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
       <div>
-        <p className="text-sm font-medium">老师通胜择日（安床・搬家・开市・上招牌）</p>
+        <p className="text-sm font-medium">择日</p>
         <p className="text-xs opacity-60">
           可以一起帮最多 5 个人选日子（家人、合伙人）：通书当天要宜，避开每个人的相冲、三杀、三刑、箭刃，再挑对每个人都吉的日子。
           <span className="text-seal">结婚、安葬不能用这个方法。</span>
