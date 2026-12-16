@@ -64,7 +64,7 @@ function RowTable({ row, label }: { row: BenMingRow; label: string }) {
   );
 }
 
-export default function DateSelection({ firstPerson }: { firstPerson?: { date: string; time: string } }) {
+export default function DateSelection() {
   const [people, setPeople] = useState<Person[]>([blank(0)]);
   const [purpose, setPurpose] = useState<SelectionPurpose>("移徙");
   const [months, setMonths] = useState(3);
@@ -99,9 +99,10 @@ export default function DateSelection({ firstPerson }: { firstPerson?: { date: s
   if (res) for (const r of res.rejected) for (const x of new Set(r.reasons)) rejectedBy[x] = (rejectedBy[x] ?? 0) + 1;
 
   return simplify(
-    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
+    <div className="max-w-3xl mx-auto w-full px-6 py-7">
+    <h2 className="text-base font-semibold mb-1">择日</h2>
+    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3 mt-3">
       <div>
-        <p className="text-sm font-medium">择日</p>
         <p className="text-xs opacity-60">
           可以一起帮最多 5 个人选日子（家人、合伙人）：通书当天要宜，避开每个人的相冲、三杀、三刑、箭刃，再挑对每个人都吉的日子。
           <span className="text-seal">结婚、安葬不能用这个方法。</span>
@@ -113,11 +114,6 @@ export default function DateSelection({ firstPerson }: { firstPerson?: { date: s
           <div key={i} className="border border-black/10 dark:border-white/10 rounded-lg p-2.5 space-y-2">
             <div className="flex items-center gap-2">
               <input value={p.label} onChange={(e) => update(i, { label: e.target.value })} className={inputCls + " flex-1"} aria-label="称呼" />
-              {i === 0 && firstPerson?.date && (
-                <button onClick={() => update(0, { date: firstPerson.date, time: firstPerson.time })} className="text-xs border border-black/10 dark:border-white/10 rounded-lg px-2 py-1.5 whitespace-nowrap">
-                  用上面的生日
-                </button>
-              )}
               {people.length > 1 && (
                 <button onClick={() => setPeople((ps) => ps.filter((_, j) => j !== i))} className="text-xs text-seal px-2" aria-label="删除">
                   删除
@@ -231,6 +227,7 @@ export default function DateSelection({ firstPerson }: { firstPerson?: { date: s
           </p>
         </div>
       )}
+    </div>
     </div>
   );
 }

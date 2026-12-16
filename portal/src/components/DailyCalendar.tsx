@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { getDailyCalendar, type CalendarDay, type DailyCalendarResponse, type FamilyMember } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
-import DateSelection from "./DateSelection";
 import { simplify } from "../lib/simplify";
 
 // 每日通胜 (2026-12-09, owner: 「teacher provided services in daily calendar view, can you do the same」).
@@ -556,10 +555,6 @@ export default function DailyCalendar() {
           <GoodDaySearch fetchYear={fetchYear} onPick={pickDay} />
         </div>
       )}
-
-      <div className="mt-6">
-        <DateSelection firstPerson={date ? { date, time } : undefined} />
-      </div>
     </div>
   );
 }
