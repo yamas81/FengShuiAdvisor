@@ -104,7 +104,10 @@ every session.
   auto-mode blocks them otherwise.
 - **Codespace (Linux) sessions:** the Windows paths above don't apply. Typecheck/build in a scratch copy outside the repo
   (rsync `worker/`/`portal/` without `node_modules`, `npm install` there), and copy the bumped `portal/version.json` back.
-  The codespace has no wrangler login: deploying needs `npx wrangler login` or a `CLOUDFLARE_API_TOKEN` first. The branch is `main` here.
+  Browser `wrangler login` times out here, so deploy with the API token stored as the Codespaces secret
+  `FS_STSYS_CLOUDFLARE_IPAD_VSCODE` (expires 2027-12-16): `export CLOUDFLARE_API_TOKEN="$FS_STSYS_CLOUDFLARE_IPAD_VSCODE"` (if the
+  shell lacks it, read it from `/workspaces/.codespaces/shared/user-secrets-envs.json`; never print it). The branch is `main` here.
+  fs.stsys.co shows the codespace a bot check, so verify a portal deploy on https://fengshui-advisor-portal.pages.dev.
 - **If wrangler fails with "Failed to fetch auth token: 400",** the OAuth login has
   expired. The owner must run `npx wrangler login`, since it's interactive.
 - **Git:** remote `origin` = GitHub `yamas81/FengShuiAdvisor`. Work on local `master`,
@@ -187,7 +190,7 @@ every session.
   Colours (owner 2026-12-16): the teacher's colour rule is not decoded, so the day shows OUR OWN colour, labelled 本站推算
   (`dayColours`: 大吉 = the element the day branch generates, 次吉 = the day branch, 小吉 = what 大吉 controls; matches the
   teacher on ~57-63% of 2025/2026 days), plus the person's fixed 用神 colours (same 用神 as 八字全解). Never present them as the teacher's.
-  Portal v1.0.91. The teacher's 小羅AI only answers questions inside the 2026 大會報告: it won't explain calendar rules, so don't send it more.
+  Live since worker d687a381 / portal v1.0.92. The teacher's 小羅AI only answers questions inside the 2026 大會報告: it won't explain calendar rules, so don't send it more.
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).
