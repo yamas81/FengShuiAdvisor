@@ -828,6 +828,41 @@ export interface DailyCalendarResponse {
   usefulElements: string[];
   days: CalendarDay[];
 }
+// 通勝擇日 (2026-12-17) — see worker/src/lib/dateSelection.ts.
+export type SelectionPurpose = "安床" | "移徙" | "开市" | "挂匾";
+export interface BenMingRow {
+  yearPillar: string;
+  good: { kind: string; branches?: string[]; stems?: string[] }[];
+  bad: { kind: string; branches?: string[]; group?: string }[];
+}
+export interface SelectionDay {
+  date: string;
+  weekday: number;
+  lunar: string;
+  jieQi: string;
+  yearGz: string;
+  monthGz: string;
+  dayGz: string;
+  jianChu: string;
+  huangDao: boolean;
+  yiMatched: string[];
+  people: { good: string[]; bad: string[] }[];
+  allGood: boolean;
+  goodHours: { zhi: string; range: string }[];
+}
+export interface DateSelectionResponse {
+  rows: BenMingRow[];
+  found: SelectionDay[];
+  rejected: { date: string; reasons: string[] }[];
+}
+export async function getDateSelection(birthDatetimes: string[], purpose: SelectionPurpose, months: number): Promise<DateSelectionResponse> {
+  return authedFetch("/api/tools/date-selection", "POST", {
+    people: birthDatetimes.map((b) => ({ birth_datetime: b })),
+    purpose,
+    months,
+  }) as Promise<DateSelectionResponse>;
+}
+
 export async function getDailyCalendar(
   birthDatetime: string,
   isMale: boolean,

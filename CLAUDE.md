@@ -196,6 +196,15 @@ every session.
   黃道 時辰 minus the hour clashing the 年支), shown and labelled 通书一般说法, never as the teacher's (his 吉時 differ, e.g.
   12-22 未). Portal 「找良辰吉日」 filters the coming 1-12 months in the browser by purpose (宜 word present, not in 忌), 建除,
   黃道 and 本命 tags; 本命 冲/三杀/三刑 days are always excluded. Live since worker 9f5abd6d / portal v1.0.93. The teacher's 小羅AI only answers questions inside the 2026 大會報告: it won't explain calendar rules, so don't send it more.
+- **通勝擇日 (owner 2026-12-17, course 基础择日学):** `worker/src/lib/dateSelection.ts`, endpoint `/api/tools/date-selection`, portal
+  `DateSelection.tsx` (「老师通胜择日」 card in 每日通胜). Only for 安床/搬家/開市/上招牌 (嫁娶/安葬 must not use it, the course says).
+  1-5 people; a day needs the purpose in the 通書 宜 (not 忌) and no bad item for anyone. Each person's 六十甲子本命 row is computed
+  from the 年柱 (rules in the file header, checked against the owner's photo of the 通勝 table): 三合/六合, 堆/進 貴・長生・旺・祿・馬
+  are good; 相沖, 三殺 (歲煞 only), 三刑 (either way, minus the 沖 branch), 箭刃 (羊刃 = 祿+1 and its 沖), 回頭貢殺 (辰戌丑未 only, when
+  年/月/日/時 complete the group) are bad. This is stricter than the daily calendar's day types (decoded from the teacher's calendars,
+  left unchanged: no 箭刃/進馬, 三刑 cancellation). Not built: the 通勝 book's 坐山 吉日課 and 玄空擇日. The 宜 check uses lunar-javascript's
+  general 通書, not the teacher's yearly 通勝 (footnote says so); plan B (yearly photos of the 吉日課 pages) is in the handover.
+  Live since worker d0d7efcc / portal v1.0.95.
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).

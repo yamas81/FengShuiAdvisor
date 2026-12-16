@@ -7,6 +7,7 @@ import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
 import { ganzhiBirthYear, luckForYear, yearAtAge } from "../lib/ages";
 import { calculateLifeGrid } from "../lib/lifeGrid";
 import { calendarRange } from "../lib/dailyCalendar";
+import { benMingRow, selectDays, SELECTION_PURPOSES } from "../lib/dateSelection";
 import { taiSuiHits, taiSuiLabels, templeTaiSui } from "../lib/taiSui";
 import {
   calculateWealthVault,
@@ -489,6 +490,31 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
     nineStars: QIMEN_NINE_STARS,
     vignettes: STRATEGY_VIGNETTES,
   });
+}
+
+// 通勝擇日 (2026-12-17) — the course's 基础择日学 method for 1-5 people: each person's 六十甲子本命 row and the days
+// in the next 1-12 months that the 通書 marks 宜 for the purpose and that are bad for nobody. Rules: lib/dateSelection.ts.
+// Only the 年柱 matters, so gender and twin_second are not needed.
+export async function handleDateSelection(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ people?: { birth_datetime?: string }[]; purpose?: string; months?: number; from?: string }>();
+  const people = Array.isArray(body.people) ? body.people : [];
+  if (people.length < 1 || people.length > 5) return c.json({ error: "people must have 1-5 entries" }, 400);
+  if (!body.purpose || !SELECTION_PURPOSES[body.purpose]) return c.json({ error: `purpose must be one of ${Object.keys(SELECTION_PURPOSES).join(", ")}` }, 400);
+  const months = Number(body.months ?? 3);
+  if (!Number.isInteger(months) || months < 1 || months > 12) return c.json({ error: "months must be 1-12" }, 400);
+  const rows = [];
+  for (const p of people) {
+    const dt = new Date(p.birth_datetime ?? "");
+    if (Number.isNaN(dt.getTime())) return c.json({ error: "each person needs a valid birth_datetime" }, 400);
+    const chart = calculateBaziChart(dt);
+    rows.push(benMingRow(chart.year.stem + chart.year.branch));
+  }
+  const from = body.from && /^\d{4}-\d{2}-\d{2}$/.test(body.from) ? new Date(body.from + "T00:00:00Z") : new Date();
+  const start = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, start.getUTCDate()));
+  const days = Math.round((end.getTime() - start.getTime()) / 86400000);
+  const { found, rejected } = selectDays(rows, body.purpose, start, days);
+  return c.json({ rows, found, rejected });
 }
 
 // 每日通勝 (2026-12-09) — personal daily calendar for one month, or the whole year (for the .ics download).

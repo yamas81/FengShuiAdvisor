@@ -15,6 +15,7 @@ import {
   handleFengshuiTools,
   handleQimenTools,
   handleDailyCalendar,
+  handleDateSelection,
 } from "./routes/tools";
 import { handleYearlyFortune } from "./routes/yearlyFortune";
 import {
@@ -63,6 +64,7 @@ app.post("/api/tools/compatibility", requireAuth, handleCompatibility);
 app.post("/api/tools/fengshui", requireAuth, handleFengshuiTools);
 app.post("/api/tools/qimen", requireAuth, handleQimenTools);
 app.post("/api/tools/daily-calendar", requireAuth, handleDailyCalendar);
+app.post("/api/tools/date-selection", requireAuth, handleDateSelection);
 
 // Saved family-member birth profiles, scoped per-user.
 app.get("/api/members", requireAuth, handleListMembers);
