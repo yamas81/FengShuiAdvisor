@@ -195,7 +195,8 @@ every session.
   建除 / 黃道 / 良辰吉日 (owner 2026-12-16): general 通書 data from lunar-javascript (`tianShen`, `huangDao`, `goodHours` =
   黃道 時辰 minus the hour clashing the 年支), shown and labelled 通书一般说法, never as the teacher's (his 吉時 differ, e.g.
   12-22 未). Portal 「找良辰吉日」 (`GoodDaySearch.tsx`, on the 擇日 tab under the 择日 card since 2026-12-20, owner; it has its own
-  birth input and opens the day detail inline) filters the coming 1-12 months in the browser by purpose (宜 word present, not in 忌), 建除,
+  birth input and opens the day detail inline; 1-5 people since portal v1.0.99: a day bad for anyone is dropped, 本命吉 = good
+  for everyone, 吉時 = hours clashing nobody) filters the coming 1-12 months in the browser by purpose (宜 word present, not in 忌), 建除,
   黃道 and 本命 tags; 本命 冲/三杀/三刑 days are always excluded. Live since worker 9f5abd6d / portal v1.0.93. The teacher's 小羅AI only answers questions inside the 2026 大會報告: it won't explain calendar rules, so don't send it more.
 - **通勝擇日 (owner 2026-12-17, course 基础择日学):** `worker/src/lib/dateSelection.ts`, endpoint `/api/tools/date-selection`, portal
   `DateSelection.tsx` (its own tab 「擇日」 in the 風水 menu group, owner 2026-12-17; not inside 每日通勝). Only for 安床/搬家/開市/上招牌 (嫁娶/安葬 must not use it, the course says).

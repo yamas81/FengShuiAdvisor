@@ -699,6 +699,10 @@
       <div class="ho-block">
         <h3>📝 Change log</h3>
         <div class="log-entry">
+          <div class="date">2026-12-20 — 「找良辰吉日」 for 1-5 people — DEPLOYED portal v1.0.99 (owner OK 2026-12-20; live bundle verified)</div>
+          <p style="margin:4px 0 0;">Owner: 「找良辰吉日 can also count multiple people?」 → yes. Portal only (<code>GoodDaySearch.tsx</code>); it fetches each person's year from <code>/api/tools/daily-calendar</code> and combines in the browser. Rules: a day that is 冲/三杀/三刑 for ANY person is dropped (the 「另有」 line names who); 「只要本命也吉」 means 財・緣・貴・康 for EVERY person (★ marks such days); 吉時 = the 通書 黃道 hours left in every person's list (each already drops the hour clashing that person's 年支), i.e. hours that clash nobody. Purpose/建除/黃道 are general 通書 and the same for everyone. Each result shows every person's 本命 tag; tapping opens a per-person tab of the usual DayDetail (with that person's 用神 colours). Gender was dropped from the inputs: it does not affect day types or 用神 (the 雙胞胎 option still comes from the family-member record). Unlike the 择日 card above it, this search does not apply 箭刃 / 回頭貢殺 and is not limited to 安床/搬家/開市/上招牌.</p>
+        </div>
+        <div class="log-entry">
           <div class="date">2026-12-20 — 「找良辰吉日」 moved from 每日通勝 to the 擇日 tab — DEPLOYED portal v1.0.98 (owner OK 2026-12-20; live bundle verified on fengshui-advisor-portal.pages.dev)</div>
           <p style="margin:4px 0 0;">Owner: 「move the 找良辰吉日 module to 择日」. Portal only, no worker change. The search is now its own component <code>portal/src/components/GoodDaySearch.tsx</code>, shown on the 擇日 tab below the 择日 card. Because it no longer sits under the calendar, it has its own family-member picker, birth date/time and gender; tapping a result opens that day's detail (the same <code>DayDetail</code> as 每日通勝, now exported from <code>DailyCalendar.tsx</code>) right under the result, instead of jumping the calendar. Filters, rules and wording are unchanged (purpose by 通書 宜/忌, 建除, 黃道, 本命 tags; 本命 冲/三杀/三刑 always excluded). 每日通勝 no longer shows the search. Typecheck and build clean in a scratch copy.</p>
         </div>
