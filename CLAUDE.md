@@ -208,7 +208,7 @@ every session.
   Live since worker d0d7efcc / portal v1.0.95 (找良辰吉日 moved onto the 擇日 tab in portal v1.0.98).
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
-  bright 新版 = `html.theme-green:not(.dark)`;
+  新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
   `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`
   classes, plus `g-grid`/`g-contents`/`g-c1`/`g-c2`/`g-span2` and shared `components/GLayout.tsx` (`StepHead`, `ScoreTile`) (擇日, 每日通勝, 個人吉方, 八字全解 with ①②③ tabs `g-sec-off`; preview
   `Docs/previews/bazi_new_layout_2026-12-20.html`); classic must stay unchanged and 新版 must fit phones. New colour classes must look right in both; preview

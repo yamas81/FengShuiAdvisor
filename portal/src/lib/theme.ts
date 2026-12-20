@@ -21,7 +21,7 @@ export function getInitialStyle(): Style {
   return localStorage.getItem(STYLE_KEY) === "green" ? "green" : "classic";
 }
 
-// 新版 has its own 明亮/暗黑 setting (owner 2026-12-20), default 暗黑 as first released, so a classic-light user
+// 新版 has its own 明亮/暗黑 setting (owner 2026-12-20; 新版 明亮 = new layout with the classic light colours, owner ruling), default 暗黑 as first released, so a classic-light user
 // who tries 新版 still sees the dark-green look first.
 const GREEN_THEME_KEY = "zgc_green_theme";
 export function getInitialGreenTheme(): Theme {

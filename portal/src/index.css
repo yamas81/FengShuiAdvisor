@@ -42,7 +42,7 @@ html.theme-green {
   --g-jade: #7fd9a8;
   color-scheme: dark;
 }
-html.theme-green body {
+html.theme-green.dark body {
   background: radial-gradient(1200px 700px at 15% -10%, #1d4a3c 0%, transparent 60%),
     radial-gradient(900px 600px at 110% 10%, #173d31 0%, transparent 55%),
     linear-gradient(180deg, #0f2620, #0a1915);
@@ -51,64 +51,64 @@ html.theme-green body {
 }
 
 /* Page background: let the body gradient show through the app shell. */
-html.theme-green #root > div.dark\:bg-ink,
-html.theme-green #root > div > div.dark\:bg-ink { background-color: transparent; }
+html.theme-green.dark #root > div.dark\:bg-ink,
+html.theme-green.dark #root > div > div.dark\:bg-ink { background-color: transparent; }
 /* Other ink surfaces (inputs, wells, menus) become a dark green well. */
-html.theme-green .dark\:bg-ink { background-color: var(--g-well); }
-html.theme-green .dark\:bg-ink\/95 { background-color: rgba(10, 25, 21, 0.92); }
-html.theme-green .dark\:text-paper { color: var(--g-text); }
+html.theme-green.dark .dark\:bg-ink { background-color: var(--g-well); }
+html.theme-green.dark .dark\:bg-ink\/95 { background-color: rgba(10, 25, 21, 0.92); }
+html.theme-green.dark .dark\:text-paper { color: var(--g-text); }
 
 /* Cards: translucent green glass, bigger radius, soft shadow. */
-html.theme-green .dark\:bg-panel,
-html.theme-green .dark\:bg-panel\/95 {
+html.theme-green.dark .dark\:bg-panel,
+html.theme-green.dark .dark\:bg-panel\/95 {
   background-color: var(--g-card);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
-html.theme-green .dark\:bg-panel.rounded-lg.p-5,
-html.theme-green .dark\:bg-panel.rounded-lg.p-4 {
+html.theme-green.dark .dark\:bg-panel.rounded-lg.p-5,
+html.theme-green.dark .dark\:bg-panel.rounded-lg.p-4 {
   border-radius: 22px;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 html.theme-green .rounded-lg { border-radius: 12px; }
 
 /* Lines */
-html.theme-green .dark\:border-white\/10,
-html.theme-green .dark\:border-white\/5,
-html.theme-green .dark\:divide-white\/5 > * + * { border-color: var(--g-line); }
+html.theme-green.dark .dark\:border-white\/10,
+html.theme-green.dark .dark\:border-white\/5,
+html.theme-green.dark .dark\:divide-white\/5 > * + * { border-color: var(--g-line); }
 
 /* Headings a little bigger and bolder. */
 html.theme-green main h2 { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.02em; }
 
 /* Main action buttons (solid seal, no border): mint. Selected chips (seal + border-seal): gold. */
-html.theme-green .bg-seal.text-white:not(.border-seal) {
+html.theme-green.dark .bg-seal.text-white:not(.border-seal) {
   background: linear-gradient(180deg, #8ff0c8, var(--g-mint));
   color: var(--g-mint-ink);
   font-weight: 700;
   box-shadow: 0 6px 20px rgba(111, 224, 180, 0.22);
 }
-html.theme-green .bg-seal.border-seal {
+html.theme-green.dark .bg-seal.border-seal {
   background-color: rgba(243, 180, 67, 0.14);
   border-color: rgba(243, 180, 67, 0.6);
   color: var(--g-gold);
   font-weight: 700;
 }
-html.theme-green .border-seal:not(.bg-seal) { border-color: rgba(243, 180, 67, 0.6); }
-html.theme-green .hover\:border-seal:hover,
-html.theme-green .focus\:border-seal:focus { border-color: var(--g-mint); }
+html.theme-green.dark .border-seal:not(.bg-seal) { border-color: rgba(243, 180, 67, 0.6); }
+html.theme-green.dark .hover\:border-seal:hover,
+html.theme-green.dark .focus\:border-seal:focus { border-color: var(--g-mint); }
 
 /* Status colours */
-html.theme-green .text-seal { color: var(--g-red); }
-html.theme-green .bg-seal\/10,
-html.theme-green .bg-seal\/15 { background-color: rgba(255, 107, 92, 0.14); }
-html.theme-green .bg-seal\/5 { background-color: rgba(255, 107, 92, 0.08); }
-html.theme-green .dark\:text-jadeDark { color: var(--g-jade); }
-html.theme-green .bg-jade\/10,
-html.theme-green .dark\:bg-jade\/15 { background-color: rgba(127, 217, 168, 0.14); }
-html.theme-green .text-gold { color: var(--g-gold); }
+html.theme-green.dark .text-seal { color: var(--g-red); }
+html.theme-green.dark .bg-seal\/10,
+html.theme-green.dark .bg-seal\/15 { background-color: rgba(255, 107, 92, 0.14); }
+html.theme-green.dark .bg-seal\/5 { background-color: rgba(255, 107, 92, 0.08); }
+html.theme-green.dark .dark\:text-jadeDark { color: var(--g-jade); }
+html.theme-green.dark .bg-jade\/10,
+html.theme-green.dark .dark\:bg-jade\/15 { background-color: rgba(127, 217, 168, 0.14); }
+html.theme-green.dark .text-gold { color: var(--g-gold); }
 
 /* Desktop nav: the current tab (bg-white dark:bg-panel inside the header) becomes a mint pill. */
-html.theme-green header nav button.dark\:bg-panel {
+html.theme-green.dark header nav button.dark\:bg-panel {
   background: var(--g-mint);
   color: var(--g-mint-ink);
   font-weight: 700;
@@ -226,7 +226,7 @@ html.theme-green .g-hero .g-summary { margin-bottom: 0; }
 }
 .g-mini { border-radius: 14px; padding: 10px 12px; background: var(--g-well); border: 1px solid var(--g-line); }
 html.theme-green .g-sec-off { display: none; }
-html.theme-green .g-tabs-anchor { margin-top: 14px; position: sticky; top: 48px; z-index: 30; scroll-margin-top: 48px; }
+html.theme-green .g-tabs-anchor { margin-top: 14px; margin-bottom: 18px; position: sticky; top: 48px; z-index: 30; scroll-margin-top: 48px; }
 @media (min-width: 1024px) {
   html.theme-green .g-tabs-anchor { top: 0; scroll-margin-top: 0; }
 }
@@ -252,61 +252,36 @@ html.theme-green .g-sec-off + .g-only.g-tabs-foot, html.theme-green .g-only.g-ta
 html.theme-green { --g-bar: rgba(10, 25, 21, 0.85); }
 
 /* ===================================================================================================
-   新版 明亮 (owner 2026-12-20: 「can the new layout also have the dark and bright screen?」).
-   html.theme-green WITHOUT .dark: the components' base (light) Tailwind classes are restyled to a pale
-   mint glass look. Same layout pieces as the dark 新版; only the colour variables and base classes change.
+   新版 明亮 (owner 2026-12-20): the new LAYOUT with the OLD classic light colours (paper page, white cards,
+   red seal buttons, gold accents). html.theme-green WITHOUT .dark: the colour overrides above are all
+   scoped to html.theme-green.dark, so the components keep their classic light classes; only the 新版
+   layout pieces (g-step, badges, tiles, tabs) are given classic colours through the --g-* variables.
    =================================================================================================== */
 html.theme-green:not(.dark) {
-  --g-text: #143229;
-  --g-muted: #587567;
-  --g-line: rgba(30, 110, 80, 0.18);
-  --g-card: rgba(255, 255, 255, 0.72);
-  --g-well: rgba(232, 245, 238, 0.9);
-  --g-mint: #4fd3a0;
-  --g-mint-ink: #08281d;
-  --g-gold: #b97508;
-  --g-red: #d2402f;
-  --g-jade: #16865a;
-  --g-bar: rgba(240, 249, 244, 0.88);
+  --g-text: #15110d;
+  --g-muted: #6b6259;
+  --g-line: rgba(0, 0, 0, 0.1);
+  --g-card: #ffffff;
+  --g-well: #f5f1ea;
+  --g-mint: #a6392c;
+  --g-mint-ink: #ffffff;
+  --g-gold: #ad8a46;
+  --g-red: #a6392c;
+  --g-jade: #4b6b57;
+  --g-bar: rgba(233, 228, 220, 0.94);
   color-scheme: light;
 }
-html.theme-green:not(.dark) body {
-  background: radial-gradient(1200px 700px at 15% -10%, #d6f3e4 0%, transparent 60%),
-    radial-gradient(900px 600px at 110% 10%, #e3f6ec 0%, transparent 55%),
-    linear-gradient(180deg, #f3fbf7, #e8f5ee);
-  background-attachment: fixed;
-  background-color: #eef8f3;
+html.theme-green:not(.dark) .g-step {
+  -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(60, 40, 20, 0.06);
 }
-html.theme-green:not(.dark) #root > div.bg-paper,
-html.theme-green:not(.dark) #root > div > div.bg-paper { background-color: transparent; }
-html.theme-green:not(.dark) .text-ink { color: var(--g-text); }
-html.theme-green:not(.dark) .bg-paper\/95 { background-color: rgba(240, 249, 244, 0.92); }
-html.theme-green:not(.dark) .absolute.bg-paper { background-color: #f3fbf7; }
-html.theme-green:not(.dark) .bg-white {
-  background-color: var(--g-card);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-html.theme-green:not(.dark) input.bg-white,
-html.theme-green:not(.dark) select.bg-white,
-html.theme-green:not(.dark) textarea.bg-white { background-color: #fff; }
-html.theme-green:not(.dark) .bg-white.rounded-lg.p-5,
-html.theme-green:not(.dark) .bg-white.rounded-lg.p-4 {
-  border-radius: 22px;
-  box-shadow: 0 14px 36px rgba(20, 80, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-html.theme-green:not(.dark) .border-black\/10,
-html.theme-green:not(.dark) .border-black\/5,
-html.theme-green:not(.dark) .divide-black\/5 > * + * { border-color: var(--g-line); }
-html.theme-green:not(.dark) .text-jade { color: var(--g-jade); }
-html.theme-green:not(.dark) header nav button.bg-white {
-  background: var(--g-mint);
-  color: var(--g-mint-ink);
-  font-weight: 700;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-html.theme-green:not(.dark) .g-step { box-shadow: 0 14px 36px rgba(20, 80, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
-html.theme-green:not(.dark) .g-tile-lab { color: #8a5a06; }
-html.theme-green:not(.dark) .g-tile { background: linear-gradient(170deg, rgba(243, 180, 67, 0.22), rgba(243, 180, 67, 0.06)); border-color: rgba(185, 117, 8, 0.4); }
-html.theme-green:not(.dark) .g-banner { border-color: rgba(185, 117, 8, 0.4); }
+html.theme-green:not(.dark) .g-badge { background: #a6392c; color: #fff; box-shadow: none; }
+html.theme-green:not(.dark) .g-tabn { background: rgba(166, 57, 44, 0.1); color: #a6392c; }
+html.theme-green:not(.dark) .g-tab.g-tab-on { background: #a6392c; color: #fff; }
+html.theme-green:not(.dark) .g-tab.g-tab-on .g-tabn { background: rgba(255, 255, 255, 0.2); color: #fff; }
+html.theme-green:not(.dark) .g-tile { background: rgba(173, 138, 70, 0.08); border-color: rgba(173, 138, 70, 0.45); }
+html.theme-green:not(.dark) .g-tile-lab { color: #8a6a2e; }
+html.theme-green:not(.dark) .g-banner { background: rgba(173, 138, 70, 0.08); border-color: rgba(173, 138, 70, 0.45); }
+html.theme-green:not(.dark) .g-banner em,
+html.theme-green:not(.dark) .g-dm,
+html.theme-green:not(.dark) .g-gua { color: #a6392c; }
