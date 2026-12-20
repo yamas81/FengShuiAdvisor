@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getDateSelection, type BenMingRow, type DateSelectionResponse, type FamilyMember, type SelectionPurpose } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
+import GoodDaySearch from "./GoodDaySearch";
 import { simplify } from "../lib/simplify";
 
 // 择日 card (owner 2026-12-17; title 「择日」 per owner): the course's 基础择日学 method for 1-5 people (worker lib/dateSelection.ts).
@@ -227,6 +228,10 @@ export default function DateSelection() {
           </p>
         </div>
       )}
+    </div>
+    {/* 找良辰吉日 (moved here from 每日通勝, owner 2026-12-20): one person, any purpose, general 通書 + 本命. */}
+    <div className="mt-6">
+      <GoodDaySearch />
     </div>
     </div>
   );

@@ -29,8 +29,7 @@ const SWATCH: Record<string, string> = { 木: "#3f8f4f", 火: "#c8323c", 土: "#
 const GEN_BY: Record<string, string> = { 火: "木", 土: "火", 金: "土", 水: "金", 木: "水" };
 
 // 建除十二值 (owner 2026-12-16): general 通書 meanings in plain words — the course has no 擇日 rules for these, so
-// they are labelled 通书一般说法. The searchable purposes map to lunar-javascript's 宜/忌 words.
-const JIAN_CHU_LIST = ["建", "除", "满", "平", "定", "执", "破", "危", "成", "收", "开", "闭"];
+// they are labelled 通书一般说法. (找良辰吉日 moved to the 擇日 tab, GoodDaySearch.tsx, owner 2026-12-20.)
 const JIAN_CHU_PLAIN: Record<string, string> = {
   建: "万事起头的日子，适合开始新计划、拜访、出行；不宜动土。",
   除: "除旧布新，适合大扫除、看病、戒掉坏习惯。",
@@ -45,37 +44,23 @@ const JIAN_CHU_PLAIN: Record<string, string> = {
   开: "开通顺畅，适合开业、开工、求职、出行。",
   闭: "闭藏收敛，适合储藏、修补、休息；不宜开业、出行。",
 };
-const PURPOSES: { label: string; yi: string[] }[] = [
-  { label: "结婚", yi: ["嫁娶"] },
-  { label: "订婚／提亲", yi: ["纳采", "订盟"] },
-  { label: "开业", yi: ["开市"] },
-  { label: "签约／交易", yi: ["立券", "交易"] },
-  { label: "收款／纳财", yi: ["纳财"] },
-  { label: "搬家／入宅", yi: ["入宅", "移徙"] },
-  { label: "出行", yi: ["出行"] },
-  { label: "动土／装修", yi: ["动土", "修造"] },
-  { label: "安床", yi: ["安床"] },
-  { label: "看病", yi: ["求医", "治病"] },
-  { label: "理发", yi: ["理发"] },
-  { label: "祭祀／祈福", yi: ["祭祀", "祈福"] },
-];
 
 function Swatch({ el }: { el: string }) {
   return <span className="inline-block w-3 h-3 rounded-full border border-black/20 dark:border-white/30 align-[-1px] mr-1" style={{ background: SWATCH[el] }} />;
 }
 const SHORT: Record<string, string> = { 旺财: "财", 人缘: "缘", 贵人: "贵", 健康: "康", 冲: "冲", 天克地冲: "克冲", 三杀: "杀", 三刑: "刑" };
-const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+export const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
 function shortLabel(d: CalendarDay) {
   if (d.type.negative) return SHORT[d.type.negative];
   return d.type.tags.map((t) => SHORT[t]).join("") || "平";
 }
-function tone(d: CalendarDay) {
+export function tone(d: CalendarDay) {
   if (d.type.negative) return "bg-seal/10 text-seal";
   if (d.type.tags.length) return "bg-jade/10 text-jade dark:text-jadeDark";
   return "opacity-50";
 }
-function todayStr() {
+export function todayStr() {
   const t = new Date();
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
@@ -168,7 +153,7 @@ function DayColours({ d, useful }: { d: CalendarDay; useful: string[] }) {
   );
 }
 
-function DayDetail({ d, useful }: { d: CalendarDay; useful: string[] }) {
+export function DayDetail({ d, useful }: { d: CalendarDay; useful: string[] }) {
   return simplify(
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
@@ -219,149 +204,6 @@ function DayDetail({ d, useful }: { d: CalendarDay; useful: string[] }) {
   );
 }
 
-// 找良辰吉日 (owner 2026-12-16): filter the coming months by purpose (通书 宜, and not in 忌), 建除, 黄道 and the
-// person's 本命 day type. 本命 冲/三杀/三刑 days are always left out. Runs in the browser over the year data.
-function shortDates(days: CalendarDay[]) {
-  const s = days.slice(0, 6).map((d) => `${+d.date.slice(5, 7)}/${+d.date.slice(8, 10)}`).join("、");
-  return days.length > 6 ? s + "…" : s;
-}
-
-function GoodDaySearch({ fetchYear, onPick }: { fetchYear: (y: number) => Promise<CalendarDay[]>; onPick: (date: string) => void }) {
-  const [months, setMonths] = useState(3);
-  const [purpose, setPurpose] = useState(-1);
-  const [jianChu, setJianChu] = useState<string[]>([]);
-  const [huangDaoOnly, setHuangDaoOnly] = useState(true);
-  const [benMingOnly, setBenMingOnly] = useState(false);
-  const [found, setFound] = useState<CalendarDay[] | null>(null);
-  // Days that match range + purpose + 建除 but were dropped by the other filters, so 0 results can be explained.
-  const [dropped, setDropped] = useState<{ neg: CalendarDay[]; hei: CalendarDay[]; ping: CalendarDay[] }>({ neg: [], hei: [], ping: [] });
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  async function search() {
-    setBusy(true);
-    setErr(null);
-    try {
-      const start = todayStr();
-      const t = new Date();
-      const endD = new Date(t.getFullYear(), t.getMonth() + months, t.getDate());
-      const end = `${endD.getFullYear()}-${String(endD.getMonth() + 1).padStart(2, "0")}-${String(endD.getDate()).padStart(2, "0")}`;
-      const years = [...new Set([t.getFullYear(), endD.getFullYear()])];
-      const all = (await Promise.all(years.map(fetchYear))).flat();
-      const p = purpose >= 0 ? PURPOSES[purpose] : null;
-      // Purpose match uses the 通書 宜 (on 冲/三杀/三刑 days `suitable` is the fixed bad-day list, but those are dropped anyway).
-      const base = all.filter(
-        (d) =>
-          d.date >= start &&
-          d.date < end &&
-          (jianChu.length === 0 || jianChu.includes(d.jianChu)) &&
-          (!p || d.type.negative || (p.yi.some((y) => d.suitable.includes(y)) && !p.yi.some((y) => d.unsuitable.includes(y))))
-      );
-      const neg = base.filter((d) => d.type.negative);
-      const hei = base.filter((d) => !d.type.negative && huangDaoOnly && !d.huangDao);
-      const ping = base.filter((d) => !d.type.negative && (!huangDaoOnly || d.huangDao) && benMingOnly && d.type.tags.length === 0);
-      setDropped({ neg, hei, ping });
-      setFound(base.filter((d) => !d.type.negative && (!huangDaoOnly || d.huangDao) && (!benMingOnly || d.type.tags.length > 0)));
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "搜索失败");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const chip = (on: boolean) => "px-2 py-1 rounded-lg text-xs border " + (on ? "bg-seal text-white border-seal" : "border-black/10 dark:border-white/10");
-  return simplify(
-    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
-      <div>
-        <p className="text-sm font-medium">找良辰吉日</p>
-        <p className="text-xs opacity-60">按用途、建除和黄道挑日子；和你生肖相冲、三杀、三刑的日子会自动排除。</p>
-      </div>
-      <div>
-        <p className="text-xs opacity-60 mb-1">用途</p>
-        <div className="flex flex-wrap gap-1.5">
-          <button onClick={() => setPurpose(-1)} className={chip(purpose === -1)}>不限</button>
-          {PURPOSES.map((p, i) => (
-            <button key={p.label} onClick={() => setPurpose(i)} className={chip(purpose === i)}>{p.label}</button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className="text-xs opacity-60 mb-1">建除（可多选，不选＝不限）</p>
-        <div className="flex flex-wrap gap-1.5">
-          {JIAN_CHU_LIST.map((j) => (
-            <button
-              key={j}
-              onClick={() => setJianChu((cur) => (cur.includes(j) ? cur.filter((x) => x !== j) : [...cur, j]))}
-              className={chip(jianChu.includes(j)) + " w-9"}
-            >
-              {j}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm items-center">
-        <label className="flex items-center gap-1.5">
-          <input type="checkbox" checked={huangDaoOnly} onChange={(e) => setHuangDaoOnly(e.target.checked)} />
-          只要黄道吉日
-        </label>
-        <label className="flex items-center gap-1.5">
-          <input type="checkbox" checked={benMingOnly} onChange={(e) => setBenMingOnly(e.target.checked)} />
-          只要对你本命也吉的日子（财・缘・贵・康）
-        </label>
-        <label className="flex items-center gap-1.5">
-          范围
-          <select
-            value={months}
-            onChange={(e) => setMonths(+e.target.value)}
-            className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-2 py-1 text-sm"
-          >
-            {[1, 3, 6, 12].map((m) => (
-              <option key={m} value={m}>未来{m}个月</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {err && <p className="text-xs text-red-600">{err}</p>}
-      <button onClick={search} disabled={busy} className="w-full bg-seal text-white rounded-lg py-2.5 text-sm font-medium disabled:opacity-50">
-        {busy ? "搜索中…" : "搜索"}
-      </button>
-      {found && (
-        <div className="space-y-1.5">
-          <p className="text-xs opacity-60">找到 {found.length} 天{found.length > 60 ? "（只列出前 60 天，可加条件缩小范围）" : ""}{found.length > 0 && "　点一天看详情"}</p>
-          {(dropped.hei.length > 0 || dropped.neg.length > 0 || dropped.ping.length > 0) && (
-            <p className="text-xs opacity-70 leading-relaxed">
-              另有：
-              {[
-                dropped.hei.length > 0 && `${dropped.hei.length} 天是黑道日（${shortDates(dropped.hei)}），取消「只要黄道吉日」就会列出`,
-                dropped.ping.length > 0 && `${dropped.ping.length} 天对你本命是平日（${shortDates(dropped.ping)}）`,
-                dropped.neg.length > 0 && `${dropped.neg.length} 天和你生肖相冲、三杀或三刑（${shortDates(dropped.neg)}），不建议用`,
-              ]
-                .filter(Boolean)
-                .join("；")}
-              。
-            </p>
-          )}
-          {found.slice(0, 60).map((d) => (
-            <button
-              key={d.date}
-              onClick={() => onPick(d.date)}
-              className="w-full text-left border border-black/10 dark:border-white/10 hover:border-seal rounded-lg px-3 py-2 text-sm flex flex-wrap items-center gap-x-3 gap-y-1"
-            >
-              <span className="font-medium">
-                {+d.date.slice(5, 7)}月{+d.date.slice(8, 10)}日 星期{WEEK[d.weekday]}
-              </span>
-              <span className="text-xs opacity-60">农历{d.lunar}</span>
-              <span className={"text-xs px-1.5 py-0.5 rounded " + tone(d)}>本命{d.type.label}</span>
-              <span className={"text-xs " + (d.huangDao ? "text-gold" : "opacity-60")}>{d.jianChu}日・{d.huangDao ? "黄道" : "黑道"}</span>
-              <span className="text-xs opacity-60">吉时 {d.goodHours.map((h) => h.zhi).join("") || "-"}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <p className="text-[10px] opacity-50">用途、建除、黄道是通书一般说法；本命吉凶按老师的规则计算。</p>
-    </div>
-  );
-}
 
 export default function DailyCalendar() {
   const now = new Date();
@@ -420,19 +262,6 @@ export default function DailyCalendar() {
     } finally {
       setIcsLoading(false);
     }
-  }
-
-  // Year data for 找良辰吉日, cached per birth input and year.
-  const [yearCache, setYearCache] = useState<Record<string, CalendarDay[]>>({});
-  async function fetchYear(y: number) {
-    const key = `${date}T${time}|${gender}|${twinSecond}|${y}`;
-    if (yearCache[key]) return yearCache[key];
-    const r = await getDailyCalendar(`${date}T${time}:00`, gender === "male", twinSecond, y);
-    setYearCache((c) => ({ ...c, [key]: r.days }));
-    return r.days;
-  }
-  function pickDay(d: string) {
-    load(+d.slice(0, 4), +d.slice(5, 7), d).then(() => document.getElementById("tongsheng-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
   function handleMemberSelect(member: FamilyMember | null) {
@@ -551,8 +380,6 @@ export default function DailyCalendar() {
           >
             {icsLoading ? "准备中…" : `下载${year}年全年日历（.ics，可导入手机日历）`}
           </button>
-
-          <GoodDaySearch fetchYear={fetchYear} onPick={pickDay} />
         </div>
       )}
     </div>
