@@ -208,7 +208,8 @@ every session.
   Live since worker d0d7efcc / portal v1.0.95 (找良辰吉日 moved onto the 擇日 tab in portal v1.0.98).
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 dark-green look (`lib/theme.ts` `zgc_style`;
-  `html.theme-green` overrides in `index.css`, no per-component code). New colour classes must look right in both; preview
+  `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`
+  classes (pilot: 擇日, 2026-12-20); classic must stay unchanged and 新版 must fit phones. New colour classes must look right in both; preview
   `Docs/previews/theme_dark_green_2026-12-20.html`.
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).

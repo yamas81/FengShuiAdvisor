@@ -68,6 +68,54 @@ function RowTable({ row, label }: { row: BenMingRow; label: string }) {
   );
 }
 
+// 新版 layout pieces (owner 2026-12-20: 「I like the new layout in preview」). They render only in the 新版 look
+// (class g-only, see index.css html.theme-green); in the classic look they are display:none, so classic is unchanged.
+// They carry the `hidden` attribute so Tailwind's space-y skips them in classic (no extra gaps); 新版 CSS overrides it.
+function StepHead({ n, title, sub }: { n: number; title: string; sub: string }) {
+  return simplify(
+    <div hidden className="g-only g-stephead">
+      <span className="g-badge">{n}</span>
+      <div>
+        <p className="g-steptitle">{title}</p>
+        <p className="g-stepsub">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+interface SummaryProps {
+  count: number;
+  months: number;
+  verdict: string;
+  note: string;
+  best: { date: string; weekday: number; line: string } | null;
+}
+function Summary({ count, months, verdict, note, best }: SummaryProps) {
+  return simplify(
+    <div hidden className="g-only g-summary space-y-3">
+      <div className="g-score">
+        <div className="g-tile">
+          <p className="g-tile-lab">找到</p>
+          <p className="g-tile-num">{count}</p>
+          <p className="g-tile-sub">天 · 未来 {months} 个月</p>
+        </div>
+        <div className="min-w-0">
+          <p className="g-eyebrow">结果摘要</p>
+          <p className="g-verdict">{verdict}</p>
+          {note && <p className="text-xs opacity-70 leading-relaxed">{note}</p>}
+        </div>
+      </div>
+      {best && (
+        <div className="g-banner">
+          最推荐：<em>{+best.date.slice(5, 7)}月{+best.date.slice(8, 10)}日（星期{WEEK[best.weekday]}）</em>
+          <br />
+          {best.line}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DateSelection() {
   const [people, setPeople] = useState<Person[]>([blank(0)]);
   const [purpose, setPurposeRaw] = useState<Purpose>({ course: "移徙" });
@@ -129,12 +177,40 @@ export default function DateSelection() {
   const rejectedBy: Record<string, number> = {};
   if (res) for (const r of res.rejected) for (const x of new Set(r.reasons)) rejectedBy[x] = (rejectedBy[x] ?? 0) + 1;
   const multi = people.length > 1;
+  // 新版 summary tile + 最推荐 banner (g-only): computed from whichever method ran.
+  let summary: SummaryProps | null = null;
+  if (gen) {
+    const good = gen.found.filter((h) => h.days.every((d) => d.type.tags.length > 0));
+    const b = good[0] ?? gen.found[0];
+    const many = gen.labels.length > 1;
+    summary = {
+      count: gen.found.length,
+      months,
+      verdict: many ? `${good.length} 天对每一位都吉` : `${good.length} 天对你本命也吉`,
+      note: gen.dropped.neg.length ? `另有 ${gen.dropped.neg.length} 天和${many ? "某一位" : "你"}相冲、三杀或三刑，不建议用。` : "",
+      best: b ? { date: b.date, weekday: b.days[0].weekday, line: `${b.days[0].jianChu}日・${b.days[0].huangDao ? "黄道" : "黑道"}，${good.includes(b) ? (many ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}` } : null,
+    };
+  } else if (res) {
+    const good = shown.filter((d) => d.allGood);
+    const b = good[0] ?? shown[0];
+    const rejectedDays = res.rejected.length;
+    summary = {
+      count: shown.length,
+      months,
+      verdict: multi ? `${good.length} 天对每一位都吉` : `${good.length} 天对你本命也吉`,
+      note: rejectedDays ? `另有 ${rejectedDays} 天通书宜${courseLabel}，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : "",
+      best: b ? { date: b.date, weekday: b.weekday, line: `${b.jianChu}日・${b.huangDao ? "黄道" : "黑道"}，${b.allGood ? (multi ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}` } : null,
+    };
+  }
 
   return simplify(
-    <div className="max-w-3xl mx-auto w-full px-6 py-7">
+    <div className="max-w-3xl mx-auto w-full px-6 py-7 g-page">
     <h2 className="text-base font-semibold mb-1">择日</h2>
-    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3 mt-3">
-      <div>
+    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3 mt-3 g-shell">
+      <div className="g-col space-y-3">
+      <div className="g-step space-y-3">
+      <StepHead n={1} title="谁要用这个日子？" sub="最多 5 位，一起找对每个人都合适的日子。和任何一位相冲、三杀、三刑的日子会自动排除。" />
+      <div className="c-only">
         <p className="text-xs opacity-60">
           可以一起帮最多 5 个人选日子（家人、合伙人）：避开和任何一位相冲、三杀、三刑的日子，再挑对每个人都吉的日子。
         </p>
@@ -171,6 +247,9 @@ export default function DateSelection() {
         )}
       </div>
 
+      </div>
+      <div className="g-step space-y-3">
+      <StepHead n={2} title="要做什么？" sub="选用途，再按需要加建除、黄道条件。" />
       <div>
         <p className="text-xs opacity-60 mb-1">要做什么</p>
         <div className="flex flex-wrap gap-1.5">
@@ -231,6 +310,13 @@ export default function DateSelection() {
         {busy ? "计算中…" : "择日"}
       </button>
 
+      </div>
+      </div>
+      <div className="g-col space-y-3">
+      <div className="g-step space-y-3 g-results">
+      <StepHead n={3} title="找到的日子" sub={multi ? "点一天看每个人的详情。★ ＝ 对每一位本命都吉。" : "点一天看详情。"} />
+      {!gen && !res && <p hidden className="g-only text-sm opacity-60">填好上面的资料，按「择日」就会在这里列出日子。</p>}
+      {summary && <Summary {...summary} />}
       {gen && <GeneralResults res={gen} />}
 
       {res && (
@@ -293,6 +379,8 @@ export default function DateSelection() {
           </p>
         </div>
       )}
+      </div>
+      </div>
     </div>
     </div>
   );
