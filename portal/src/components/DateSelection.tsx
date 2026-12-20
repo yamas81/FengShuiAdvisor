@@ -3,6 +3,7 @@ import { getDateSelection, type BenMingRow, type DateSelectionResponse, type Fam
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { GENERAL_PURPOSES, GeneralResults, JIAN_CHU_LIST, searchGeneral, type GeneralResult, type SearchPerson } from "./GoodDaySearch";
 import { todayStr } from "./DailyCalendar";
+import { ScoreTile, StepHead } from "./GLayout";
 import { simplify } from "../lib/simplify";
 
 // 择日 tab (owner 2026-12-17; title 「择日」 per owner). One form for 1-5 people (merged with 找良辰吉日, owner 2026-12-20:
@@ -68,20 +69,6 @@ function RowTable({ row, label }: { row: BenMingRow; label: string }) {
   );
 }
 
-// 新版 layout pieces (owner 2026-12-20: 「I like the new layout in preview」). They render only in the 新版 look
-// (class g-only, see index.css html.theme-green); in the classic look they are display:none, so classic is unchanged.
-// They carry the `hidden` attribute so Tailwind's space-y skips them in classic (no extra gaps); 新版 CSS overrides it.
-function StepHead({ n, title, sub }: { n: number; title: string; sub: string }) {
-  return simplify(
-    <div hidden className="g-only g-stephead">
-      <span className="g-badge">{n}</span>
-      <div>
-        <p className="g-steptitle">{title}</p>
-        <p className="g-stepsub">{sub}</p>
-      </div>
-    </div>
-  );
-}
 
 interface SummaryProps {
   count: number;
@@ -90,29 +77,26 @@ interface SummaryProps {
   note: string;
   best: { date: string; weekday: number; line: string } | null;
 }
+/** 新版 summary: 找到 N 天 tile + 最推荐 banner (GLayout ScoreTile). */
 function Summary({ count, months, verdict, note, best }: SummaryProps) {
-  return simplify(
-    <div hidden className="g-only g-summary space-y-3">
-      <div className="g-score">
-        <div className="g-tile">
-          <p className="g-tile-lab">找到</p>
-          <p className="g-tile-num">{count}</p>
-          <p className="g-tile-sub">天 · 未来 {months} 个月</p>
-        </div>
-        <div className="min-w-0">
-          <p className="g-eyebrow">结果摘要</p>
-          <p className="g-verdict">{verdict}</p>
-          {note && <p className="text-xs opacity-70 leading-relaxed">{note}</p>}
-        </div>
-      </div>
-      {best && (
-        <div className="g-banner">
-          最推荐：<em>{+best.date.slice(5, 7)}月{+best.date.slice(8, 10)}日（星期{WEEK[best.weekday]}）</em>
-          <br />
-          {best.line}
-        </div>
-      )}
-    </div>
+  return (
+    <ScoreTile
+      lab="找到"
+      num={count}
+      sub={`天 · 未来 ${months} 个月`}
+      eyebrow="结果摘要"
+      verdict={verdict}
+      note={note}
+      banner={
+        best && (
+          <>
+            最推荐：<em>{+best.date.slice(5, 7)}月{+best.date.slice(8, 10)}日（星期{WEEK[best.weekday]}）</em>
+            <br />
+            {best.line}
+          </>
+        )
+      }
+    />
   );
 }
 

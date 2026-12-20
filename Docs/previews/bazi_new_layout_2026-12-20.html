@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诸葛测 · 八字全解 新版布局预览 (2026-12-20)</title>
+<!--
+  Layout preview for the owner (2026-12-20): 八字全解 in the 新版 dark-green look, before building it. Same sections
+  as the live page (① 我是谁 ② 时机 ③ 人生各领域, 白话详解 per section), reorganised into a summary-first layout:
+  a hero summary, sticky section tabs, two columns on wide screens and one on phones, uniform cards with one
+  full-width detail panel. All data and wording here are invented examples (样本A), not a real chart and not
+  course text. Static and self-contained; the 「手机宽度」 button shows the phone layout on an iPad or computer.
+-->
+<style>
+  :root {
+    --text: #e9f2ed; --muted: #93ab9f; --line: rgba(150,210,180,.16);
+    --card: rgba(34,66,55,.55); --well: rgba(6,20,16,.5);
+    --mint: #6fe0b4; --mintInk: #0b2a20; --gold: #f3b443; --goldSoft: rgba(243,180,67,.14);
+    --red: #ff6b5c; --redSoft: rgba(255,107,92,.14); --jade: #7fd9a8; --jadeSoft: rgba(127,217,168,.14);
+    --wood: #7fd99a; --fire: #ff7b67; --earth: #e7b86a; --metal: #e9eef0; --water: #6fb8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: radial-gradient(1200px 700px at 15% -10%, #1d4a3c 0%, transparent 60%),
+                radial-gradient(900px 600px at 110% 10%, #173d31 0%, transparent 55%),
+                linear-gradient(180deg, #0f2620, #0a1915);
+    background-attachment: fixed; min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .note {
+    max-width: 1180px; margin: 16px auto 0; padding: 12px 16px; border-radius: 14px; font-size: 13px; line-height: 1.6;
+    background: var(--goldSoft); border: 1px solid rgba(243,180,67,.35); color: #f6dca8;
+    display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  }
+  .note button { background: var(--mint); color: var(--mintInk); border: 0; border-radius: 10px; padding: 7px 12px; font-weight: 700; }
+
+  #frame { max-width: 1180px; margin: 0 auto; padding: 0 16px 60px; transition: max-width .2s; }
+  #frame.phone { max-width: 400px; border-left: 1px dashed var(--line); border-right: 1px dashed var(--line); }
+
+  header.top { display: flex; align-items: center; gap: 12px; padding: 16px 0 8px; }
+  header.top b { font-size: 18px; }
+  header.top .crumb { color: var(--muted); font-size: 14px; }
+  header.top .sp { flex: 1; }
+  .pill { font-size: 12px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 20px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 18px 44px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .well { background: var(--well); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+  .muted { color: var(--muted); } .small { font-size: 12.5px; } .tiny { font-size: 10.5px; color: var(--muted); }
+  .eyebrow { font-size: 11px; letter-spacing: .2em; color: var(--jade); font-weight: 700; }
+  .term { font-size: 10.5px; color: var(--muted); opacity: .8; margin-top: 10px; }
+
+  /* 1. compact person bar (input collapses after 计算) */
+  .person { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 18px; }
+  .avatar { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800;
+            background: linear-gradient(160deg,#ffd27a,var(--gold)); color: #3a2604; }
+  .person .who b { font-size: 15px; } .person .who div { font-size: 12px; color: var(--muted); }
+  .ghost { background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+  .mint { background: linear-gradient(180deg,#8ff0c8,var(--mint)); color: var(--mintInk); border: 0; border-radius: 12px;
+          padding: 9px 14px; font-weight: 800; font-size: 13px; box-shadow: 0 6px 18px rgba(111,224,180,.22); }
+
+  /* 2. hero summary */
+  .hero { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: 1.15fr 1fr 1fr; }
+  #frame.phone .hero { grid-template-columns: 1fr; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+  .dm { display: flex; gap: 16px; align-items: center; }
+  .dm .big { font-size: 64px; font-weight: 900; line-height: 1; color: var(--metal); text-shadow: 0 0 30px rgba(233,238,240,.15); }
+  .dm h3 { margin: 4px 0; font-size: 20px; }
+  .tile { flex: none; width: 118px; border-radius: 18px; padding: 12px 8px; text-align: center;
+          background: linear-gradient(170deg,rgba(243,180,67,.18),rgba(243,180,67,.04)); border: 1px solid rgba(243,180,67,.4); }
+  .tile .lab { font-size: 12.5px; font-weight: 800; color: #f6dca8; }
+  .tile .num { font-size: 46px; font-weight: 900; line-height: 1.05; margin: 4px 0 2px; }
+  .score { display: flex; gap: 14px; align-items: center; }
+  .verdict { font-size: 24px; font-weight: 900; color: var(--jade); margin: 3px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 5px 10px; border-radius: 10px; font-size: 12.5px; border: 1px solid var(--line); background: rgba(6,20,16,.35); }
+  .chip.on { background: var(--goldSoft); border-color: rgba(243,180,67,.6); color: var(--gold); font-weight: 700; }
+  .el { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 10px; font-weight: 800; font-size: 13px; background: rgba(6,20,16,.45); border: 1px solid var(--line); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .energy { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .energy .well b { display: block; font-size: 22px; margin-top: 2px; }
+
+  /* 3. sticky section tabs */
+  .tabs { position: sticky; top: 0; z-index: 5; margin: 18px -16px 0; padding: 10px 16px; display: flex; gap: 8px; overflow-x: auto;
+          background: linear-gradient(180deg, rgba(10,25,21,.95), rgba(10,25,21,.8)); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+          border-bottom: 1px solid var(--line); }
+  .tab { white-space: nowrap; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .tab .n { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 13px;
+            background: rgba(243,180,67,.18); color: var(--gold); }
+  .tab.on { background: var(--mint); color: var(--mintInk); border-color: var(--mint); font-weight: 800; }
+  .tab.on .n { background: rgba(11,42,32,.18); color: var(--mintInk); }
+
+  section.sec { display: none; margin-top: 18px; }
+  section.sec.on { display: block; }
+  .sechead { display: flex; gap: 14px; align-items: center; margin: 6px 2px 14px; flex-wrap: wrap; }
+  .badge { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 22px;
+           background: linear-gradient(160deg,#ffd27a,var(--gold)); color: #3a2604; box-shadow: 0 0 22px rgba(243,180,67,.35); }
+  .sechead > div:nth-child(2) { flex: 1 1 220px; min-width: 0; }
+  .sechead h2 { margin: 0; font-size: 22px; } .sechead p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .sechead .sp { flex: 1; }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items: start; }
+  .grid4 { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); }
+  #frame.phone .grid2, #frame.phone .grid4 { grid-template-columns: 1fr; }
+  #frame.phone .grid4.keep2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } .grid4 { grid-template-columns: 1fr 1fr; } }
+  .stack > * + * { margin-top: 16px; }
+  .cardtitle { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .cardtitle b { font-size: 16px; }
+
+  /* pillars */
+  .pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .pil { border-radius: 16px; background: rgba(6,20,16,.45); border: 1px solid var(--line); padding: 8px 2px; }
+  .pil .pos { font-size: 11px; color: var(--muted); } .pil .ss { font-size: 11px; color: var(--jade); margin: 4px 0 2px; }
+  .pil .ch { font-size: 36px; font-weight: 900; line-height: 1.15; display: block; width: 100%; background: none; border: 0; padding: 0; border-radius: 10px; }
+  .pil .ch:hover, .pil .ch.sel { background: rgba(243,180,67,.12); }
+  .pil .hid { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .pil.pdm { border-color: rgba(243,180,67,.6); background: rgba(243,180,67,.08); }
+  .w { color: var(--wood); } .f { color: var(--fire); } .e { color: var(--earth); } .m { color: var(--metal); } .wa { color: var(--water); }
+  .explain { margin-top: 12px; border-radius: 16px; padding: 12px 14px; background: rgba(243,180,67,.08); border: 1px solid rgba(243,180,67,.35); font-size: 13.5px; line-height: 1.7; }
+  .bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; flex: 1; }
+  .bar i { display: block; height: 100%; border-radius: 6px; }
+  .barrow { display: flex; align-items: center; gap: 10px; font-size: 13px; } .barrow + .barrow { margin-top: 8px; }
+  .barrow .k { width: 20px; font-weight: 800; } .barrow .v { width: 30px; text-align: right; color: var(--muted); }
+
+  /* status tiles (uniform cards, short status) */
+  .stat { border-radius: 18px; padding: 14px; background: rgba(6,20,16,.4); border: 1px solid var(--line); text-align: left; width: 100%; }
+  .stat .ic { font-size: 20px; } .stat .t { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .stat .s { font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .stat.good .s { color: var(--jade); } .stat.bad .s { color: var(--red); } .stat.warn .s { color: var(--gold); }
+  .stat.sel { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(243,180,67,.3) inset; }
+  .detail { margin-top: 14px; }
+
+  /* luck timeline */
+  .luck { display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px 6px; scroll-snap-type: x mandatory; }
+  .lk { flex: none; width: 112px; scroll-snap-align: start; border-radius: 18px; padding: 10px 6px 12px; text-align: center;
+        background: rgba(6,20,16,.45); border: 1px solid var(--line); position: relative; }
+  .lk .age { font-size: 11px; color: var(--muted); } .lk .gz { font-size: 30px; font-weight: 900; line-height: 1.2; }
+  .lk .tag { font-size: 11px; margin-top: 4px; display: inline-block; padding: 2px 7px; border-radius: 7px; }
+  .lk.now { border-color: var(--gold); background: rgba(243,180,67,.10); box-shadow: 0 0 20px rgba(243,180,67,.18); }
+  .lk.now::before { content: "目前"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 10.5px; font-weight: 800;
+                    background: var(--gold); color: #3a2604; padding: 1px 8px; border-radius: 999px; }
+  .t-good { background: var(--jadeSoft); color: var(--jade); } .t-bad { background: var(--redSoft); color: var(--red); } .t-warn { background: var(--goldSoft); color: var(--gold); }
+  .t-flat { background: rgba(255,255,255,.06); color: var(--muted); }
+  .months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  #frame.phone .months { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 600px) { .months { grid-template-columns: repeat(4, 1fr); } }
+  .mo { border-radius: 14px; padding: 8px 4px; text-align: center; background: rgba(6,20,16,.4); border: 1px solid var(--line); }
+  .mo .m1 { font-size: 11px; color: var(--muted); } .mo .m2 { font-size: 17px; font-weight: 800; }
+  .banner { border-radius: 18px; padding: 14px; text-align: center; font-size: 16px; font-weight: 800; line-height: 1.6;
+            background: linear-gradient(180deg,rgba(243,180,67,.12),rgba(243,180,67,.04)); border: 1px solid rgba(243,180,67,.45); }
+  .banner em { font-style: normal; color: var(--gold); }
+  .ai { display: flex; gap: 10px; align-items: flex-start; border-radius: 16px; padding: 12px 14px; background: rgba(111,224,180,.07); border: 1px dashed rgba(111,224,180,.4); font-size: 13.5px; line-height: 1.7; }
+  .lifegrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .lg { aspect-ratio: 1; border-radius: 7px; display: grid; place-items: center; font-size: 10px; color: var(--muted); background: rgba(6,20,16,.4); }
+  .lg.c { box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--gold); }
+  .lg.cc { box-shadow: inset 0 0 0 2.5px var(--red); color: var(--red); font-weight: 800; }
+  .lg.now { background: var(--mint); color: var(--mintInk); font-weight: 800; }
+  .li { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.8; }
+  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 36px; }
+
+  /* ---- 明亮 variant of 新版 (owner 2026-12-20: 「can the new layout also have dark and bright?」) ---- */
+  body.light {
+    --text: #17352b; --muted: #5f7a6e; --line: rgba(23,80,60,.14);
+    --card: rgba(255,255,255,.78); --well: rgba(236,246,240,.9);
+    --mint: #2fb886; --mintInk: #ffffff; --gold: #c98a12; --goldSoft: rgba(232,170,50,.16);
+    --red: #d1483a; --redSoft: rgba(209,72,58,.12); --jade: #1f8a5f; --jadeSoft: rgba(31,138,95,.12);
+    --wood: #2f9a55; --fire: #d9534a; --earth: #b07a22; --metal: #7c8a92; --water: #2f7fd1;
+    background: radial-gradient(1200px 700px at 15% -10%, #d9f2e6 0%, transparent 60%),
+                radial-gradient(900px 600px at 110% 10%, #e6f4ec 0%, transparent 55%),
+                linear-gradient(180deg, #f4faf6, #eaf3ee);
+  }
+  body.light .card { box-shadow: 0 14px 36px rgba(23,80,60,.10), inset 0 1px 0 rgba(255,255,255,.8); }
+  body.light .well, body.light .pil, body.light .stat, body.light .mo, body.light .lk, body.light .lg,
+  body.light .chip, body.light .el { background: var(--well); }
+  body.light .tabs { background: linear-gradient(180deg, rgba(244,250,246,.96), rgba(244,250,246,.85)); }
+  body.light .mint { background: linear-gradient(180deg, #45c999, var(--mint)); }
+  body.light .tile .lab { color: #9a6a0c; }
+  body.light .dm .big { text-shadow: none; }
+  body.light .note { color: #7a5408; }
+  body.light .pil .ch:hover, body.light .pil .ch.sel { background: rgba(232,170,50,.18); }
+  body.light .ai { background: rgba(47,184,134,.08); }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <span><b>八字全解 · 新版布局预览（2026-12-20）</b>：先看摘要，再分三页（① 我是谁 ② 时机 ③ 人生各领域）。示例数据全部是虚构的（样本A），不是真实命盘。点得动：上面的分页、八字的字、各个小卡片。</span>
+  <span style="display:flex;gap:8px"><button id="lightBtn" onclick="toggleLight()">☀️ 明亮</button><button id="phoneBtn" onclick="togglePhone()">📱 手机宽度</button></span>
+</div>
+
+<div id="frame">
+  <header class="top">
+    <b>诸葛测</b><span class="crumb">｜ 八字全解</span><span class="sp"></span><span class="pill">↩ 经典版</span>
+  </header>
+
+  <!-- 1. Person bar: the input form collapses into this after 计算 -->
+  <div class="card person">
+    <div class="avatar">A</div>
+    <div class="who"><b>样本A</b><div>男 · 虚岁 37 · 属马 · 农历 庚午年</div></div>
+    <span style="flex:1"></span>
+    <button class="ghost">换一个人</button>
+    <button class="mint">✨ 整体白话解说</button>
+  </div>
+
+  <!-- 2. Hero summary: the three things people ask first -->
+  <div class="hero">
+    <div class="card">
+      <div class="eyebrow">你是谁 · 日主</div>
+      <div class="dm" style="margin-top:6px">
+        <div class="big">辛</div>
+        <div>
+          <h3>辛金 · 细致的珠宝</h3>
+          <div class="small muted" style="line-height:1.6">讲究品质、重面子，做事细心，不喜欢被催。</div>
+        </div>
+      </div>
+      <div class="term">术语：日干辛金（示例文字，非课程原文）</div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">你的底子</div>
+      <div class="score" style="margin-top:8px">
+        <div class="tile"><div class="lab">日主</div><div class="num">4.6</div><div class="tiny">分 · 满分 8</div></div>
+        <div>
+          <div class="verdict">身强</div>
+          <div class="small muted" style="line-height:1.6">能扛事、主见强；适合主动出击，别把力气花在硬碰硬。</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">对你有帮助的五行（用神）</div>
+      <div class="chips" style="margin:10px 0 2px">
+        <span class="el"><span class="dot" style="background:var(--water)"></span>水</span>
+        <span class="el"><span class="dot" style="background:var(--wood)"></span>木</span>
+        <span class="el"><span class="dot" style="background:var(--fire)"></span>火</span>
+      </div>
+      <div class="energy">
+        <div class="well"><span class="tiny">财富能量</span><b class="w">木</b></div>
+        <div class="well"><span class="tiny">贵家康能量</span><b class="wa">水</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Sticky section tabs -->
+  <nav class="tabs">
+    <button class="tab on" data-sec="s1"><span class="n">1</span>我是谁</button>
+    <button class="tab" data-sec="s2"><span class="n">2</span>时机：大运流年</button>
+    <button class="tab" data-sec="s3"><span class="n">3</span>人生各领域</button>
+  </nav>
+
+  <!-- ① 我是谁 -->
+  <section class="sec on" id="s1">
+    <div class="sechead">
+      <div class="badge">1</div>
+      <div><h2>我是谁</h2><p>你的八字本身：性格、强弱、用神。点任何一个字看它对你代表什么。</p></div>
+      <span class="sp"></span><button class="ghost">✨ 白话详解</button>
+    </div>
+    <div class="grid2">
+      <div class="stack">
+        <div class="card">
+          <div class="cardtitle"><b>八字</b><span class="tiny">点字看解释</span></div>
+          <div class="pillars">
+            <div class="pil"><div class="pos">时柱</div><div class="ss">食神</div><button class="ch wa" onclick="ex(this,'时干','下属・子女','食神：你的才华、表达和享受。')">癸</button><button class="ch f" onclick="ex(this,'时支','子女・下属','官杀：给你压力也给你规矩的人和事。')">巳</button><div class="hid">丙 戊 庚</div></div>
+            <div class="pil pdm"><div class="pos">日柱</div><div class="ss">日主</div><button class="ch m sel" onclick="ex(this,'日干','你自己','这就是你。辛金：细致、讲究。')">辛</button><button class="ch wa" onclick="ex(this,'日支','配偶','伤官：另一半有主见、口才好。')">亥</button><div class="hid">壬 甲</div></div>
+            <div class="pil"><div class="pos">月柱</div><div class="ss">伤官</div><button class="ch wa" onclick="ex(this,'月干','同事・父母兄弟','伤官：身边的人点子多、爱发表意见。')">壬</button><button class="ch f" onclick="ex(this,'月支','同事・父母兄弟','七杀：工作环境压力大、竞争多。')">午</button><div class="hid">丁 己</div></div>
+            <div class="pil"><div class="pos">年柱</div><div class="ss">劫财</div><button class="ch m" onclick="ex(this,'年干','朋友・祖辈','劫财：朋友多，但也会分你的资源。')">庚</button><button class="ch f" onclick="ex(this,'年支','朋友・祖辈','七杀：早年环境要求高。')">午</button><div class="hid">丁 己</div></div>
+          </div>
+          <div class="explain" id="explain"><b>日干・你自己</b>　这就是你。辛金：细致、讲究。<div class="term">术语：日干辛金 · 示例文字</div></div>
+        </div>
+        <div class="card">
+          <div class="cardtitle"><b>五行分配</b><span class="tiny">满分合计 8</span></div>
+          <div class="barrow"><span class="k m">金</span><div class="bar"><i style="width:34%;background:var(--metal)"></i></div><span class="v">2.7</span></div>
+          <div class="barrow"><span class="k e">土</span><div class="bar"><i style="width:24%;background:var(--earth)"></i></div><span class="v">1.9</span></div>
+          <div class="barrow"><span class="k f">火</span><div class="bar"><i style="width:20%;background:var(--fire)"></i></div><span class="v">1.6</span></div>
+          <div class="barrow"><span class="k wa">水</span><div class="bar"><i style="width:12%;background:var(--water)"></i></div><span class="v">1.0</span></div>
+          <div class="barrow"><span class="k w">木</span><div class="bar"><i style="width:10%;background:var(--wood)"></i></div><span class="v">0.8</span></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <div class="cardtitle"><b>性格重点</b><span class="tiny">点卡片看详细</span></div>
+          <div class="grid4 keep2" style="grid-template-columns:1fr 1fr">
+            <button class="stat good sel" onclick="pick(this,'d1')"><div class="ic">🌟</div><div class="t">日柱直断</div><div class="s">外冷内热</div></button>
+            <button class="stat warn" onclick="pick(this,'d1')"><div class="ic">🧭</div><div class="t">十神格局</div><div class="s">伤官格</div></button>
+            <button class="stat good" onclick="pick(this,'d1')"><div class="ic">🎭</div><div class="t">表现性格</div><div class="s">爱表达</div></button>
+            <button class="stat" onclick="pick(this,'d1')"><div class="ic">🫀</div><div class="t">内在性格</div><div class="s">重安全感</div></button>
+          </div>
+          <div class="well detail" id="d1">
+            <b>日柱直断：外冷内热</b>
+            <ul class="li">
+              <li>第一印象冷静、有距离感，熟了之后很照顾人。</li>
+              <li>做事要求高，容易对自己太严格。</li>
+              <li>适合需要细心和品味的工作。</li>
+            </ul>
+            <div class="term">术语：辛亥日 · 示例文字</div>
+          </div>
+        </div>
+        <div class="ai"><span>✨</span><div><b>白话详解（AI）</b><br><span class="muted">只解释上面算出来的结果，不另外推算。按「白话详解」才会生成。</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 时机 -->
+  <section class="sec" id="s2">
+    <div class="sechead">
+      <div class="badge">2</div>
+      <div><h2>时机：大运流年怎么走</h2><p>先看今年，再看这步大运，最后看每个月。</p></div>
+      <span class="sp"></span><button class="ghost">✨ 白话详解</button>
+    </div>
+    <div class="grid2">
+      <div class="stack">
+        <div class="card">
+          <div class="cardtitle"><b>今年 2026 丙午</b><span class="tiny">虚岁 37</span></div>
+          <div class="banner">今年：<em>前顺・后慎</em><br>上半年适合推进，下半年少冒险</div>
+          <div class="grid4 keep2" style="grid-template-columns:1fr 1fr;margin-top:12px">
+            <button class="stat bad sel" onclick="pick(this,'d2')"><div class="ic">🏮</div><div class="t">太岁</div><div class="s">犯太岁</div></button>
+            <button class="stat warn" onclick="pick(this,'d2')"><div class="ic">🩺</div><div class="t">身体</div><div class="s">1 项提醒</div></button>
+            <button class="stat good" onclick="pick(this,'d2')"><div class="ic">💼</div><div class="t">事业行动</div><div class="s">适合开拓</div></button>
+            <button class="stat" onclick="pick(this,'d2')"><div class="ic">👪</div><div class="t">家人</div><div class="s">平稳</div></button>
+          </div>
+          <div class="well detail" id="d2">
+            <b>太岁：犯太岁（值太岁）</b>
+            <div class="small" style="line-height:1.7;margin-top:4px">今年和你的生肖同一个地支，变动多。宜低调稳健，重要决定多问一两个人。</div>
+            <div class="term">术语：流年午与年支午 · 示例文字</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="cardtitle"><b>2026 流月</b><span class="tiny">点月份看详细</span></div>
+          <div class="months">
+            <div class="mo"><div class="m1">1月</div><div class="m2 w">庚寅</div><span class="tag t-good" style="font-size:10.5px;padding:1px 6px;border-radius:6px">顺</span></div>
+            <div class="mo"><div class="m1">2月</div><div class="m2">辛卯</div><span class="tag t-flat" style="font-size:10.5px;padding:1px 6px;border-radius:6px">平</span></div>
+            <div class="mo"><div class="m1">3月</div><div class="m2">壬辰</div><span class="tag t-good" style="font-size:10.5px;padding:1px 6px;border-radius:6px">顺</span></div>
+            <div class="mo"><div class="m1">4月</div><div class="m2">癸巳</div><span class="tag t-warn" style="font-size:10.5px;padding:1px 6px;border-radius:6px">留意</span></div>
+            <div class="mo"><div class="m1">5月</div><div class="m2">甲午</div><span class="tag t-bad" style="font-size:10.5px;padding:1px 6px;border-radius:6px">慎</span></div>
+            <div class="mo"><div class="m1">6月</div><div class="m2">乙未</div><span class="tag t-flat" style="font-size:10.5px;padding:1px 6px;border-radius:6px">平</span></div>
+            <div class="mo"><div class="m1">7月</div><div class="m2">丙申</div><span class="tag t-good" style="font-size:10.5px;padding:1px 6px;border-radius:6px">顺</span></div>
+            <div class="mo"><div class="m1">8月</div><div class="m2">丁酉</div><span class="tag t-flat" style="font-size:10.5px;padding:1px 6px;border-radius:6px">平</span></div>
+            <div class="mo"><div class="m1">9月</div><div class="m2">戊戌</div><span class="tag t-warn" style="font-size:10.5px;padding:1px 6px;border-radius:6px">空亡</span></div>
+            <div class="mo"><div class="m1">10月</div><div class="m2">己亥</div><span class="tag t-good" style="font-size:10.5px;padding:1px 6px;border-radius:6px">顺</span></div>
+            <div class="mo"><div class="m1">11月</div><div class="m2">庚子</div><span class="tag t-bad" style="font-size:10.5px;padding:1px 6px;border-radius:6px">慎</span></div>
+            <div class="mo"><div class="m1">12月</div><div class="m2">辛丑</div><span class="tag t-flat" style="font-size:10.5px;padding:1px 6px;border-radius:6px">平</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <div class="cardtitle"><b>大运</b><span class="tiny">左右滑动 · 每步十年</span></div>
+          <div class="luck">
+            <div class="lk"><div class="age">5–14 岁</div><div class="gz">辛巳</div><span class="tag t-flat">平</span></div>
+            <div class="lk"><div class="age">15–24 岁</div><div class="gz">庚辰</div><span class="tag t-good">顺</span></div>
+            <div class="lk now"><div class="age">35–44 岁</div><div class="gz">戊寅</div><span class="tag t-warn">前顺后慎</span></div>
+            <div class="lk"><div class="age">45–54 岁</div><div class="gz">丁丑</div><span class="tag t-good">顺</span></div>
+            <div class="lk"><div class="age">55–64 岁</div><div class="gz">丙子</div><span class="tag t-good">顺</span></div>
+          </div>
+          <div class="well" style="margin-top:12px">
+            <b>这步大运 戊寅（35–44 岁）</b>
+            <div class="small" style="line-height:1.7;margin-top:4px">前五年机会多、适合扩张；后五年把成果守住，少做高风险投资。</div>
+            <div class="term">术语：天干管前五年、地支管后五年 · 示例文字</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="cardtitle"><b>六十甲子健康提醒</b><span class="tiny">不是寿命预测</span></div>
+          <div class="lifegrid" id="lg"></div>
+          <div class="tiny" style="margin-top:8px">金框＝要多注意身体与压力的年份；红粗框＝同时走弱运；绿色＝今年。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 人生各领域 -->
+  <section class="sec" id="s3">
+    <div class="sechead">
+      <div class="badge">3</div>
+      <div><h2>人生各领域</h2><p>一辈子都适用的重点。四张卡一样大，点开在下面看完整内容。</p></div>
+      <span class="sp"></span><button class="ghost">✨ 白话详解</button>
+    </div>
+    <div class="grid4">
+      <button class="stat good sel" onclick="pick(this,'d3')"><div class="ic">💰</div><div class="t">财富与事业</div><div class="s">靠专业赚钱</div></button>
+      <button class="stat warn" onclick="pick(this,'d3')"><div class="ic">👨‍👩‍👧</div><div class="t">感情与子女</div><div class="s">2 项提醒</div></button>
+      <button class="stat warn" onclick="pick(this,'d3')"><div class="ic">🩺</div><div class="t">健康</div><div class="s">注意肺与皮肤</div></button>
+      <button class="stat good" onclick="pick(this,'d3')"><div class="ic">🤝</div><div class="t">贵人与人缘</div><div class="s">贵人在西南</div></button>
+    </div>
+    <div class="card detail" id="d3">
+      <div class="cardtitle"><b>💰 财富与事业</b><span class="tiny">全宽详细面板</span></div>
+      <div class="grid2">
+        <div class="well"><b>赚钱方式</b><div class="small" style="line-height:1.7;margin-top:4px">靠技术和品味累积口碑，比靠关系或投机更稳。</div></div>
+        <div class="well"><b>财库</b><div class="small" style="line-height:1.7;margin-top:4px">有财库：钱要放得住，适合定期储蓄、置产。</div></div>
+        <div class="well"><b>适合的投资</b><div class="small" style="line-height:1.7;margin-top:4px">稳健型为主；看得懂才投。</div></div>
+        <div class="well"><b>事业宫才能</b><div class="small" style="line-height:1.7;margin-top:4px">规划、审核、设计类工作。</div></div>
+      </div>
+      <div class="term">术语：（每段可附术语，可设为仅管理员可见）· 示例文字</div>
+    </div>
+  </section>
+
+  <footer>诸葛测 · 八字全解新版布局预览 · 示例数据为虚构 · 网站尚未改动</footer>
+</div>
+
+<script>
+  // Section tabs
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === t));
+    document.querySelectorAll("section.sec").forEach((s) => s.classList.toggle("on", s.id === t.dataset.sec));
+  }));
+  // Tap a pillar character
+  function ex(btn, pos, who, text) {
+    document.querySelectorAll(".pil .ch").forEach((b) => b.classList.toggle("sel", b === btn));
+    document.getElementById("explain").innerHTML = `<b>${pos}・${who}</b>　${text}<div class="term">术语：${pos}${btn.textContent} · 示例文字</div>`;
+  }
+  // Uniform status cards → one detail panel
+  function pick(btn, id) {
+    btn.parentElement.querySelectorAll(".stat").forEach((b) => b.classList.toggle("sel", b === btn));
+    const d = document.getElementById(id);
+    d.querySelector("b").textContent = btn.querySelector(".t").textContent + "：" + btn.querySelector(".s").textContent;
+  }
+  // Phone-width toggle (for checking the phone layout on an iPad / computer)
+  function togglePhone() {
+    const f = document.getElementById("frame"); f.classList.toggle("phone");
+    document.getElementById("phoneBtn").textContent = f.classList.contains("phone") ? "🖥 正常宽度" : "📱 手机宽度";
+  }
+  // 明亮 / 暗黑 variant of 新版
+  function toggleLight() {
+    document.body.classList.toggle("light");
+    document.getElementById("lightBtn").textContent = document.body.classList.contains("light") ? "🌙 暗黑" : "☀️ 明亮";
+  }
+  // 六十甲子 grid (invented marks)
+  const lg = document.getElementById("lg"), C = [3, 12, 25, 33, 41, 48, 56, 63, 71, 79, 86], CC = [25, 48, 71];
+  for (let a = 1; a <= 90; a++) {
+    const d = document.createElement("div");
+    d.className = "lg" + (a === 37 ? " now" : CC.includes(a) ? " cc" : C.includes(a) ? " c" : "");
+    d.textContent = a; lg.appendChild(d);
+  }
+</script>
+</body>
+</html>

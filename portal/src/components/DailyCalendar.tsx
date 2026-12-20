@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { getDailyCalendar, type CalendarDay, type DailyCalendarResponse, type FamilyMember } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
+import { ScoreTile, StepHead } from "./GLayout";
 
 // 每日通胜 (2026-12-09, owner: 「teacher provided services in daily calendar view, can you do the same」).
 // The day types are computed by worker/src/lib/dailyCalendar.ts (rules decoded from the teacher's
@@ -153,17 +154,20 @@ function DayColours({ d, useful }: { d: CalendarDay; useful: string[] }) {
   );
 }
 
-export function DayDetail({ d, useful }: { d: CalendarDay; useful: string[] }) {
+// `head` (optional, 新版 only): step header + 本命 tile shown at the top of the card; with it, the plain meaning line
+// moves into the tile in 新版 (the classic look is unchanged).
+export function DayDetail({ d, useful, head }: { d: CalendarDay; useful: string[]; head?: ReactNode }) {
   return simplify(
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
-      <div className="flex items-baseline justify-between gap-3 flex-wrap">
+      {head}
+      <div className={"flex items-baseline justify-between gap-3 flex-wrap" + (head ? " c-only" : "")}>
         <p className="text-sm font-medium">
           {+d.date.slice(5, 7)}月{+d.date.slice(8, 10)}日 星期{WEEK[d.weekday]}
           <span className="opacity-60 font-normal">　农历{d.lunar}{d.jieQi && `・${d.jieQi}`}</span>
         </p>
         <span className={"text-sm px-2.5 py-0.5 rounded-full " + tone(d)}>本命{d.type.label}</span>
       </div>
-      <p className="text-sm leading-relaxed">{dayMeaning(d)}</p>
+      <p className={"text-sm leading-relaxed" + (head ? " c-only" : "")}>{dayMeaning(d)}</p>
       <div className="grid sm:grid-cols-2 gap-3 text-sm">
         <div>
           <p className="text-xs opacity-60 mb-0.5">适合</p>
@@ -280,11 +284,15 @@ export default function DailyCalendar() {
   const today = todayStr();
 
   return simplify(
-    <div className="max-w-3xl mx-auto w-full px-6 py-7">
+    <div className="max-w-3xl mx-auto w-full px-6 py-7 g-page">
       <h2 className="text-base font-semibold mb-1">每日通胜</h2>
       <p className="text-xs opacity-60 mb-6">按你的生辰，看每天对你是吉是凶、适合做什么，也可下载全年日历到手机。</p>
 
-      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
+      {/* 新版 layout (owner 2026-12-20): ① 生辰 + ② month grid on the left, ③ day detail on the right (≥1024px);
+          one column on phones. Classic: g-grid / g-contents are plain blocks, so nothing changes. */}
+      <div className="g-grid g-dc">
+      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3 g-step g-c1">
+        <StepHead n={1} title="你的生辰" sub="选家庭成员或输入出生日期、时间。" />
         <MemberPicker onSelect={handleMemberSelect} />
         <div className="flex gap-3">
           <div className="flex-1">
@@ -330,15 +338,21 @@ export default function DailyCalendar() {
         </button>
       </div>
 
+      {!result && (
+        <div hidden className="g-only g-step g-c2 g-dc-detail">
+          <StepHead n={2} title="每日吉凶" sub="输入生辰后按「查看日历」，这里会出现这个月每天对你的吉凶，点一天看详情。" />
+        </div>
+      )}
       {result && (
-        <div className="mt-6 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="mt-6 space-y-4 g-contents">
+          <div className="flex items-center justify-between g-c1">
             <button onClick={() => shift(-1)} disabled={loading} className="w-9 h-9 rounded-lg border border-black/10 dark:border-white/10 disabled:opacity-40" aria-label="上个月">‹</button>
             <p className="text-sm font-medium">{year}年{month}月{loading && <span className="opacity-50 font-normal">　…</span>}</p>
             <button onClick={() => shift(1)} disabled={loading} className="w-9 h-9 rounded-lg border border-black/10 dark:border-white/10 disabled:opacity-40" aria-label="下个月">›</button>
           </div>
 
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-2 sm:p-3">
+          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-2 sm:p-3 g-step g-c1">
+            <StepHead n={2} title={`${year}年${month}月`} sub="点日子看详情。" />
             <div className="grid grid-cols-7 gap-1 text-center text-[11px] opacity-50 mb-1">
               {WEEK.map((w) => <div key={w}>{w}</div>)}
             </div>
@@ -367,9 +381,28 @@ export default function DailyCalendar() {
             </p>
           </div>
 
+          {/* Day detail + .ics button together, so in 新版 they stack in the right column (classic spacing unchanged). */}
+          <div className="space-y-4 g-dc-detail">
           {sel && (
             <div id="tongsheng-detail" className="scroll-mt-4">
-              <DayDetail d={sel} useful={result.usefulElements ?? []} />
+              <DayDetail
+                d={sel}
+                useful={result.usefulElements ?? []}
+                head={
+                  <>
+                    <StepHead n={3} title={`${+sel.date.slice(5, 7)}月${+sel.date.slice(8, 10)}日 星期${WEEK[sel.weekday]}`} sub={`农历${sel.lunar}${sel.jieQi ? "・" + sel.jieQi : ""}`} />
+                    <ScoreTile
+                      lab="本命"
+                      num={shortLabel(sel)}
+                      sub={sel.type.label}
+                      eyebrow="今天对你"
+                      verdict={sel.type.negative ? "要小心" : sel.type.tags.length ? "吉日" : "平日"}
+                      tone={sel.type.negative ? "bad" : sel.type.tags.length ? "good" : "flat"}
+                      note={dayMeaning(sel)}
+                    />
+                  </>
+                }
+              />
             </div>
           )}
 
@@ -380,8 +413,10 @@ export default function DailyCalendar() {
           >
             {icsLoading ? "准备中…" : `下载${year}年全年日历（.ics，可导入手机日历）`}
           </button>
+          </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

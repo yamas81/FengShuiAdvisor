@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getPersonalDirections, type Pillar, type PersonalDirectionsResponse, type FamilyMember } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
+import { StepHead } from "./GLayout";
 
 const COMPASS_AREAS: Record<string, string> = {
   NW: "nw", N: "n", NE: "ne", W: "w", E: "e", SW: "sw", S: "s", SE: "se",
@@ -177,11 +178,15 @@ export default function PersonalDirections() {
   }
 
   return simplify(
-    <div className="max-w-3xl mx-auto w-full px-6 py-7">
+    <div className="max-w-3xl mx-auto w-full px-6 py-7 g-page">
       <h2 className="text-base font-semibold mb-1">個人吉方</h2>
       <p className="text-xs opacity-60 mb-6">输入出生日期、时间与性别，计算八字四柱、贵人驿马桃花文昌方位与八宅24山吉凶方。</p>
 
-      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
+      {/* 新版 layout (owner 2026-12-20): ① 生辰 + ② 命卦 left, ③ 八字與吉星 right (≥1024px), the direction charts and
+          explanations full width below; one column on phones. Classic: g-grid / g-contents are plain blocks. */}
+      <div className="g-grid g-pd">
+      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3 g-step g-c1">
+        <StepHead n={1} title="你的生辰" sub="选家庭成员或输入出生日期、时间与性别。" />
         <MemberPicker onSelect={handleMemberSelect} />
         <div className="flex gap-3">
           <div className="flex-1">
@@ -239,11 +244,17 @@ export default function PersonalDirections() {
         </button>
       </div>
 
+      {!result && (
+        <div hidden className="g-only g-step g-c2">
+          <StepHead n={2} title="你的吉方" sub="按「计算」后，这里会出现你的命卦、八字、贵人驿马桃花文昌和八宅吉凶方。" />
+        </div>
+      )}
       {result && (
-        <div className="mt-6 space-y-5">
+        <div className="mt-6 space-y-5 g-contents">
           {/* 個人資料（含八字圖表） */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">個人資料</p>
+          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step g-c2 g-rowspan2">
+            <StepHead n={3} title="你的八字與吉星" sub="貴人、驛馬、桃花、文昌落在哪個方位。" />
+            <p className="text-xs opacity-60 mb-3 c-only">個人資料</p>
             <div className="grid grid-cols-2 gap-3 text-sm mb-4">
               <div><span className="opacity-60">農曆：</span>{result.baziChart.lunarDateStr}</div>
               <div><span className="opacity-60">生肖：</span>{result.baziChart.zodiac}</div>
@@ -274,8 +285,9 @@ export default function PersonalDirections() {
           </div>
 
           {/* 命卦 */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 flex items-center gap-5">
-            <div className="text-3xl font-semibold text-seal">{result.personalDirections.gua}</div>
+          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 flex items-center gap-5 g-step g-c1 g-gua-card">
+            <StepHead n={2} title="你的命卦" sub="決定你的四吉方、四凶方。" />
+            <div className="text-3xl font-semibold text-seal g-gua">{result.personalDirections.gua}</div>
             <div>
               <p className="text-sm font-medium">{result.personalDirections.guaStarName}星命</p>
               <p className="text-xs opacity-60">{result.personalDirections.guaTrigram}卦</p>
@@ -284,9 +296,10 @@ export default function PersonalDirections() {
           </div>
 
           {/* 個人吉凶方配24山 + 流年九星飛星圖, side by side */}
-          <div className="grid sm:grid-cols-2 gap-5">
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">個人吉凶方配24山</p>
+          <div className="grid sm:grid-cols-2 gap-5 g-span2">
+          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
+            <StepHead n={4} title="個人吉凶方" sub="綠色是你的吉方，紅色要避開。" />
+            <p className="text-xs opacity-60 mb-3 c-only">個人吉凶方配24山</p>
             <div
               className="grid gap-2 max-w-md mx-auto"
               style={{
@@ -330,8 +343,9 @@ export default function PersonalDirections() {
           </div>
 
           {/* 流年九星飛星圖 */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">
+          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
+            <StepHead n={5} title={`${result.annualFlyingStars.year}年 流年飛星`} sub={`中宮：${result.annualFlyingStars.centerName}${result.annualFlyingStars.center}`} />
+            <p className="text-xs opacity-60 mb-3 c-only">
               {result.annualFlyingStars.year}年 流年九星飛星圖（中宮：{result.annualFlyingStars.centerName}
               {result.annualFlyingStars.center}）
             </p>
@@ -389,8 +403,9 @@ export default function PersonalDirections() {
           </div>
 
           {/* 四吉方/四凶方 explanation */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">方位吉凶解說</p>
+          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step g-span2">
+            <StepHead title="方位吉凶解說" />
+            <p className="text-xs opacity-60 mb-3 c-only">方位吉凶解說</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-jade dark:text-jadeDark mb-2">四吉方</p>
@@ -424,8 +439,9 @@ export default function PersonalDirections() {
           </div>
 
           {/* 九星吉凶 reference */}
-          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">九星吉凶（參考）</p>
+          <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step g-span2">
+            <StepHead title="九星吉凶（參考）" />
+            <p className="text-xs opacity-60 mb-3 c-only">九星吉凶（參考）</p>
             <div className="grid sm:grid-cols-3 gap-2">
               {Object.entries(result.nineStars).map(([name, m]) => (
                 <div
@@ -444,6 +460,7 @@ export default function PersonalDirections() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
