@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诸葛测 · 墨绿主题预览 (2026-12-20)</title>
+<!--
+  Theme preview for the owner (2026-12-20): our own pages (擇日 / 找良辰吉日, 每日通勝, 八字全解, 個人吉方)
+  restyled in a dark-green "glass card" look the owner liked from another app's screenshot. Only the visual
+  language is borrowed (dark green, numbered gold step badges, mint primary button, big bold headings,
+  rounded translucent cards); all content, names and wording are ours. Sample data is invented (樣本A),
+  not a real chart. Static, self-contained, no external dependencies.
+-->
+<style>
+  :root {
+    --bg0: #0a1915;
+    --bg1: #0f2620;
+    --card: rgba(34, 66, 55, .55);
+    --card2: rgba(22, 46, 38, .75);
+    --line: rgba(150, 210, 180, .16);
+    --text: #e9f2ed;
+    --muted: #93ab9f;
+    --mint: #6fe0b4;
+    --mintInk: #0b2a20;
+    --gold: #f3b443;
+    --goldSoft: rgba(243, 180, 67, .14);
+    --red: #ff6b5c;
+    --redSoft: rgba(255, 107, 92, .14);
+    --jade: #7fd9a8;
+    --jadeSoft: rgba(127, 217, 168, .14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--text);
+    background: radial-gradient(1200px 700px at 15% -10%, #1d4a3c 0%, transparent 60%),
+                radial-gradient(900px 600px at 110% 10%, #173d31 0%, transparent 55%),
+                linear-gradient(180deg, var(--bg1), var(--bg0));
+    min-height: 100vh;
+  }
+  .note {
+    max-width: 1180px; margin: 18px auto 0; padding: 12px 16px; border-radius: 14px;
+    background: var(--goldSoft); border: 1px solid rgba(243,180,67,.35); font-size: 13px; line-height: 1.6; color: #f6dca8;
+  }
+  /* header */
+  header {
+    max-width: 1180px; margin: 0 auto; padding: 18px 16px 6px;
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #2c6a55, #173b30); border: 1px solid var(--line); font-weight: 800; color: var(--gold);
+  }
+  .brand b { font-size: 17px; letter-spacing: .05em; }
+  .brand small { display: block; font-size: 11px; color: var(--muted); }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  nav a {
+    padding: 7px 13px; border-radius: 999px; font-size: 13px; color: var(--muted); text-decoration: none;
+    border: 1px solid transparent;
+  }
+  nav a.on { color: var(--mintInk); background: var(--mint); font-weight: 700; }
+  nav a:not(.on):hover { border-color: var(--line); color: var(--text); }
+  .pill { font-size: 12px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 10px 16px 60px; }
+  .sectionTitle { margin: 34px 4px 12px; font-size: 12px; letter-spacing: .25em; color: var(--jade); text-transform: uppercase; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } nav { margin-left: 0; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 22px;
+    backdrop-filter: blur(10px); box-shadow: 0 20px 50px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .inner { background: var(--card2); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+  .badge {
+    flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(160deg, #ffd27a, var(--gold)); color: #3a2604; font-weight: 800; font-size: 22px;
+    box-shadow: 0 0 22px rgba(243,180,67,.35);
+  }
+  .step h3 { margin: 2px 0 3px; font-size: 17px; }
+  .step p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .eyebrow { font-size: 11px; letter-spacing: .2em; color: var(--jade); font-weight: 700; }
+  .big { font-size: 54px; font-weight: 900; line-height: 1.05; margin: 4px 0 2px; letter-spacing: .02em; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .tiny { font-size: 10.5px; color: var(--muted); opacity: .85; }
+
+  label.f { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; }
+  .input {
+    width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(6, 20, 16, .55); color: var(--text); font-size: 14px;
+  }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { padding: 7px 12px; border-radius: 12px; font-size: 12.5px; border: 1px solid var(--line); color: var(--text); background: rgba(6,20,16,.35); }
+  .chip.on { background: var(--goldSoft); border-color: rgba(243,180,67,.6); color: var(--gold); font-weight: 700; }
+  .btn {
+    display: block; width: 100%; text-align: center; padding: 14px; border-radius: 16px; border: 0; font-size: 15px; font-weight: 800;
+    background: linear-gradient(180deg, #8ff0c8, var(--mint)); color: var(--mintInk); box-shadow: 0 8px 26px rgba(111,224,180,.25);
+  }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; font-weight: 600; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+  .box { width: 18px; height: 18px; border-radius: 6px; border: 1px solid var(--mint); display: grid; place-items: center; font-size: 12px; color: var(--mintInk); background: var(--mint); }
+  .box.off { background: transparent; }
+
+  /* result list */
+  .hit { display: block; margin-top: 10px; }
+  .hit .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+  .hit .date { font-size: 17px; font-weight: 800; }
+  .tag { font-size: 11.5px; padding: 3px 8px; border-radius: 8px; font-weight: 700; }
+  .t-good { background: var(--jadeSoft); color: var(--jade); }
+  .t-bad { background: var(--redSoft); color: var(--red); }
+  .t-flat { background: rgba(255,255,255,.06); color: var(--muted); }
+  .t-gold { color: var(--gold); }
+  .hit.open { border-color: rgba(243,180,67,.55); box-shadow: 0 0 0 1px rgba(243,180,67,.25) inset; }
+  .tabs { display: flex; gap: 6px; margin: 12px 0 10px; }
+
+  /* score panel like a PR tile */
+  .score { display: flex; gap: 16px; align-items: stretch; }
+  .tile {
+    flex: none; width: 140px; border-radius: 18px; padding: 14px 10px; text-align: center;
+    background: linear-gradient(170deg, rgba(243,180,67,.18), rgba(243,180,67,.04)); border: 1px solid rgba(243,180,67,.4);
+  }
+  .tile .lab { font-size: 13px; font-weight: 800; color: #f6dca8; }
+  .tile .num { font-size: 56px; font-weight: 900; line-height: 1; margin: 6px 0; }
+  .verdict { font-size: 22px; font-weight: 900; color: var(--jade); margin: 4px 0; }
+  .banner {
+    margin-top: 14px; border-radius: 18px; padding: 16px; text-align: center; font-size: 17px; font-weight: 800; line-height: 1.6;
+    background: linear-gradient(180deg, rgba(243,180,67,.12), rgba(243,180,67,.04)); border: 1px solid rgba(243,180,67,.45);
+  }
+  .banner em { font-style: normal; color: var(--gold); }
+
+  /* calendar */
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+  .cal .h { font-size: 11px; color: var(--muted); padding-bottom: 4px; }
+  .cell { border-radius: 12px; padding: 7px 0 6px; background: rgba(6,20,16,.35); border: 1px solid transparent; }
+  .cell .d { font-size: 15px; font-weight: 700; }
+  .cell .l { font-size: 9.5px; color: var(--muted); }
+  .cell .t { display: inline-block; margin-top: 3px; font-size: 10px; padding: 1px 5px; border-radius: 6px; font-weight: 700; }
+  .cell .j { font-size: 9.5px; margin-top: 2px; color: var(--muted); }
+  .cell .j.hd { color: var(--gold); }
+  .cell.sel { border-color: var(--gold); background: rgba(243,180,67,.10); box-shadow: 0 0 18px rgba(243,180,67,.18); }
+  .cell.today { border-color: rgba(111,224,180,.5); }
+
+  /* bazi pillars */
+  .pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
+  .pil { border-radius: 16px; background: rgba(6,20,16,.45); border: 1px solid var(--line); padding: 10px 4px; }
+  .pil .pos { font-size: 11px; color: var(--muted); }
+  .pil .ss { font-size: 11px; color: var(--jade); margin-top: 6px; }
+  .pil .ch { font-size: 40px; font-weight: 900; line-height: 1.15; }
+  .pil.dm { border-color: rgba(243,180,67,.6); background: rgba(243,180,67,.08); }
+  .wx-wood { color: #7fd99a; } .wx-fire { color: #ff7b67; } .wx-earth { color: #e7b86a; } .wx-metal { color: #e9eef0; } .wx-water { color: #6fb8ff; }
+  .bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 6px; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kv .inner b { display: block; font-size: 18px; margin-top: 3px; }
+
+  /* compass */
+  .compassWrap { display: grid; place-items: center; padding: 6px 0 2px; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(255,255,255,.25); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: var(--muted); }
+  .termline { font-size: 10.5px; color: var(--muted); opacity: .8; margin-top: 10px; }
+  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <b>预览说明（2026-12-20）</b>：这是把我们自己的页面套上「墨绿玻璃卡片」风格的草图，只借用视觉风格（深绿底、半透明圆角卡片、金色编号步骤、薄荷绿主按钮、大号粗标题），内容、文字和功能都是我们的。示例数据是虚构的（样本A），不是真实命盘。这只是静态预览，还没改动网站。
+</div>
+
+<header>
+  <div class="brand">
+    <div class="logo">诸</div>
+    <div><b>诸葛测</b><small>风水 · 八字 · 奇门 · 易经</small></div>
+  </div>
+  <nav>
+    <a href="#">问答</a>
+    <a href="#bazi">八字全解</a>
+    <a href="#">合婚判断法</a>
+    <a href="#cal">每日通胜</a>
+    <a href="#dir">个人吉方</a>
+    <a href="#">风水鉴定</a>
+    <a href="#zeri" class="on">择日</a>
+    <a href="#">易经起卦</a>
+    <a href="#">奇门排盘</a>
+    <a href="#">家庭成员</a>
+  </nav>
+  <span class="pill">☾ 深色</span>
+</header>
+
+<main>
+
+  <!-- ================= 择日 / 找良辰吉日 ================= -->
+  <div class="sectionTitle" id="zeri">择日 · 找良辰吉日</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="step">
+        <div class="badge">1</div>
+        <div>
+          <h3>谁要用这个日子？</h3>
+          <p>最多 5 位，一起找对每个人都合适的日子。和任何一位相冲、三杀、三刑的日子会自动排除。</p>
+        </div>
+      </div>
+
+      <div class="inner" style="margin-bottom:10px">
+        <div class="row" style="margin-bottom:8px">
+          <div><label class="f">称呼</label><div class="input">样本A</div></div>
+          <div><label class="f">家庭成员</label><div class="input">样本A ▾</div></div>
+        </div>
+        <div class="row">
+          <div><label class="f">出生日期</label><div class="input muted">年 / 月 / 日</div></div>
+          <div><label class="f">出生时间</label><div class="input muted">时 : 分</div></div>
+        </div>
+      </div>
+      <div class="inner" style="margin-bottom:10px">
+        <div class="row">
+          <div><label class="f">称呼</label><div class="input">样本B</div></div>
+          <div><label class="f">家庭成员</label><div class="input">样本B ▾</div></div>
+        </div>
+      </div>
+      <div class="btn ghost" style="margin-bottom:18px">＋ 再加一位（最多 5 位）</div>
+
+      <div class="step" style="margin-bottom:10px">
+        <div class="badge">2</div>
+        <div><h3>要做什么？</h3><p>安床、搬家、开业、上招牌用课程的通胜择日法（最严）；其他用途按通书一般说法加本命吉凶。</p></div>
+      </div>
+      <div class="chips" style="margin-bottom:12px">
+        <span class="chip on">搬家／入宅</span><span class="chip">安床</span><span class="chip">开市／开业</span><span class="chip">上招牌</span>
+        <span class="chip">结婚</span><span class="chip">订婚／提亲</span><span class="chip">签约／交易</span><span class="chip">收款／纳财</span><span class="chip">出行</span><span class="chip">动土／装修</span><span class="chip">看病</span><span class="chip">理发</span><span class="chip">祭祀／祈福</span><span class="chip">不限</span>
+      </div>
+      <label class="f">建除（可多选，不选＝不限）</label>
+      <div class="chips" style="margin-bottom:12px">
+        <span class="chip">建</span><span class="chip">除</span><span class="chip">满</span><span class="chip">平</span><span class="chip on">定</span><span class="chip">执</span>
+        <span class="chip">破</span><span class="chip">危</span><span class="chip on">成</span><span class="chip">收</span><span class="chip on">开</span><span class="chip">闭</span>
+      </div>
+      <div class="check"><span class="box">✓</span>只要黄道吉日</div>
+      <div class="check"><span class="box off"></span>只要对每一位本命都吉的日子（财・缘・贵・康）</div>
+      <div class="check" style="margin-bottom:16px"><span class="muted">范围</span><span class="chip">未来 3 个月 ▾</span></div>
+      <div class="btn">搜索</div>
+    </div>
+
+    <div class="card">
+      <div class="step">
+        <div class="badge">3</div>
+        <div><h3>找到的日子</h3><p>点一天看每个人的详情。★ ＝ 对每一位本命都吉。</p></div>
+      </div>
+
+      <div class="score">
+        <div class="tile">
+          <div class="lab">找到</div>
+          <div class="num">7</div>
+          <div class="tiny">天 · 未来 3 个月</div>
+        </div>
+        <div style="flex:1">
+          <div class="eyebrow">结果摘要</div>
+          <div class="verdict">2 天对两位都吉</div>
+          <div class="small muted" style="line-height:1.6">另有 4 天是黑道日；3 天和样本B相冲或三杀，不建议用。</div>
+        </div>
+      </div>
+
+      <div class="banner">最推荐：<em>1月9日（星期五）</em><br>成日・黄道，两位都是吉日</div>
+
+      <div class="inner hit open" style="margin-top:14px">
+        <div class="top">
+          <span class="date"><span class="t-gold">★ </span>1月9日 星期五</span>
+          <span class="small muted">农历十一月廿一</span>
+          <span class="small t-gold">成日・黄道</span>
+          <span class="small muted">吉时 辰巳申</span>
+        </div>
+        <div class="chips" style="margin-top:8px">
+          <span class="tag t-good">样本A 旺财人缘</span><span class="tag t-good">样本B 贵人</span>
+        </div>
+        <div class="small" style="margin-top:10px"><span class="muted">大家都合适的吉时 </span>辰时 07-09、巳时 09-11、申时 15-17</div>
+        <div class="tabs"><span class="chip on">样本A</span><span class="chip">样本B</span></div>
+        <div class="small" style="line-height:1.7">财气旺，适合谈生意、成交、收款、处理钱的事。人和的一天，适合聚会、合作、联络感情、请人帮忙。</div>
+        <div class="row small" style="margin-top:8px">
+          <div><span class="muted">今日颜色</span><br><span class="swatch" style="background:#e7b86a"></span>土 <span class="swatch" style="background:#ff7b67"></span>火 <span class="swatch" style="background:#6fb8ff"></span>水</div>
+          <div><span class="muted">你的用神颜色</span><br><span class="swatch" style="background:#e9eef0"></span>金 <span class="swatch" style="background:#e7b86a"></span>土</div>
+        </div>
+        <div class="termline">术语：乙巳年 己丑月 乙卯日・成日・值神明堂 …（可做成仅管理员可见）</div>
+      </div>
+
+      <div class="inner hit">
+        <div class="top">
+          <span class="date">1月14日 星期三</span><span class="small muted">农历十一月廿六</span>
+          <span class="small t-gold">定日・黄道</span><span class="small muted">吉时 寅卯午</span>
+        </div>
+        <div class="chips" style="margin-top:8px"><span class="tag t-good">样本A 健康</span><span class="tag t-flat">样本B 平</span></div>
+      </div>
+      <div class="inner hit">
+        <div class="top">
+          <span class="date"><span class="t-gold">★ </span>1月21日 星期三</span><span class="small muted">农历十二月初三</span>
+          <span class="small t-gold">开日・黄道</span><span class="small muted">吉时 子丑辰</span>
+        </div>
+        <div class="chips" style="margin-top:8px"><span class="tag t-good">样本A 贵人</span><span class="tag t-good">样本B 人缘</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 每日通勝 ================= -->
+  <div class="sectionTitle" id="cal">每日通胜</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="step">
+        <div class="badge">1</div>
+        <div><h3>2026年1月</h3><p>按你的生辰，看每天对你是吉是凶。点日子看详情。</p></div>
+      </div>
+      <div class="cal">
+        <div class="h">日</div><div class="h">一</div><div class="h">二</div><div class="h">三</div><div class="h">四</div><div class="h">五</div><div class="h">六</div>
+        <div></div><div></div><div></div><div></div>
+        <div class="cell"><div class="d">1</div><div class="l">十三</div><span class="t t-flat">平</span><div class="j">除</div></div>
+        <div class="cell"><div class="d">2</div><div class="l">十四</div><span class="t t-good">财</span><div class="j hd">满</div></div>
+        <div class="cell"><div class="d">3</div><div class="l">十五</div><span class="t t-bad">冲</span><div class="j">平</div></div>
+        <div class="cell"><div class="d">4</div><div class="l">十六</div><span class="t t-good">缘</span><div class="j hd">定</div></div>
+        <div class="cell"><div class="d">5</div><div class="l">小寒</div><span class="t t-flat">平</span><div class="j">定</div></div>
+        <div class="cell"><div class="d">6</div><div class="l">十八</div><span class="t t-good">贵</span><div class="j hd">执</div></div>
+        <div class="cell today"><div class="d">7</div><div class="l">十九</div><span class="t t-bad">杀</span><div class="j">破</div></div>
+        <div class="cell"><div class="d">8</div><div class="l">二十</div><span class="t t-flat">平</span><div class="j">危</div></div>
+        <div class="cell sel"><div class="d">9</div><div class="l">廿一</div><span class="t t-good">财缘</span><div class="j hd">成</div></div>
+        <div class="cell"><div class="d">10</div><div class="l">廿二</div><span class="t t-good">康</span><div class="j">收</div></div>
+        <div class="cell"><div class="d">11</div><div class="l">廿三</div><span class="t t-flat">平</span><div class="j hd">开</div></div>
+        <div class="cell"><div class="d">12</div><div class="l">廿四</div><span class="t t-bad">刑</span><div class="j">闭</div></div>
+        <div class="cell"><div class="d">13</div><div class="l">廿五</div><span class="t t-flat">平</span><div class="j hd">建</div></div>
+        <div class="cell"><div class="d">14</div><div class="l">廿六</div><span class="t t-good">康</span><div class="j hd">除</div></div>
+      </div>
+      <p class="tiny" style="margin-top:10px">绿＝吉（财・缘・贵・康）　红＝要小心　底下小字＝建除（<span class="t-gold">金色＝黄道</span>）</p>
+    </div>
+
+    <div class="card">
+      <div class="step">
+        <div class="badge">2</div>
+        <div><h3>1月9日 星期五</h3><p>农历十一月廿一</p></div>
+      </div>
+      <div class="score">
+        <div class="tile"><div class="lab">本命</div><div class="num" style="font-size:40px">财缘</div><div class="tiny">旺财・人缘</div></div>
+        <div style="flex:1">
+          <div class="eyebrow">今天对你</div>
+          <div class="verdict">吉日</div>
+          <div class="small muted" style="line-height:1.6">财气旺，适合谈生意、成交、收款；也是人和的一天，适合聚会、合作、请人帮忙。</div>
+        </div>
+      </div>
+      <div class="kv" style="margin-top:14px">
+        <div class="inner"><span class="small muted">适合</span><b style="font-size:14px">交易、纳财、会友、入宅</b></div>
+        <div class="inner"><span class="small muted">不适合</span><b style="font-size:14px">动土、安葬</b></div>
+      </div>
+      <div class="kv" style="margin-top:10px; grid-template-columns:1fr 1fr 1fr; text-align:center">
+        <div class="inner"><span class="small muted">喜神</span><b>东北</b></div>
+        <div class="inner"><span class="small muted">财神</span><b>东南</b></div>
+        <div class="inner"><span class="small muted">贵神</span><b>西南</b></div>
+      </div>
+      <div class="btn ghost" style="margin-top:14px">下载 2026 年全年日历（.ics）</div>
+    </div>
+  </div>
+
+  <!-- ================= 八字全解 ================= -->
+  <div class="sectionTitle" id="bazi">八字全解</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="step">
+        <div class="badge">1</div>
+        <div><h3>我是谁</h3><p>点任何一个字，看它对你代表什么。</p></div>
+      </div>
+      <div class="eyebrow">日主</div>
+      <div class="big">辛金</div>
+      <div class="small muted" style="margin-bottom:14px">珠宝首饰般的个性：细致、讲究、重面子</div>
+      <div class="pillars">
+        <div class="pil"><div class="pos">时柱</div><div class="ss">正财</div><div class="ch wx-wood">甲</div><div class="ch wx-fire">午</div></div>
+        <div class="pil dm"><div class="pos">日柱</div><div class="ss">日主</div><div class="ch wx-metal">辛</div><div class="ch wx-earth">丑</div></div>
+        <div class="pil"><div class="pos">月柱</div><div class="ss">正印</div><div class="ch wx-earth">戊</div><div class="ch wx-water">子</div></div>
+        <div class="pil"><div class="pos">年柱</div><div class="ss">七杀</div><div class="ch wx-fire">丁</div><div class="ch wx-metal">酉</div></div>
+      </div>
+      <p class="tiny" style="margin-top:8px">（虚构的示例命盘）</p>
+    </div>
+
+    <div class="card">
+      <div class="step">
+        <div class="badge">2</div>
+        <div><h3>五行强弱</h3><p>先看日主分数，再看用神。</p></div>
+      </div>
+      <div class="score">
+        <div class="tile"><div class="lab">日主</div><div class="num">4.6</div><div class="tiny">分 · 满分 8</div></div>
+        <div style="flex:1">
+          <div class="eyebrow">判断</div>
+          <div class="verdict">身强</div>
+          <div class="small muted" style="line-height:1.6">你的底子够，能扛事。用神是 <b style="color:var(--text)">水、木、火</b>：多用这些颜色、方位和行业。</div>
+        </div>
+      </div>
+      <div style="margin-top:16px; display:grid; gap:9px" class="small">
+        <div class="row" style="align-items:center"><span style="flex:none;width:28px" class="wx-metal">金</span><div class="bar"><i style="width:34%;background:#e9eef0"></i></div><span style="flex:none;width:34px;text-align:right">2.7</span></div>
+        <div class="row" style="align-items:center"><span style="flex:none;width:28px" class="wx-earth">土</span><div class="bar"><i style="width:24%;background:#e7b86a"></i></div><span style="flex:none;width:34px;text-align:right">1.9</span></div>
+        <div class="row" style="align-items:center"><span style="flex:none;width:28px" class="wx-fire">火</span><div class="bar"><i style="width:20%;background:#ff7b67"></i></div><span style="flex:none;width:34px;text-align:right">1.6</span></div>
+        <div class="row" style="align-items:center"><span style="flex:none;width:28px" class="wx-water">水</span><div class="bar"><i style="width:12%;background:#6fb8ff"></i></div><span style="flex:none;width:34px;text-align:right">1.0</span></div>
+        <div class="row" style="align-items:center"><span style="flex:none;width:28px" class="wx-wood">木</span><div class="bar"><i style="width:10%;background:#7fd99a"></i></div><span style="flex:none;width:34px;text-align:right">0.8</span></div>
+      </div>
+      <div class="banner" style="font-size:15px">财富能量：<em>金</em>　·　贵家康能量：<em>水</em></div>
+    </div>
+  </div>
+
+  <!-- ================= 個人吉方 ================= -->
+  <div class="sectionTitle" id="dir">个人吉方</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="step">
+        <div class="badge">1</div>
+        <div><h3>你的二十四山吉方</h3><p>贵人、驿马、桃花、文昌在罗盘上的位置。</p></div>
+      </div>
+      <div class="compassWrap">
+        <svg width="300" height="300" viewBox="-150 -150 300 300">
+          <defs>
+            <radialGradient id="g" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#2d6a55"/><stop offset="100%" stop-color="#143429"/>
+            </radialGradient>
+          </defs>
+          <circle r="140" fill="none" stroke="rgba(150,210,180,.35)" stroke-width="1.5"/>
+          <circle r="132" fill="url(#g)"/>
+          <g id="spokes"></g>
+          <circle r="46" fill="#f1f5f2"/>
+          <text y="-4" text-anchor="middle" font-size="12" fill="#0b2a20">个人吉方</text>
+          <text y="16" text-anchor="middle" font-size="14" fill="#0b2a20" font-weight="800">样本A</text>
+          <g id="labels" font-size="12" font-weight="700"></g>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--gold)"></span>贵人</span>
+        <span><span class="swatch" style="background:var(--mint)"></span>驿马</span>
+        <span><span class="swatch" style="background:#ff8fb0"></span>桃花</span>
+        <span><span class="swatch" style="background:#6fb8ff"></span>文昌</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step">
+        <div class="badge">2</div>
+        <div><h3>怎么用</h3><p>先看结果，再点每个方位看白话解释。</p></div>
+      </div>
+      <div class="banner">你的<em>贵人方</em>在 <em>西南、东北</em><br>重要会面可以坐在这两个方位</div>
+      <div class="kv" style="margin-top:14px">
+        <div class="inner"><span class="small muted">驿马（变动、出行）</span><b>东北・寅</b></div>
+        <div class="inner"><span class="small muted">桃花（人缘、感情）</span><b>正西・酉</b></div>
+        <div class="inner"><span class="small muted">文昌（读书、考试）</span><b>东南・巳</b></div>
+        <div class="inner"><span class="small muted">贵人（帮助、提携）</span><b>西南・未</b></div>
+      </div>
+      <div class="btn" style="margin-top:16px">点不同方位看解释 →</div>
+    </div>
+  </div>
+
+  <footer>诸葛测 · 墨绿主题预览 · 仅供参考，网站尚未改动</footer>
+</main>
+
+<script>
+  // Draw the 24-mountain compass (spokes + labels) for the preview.
+  const MOUNTAINS = ["子","癸","丑","艮","寅","甲","卯","乙","辰","巽","巳","丙","午","丁","未","坤","申","庚","酉","辛","戌","乾","亥","壬"];
+  const MARK = { 未: "#f3b443", 丑: "#f3b443", 寅: "#6fe0b4", 酉: "#ff8fb0", 巳: "#6fb8ff" };
+  const sp = document.getElementById("spokes"), lb = document.getElementById("labels");
+  const NS = "http://www.w3.org/2000/svg";
+  MOUNTAINS.forEach((m, i) => {
+    // 子 at the bottom (south up is not used here; north = bottom like a floor plan read from the door)
+    const a = (i * 15 + 180) * Math.PI / 180;
+    const x1 = Math.sin(a) * 60, y1 = -Math.cos(a) * 60, x2 = Math.sin(a) * 104, y2 = -Math.cos(a) * 104;
+    const l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+    l.setAttribute("stroke", i % 2 ? "rgba(6,20,16,.55)" : "rgba(6,20,16,.8)"); l.setAttribute("stroke-width", "14"); l.setAttribute("stroke-linecap", "round");
+    sp.appendChild(l);
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", Math.sin(a) * 120); t.setAttribute("y", -Math.cos(a) * 120 + 4);
+    t.setAttribute("text-anchor", "middle"); t.setAttribute("fill", MARK[m] || "rgba(233,242,237,.7)");
+    t.textContent = m;
+    lb.appendChild(t);
+    if (MARK[m]) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", Math.sin(a) * 120); c.setAttribute("cy", -Math.cos(a) * 120);
+      c.setAttribute("r", 11); c.setAttribute("fill", "none"); c.setAttribute("stroke", MARK[m]); c.setAttribute("stroke-width", 1.5);
+      lb.appendChild(c);
+    }
+  });
+</script>
+</body>
+</html>

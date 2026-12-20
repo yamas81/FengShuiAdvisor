@@ -21,3 +21,97 @@ input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
   filter: invert(0.8);
 }
+
+/* ===================================================================================================
+   新版 墨绿 look (owner 2026-12-20; preview Docs/previews/theme_dark_green_2026-12-20.html).
+   Active only with html.theme-green (set together with .dark by lib/theme.ts); the classic theme is
+   untouched. Overrides the Tailwind utility classes the components already use, so no component
+   changes are needed. Every selector starts with html.theme-green so it beats Tailwind's
+   `.dark .dark\:x` specificity. Only colours, radii and shadows change: no layout, no text.
+   =================================================================================================== */
+html.theme-green {
+  --g-text: #e9f2ed;
+  --g-muted: #93ab9f;
+  --g-line: rgba(150, 210, 180, 0.16);
+  --g-card: rgba(34, 66, 55, 0.55);
+  --g-well: rgba(6, 20, 16, 0.5);
+  --g-mint: #6fe0b4;
+  --g-mint-ink: #0b2a20;
+  --g-gold: #f3b443;
+  --g-red: #ff6b5c;
+  --g-jade: #7fd9a8;
+  color-scheme: dark;
+}
+html.theme-green body {
+  background: radial-gradient(1200px 700px at 15% -10%, #1d4a3c 0%, transparent 60%),
+    radial-gradient(900px 600px at 110% 10%, #173d31 0%, transparent 55%),
+    linear-gradient(180deg, #0f2620, #0a1915);
+  background-attachment: fixed;
+  background-color: #0a1915;
+}
+
+/* Page background: let the body gradient show through the app shell. */
+html.theme-green #root > div.dark\:bg-ink,
+html.theme-green #root > div > div.dark\:bg-ink { background-color: transparent; }
+/* Other ink surfaces (inputs, wells, menus) become a dark green well. */
+html.theme-green .dark\:bg-ink { background-color: var(--g-well); }
+html.theme-green .dark\:bg-ink\/95 { background-color: rgba(10, 25, 21, 0.92); }
+html.theme-green .dark\:text-paper { color: var(--g-text); }
+
+/* Cards: translucent green glass, bigger radius, soft shadow. */
+html.theme-green .dark\:bg-panel,
+html.theme-green .dark\:bg-panel\/95 {
+  background-color: var(--g-card);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+html.theme-green .dark\:bg-panel.rounded-lg.p-5,
+html.theme-green .dark\:bg-panel.rounded-lg.p-4 {
+  border-radius: 22px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+html.theme-green .rounded-lg { border-radius: 12px; }
+
+/* Lines */
+html.theme-green .dark\:border-white\/10,
+html.theme-green .dark\:border-white\/5,
+html.theme-green .dark\:divide-white\/5 > * + * { border-color: var(--g-line); }
+
+/* Headings a little bigger and bolder. */
+html.theme-green main h2 { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.02em; }
+
+/* Main action buttons (solid seal, no border): mint. Selected chips (seal + border-seal): gold. */
+html.theme-green .bg-seal.text-white:not(.border-seal) {
+  background: linear-gradient(180deg, #8ff0c8, var(--g-mint));
+  color: var(--g-mint-ink);
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(111, 224, 180, 0.22);
+}
+html.theme-green .bg-seal.border-seal {
+  background-color: rgba(243, 180, 67, 0.14);
+  border-color: rgba(243, 180, 67, 0.6);
+  color: var(--g-gold);
+  font-weight: 700;
+}
+html.theme-green .border-seal:not(.bg-seal) { border-color: rgba(243, 180, 67, 0.6); }
+html.theme-green .hover\:border-seal:hover,
+html.theme-green .focus\:border-seal:focus { border-color: var(--g-mint); }
+
+/* Status colours */
+html.theme-green .text-seal { color: var(--g-red); }
+html.theme-green .bg-seal\/10,
+html.theme-green .bg-seal\/15 { background-color: rgba(255, 107, 92, 0.14); }
+html.theme-green .bg-seal\/5 { background-color: rgba(255, 107, 92, 0.08); }
+html.theme-green .dark\:text-jadeDark { color: var(--g-jade); }
+html.theme-green .bg-jade\/10,
+html.theme-green .dark\:bg-jade\/15 { background-color: rgba(127, 217, 168, 0.14); }
+html.theme-green .text-gold { color: var(--g-gold); }
+
+/* Desktop nav: the current tab (bg-white dark:bg-panel inside the header) becomes a mint pill. */
+html.theme-green header nav button.dark\:bg-panel {
+  background: var(--g-mint);
+  color: var(--g-mint-ink);
+  font-weight: 700;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

@@ -1,15 +1,20 @@
 import { useState } from "react";
 import { getDateSelection, type BenMingRow, type DateSelectionResponse, type FamilyMember, type SelectionPurpose } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
-import GoodDaySearch from "./GoodDaySearch";
+import { GENERAL_PURPOSES, GeneralResults, JIAN_CHU_LIST, searchGeneral, type GeneralResult, type SearchPerson } from "./GoodDaySearch";
+import { todayStr } from "./DailyCalendar";
 import { simplify } from "../lib/simplify";
 
-// 择日 card (owner 2026-12-17; title 「择日」 per owner): the course's 基础择日学 method for 1-5 people (worker lib/dateSelection.ts).
-// Plain words first; the 本命 table terms (堆禄, 进马, 箭刃…) sit in separable 「术语」 lines.
+// 择日 tab (owner 2026-12-17; title 「择日」 per owner). One form for 1-5 people (merged with 找良辰吉日, owner 2026-12-20:
+// 「the input is the same, merge 要做什么 and 用途」). The purpose decides the method:
+//  - 安床 / 搬家 / 开业 / 上招牌 → the course's 基础择日学 通勝擇日 (worker lib/dateSelection.ts: 本命 table incl. 箭刃 and
+//    回头贡杀). 嫁娶/安葬 must not use it (course), so 结婚 goes to the general search.
+//  - every other purpose (or 不限) → GoodDaySearch.tsx: general 通书 宜忌 + each person's 本命 day type.
+// 建除 / 黄道 / 「对每一位都吉」 filters apply to both. Plain words first; terms sit in separable 「术语」 lines.
 
 const PURPOSES: { key: SelectionPurpose; label: string }[] = [
+  { key: "移徙", label: "搬家／入宅" },
   { key: "安床", label: "安床" },
-  { key: "移徙", label: "搬家" },
   { key: "开市", label: "开市／开业" },
   { key: "挂匾", label: "上招牌" },
 ];
@@ -21,12 +26,10 @@ const FAMILY_PLAIN: Record<string, string> = { 人缘: "人缘好（感情、合
 const BAD_PLAIN: Record<string, string> = { 相沖: "相冲", 三殺: "三杀", 三刑: "相刑", 箭刃: "箭刃（易有损伤）", 回頭貢殺: "回头贡杀" };
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
-interface Person {
-  label: string;
-  date: string;
-  time: string;
-}
-const blank = (i: number): Person => ({ label: `第${i + 1}位`, date: "", time: "12:00" });
+type Person = SearchPerson;
+const blank = (i: number): Person => ({ label: `第${i + 1}位`, date: "", time: "12:00", isMale: true, twin: false });
+/** Purpose: a course 通勝擇日 purpose, a general one (index into GENERAL_PURPOSES), or 不限 (general, -1). */
+type Purpose = { course: SelectionPurpose } | { general: number };
 
 function families(kinds: string[]) {
   return [...new Set(kinds.map((k) => FAMILY[k]))];
@@ -67,24 +70,48 @@ function RowTable({ row, label }: { row: BenMingRow; label: string }) {
 
 export default function DateSelection() {
   const [people, setPeople] = useState<Person[]>([blank(0)]);
-  const [purpose, setPurpose] = useState<SelectionPurpose>("移徙");
+  const [purpose, setPurposeRaw] = useState<Purpose>({ course: "移徙" });
   const [months, setMonths] = useState(3);
+  const [jianChu, setJianChu] = useState<string[]>([]);
+  // Defaults per method (as each tool had before the merge): course → no 黄道 filter, good-for-everyone on;
+  // general → 黄道 only, good-for-everyone off. Reset only when switching method.
+  const [huangDaoOnly, setHuangDaoOnly] = useState(false);
   const [allGoodOnly, setAllGoodOnly] = useState(true);
   const [res, setRes] = useState<DateSelectionResponse | null>(null);
+  const [gen, setGen] = useState<GeneralResult | null>(null);
+  const [labels, setLabels] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const isCourse = "course" in purpose;
+  function setPurpose(p: Purpose) {
+    if (("course" in p) !== isCourse) {
+      setHuangDaoOnly(!("course" in p));
+      setAllGoodOnly("course" in p);
+    }
+    setPurposeRaw(p);
+  }
   const update = (i: number, patch: Partial<Person>) => setPeople((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
   async function search() {
     if (people.some((p) => !p.date)) {
-      setErr("请输入每一位的出生日期");
+      setErr(people.length > 1 ? "请输入每一位的出生日期" : "请输入出生日期");
       return;
     }
     setBusy(true);
     setErr(null);
+    setRes(null);
+    setGen(null);
     try {
-      setRes(await getDateSelection(people.map((p) => `${p.date}T${p.time}:00`), purpose, months));
+      setLabels(people.map((p) => p.label));
+      if ("course" in purpose) {
+        setRes(await getDateSelection(people.map((p) => `${p.date}T${p.time}:00`), purpose.course, months));
+      } else {
+        const t = new Date();
+        const endD = new Date(t.getFullYear(), t.getMonth() + months, t.getDate());
+        const end = `${endD.getFullYear()}-${String(endD.getMonth() + 1).padStart(2, "0")}-${String(endD.getDate()).padStart(2, "0")}`;
+        setGen(await searchGeneral(people, { purpose: purpose.general, months, jianChu, huangDaoOnly, allGoodOnly, start: todayStr(), end }));
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "计算失败");
     } finally {
@@ -94,10 +121,14 @@ export default function DateSelection() {
 
   const chip = (on: boolean) => "px-2.5 py-1 rounded-lg text-xs border " + (on ? "bg-seal text-white border-seal" : "border-black/10 dark:border-white/10");
   const inputCls = "w-full bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-2 py-1.5 text-sm outline-none focus:border-seal";
-  const shown = res ? res.found.filter((d) => !allGoodOnly || d.allGood) : [];
-  const labels = res ? people.map((p) => p.label) : [];
+  // Course results, with the shared 建除 / 黄道 / everyone-good filters applied here (the worker does not filter them).
+  const matchFilters = (d: { jianChu: string; huangDao: boolean }) => (jianChu.length === 0 || jianChu.includes(d.jianChu)) && (!huangDaoOnly || d.huangDao);
+  const filtered = res ? res.found.filter(matchFilters) : [];
+  const shown = filtered.filter((d) => !allGoodOnly || d.allGood);
+  const courseLabel = isCourse ? PURPOSES.find((x) => x.key === (purpose as { course: SelectionPurpose }).course)!.label : "";
   const rejectedBy: Record<string, number> = {};
   if (res) for (const r of res.rejected) for (const x of new Set(r.reasons)) rejectedBy[x] = (rejectedBy[x] ?? 0) + 1;
+  const multi = people.length > 1;
 
   return simplify(
     <div className="max-w-3xl mx-auto w-full px-6 py-7">
@@ -105,8 +136,7 @@ export default function DateSelection() {
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3 mt-3">
       <div>
         <p className="text-xs opacity-60">
-          可以一起帮最多 5 个人选日子（家人、合伙人）：通书当天要宜，避开每个人的相冲、三杀、三刑、箭刃，再挑对每个人都吉的日子。
-          <span className="text-seal">结婚、安葬不能用这个方法。</span>
+          可以一起帮最多 5 个人选日子（家人、合伙人）：避开和任何一位相冲、三杀、三刑的日子，再挑对每个人都吉的日子。
         </p>
       </div>
 
@@ -125,11 +155,11 @@ export default function DateSelection() {
               onSelect={(m: FamilyMember | null) => {
                 if (!m) return;
                 const { date, time } = splitBirthDatetime(m.birthDatetime);
-                update(i, { label: m.name, date, time });
+                update(i, { label: m.name, date, time, isMale: m.isMale, twin: !!m.isTwinSecond });
               }}
             />
             <div className="flex gap-2">
-              <input type="date" value={p.date} onChange={(e) => update(i, { date: e.target.value })} className={inputCls} aria-label="出生日期" />
+              <input type="date" value={p.date} onChange={(e) => update(i, { date: e.target.value, twin: false })} className={inputCls} aria-label="出生日期" />
               <input type="time" value={p.time} onChange={(e) => update(i, { time: e.target.value })} className={inputCls} aria-label="出生时间" />
             </div>
           </div>
@@ -145,16 +175,47 @@ export default function DateSelection() {
         <p className="text-xs opacity-60 mb-1">要做什么</p>
         <div className="flex flex-wrap gap-1.5">
           {PURPOSES.map((x) => (
-            <button key={x.key} onClick={() => setPurpose(x.key)} className={chip(purpose === x.key)}>
+            <button key={x.key} onClick={() => setPurpose({ course: x.key })} className={chip(isCourse && (purpose as { course: SelectionPurpose }).course === x.key)}>
               {x.label}
+            </button>
+          ))}
+          {GENERAL_PURPOSES.map((x, i) => (
+            <button key={x.label} onClick={() => setPurpose({ general: i })} className={chip(!isCourse && (purpose as { general: number }).general === i)}>
+              {x.label}
+            </button>
+          ))}
+          <button onClick={() => setPurpose({ general: -1 })} className={chip(!isCourse && (purpose as { general: number }).general === -1)}>
+            不限
+          </button>
+        </div>
+        <p className="text-[11px] opacity-60 mt-1.5">
+          {isCourse
+            ? "安床、搬家、开业、上招牌用课程的通胜择日法，规则最严（也避开箭刃、回头贡杀）。"
+            : "这个用途按通书一般说法（宜忌、建除、黄道）加上每个人的本命吉凶来挑。"}
+        </p>
+      </div>
+      <div>
+        <p className="text-xs opacity-60 mb-1">建除（可多选，不选＝不限）</p>
+        <div className="flex flex-wrap gap-1.5">
+          {JIAN_CHU_LIST.map((j) => (
+            <button
+              key={j}
+              onClick={() => setJianChu((cur) => (cur.includes(j) ? cur.filter((x) => x !== j) : [...cur, j]))}
+              className={chip(jianChu.includes(j)) + " w-9 px-0"}
+            >
+              {j}
             </button>
           ))}
         </div>
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm items-center">
         <label className="flex items-center gap-1.5">
+          <input type="checkbox" checked={huangDaoOnly} onChange={(e) => setHuangDaoOnly(e.target.checked)} />
+          只要黄道吉日
+        </label>
+        <label className="flex items-center gap-1.5">
           <input type="checkbox" checked={allGoodOnly} onChange={(e) => setAllGoodOnly(e.target.checked)} />
-          只看对每个人都吉的日子
+          {multi ? "只看对每一位都吉的日子" : "只看对你本命也吉的日子"}
         </label>
         <label className="flex items-center gap-1.5">
           范围
@@ -170,6 +231,8 @@ export default function DateSelection() {
         {busy ? "计算中…" : "择日"}
       </button>
 
+      {gen && <GeneralResults res={gen} />}
+
       {res && (
         <div className="space-y-3">
           <details className="border border-black/10 dark:border-white/10 rounded-lg p-3">
@@ -182,9 +245,11 @@ export default function DateSelection() {
           </details>
 
           <p className="text-xs opacity-60">
-            找到 {shown.length} 天{allGoodOnly && res.found.length > shown.length ? `（另有 ${res.found.length - shown.length} 天不冲任何人，但不是对每个人都吉，取消勾选就会列出）` : ""}
+            找到 {shown.length} 天
+            {allGoodOnly && filtered.length > shown.length ? `（另有 ${filtered.length - shown.length} 天不冲任何人，但不是对每个人都吉，取消勾选就会列出）` : ""}
+            {res.found.length > filtered.length && `；${res.found.length - filtered.length} 天因为建除或黑道被筛掉`}
             {Object.keys(rejectedBy).length > 0 &&
-              `；通书宜${PURPOSES.find((x) => x.key === purpose)!.label}、但被排除的：` +
+              `；通书宜${courseLabel}、但被排除的：` +
                 Object.entries(rejectedBy)
                   .map(([k, n]) => {
                     const [idx, kind] = k.split(":");
@@ -201,7 +266,7 @@ export default function DateSelection() {
                   {+d.date.slice(5, 7)}月{+d.date.slice(8, 10)}日 星期{WEEK[d.weekday]}
                 </span>
                 <span className="text-xs opacity-60">农历{d.lunar}</span>
-                <span className="text-xs opacity-60">{d.jianChu}日・{d.huangDao ? "黄道" : "黑道"}</span>
+                <span className={"text-xs " + (d.huangDao ? "text-gold" : "opacity-60")}>{d.jianChu}日・{d.huangDao ? "黄道" : "黑道"}</span>
               </p>
               {d.people.map((pd, i) => (
                 <p key={i} className="text-xs">
@@ -224,14 +289,10 @@ export default function DateSelection() {
           ))}
           {shown.length > 60 && <p className="text-xs opacity-60">只列出前 60 天，可缩短范围。</p>}
           <p className="text-[10px] opacity-50">
-            按课程「基础择日学」的通胜择日法计算：本命表（三合、贵人、禄马、冲杀刑刃）每年都一样，已按规则算好；「宜不宜搬家、开市」用的是一般通书的宜忌，不是老师用的当年通胜书。选定日子后，请再翻当年通胜书的吉日课（按房子坐山）确认。吉时是通书黄道时辰，已去掉和任何一位相冲的时辰。
+            按课程「基础择日学」的通胜择日法计算：本命表（三合、贵人、禄马、冲杀刑刃）每年都一样，已按规则算好；「宜不宜搬家、开市」用的是一般通书的宜忌，不是老师用的当年通胜书。选定日子后，请再翻当年通胜书的吉日课（按房子坐山）确认。吉时是通书黄道时辰，已去掉和任何一位相冲的时辰。结婚、安葬不能用通胜择日法。
           </p>
         </div>
       )}
-    </div>
-    {/* 找良辰吉日 (moved here from 每日通勝, owner 2026-12-20): one person, any purpose, general 通書 + 本命. */}
-    <div className="mt-6">
-      <GoodDaySearch />
     </div>
     </div>
   );
