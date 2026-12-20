@@ -209,3 +209,104 @@ html.theme-green .g-gua-card > .g-stephead { width: 100%; }
   html.theme-green .g-pd > .g-step:first-child { order: 0; }
   html.theme-green .g-pd .g-gua-card { order: 1; }
 }
+
+/* ---- 八字全解 新版 (owner 2026-12-20; preview Docs/previews/bazi_new_layout_2026-12-20.html) ----
+   g-hero: summary cards above the tabs. g-tabs: ① ② ③ tab bar (sticky). g-sec-off: a section that is not the
+   current tab (hidden in 新版 only; classic shows all three sections).                                        */
+html.theme-green .g-page-md { max-width: 1000px; }
+html.theme-green .g-only.g-hero { display: grid; gap: 18px; align-items: stretch; }
+@media (min-width: 1024px) {
+  html.theme-green .g-only.g-hero { grid-template-columns: 1.1fr 1fr 1fr; }
+}
+html.theme-green .g-hero .g-summary { margin-bottom: 0; }
+.g-dm { font-size: 64px; font-weight: 900; line-height: 1; color: var(--g-gold); }
+.g-chip {
+  padding: 4px 14px; border-radius: 999px; font-weight: 800; font-size: 15px;
+  background: var(--g-well); border: 1px solid var(--g-line);
+}
+.g-mini { border-radius: 14px; padding: 10px 12px; background: var(--g-well); border: 1px solid var(--g-line); }
+html.theme-green .g-sec-off { display: none; }
+html.theme-green .g-tabs-anchor { margin-top: 14px; position: sticky; top: 48px; z-index: 30; scroll-margin-top: 48px; }
+@media (min-width: 1024px) {
+  html.theme-green .g-tabs-anchor { top: 0; scroll-margin-top: 0; }
+}
+html.theme-green .g-only.g-tabs {
+  display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px; scrollbar-width: none;
+  background: var(--g-bar); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--g-line);
+}
+html.theme-green .g-sec-off + .g-only.g-tabs-foot, html.theme-green .g-only.g-tabs-foot { display: flex; justify-content: center; padding-top: 8px; }
+.g-tab {
+  flex: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 14px; font-weight: 700;
+  padding: 8px 14px 8px 8px; border-radius: 14px; border: 1px solid var(--g-line); background: var(--g-card); color: var(--g-text);
+}
+.g-tabn {
+  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800;
+  background: rgba(243, 180, 67, 0.18); color: var(--g-gold);
+}
+.g-tab.g-tab-on { background: linear-gradient(180deg, #8ff0c8, var(--g-mint)); color: var(--g-mint-ink); border-color: transparent; }
+.g-tab.g-tab-on .g-tabn { background: rgba(11, 42, 32, 0.15); color: var(--g-mint-ink); }
+@media (max-width: 480px) {
+  .g-dm { font-size: 52px; }
+}
+html.theme-green { --g-bar: rgba(10, 25, 21, 0.85); }
+
+/* ===================================================================================================
+   新版 明亮 (owner 2026-12-20: 「can the new layout also have the dark and bright screen?」).
+   html.theme-green WITHOUT .dark: the components' base (light) Tailwind classes are restyled to a pale
+   mint glass look. Same layout pieces as the dark 新版; only the colour variables and base classes change.
+   =================================================================================================== */
+html.theme-green:not(.dark) {
+  --g-text: #143229;
+  --g-muted: #587567;
+  --g-line: rgba(30, 110, 80, 0.18);
+  --g-card: rgba(255, 255, 255, 0.72);
+  --g-well: rgba(232, 245, 238, 0.9);
+  --g-mint: #4fd3a0;
+  --g-mint-ink: #08281d;
+  --g-gold: #b97508;
+  --g-red: #d2402f;
+  --g-jade: #16865a;
+  --g-bar: rgba(240, 249, 244, 0.88);
+  color-scheme: light;
+}
+html.theme-green:not(.dark) body {
+  background: radial-gradient(1200px 700px at 15% -10%, #d6f3e4 0%, transparent 60%),
+    radial-gradient(900px 600px at 110% 10%, #e3f6ec 0%, transparent 55%),
+    linear-gradient(180deg, #f3fbf7, #e8f5ee);
+  background-attachment: fixed;
+  background-color: #eef8f3;
+}
+html.theme-green:not(.dark) #root > div.bg-paper,
+html.theme-green:not(.dark) #root > div > div.bg-paper { background-color: transparent; }
+html.theme-green:not(.dark) .text-ink { color: var(--g-text); }
+html.theme-green:not(.dark) .bg-paper\/95 { background-color: rgba(240, 249, 244, 0.92); }
+html.theme-green:not(.dark) .absolute.bg-paper { background-color: #f3fbf7; }
+html.theme-green:not(.dark) .bg-white {
+  background-color: var(--g-card);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+html.theme-green:not(.dark) input.bg-white,
+html.theme-green:not(.dark) select.bg-white,
+html.theme-green:not(.dark) textarea.bg-white { background-color: #fff; }
+html.theme-green:not(.dark) .bg-white.rounded-lg.p-5,
+html.theme-green:not(.dark) .bg-white.rounded-lg.p-4 {
+  border-radius: 22px;
+  box-shadow: 0 14px 36px rgba(20, 80, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+html.theme-green:not(.dark) .border-black\/10,
+html.theme-green:not(.dark) .border-black\/5,
+html.theme-green:not(.dark) .divide-black\/5 > * + * { border-color: var(--g-line); }
+html.theme-green:not(.dark) .text-jade { color: var(--g-jade); }
+html.theme-green:not(.dark) header nav button.bg-white {
+  background: var(--g-mint);
+  color: var(--g-mint-ink);
+  font-weight: 700;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.theme-green:not(.dark) .g-step { box-shadow: 0 14px 36px rgba(20, 80, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+html.theme-green:not(.dark) .g-tile-lab { color: #8a5a06; }
+html.theme-green:not(.dark) .g-tile { background: linear-gradient(170deg, rgba(243, 180, 67, 0.22), rgba(243, 180, 67, 0.06)); border-color: rgba(185, 117, 8, 0.4); }
+html.theme-green:not(.dark) .g-banner { border-color: rgba(185, 117, 8, 0.4); }

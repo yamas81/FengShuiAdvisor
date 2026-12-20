@@ -12,7 +12,7 @@ import DailyCalendar from "./components/DailyCalendar";
 import DateSelection from "./components/DateSelection";
 import Admin from "./components/Admin";
 import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
-import { applyTheme, getInitialStyle, getInitialTheme, type Style, type Theme } from "./lib/theme";
+import { applyTheme, getInitialGreenTheme, getInitialStyle, getInitialTheme, type Style, type Theme } from "./lib/theme";
 import { simplify } from "./lib/simplify";
 
 // 流年大運/流年运势分析/財富八字 were all merged into 八字全解 (owner requests 2026-07-17: "move
@@ -43,17 +43,15 @@ type Tab =
 
 function ThemeToggle({ theme, onToggle, style, onStyle }: { theme: Theme; onToggle: () => void; style: Style; onStyle: () => void }) {
   // 新版 (owner 2026-12-20): the green look sits beside the classic one for a transition period; classic is the default.
-  // The green look is dark-only, so the 明亮/暗黑 button is hidden while it is on.
+  // Both looks have 明亮/暗黑 (新版 bright added 2026-12-20); the button switches the look in use.
   return simplify(
     <span className="flex items-center gap-2">
-      {style === "classic" && (
-        <button
-          onClick={onToggle}
-          className="text-xs opacity-60 hover:opacity-100 border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1 whitespace-nowrap"
-        >
-          {theme === "dark" ? "☀️ 明亮" : "🌙 暗黑"}
-        </button>
-      )}
+      <button
+        onClick={onToggle}
+        className="text-xs opacity-60 hover:opacity-100 border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1 whitespace-nowrap"
+      >
+        {theme === "dark" ? "☀️ 明亮" : "🌙 暗黑"}
+      </button>
       <button
         onClick={onStyle}
         className={
@@ -73,14 +71,16 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("chat");
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [style, setStyle] = useState<Style>(getInitialStyle);
+  const [greenTheme, setGreenTheme] = useState<Theme>(getInitialGreenTheme);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    applyTheme(theme, style);
-  }, [theme, style]);
+    applyTheme(theme, style, greenTheme);
+  }, [theme, style, greenTheme]);
 
+  // 明亮/暗黑 switches the look in use: classic and 新版 each remember their own (owner 2026-12-20: 新版 bright).
   function toggleTheme() {
-    setTheme((t) => (t === "dark" ? "light" : "dark"));
+    (style === "green" ? setGreenTheme : setTheme)((t) => (t === "dark" ? "light" : "dark"));
   }
   function toggleStyle() {
     setStyle((x) => (x === "green" ? "classic" : "green"));
@@ -90,7 +90,7 @@ export default function App() {
     return simplify(
       <div className="min-h-full relative bg-paper text-ink dark:bg-ink dark:text-paper">
         <div className="absolute top-4 right-4">
-          <ThemeToggle theme={theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
+          <ThemeToggle theme={style === "green" ? greenTheme : theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
         </div>
         <Login onLoggedIn={setUser} />
       </div>
@@ -181,7 +181,7 @@ export default function App() {
           <span className="text-[10px] opacity-30 tabular-nums" title={`构建时间：${__BUILD_TIME__}`}>
             v{__APP_VERSION__}
           </span>
-          <ThemeToggle theme={theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
+          <ThemeToggle theme={style === "green" ? greenTheme : theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
           <button onClick={logout} className="text-xs opacity-60 hover:opacity-100 whitespace-nowrap">
             退出登录
           </button>
@@ -239,7 +239,7 @@ export default function App() {
                 </div>
               ))}
               <div className="mt-1 pt-3 border-t border-black/10 dark:border-white/10 flex items-center justify-between">
-                <ThemeToggle theme={theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
+                <ThemeToggle theme={style === "green" ? greenTheme : theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
                 <span className="text-[10px] opacity-30 tabular-nums">v{__APP_VERSION__}</span>
                 <button onClick={logout} className="text-xs opacity-60 hover:opacity-100 border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1">
                   退出登录

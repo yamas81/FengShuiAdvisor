@@ -25,6 +25,7 @@ import {
 } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
+import { StepHead, ScoreTile } from "./GLayout";
 
 // 天干/地支五行 (classical, public-domain lookup) — same tables as PersonalDirections.tsx's
 // 八字圖表 card, duplicated here rather than shared since this project's convention is small
@@ -1634,12 +1635,83 @@ function wuxingPersonal(dist: { element: string; percent: number }[], dmEl: stri
   return parts.join("");
 }
 
+// 新版 (owner 2026-12-20): each section is a tab with a numbered gold heading; classic keeps the small gold line.
+const SECTION_SUB: Record<string, string> = {
+  我是誰: "你的八字本身：性格、強弱、用神。點任何一個字，看它對你代表什麼。",
+  時機: "先看今年，再看這步大運，最後看每個月。",
+  人生各領域: "財富、感情、健康、貴人，一輩子都適用的重點。",
+};
 function SectionHeading({ n, label }: { n: string; label: string }) {
   return simplify(
-    <p className="text-xs font-semibold text-gold tracking-wide flex items-center gap-2 pt-2">
-      <span className="w-1.5 h-1.5 rounded-full bg-gold inline-block" />
-      {n} {label}
-    </p>
+    <>
+      <p className="c-only text-xs font-semibold text-gold tracking-wide flex items-center gap-2 pt-2">
+        <span className="w-1.5 h-1.5 rounded-full bg-gold inline-block" />
+        {n} {label}
+      </p>
+      <StepHead n={"①②③".indexOf(n) + 1} title={label} sub={SECTION_SUB[label]} />
+    </>
+  );
+}
+
+const STRENGTH_PLAIN: Record<string, string> = {
+  身強: "你自己的力量夠，適合主動出擊，把力氣用在對的地方。",
+  身弱: "你需要借助外力，多靠團隊、貴人和學習來加強自己。",
+};
+
+/** 新版 only: a summary of the chart above the three tabs (日主, 日主分數, 用神, 財富/貴家康能量). */
+function BaziHero({ result }: { result: BaziComprehensiveResponse }) {
+  const st = result.dayMasterStrength;
+  const dm = result.chart.day.stem;
+  const dmEl = STEM_ELEMENT[dm];
+  const sp = st.specialPattern;
+  const label = sp ? (sp.name.startsWith("從強") ? "從強" : "從弱") : st.category;
+  const trait = STEM_TRAIT[dm];
+  const useful = rankedUseful(st, "stem", dmEl);
+  const en = st.energies;
+  return simplify(
+    <div hidden className="g-only g-hero">
+      <div className="g-step">
+        <p className="g-eyebrow">你是誰・日主</p>
+        <div className="flex items-center gap-4 mt-2">
+          <span className="g-dm">{dm}</span>
+          <div className="min-w-0">
+            <p className="text-lg font-extrabold">{dm}{dmEl}{trait ? `・${trait.type}` : ""}</p>
+            {trait && <p className="text-xs opacity-75 leading-relaxed mt-1">{trait.good.split("、").slice(0, 4).join("、")}</p>}
+          </div>
+        </div>
+      </div>
+      <div className="g-step">
+        <ScoreTile lab="日主" num={st.score.toFixed(1)} sub="分・滿分 8" eyebrow="你的底子" verdict={label}
+          tone={label === "身強" || label === "從強" ? "good" : "flat"} note={sp ? sp.short : STRENGTH_PLAIN[st.category]} />
+      </div>
+      <div className="g-step">
+        <p className="g-eyebrow">對你有幫助的五行（用神）</p>
+        <div className="flex flex-wrap gap-2 mt-2">
+          {useful.map((el) => (
+            <span key={el} className={"g-chip " + (WUXING_COLOR[el] ?? "")}>{el}</span>
+          ))}
+        </div>
+        {en && (
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <div className="g-mini"><p className="text-[11px] opacity-70">財富能量</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.wealth.element] ?? "")}>{en.wealth.element}</p></div>
+            <div className="g-mini"><p className="text-[11px] opacity-70">貴家康能量</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.guiJiaKang.element] ?? "")}>{en.guiJiaKang.element}</p></div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const G_TABS: { n: 1 | 2 | 3; label: string }[] = [{ n: 1, label: "我是誰" }, { n: 2, label: "時機：大運流年" }, { n: 3, label: "人生各領域" }];
+function GTabs({ tab, onTab }: { tab: 1 | 2 | 3; onTab: (n: 1 | 2 | 3) => void }) {
+  return simplify(
+    <div hidden className="g-only g-tabs">
+      {G_TABS.map((t) => (
+        <button key={t.n} onClick={() => onTab(t.n)} className={"g-tab" + (tab === t.n ? " g-tab-on" : "")}>
+          <span className="g-tabn">{t.n}</span>{t.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -2099,6 +2171,14 @@ export default function BaziComprehensive() {
   // (owner 2026-12-05: the in-column text was squeezed one character per line in narrow columns).
   const [gridCell, setGridCell] = useState<{ grid: "year" | "month" | "luck"; label: string; cell: string; pillar: Pillar } | null>(null);
   const [openLuck, setOpenLuck] = useState<string | null>(null);
+  // 新版 only: which of ① ② ③ is shown (classic shows all three, one after another).
+  const [gTab, setGTab] = useState<1 | 2 | 3>(1);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  function pickTab(n: 1 | 2 | 3) {
+    setGTab(n);
+    const el = tabsRef.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+  }
   const gridCellProps = (grid: "year" | "month" | "luck", label: string, pillar: Pillar) => ({
     selectedCell: gridCell?.grid === grid && gridCell.label === label ? gridCell.cell : null,
     onCell: (c: string) => { setGridCell(gridCell?.grid === grid && gridCell.label === label && gridCell.cell === c ? null : { grid, label, cell: c, pillar }); if (grid === "year") setOpenYear(null); if (grid === "luck") setOpenLuck(null); },
@@ -2220,7 +2300,7 @@ export default function BaziComprehensive() {
   }
 
   return simplify(
-    <div className="max-w-3xl mx-auto w-full px-6 py-7">
+    <div className="max-w-3xl mx-auto w-full px-6 py-7 g-page-md">
       <h2 className="text-base font-semibold mb-4">八字全解</h2>
 
       <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
@@ -2235,8 +2315,9 @@ export default function BaziComprehensive() {
             className="w-full bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
           />
         </div>
-        <div className="flex gap-3">
-          <div className="flex-1">
+        {/* flex-wrap (2026-12-20): on a narrow phone 查询年份 drops to its own line instead of being squeezed off the edge. */}
+        <div className="flex flex-wrap gap-3">
+          <div className="flex-1 min-w-[8rem]">
             <label className="block text-xs opacity-60 mb-1">出生日期</label>
             <input
               type="date"
@@ -2245,7 +2326,7 @@ export default function BaziComprehensive() {
               className="w-full bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
             />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-[8rem]">
             <label className="block text-xs opacity-60 mb-1">出生时间</label>
             <input
               type="time"
@@ -2307,7 +2388,10 @@ export default function BaziComprehensive() {
 
       {result && (
         <div className="mt-6 space-y-5">
+          <BaziHero result={result} />
+          <div ref={tabsRef} hidden className="g-only g-tabs-anchor"><GTabs tab={gTab} onTab={pickTab} /></div>
           {/* ① 我是誰 — 命局本身 */}
+          <div className={"space-y-5" + (gTab !== 1 ? " g-sec-off" : "")}>
           <SectionHeading n="①" label="我是誰" />
           {submitted && (
             <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="section1" year={result.targetYear}
@@ -2783,7 +2867,9 @@ export default function BaziComprehensive() {
           {/* 神煞查詢 card removed 2026-12-05 (owner): each star's meaning already shows when its chip
               on the 八字 chart above is tapped. */}
 
+          </div>
           {/* ② 時機 — 大運流年怎麼走 */}
+          <div className={"space-y-5" + (gTab !== 2 ? " g-sec-off" : "")}>
           <SectionHeading n="②" label="時機" />
           {submitted && (
             <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="section2" year={result.targetYear}
@@ -3087,7 +3173,9 @@ export default function BaziComprehensive() {
             </div>
           </div>
 
+          </div>
           {/* ③ 人生各領域 — lifelong content only, one card per area with same-style tiles (owner 2026-12-05). */}
+          <div className={"space-y-5" + (gTab !== 3 ? " g-sec-off" : "")}>
           <SectionHeading n="③" label="人生各領域" />
           {submitted && (
             <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="section3" year={result.targetYear}
@@ -3383,6 +3471,10 @@ export default function BaziComprehensive() {
               </div>
             </Tile>
           </DomainCard>
+          </div>
+          <div hidden className="g-only g-tabs-foot">
+            {gTab < 3 && <button className="g-tab g-tab-on" onClick={() => pickTab((gTab + 1) as 2 | 3)}>下一頁：{G_TABS[gTab].label} →</button>}
+          </div>
         </div>
       )}
     </div>
