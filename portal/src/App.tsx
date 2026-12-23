@@ -135,7 +135,7 @@ export default function App() {
   function renderTab() {
     switch (tab) {
       case "chat":
-        return <Chat />;
+        return <Chat onOpenTool={setTab} />;
       case "personal-directions":
         return <PersonalDirections />;
       case "hexagram":
@@ -250,7 +250,7 @@ export default function App() {
         )}
       </header>
       <main className={tab === "chat" ? "flex-1 min-h-0 flex flex-col" : "flex-1 min-h-0"}>
-        {tab === "chat" ? <Chat /> : <div className="h-full overflow-y-auto">{renderTab()}</div>}
+        {tab === "chat" ? <Chat onOpenTool={setTab} /> : <div className="h-full overflow-y-auto">{renderTab()}</div>}
       </main>
     </div>
   );

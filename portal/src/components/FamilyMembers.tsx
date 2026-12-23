@@ -5,6 +5,7 @@ import {
   updateMember,
   deleteMember,
   reorderMembers,
+  setSelfMember,
   type FamilyMember,
 } from "../lib/api";
 import { splitBirthDatetime } from "./MemberPicker";
@@ -201,13 +202,23 @@ export default function FamilyMembers() {
                   </button>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{m.name}</p>
+                  <p className="text-sm font-medium">
+                    {m.name}
+                    {m.isSelf && <span className="ml-1.5 text-[10px] font-semibold text-gold border border-gold/60 rounded px-1 py-px align-middle">我</span>}
+                  </p>
                   <p className="text-xs opacity-60">
                     {d} {t} · {m.isMale ? "男" : "女"}{m.isTwinSecond ? " · 雙胞胎第二個" : ""}
                   </p>
                 </div>
               </div>
               <div className="flex gap-3">
+                <button
+                  onClick={() => setSelfMember(m.id, !m.isSelf).then(refresh).catch((e) => setError(e instanceof Error ? e.message : "设定失败"))}
+                  className={"text-xs " + (m.isSelf ? "text-gold" : "opacity-60 hover:opacity-100")}
+                  title="问答会默认为这个人回答"
+                >
+                  {m.isSelf ? "★ 这是我" : "☆ 这是我"}
+                </button>
                 <button onClick={() => startEdit(m)} className="text-xs opacity-60 hover:opacity-100">
                   编辑
                 </button>

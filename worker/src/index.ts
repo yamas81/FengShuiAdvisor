@@ -1,7 +1,7 @@
 import { handleBaziExplain } from "./routes/baziExplain";
 import { Hono } from "hono";
 import type { Bindings } from "./types";
-import { handleChat, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
+import { handleChat, handleChatHome, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
 import { handleListUsers, handleUpdateUser, handleDeleteUser } from "./routes/admin";
 import {
@@ -24,6 +24,7 @@ import {
   handleUpdateMember,
   handleReorderMembers,
   handleDeleteMember,
+  handleSetSelfMember,
 } from "./routes/members";
 import { requireAuth } from "./lib/authMiddleware";
 
@@ -46,6 +47,7 @@ app.delete("/api/admin/users/:id", requireAuth, handleDeleteUser);
 // Chat is gated — no public unauthenticated access to the copyrighted course
 // content, per the owner's explicit requirement (2026-07-10).
 app.post("/api/chat", requireAuth, handleChat);
+app.get("/api/chat/home", requireAuth, handleChatHome);
 app.get("/api/chat/threads", requireAuth, handleListThreads);
 app.get("/api/chat/threads/:id", requireAuth, handleGetThread);
 app.patch("/api/chat/threads/:id", requireAuth, handleUpdateThread);
@@ -70,6 +72,7 @@ app.post("/api/tools/date-selection", requireAuth, handleDateSelection);
 app.get("/api/members", requireAuth, handleListMembers);
 app.post("/api/members", requireAuth, handleCreateMember);
 app.put("/api/members/reorder", requireAuth, handleReorderMembers);
+app.put("/api/members/:id/self", requireAuth, handleSetSelfMember);
 app.patch("/api/members/:id", requireAuth, handleUpdateMember);
 app.delete("/api/members/:id", requireAuth, handleDeleteMember);
 

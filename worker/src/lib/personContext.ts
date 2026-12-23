@@ -1,0 +1,121 @@
+// 问答 for a person (owner 2026-12-23, preview Docs/previews/chat_personal_2026-12-23.html).
+// Everything here is computed by the existing calculators; nothing new is decided. Three uses:
+//   - todayCard: the 「今天给你」 card (今天本命日, 用神 colours, 最吉方, 今年中宮 and its worst star);
+//   - suggestions: questions built from the chart by fixed rules (owner OK: rules, not AI), each with a reason;
+//   - factSheet: the computed facts sent with a chat question, so the answer can say what it means for this person.
+// The AI only explains these facts, it never calculates (same rule as 白話詳解).
+import { calculateBaziChart, tenGod } from "./baziChart";
+import { calculateDayMasterStrength } from "./baziComprehensive";
+import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "./personalDirections";
+import { calculateAnnualFlyingStars } from "./annualFlyingStars";
+import { calculateLuckCycles } from "./luckCycles";
+import { ganzhiBirthYear, luckForYear, xuAge } from "./ages";
+import { taiSuiHits, TAI_SUI_PILLAR_DOMAIN } from "./taiSui";
+import { calendarDay } from "./dailyCalendar";
+import { calculateVaultClash } from "./wealthBazi";
+import { personalityTypes } from "./wuxingScore";
+import { isChong } from "./branchRelations";
+import { STEM_EL, BRANCH_EL } from "./yongShen";
+import { Solar } from "lunar-javascript";
+
+const DIR: Record<string, string> = { N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北" };
+const TRI_DIR: Record<string, string> = { 乾: "西北", 兌: "西", 離: "南", 震: "東", 巽: "東南", 坎: "北", 坤: "西南", 艮: "東北" };
+const COLOUR: Record<string, string> = { 木: "綠", 火: "紅", 土: "黃", 金: "白", 水: "黑藍" };
+const PILLAR_KEY = { 年: "year", 月: "month", 日: "day", 時: "hour" } as const;
+
+export interface PersonInput { name: string; birthDatetime: string; isMale: boolean; isTwinSecond: boolean }
+export interface Suggestion { q: string; why: string }
+export interface TodayCard {
+  date: string;
+  dayLabel: string;
+  dayGood: boolean | null; // true = 本命 good tags, false = 冲/三杀/三刑, null = 平
+  dayWhy: string;
+  useful: string[];
+  bestDir: string;
+  guaName: string;
+  year: number;
+  centerName: string;
+  badStarDir: string; // where 五黃 sits this year
+}
+
+export function personContext(p: PersonInput, ymd: { y: number; m: number; d: number }) {
+  const birthDt = new Date(p.birthDatetime);
+  const opts = { twinSecond: p.isTwinSecond };
+  const chart = calculateBaziChart(birthDt, opts);
+  const st = calculateDayMasterStrength(chart);
+  const dm = chart.day.stem;
+  const useful = [...new Set([...st.usefulElementsByStem, ...st.usefulElementsByBranch])];
+  const pd = calculatePersonalDirections(birthDt, p.isMale);
+  const dirOf = (label: string) => DIR[Object.entries(pd.directions).find(([, l]) => l === label)?.[0] ?? ""] ?? "";
+  const guaName = `${GUA_STAR_NAME[pd.gua]}${GUA_TRIGRAM_DISPLAY[pd.gua]}命`;
+  const year = ymd.y;
+  const fs = calculateAnnualFlyingStars(year);
+  const where = (n: number) => (fs.center === n ? "中宮" : TRI_DIR[Object.entries(fs.palaces).find(([, s]) => s.number === n)?.[0] ?? ""] ?? "");
+  const yearGz: string = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
+  const natal = { year: chart.year.stem + chart.year.branch, month: chart.month.stem + chart.month.branch, day: chart.day.stem + chart.day.branch, hour: chart.hour.stem + chart.hour.branch };
+  const { hits } = taiSuiHits(year, natal);
+  const luck = calculateLuckCycles(birthDt, p.isMale, 10, opts).pillars;
+  const gzBirthYear = ganzhiBirthYear(birthDt);
+  const cur = luckForYear(luck, year)?.pillar ?? null;
+  const next = luck.find((l) => l.startYear > year) ?? null;
+  const vault = calculateVaultClash(chart, luck, gzBirthYear);
+  const nextVault = vault.years.find((v) => v.year >= year) ?? null;
+  const pers = personalityTypes(chart).slice().sort((a, b) => b.score - a.score);
+  const today = calendarDay(natal.year, dm, ymd.y, ymd.m, ymd.d);
+  const yearGod = tenGod(dm, yearGz[0]);
+  const fav = (el: string) => useful.includes(el);
+
+  const todayCard: TodayCard = {
+    date: today.date,
+    dayLabel: today.type.label,
+    dayGood: today.type.negative ? false : today.type.tags.length ? true : null,
+    dayWhy: today.type.negative ? `今天的日子和你的年柱${today.type.negative === "三杀" ? "犯三殺" : today.type.negative === "三刑" ? "相刑" : "相沖"}，重要的事改天做` : today.type.tags.length ? `今天對你有${today.type.tags.join("、")}的助力` : "今天對你沒有特別的吉凶",
+    useful,
+    bestDir: `${dirOf("生氣")}・生氣`,
+    guaName,
+    year,
+    centerName: fs.centerName,
+    badStarDir: where(5),
+  };
+
+  // Suggested questions: four, one per area, each from a computed fact (owner OK 2026-12-23: fixed rules).
+  const sug: Suggestion[] = [];
+  if (hits.length) {
+    const h = hits[0];
+    sug.push({ q: `${year}年我${h.level === "犯太歲" ? "" : "犯"}${h.level}，要注意什麼？`, why: `今年流年和你的${h.natalPillar}柱（${TAI_SUI_PILLAR_DOMAIN[h.natalPillar]}）${h.kind}` });
+  } else {
+    sug.push({ q: `${year} ${yearGz}年，我的整體運勢如何？`, why: `今年流年天干是你的${yearGod}，${fav(STEM_EL[yearGz[0]]) ? "屬於你的用神" : "不屬於你的用神"}` });
+  }
+  if (next && next.startYear - year <= 3) {
+    const clash = isChong(next.ganzhi[1], chart.day.branch);
+    sug.push({ q: `我${next.startYear}年換大運，要注意什麼？`, why: `新大運是${next.ganzhi}${clash ? "，地支和你的日支相沖" : ""}，${next.startYear - year === 0 ? "今年" : `${next.startYear - year}年後`}開始` });
+  } else if (cur) {
+    sug.push({ q: `我現在的大運${cur.ganzhi}怎麼樣？`, why: `這步大運從${cur.startYear}年到${cur.startYear + 9}年，天干是你的${tenGod(dm, cur.ganzhi[0])}` });
+  }
+  if (nextVault && nextVault.year - year <= 12) {
+    sug.push({ q: `我的財庫${nextVault.year}年會被沖開嗎？`, why: `你的八字有大財庫（${nextVault.vault}），${nextVault.year === year ? "今年" : `${nextVault.year}年`}流年來沖（${xuAge(nextVault.year, gzBirthYear)}歲）` });
+  } else {
+    sug.push({ q: "我適合怎樣求財？", why: `你的財富能量是${st.energies.wealth.element}（${st.energies.wealth.family}）` });
+  }
+  sug.push({ q: "床頭和書桌朝哪個方向比較好？", why: `你是${guaName}，最吉方${dirOf("生氣")}（生氣），延年在${dirOf("延年")}` });
+  if (pers[0]?.score > 0) sug.push({ q: "我適合什麼類型的工作？", why: `你的五行人格最突出的是${pers[0].type}（${pers[0].score} 分）` });
+
+  // Fact sheet for the chat model (computed results only; no course text).
+  const pillarText = (["年", "月", "日", "時"] as const).map((k) => { const x = chart[PILLAR_KEY[k]]; return `${k}柱${x.stem}${x.branch}`; }).join("、");
+  const facts = [
+    `稱呼：${p.name}（${p.isMale ? "男" : "女"}）`,
+    `八字：${pillarText}；日主 ${dm}${STEM_EL[dm]}`,
+    st.specialPattern ? `強弱：${st.specialPattern.short}（日主分數 ${st.score}）` : `強弱：${st.category}（日主分數 ${st.score}，滿分 8）`,
+    `用神五行：${useful.join("、") || "無"}（顏色：${useful.map((e) => COLOUR[e]).join("、")}）；不是用神的五行不宜加強`,
+    `財富能量：${st.energies.wealth.element}（${st.energies.wealth.family}）；貴家康能量：${st.energies.guiJiaKang.element}（${st.energies.guiJiaKang.family}）`,
+    `五行人格：${pers.map((t) => `${t.type}${t.score}`).join("、")}`,
+    `命卦：${guaName}；四吉方 ${["生氣", "天醫", "延年", "伏位"].map((l) => `${dirOf(l)}${l}`).join("、")}；四凶方 ${["絕命", "五鬼", "六煞", "禍害"].map((l) => `${dirOf(l)}${l}`).join("、")}`,
+    `${year}年流年 ${yearGz}：天干${yearGz[0]}是日主的${yearGod}（${fav(STEM_EL[yearGz[0]]) ? "用神" : "非用神"}），地支${yearGz[1]}屬${BRANCH_EL[yearGz[1]]}（${fav(BRANCH_EL[yearGz[1]]) ? "用神" : "非用神"}）；太歲：${hits.map((h) => `${h.level}（${h.natalPillar}柱・${TAI_SUI_PILLAR_DOMAIN[h.natalPillar]}）`).join("、") || "無"}`,
+    `${year}年流年飛星：中宮${fs.centerName}；五黃在${where(5)}、二黑在${where(2)}、三碧在${where(3)}、七赤在${where(7)}；一白在${where(1)}、八白在${where(8)}、九紫在${where(9)}、四綠在${where(4)}`,
+    cur ? `目前大運：${cur.ganzhi}（${cur.startYear}–${cur.startYear + 9}年）${next ? `；下一步大運 ${next.ganzhi} 從${next.startYear}年開始` : ""}` : "目前未起大運",
+    vault.vaults.length ? `大財庫：${vault.vaults.map((v) => v.branch).join("、")}；下一個沖財庫的流年：${nextVault ? `${nextVault.year}年` : "無"}` : "八字沒有大財庫",
+    `今天（${today.date}）對他：${todayCard.dayLabel}（${todayCard.dayWhy}）`,
+  ];
+
+  return { todayCard, suggestions: sug.slice(0, 4), facts };
+}

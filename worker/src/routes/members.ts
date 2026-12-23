@@ -9,13 +9,13 @@ function nowIso() {
 export async function handleListMembers(c: Context<{ Bindings: Bindings }>) {
   const user = c.get("user" as never) as AuthedUser;
   const { results } = await c.env.DB.prepare(
-    "SELECT id, name, birth_datetime, is_male, is_twin_second FROM family_members WHERE user_id = ? ORDER BY sort_order, created_at"
+    "SELECT id, name, birth_datetime, is_male, is_twin_second, is_self FROM family_members WHERE user_id = ? ORDER BY sort_order, created_at"
   )
     .bind(user.id)
-    .all<{ id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number }>();
+    .all<{ id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number; is_self: number }>();
 
   return c.json({
-    members: results.map((r) => ({ id: r.id, name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male, isTwinSecond: !!r.is_twin_second })),
+    members: results.map((r) => ({ id: r.id, name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male, isTwinSecond: !!r.is_twin_second, isSelf: !!r.is_self })),
   });
 }
 
@@ -106,5 +106,21 @@ export async function handleDeleteMember(c: Context<{ Bindings: Bindings }>) {
   if (!existing) return c.json({ error: "member not found" }, 404);
 
   await c.env.DB.prepare("DELETE FROM family_members WHERE id = ? AND user_id = ?").bind(id, user.id).run();
+  return c.json({ ok: true });
+}
+
+// 「这是我」 (owner 2026-12-23): at most one member per user; it is the default person in 问答.
+// self=false clears the flag.
+export async function handleSetSelfMember(c: Context<{ Bindings: Bindings }>) {
+  const user = c.get("user" as never) as AuthedUser;
+  const id = Number(c.req.param("id"));
+  if (Number.isNaN(id)) return c.json({ error: "invalid member id" }, 400);
+  const body = await c.req.json<{ self?: boolean }>();
+  const existing = await c.env.DB.prepare("SELECT id FROM family_members WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  if (!existing) return c.json({ error: "member not found" }, 404);
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE family_members SET is_self = 0 WHERE user_id = ?").bind(user.id),
+    ...(body.self === false ? [] : [c.env.DB.prepare("UPDATE family_members SET is_self = 1 WHERE id = ? AND user_id = ?").bind(id, user.id)]),
+  ]);
   return c.json({ ok: true });
 }

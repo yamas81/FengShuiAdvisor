@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>问答 · 个人化预览（2026-12-23）</title>
+<style>
+  /* Preview only (owner 2026-12-23: 「homepage 问答, make it relevant to the person」). Invented 样本 data, not a real chart reading. */
+  :root { --r: 22px; }
+  body.g-dark {
+    --bg: radial-gradient(1200px 700px at 15% -10%, #1d4a3c 0%, transparent 60%), linear-gradient(180deg, #0f2620, #0a1915);
+    --text: #e9f2ed; --muted: #93ab9f; --line: rgba(150, 210, 180, .16); --card: rgba(34, 66, 55, .55); --well: rgba(6, 20, 16, .5);
+    --accent: #6fe0b4; --accent-ink: #0b2a20; --gold: #f3b443; --good: #7fd9a8; --bad: #ff6b5c; --good-bg: rgba(127, 217, 168, .1); --bad-bg: rgba(255, 107, 92, .1);
+    --bubble: rgba(111, 224, 180, .16); --badge: linear-gradient(160deg, #ffd27a, #f3b443); --badge-ink: #3a2604; --shadow: 0 18px 44px rgba(0, 0, 0, .25);
+  }
+  body.g-light, body.classic {
+    --bg: #e9e4dc; --text: #15110d; --muted: #6b6259; --line: rgba(0, 0, 0, .1); --card: #fff; --well: #f5f1ea;
+    --accent: #a6392c; --accent-ink: #fff; --gold: #ad8a46; --good: #3f6b55; --bad: #a6392c; --good-bg: rgba(75, 107, 87, .08); --bad-bg: rgba(166, 57, 44, .07);
+    --bubble: #f5f1ea; --badge: #a6392c; --badge-ink: #fff; --shadow: 0 6px 18px rgba(60, 40, 20, .06);
+  }
+  body.classic { --r: 10px; --shadow: none; }
+  * { box-sizing: border-box; }
+  html { background: #0a1915; } html:has(body.g-light), html:has(body.classic) { background: #e9e4dc; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .note { max-width: 1100px; margin: 16px auto 0; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--gold); font-size: 13px; line-height: 1.6;
+    background: color-mix(in srgb, var(--gold) 10%, transparent); }
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .toggles button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 6px 12px; font-size: 13px; }
+  .toggles button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; }
+  body.phone .note { max-width: 400px; }
+
+  .shell { max-width: 1100px; margin: 16px auto 40px; display: grid; grid-template-columns: 220px 1fr; min-height: 760px;
+    border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: color-mix(in srgb, var(--card) 40%, transparent); }
+  body.phone .shell { max-width: 400px; grid-template-columns: 1fr; }
+  @media (max-width: 760px) { .shell { grid-template-columns: 1fr; margin: 12px; } .side { display: none; } }
+  .side { border-right: 1px solid var(--line); padding: 16px 10px; }
+  body.phone .side { display: none; }
+  .newbtn { width: 100%; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 9px; font-weight: 700; font-size: 14px; }
+  .side p { font-size: 11px; color: var(--muted); margin: 14px 8px 4px; }
+  .thread { font-size: 13px; padding: 7px 10px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thread .who { font-size: 10px; color: var(--muted); margin-left: 4px; }
+  .thread.on { background: var(--card); border: 1px solid var(--line); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .scroll { flex: 1; padding: 22px 26px; overflow: auto; }
+  body.phone .scroll { padding: 16px 14px; }
+
+  /* ① 为谁问 */
+  .ask-for { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .ask-for .lab { font-size: 12px; color: var(--muted); margin-right: 2px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+  .chip .ava { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--badge); color: var(--badge-ink); }
+  .chip.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); font-weight: 700; }
+  .chip.none .ava { background: var(--well); color: var(--muted); }
+
+  .hello { font-size: 22px; font-weight: 900; margin: 4px 0 2px; } .hello-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 16px; }
+  body.classic .hello { font-size: 17px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; box-shadow: var(--shadow); }
+  .eyebrow { font-size: 11px; letter-spacing: .15em; color: var(--muted); font-weight: 700; margin: 0 0 10px; }
+
+  /* ② 今天给你 */
+  .today { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  body.phone .today { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 760px) { .today { grid-template-columns: 1fr 1fr; } }
+  .tt { border-radius: 14px; padding: 12px; background: var(--well); border: 1px solid var(--line); text-align: left; }
+  .tt small { display: block; font-size: 11px; color: var(--muted); }
+  .tt b { display: block; font-size: 18px; margin: 3px 0 2px; }
+  .tt span { font-size: 11.5px; color: var(--muted); }
+  .tt .go { display: block; margin-top: 6px; font-size: 11px; color: var(--gold); }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 3px; border: 1px solid var(--line); }
+
+  /* ③ 你可能想问 */
+  .sugs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  body.phone .sugs { grid-template-columns: 1fr; } @media (max-width: 760px) { .sugs { grid-template-columns: 1fr; } }
+  .sug { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 12px 14px; }
+  .sug:hover { border-color: var(--gold); }
+  .sug b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .sug span { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .sug span::before { content: "为什么问："; color: var(--gold); }
+
+  /* conversation */
+  .msg { display: flex; margin-bottom: 16px; } .msg.me { justify-content: flex-end; }
+  .msg > div { max-width: 82%; } body.phone .msg > div { max-width: 92%; }
+  .bub { border-radius: 16px; padding: 12px 15px; font-size: 14px; line-height: 1.7; }
+  .me .bub { background: var(--bubble); border-bottom-right-radius: 4px; }
+  .ai .bub { background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; box-shadow: var(--shadow); }
+  .for { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-align: right; }
+  .you { margin-top: 10px; border-radius: 12px; padding: 10px 12px; background: var(--good-bg); border: 1px solid color-mix(in srgb, var(--good) 35%, transparent); }
+  .you h4 { margin: 0 0 4px; font-size: 13px; color: var(--good); }
+  .term { margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .term::before { content: "术语　"; color: var(--gold); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tool { border: 1px solid var(--gold); color: var(--gold); background: transparent; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; }
+  .cite { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .cite span { font-size: 11px; border: 1px solid var(--bad); color: var(--bad); border-radius: 6px; padding: 1px 7px; }
+  .admin { font-size: 10px; color: var(--muted); margin-left: 4px; }
+
+  /* input */
+  .bar { border-top: 1px solid var(--line); padding: 12px 18px 16px; }
+  .inp { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 7px 8px 7px 10px; }
+  .inp .pill { flex: none; font-size: 12px; border-radius: 999px; padding: 4px 10px; background: color-mix(in srgb, var(--gold) 14%, transparent); border: 1px solid var(--gold); white-space: nowrap; }
+  .inp input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--text); font-size: 14px; }
+  .inp .send { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body class="g-dark">
+<div class="note">
+  <b>问答 个人化 · 预览</b>（假资料：样本A/B/C，不是真的命盘解读）。三个改动：
+  <b>① 为谁问</b>：选家人，回答会结合他的八字、命卦、今年流年；<b>② 今天给你</b>：今天的本命日、用神颜色、最吉方、今年中宫，点进去开对应工具；
+  <b>③ 你可能想问</b>：按他命盘算出来的问题，点一下就问。回答里分「一般说法」和「对你来说」，底下有工具按钮；课程出处那行以后可以只给管理员看。
+  <div class="toggles">
+    <button data-look="g-dark" class="on">新版暗黑</button><button data-look="g-light">新版明亮</button><button data-look="classic">经典</button>
+    <button id="ph">手机</button>
+    <button data-view="home" class="on">新对话（首页）</button><button data-view="talk">对话中</button>
+  </div>
+</div>
+
+<div class="shell">
+  <aside class="side">
+    <button class="newbtn">＋ 新对话</button>
+    <p>最近</p>
+    <div class="thread on">沙发要靠墙吗？<span class="who">样本A</span></div>
+    <div class="thread">2026 年换工作好吗<span class="who">样本A</span></div>
+    <div class="thread">孩子书桌放哪里<span class="who">样本C</span></div>
+    <div class="thread">什么是伏吟</div>
+  </aside>
+
+  <section class="main">
+    <div class="scroll">
+      <div class="ask-for">
+        <span class="lab">为谁问</span>
+        <button class="chip on" data-p="A"><span class="ava">我</span>样本A</button>
+        <button class="chip" data-p="B"><span class="ava">B</span>样本B</button>
+        <button class="chip" data-p="C"><span class="ava">C</span>样本C</button>
+        <button class="chip none" data-p="-"><span class="ava">·</span>一般问题</button>
+      </div>
+
+      <!-- 首页 -->
+      <div id="home">
+        <div id="personal">
+          <div class="hello"><span class="nm">样本A</span>，今天适合稳中求进</div>
+          <p class="hello-sub">12月23日 星期三 · 以下按你的八字和命卦算出（示例）</p>
+
+          <div class="card">
+            <p class="eyebrow">今天给你</p>
+            <div class="today">
+              <button class="tt"><small>今天对你</small><b class="good">本命吉日</b><span>日支和你的年柱六合</span><span class="go">每日通胜 →</span></button>
+              <button class="tt"><small>你的幸运色</small><b><i class="sw" style="background:#d9b26a"></i><i class="sw" style="background:#f2f2ee"></i>黄 · 白</b><span>来自你的用神 土、金</span><span class="go">八字全解 →</span></button>
+              <button class="tt"><small>办公坐向</small><b class="good">东南 · 生气</b><span>你的最吉方，一生不变</span><span class="go">个人吉方 →</span></button>
+              <button class="tt"><small>2026 年</small><b>中宫 一白</b><span>西南 七赤，今年少待那里</span><span class="go">流年飞星 →</span></button>
+            </div>
+          </div>
+
+          <p class="eyebrow" style="margin-top:20px">根据你的命盘，你可能想问</p>
+          <div class="sugs">
+            <button class="sug"><b>2026 丙午年，我的事业会有变动吗？</b><span>今年流年的天干是你的正官，又和你的日主相合</span></button>
+            <button class="sug"><b>我下一步大运什么时候换？要注意什么？</b><span>你的大运 3 年后换，新大运地支和日支相冲</span></button>
+            <button class="sug"><b>我的财库今年会被冲开吗？</b><span>你的八字有大财库，下一个冲年是 2027</span></button>
+            <button class="sug"><b>卧室床头朝哪个方向比较好？</b><span>你是一白坎命，延年在南，适合夫妻卧室</span></button>
+          </div>
+        </div>
+        <div id="general" hidden>
+          <div class="hello">有什么想问的？</div>
+          <p class="hello-sub">一般问题不会用到任何人的生辰。想要针对某人的回答，上面选他就好。</p>
+          <div class="sugs">
+            <button class="sug"><b>沙发要靠墙吗？</b><span>最常被问的居家风水问题</span></button>
+            <button class="sug"><b>什么是伏吟、反吟？</b><span>八字常见术语</span></button>
+            <button class="sug"><b>大门正对楼梯怎么化解？</b><span>常见的格局问题</span></button>
+            <button class="sug"><b>五黄二黑今年在哪个方位？</b><span>2026 流年飞星</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 对话中 -->
+      <div id="talk" hidden>
+        <div class="msg me"><div><div class="for">为 样本A 问</div><div class="bub">沙发要靠墙吗？</div></div></div>
+        <div class="msg ai"><div class="bub">
+          一般来说，沙发背后最好有实墙，叫「有靠」，坐着比较安心，也代表做事有人支持。背后是走道、窗户或开放空间，就容易觉得不踏实。
+          如果没办法靠墙，可以在沙发后面放一个矮柜，当作「靠山」。
+          <div class="you">
+            <h4>对你来说</h4>
+            你的最吉方是<b>东南（生气）</b>。如果客厅格局允许，让沙发背靠西北或北、人面向东南坐，最符合你的命卦。
+            要避开坐向西南（绝命），2026 年西南又刚好是七赤，今年更不建议在那里久坐。
+            <div class="term">生气・绝命为八宅四吉四凶；一白坎命；2026 七赤到西南</div>
+          </div>
+          <div class="tools"><button class="tool">看你的个人吉方 →</button><button class="tool">2026 流年飞星 →</button></div>
+          <div class="cite"><span>风水 · 居家布局 p.32</span><span>风水 · 八宅 p.12</span><em class="admin">（出处行：以后只给管理员看）</em></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="bar">
+      <div class="inp">
+        <span class="pill" id="pill">为 样本A 问</span>
+        <input placeholder="问问看……例如「我今年适合搬家吗？」">
+        <button class="send">→</button>
+      </div>
+      <div class="hint" id="hint">回答会结合样本A的八字、命卦和今年流年。生辰只在本站计算，不会外传。</div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const q = (s) => document.querySelectorAll(s);
+  q("[data-look]").forEach((b) => b.onclick = () => {
+    document.body.classList.remove("g-dark", "g-light", "classic"); document.body.classList.add(b.dataset.look);
+    q("[data-look]").forEach((x) => x.classList.toggle("on", x === b));
+  });
+  document.getElementById("ph").onclick = (e) => e.target.classList.toggle("on", document.body.classList.toggle("phone"));
+  q("[data-view]").forEach((b) => b.onclick = () => {
+    document.getElementById("home").hidden = b.dataset.view !== "home";
+    document.getElementById("talk").hidden = b.dataset.view !== "talk";
+    q("[data-view]").forEach((x) => x.classList.toggle("on", x === b));
+  });
+  q("[data-p]").forEach((b) => b.onclick = () => {
+    const p = b.dataset.p, name = p === "-" ? null : "样本" + p;
+    q("[data-p]").forEach((x) => x.classList.toggle("on", x === b));
+    document.getElementById("personal").hidden = !name;
+    document.getElementById("general").hidden = !!name;
+    document.getElementById("pill").textContent = name ? "为 " + name + " 问" : "一般问题";
+    document.getElementById("hint").textContent = name
+      ? "回答会结合" + name + "的八字、命卦和今年流年。生辰只在本站计算，不会外传。"
+      : "一般问题：只按课程资料回答，不用任何人的生辰。";
+    q(".nm").forEach((x) => x.textContent = name || "");
+  });
+</script>
+</body>
+</html>

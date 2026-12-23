@@ -1,5 +1,5 @@
 // 五行分配 / 幫身分數 — shared by the 五行分配 bar (yearAnalysis re-export) and 身強身弱 (baziComprehensive).
-import { HIDDEN_STEMS, STEM_YANG, tenGod, type BaziChartResult } from "./baziChart";
+import { HIDDEN_STEMS, tenGod, type BaziChartResult } from "./baziChart";
 import { STEM_EL, natalHeHua } from "./yongShen";
 
 type Pos = "年" | "月" | "日" | "時";
@@ -75,12 +75,10 @@ function guanShaBonus(chart: BaziChartResult): number {
 // 五行人格 (owner 2026-12-23, from the owner's own spreadsheet; not in the 讲义). 十神 weights decoded from that sheet
 // (5/5 types and all 10 十神 match on the chart it was made for): the 日干 is NOT counted, the 月支 counts TWICE (月令),
 // the other 天干 = 1, and each 地支 is split over its 藏干 as in 五行分配 (1 / 0.7+0.3 / 0.6+0.2+0.2). Total = 8.
-// A 合化 character counts as its new element, keeping its own yin/yang (a 地支 by its 本氣) — an assumption, the sheet
-// had no 合化 to check. Five types, each the sum of two 十神,
+// 合化 is ignored: every character keeps its own 十神 (confirmed on a second owner sheet with 卯戌合 and 甲己合,
+// 2026-12-23: all 10 十神 match only without 合化). Five types, each the sum of two 十神,
 // paired as in the owner's sheet: 執行型 = 比肩+七殺, 經營型 = 劫財+偏財, 創作型 = 傷官+食神, 智慧型 = 正印+偏印,
 // 管理型 = 正財+正官.
-const YANG_STEM_OF: Record<string, string> = { 木: "甲", 火: "丙", 土: "戊", 金: "庚", 水: "壬" };
-const YIN_STEM_OF: Record<string, string> = { 木: "乙", 火: "丁", 土: "己", 金: "辛", 水: "癸" };
 export const PERSONALITY_TYPES: { type: string; gods: [string, string] }[] = [
   { type: "執行型", gods: ["比肩", "七殺"] },
   { type: "經營型", gods: ["劫財", "偏財"] },
@@ -90,23 +88,16 @@ export const PERSONALITY_TYPES: { type: string; gods: [string, string] }[] = [
 ];
 
 export function tenGodScores(chart: BaziChartResult): Record<string, number> {
-  const gz = { year: chart.year.stem + chart.year.branch, month: chart.month.stem + chart.month.branch, day: chart.day.stem + chart.day.branch, hour: chart.hour.stem + chart.hour.branch };
-  const hua = natalHeHua(gz);
+  // No 合化 here (owner's sheet, 2026-12-23): every character keeps its own 十神 even when it 合s.
+  // Checked on a 卯戌合 chart where counting 化火 gave 傷官 4.0 against the sheet's 1.0.
   const dm = chart.day.stem;
   const s: Record<string, number> = {};
   const add = (stem: string, w: number) => { const g = tenGod(dm, stem); s[g] = (s[g] ?? 0) + w; };
-  // A 合化 character: the 化神's stem with the original character's polarity.
-  const asEl = (el: string, likeStem: string) => (STEM_YANG[likeStem] ? YANG_STEM_OF : YIN_STEM_OF)[el];
   const pillars: [Pos, { stem: string; branch: string }][] = [["年", chart.year], ["月", chart.month], ["日", chart.day], ["時", chart.hour]];
   for (const [p, pl] of pillars) {
-    if (p !== "日") {
-      const sHua = hua.stems[p];
-      add(sHua ? asEl(sHua, pl.stem) : pl.stem, 10);
-    }
+    if (p !== "日") add(pl.stem, 10);
     const k = p === "月" ? 2 : 1;
     const hs = HIDDEN_STEMS[pl.branch] ?? [];
-    const bHua = hua.branches[p];
-    if (bHua) { add(asEl(bHua, hs[0]), 10 * k); continue; }
     const w = hs.length === 1 ? [10] : hs.length === 2 ? [7, 3] : [6, 2, 2];
     hs.forEach((h, i) => add(h, w[i] * k));
   }

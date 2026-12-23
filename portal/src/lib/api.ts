@@ -40,8 +40,34 @@ export interface ChatResponse {
   error?: string;
 }
 
-export async function askChat(question: string, course?: string, threadId?: number): Promise<ChatResponse> {
-  return authedFetch("/api/chat", "POST", { question, course, thread_id: threadId }) as Promise<ChatResponse>;
+/** Today's date on the user's clock (YYYY-MM-DD), so 「今天」 is the user's day, not the worker's UTC day. */
+export function localYmd(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export async function askChat(question: string, course?: string, threadId?: number, memberId?: number | null): Promise<ChatResponse> {
+  return authedFetch("/api/chat", "POST", { question, course, thread_id: threadId, member_id: memberId ?? null, date: localYmd() }) as Promise<ChatResponse>;
+}
+
+// 问答 home for one person (owner 2026-12-23): worker lib/personContext.ts.
+export interface ChatHome {
+  today: {
+    date: string;
+    dayLabel: string;
+    dayGood: boolean | null;
+    dayWhy: string;
+    useful: string[];
+    bestDir: string;
+    guaName: string;
+    year: number;
+    centerName: string;
+    badStarDir: string;
+  };
+  suggestions: { q: string; why: string }[];
+}
+
+export async function getChatHome(memberId: number): Promise<ChatHome> {
+  return authedFetch(`/api/chat/home?member_id=${memberId}&date=${localYmd()}`, "GET") as Promise<ChatHome>;
 }
 
 export interface ChatThreadSummary {
@@ -49,6 +75,7 @@ export interface ChatThreadSummary {
   title: string;
   bookmarked: boolean;
   updatedAt: string;
+  memberId?: number | null;
 }
 
 export interface ChatThreadDetail {
@@ -279,6 +306,8 @@ export interface FamilyMember {
   isMale: boolean;
   /** 雙胞胎第二個出生 — 八字全解 then moves the 日柱 to the next 干支. */
   isTwinSecond?: boolean;
+  /** 「这是我」: the default person in 问答 (owner 2026-12-23). */
+  isSelf?: boolean;
 }
 
 export async function listMembers(): Promise<FamilyMember[]> {
@@ -312,6 +341,10 @@ export async function updateMember(
 
 export async function deleteMember(id: number): Promise<void> {
   await authedFetch(`/api/members/${id}`, "DELETE");
+}
+
+export async function setSelfMember(id: number, self: boolean): Promise<void> {
+  await authedFetch(`/api/members/${id}/self`, "PUT", { self });
 }
 
 export async function reorderMembers(ids: number[]): Promise<void> {
