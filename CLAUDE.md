@@ -210,7 +210,8 @@ every session.
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
   `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`
-  classes, plus `g-grid`/`g-contents`/`g-c1`/`g-c2`/`g-span2` and shared `components/GLayout.tsx` (`StepHead`, `ScoreTile`) (擇日, 每日通勝, 個人吉方, 八字全解 with ①②③ tabs `g-sec-off`; preview
+  classes, plus `g-grid`/`g-contents`/`g-c1`/`g-c2`/`g-span2` and shared `components/GLayout.tsx` (`StepHead`, `ScoreTile`) (擇日, 每日通勝, 八字全解 with ①②③ tabs `g-sec-off`; 個人吉方 uses the same 2-column layout in both looks (owner 2026-12-23) and the 八字全解
+  四柱 table via the exported `NatalPillars`/`WuxingBar`; preview
   `Docs/previews/bazi_new_layout_2026-12-20.html`); classic must stay unchanged and 新版 must fit phones. New colour classes must look right in both; preview
   `Docs/previews/theme_dark_green_2026-12-20.html`.
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer

@@ -2155,6 +2155,173 @@ function AiExplain({ birthDatetime, isMale, twinSecond, topic, year, luckGanzhi,
   );
 }
 
+
+/** Plain-language reading of the 五行分配 for this chart (the 五行分配 info panel; shared with 個人吉方). */
+export function wuxingNote(result: BaziComprehensiveResponse): string {
+  const dmEl = STEM_ELEMENT[result.chart.day.stem];
+  return wuxingPersonal(result.wuxingDistribution!, dmEl,
+    [...new Set([...rankedUseful(result.dayMasterStrength, "stem", dmEl), ...rankedUseful(result.dayMasterStrength, "branch", dmEl)])]);
+}
+
+/** 五行分配 bar + 日主分數 (shared by 八字全解 and 個人吉方, owner 2026-12-23). */
+export function WuxingBar({ result, infoActive, onInfo }: { result: BaziComprehensiveResponse; infoActive?: boolean; onInfo?: () => void }) {
+  if (!result.wuxingDistribution) return null;
+  return simplify(
+    <div className="flex items-center gap-2 pt-2 mt-2 border-t border-black/5 dark:border-white/10">
+        <span className="opacity-60 shrink-0 w-[5em]">五行分配：</span>
+        <div className="flex-1 grid grid-cols-5 gap-x-3 max-w-xl">
+          {result.wuxingDistribution.map((w) => (
+            <span key={w.element} className="flex items-center gap-1 min-w-0">
+              <span className={`font-medium ${WUXING_COLOR[w.element]}`}>{w.element}</span>
+              <span className="flex-1 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <span className={`block h-full ${WUXING_BG[w.element]}`} style={{ width: `${w.percent}%` }} />
+              </span>
+              <span className="opacity-60 tabular-nums w-[2.4em] text-right" title={`${w.percent}%`}>{w.score.toFixed(1)}</span>
+            </span>
+          ))}
+        </div>
+        <span className="shrink-0 whitespace-nowrap"><span className="opacity-60">日主</span> <span className="font-medium text-gold tabular-nums">{result.dayMasterStrength.score}分</span></span>
+        {onInfo && <InfoDot active={!!infoActive} onClick={onInfo} />}
+      </div>
+  );
+}
+
+/** The natal 四柱 table: pillars with 藏干, 十二長生, 神煞, the relation marks between pillars, tap-to-explain and
+ *  the other relations. Shared by 八字全解 and 個人吉方 (owner 2026-12-23: 「the format as per 八字全解」). */
+export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) {
+  const [relationSel, setRelationSel] = useState<RelationSelection | null>(null);
+  const [cellSel, setCellSel] = useState<CellSel | null>(null);
+  const [forResult, setForResult] = useState(result);
+  if (forResult !== result) {
+    setForResult(result);
+    setCellSel(null);
+    setRelationSel(null);
+  }
+  return simplify(
+    <>
+      <div className="flex items-stretch gap-0.5">
+        <div className="flex-1 min-w-0">
+          <PillarColumn
+            label="時"
+            pillar={result.chart.hour}
+            stemCounted={isCounted(result.dayMasterStrength.breakdown, "時干")}
+            branchCounted={isCounted(result.dayMasterStrength.breakdown, "時支")}
+            shensha={shenshaFor(result.shensha, "時")}
+            stage={result.lifeStages?.["時"]}
+            showPositions
+            selectedCell={cellSel?.label === "時" ? cellSel.cell : null}
+            onCell={(c) => setCellSel(cellSel?.label === "時" && cellSel.cell === c ? null : { label: "時", cell: c })}
+          />
+        </div>
+        <RelationConnector
+          relations={result.adjacentPillarRelations.filter((r) => r.pillars === "時日")}
+          pair="時日"
+          left={result.chart.hour}
+          right={result.chart.day}
+          selectedKey={relationSel?.key ?? null}
+          onSelect={(sel) => setRelationSel(relationSel?.key === sel.key ? null : sel)}
+        />
+        <div className="flex-1 min-w-0">
+          <PillarColumn
+            label="日"
+            pillar={result.chart.day}
+            branchCounted={isCounted(result.dayMasterStrength.breakdown, "日支")}
+            shensha={shenshaFor(result.shensha, "日")}
+            stage={result.lifeStages?.["日"]}
+            showPositions
+            selectedCell={cellSel?.label === "日" ? cellSel.cell : null}
+            onCell={(c) => setCellSel(cellSel?.label === "日" && cellSel.cell === c ? null : { label: "日", cell: c })}
+          />
+        </div>
+        <RelationConnector
+          relations={result.adjacentPillarRelations.filter((r) => r.pillars === "日月")}
+          pair="日月"
+          left={result.chart.day}
+          right={result.chart.month}
+          selectedKey={relationSel?.key ?? null}
+          onSelect={(sel) => setRelationSel(relationSel?.key === sel.key ? null : sel)}
+        />
+        <div className="flex-1 min-w-0">
+          <PillarColumn
+            label="月"
+            pillar={result.chart.month}
+            stemCounted={isCounted(result.dayMasterStrength.breakdown, "月干")}
+            branchCounted={isCounted(result.dayMasterStrength.breakdown, "月支")}
+            shensha={shenshaFor(result.shensha, "月")}
+            stage={result.lifeStages?.["月"]}
+            showPositions
+            selectedCell={cellSel?.label === "月" ? cellSel.cell : null}
+            onCell={(c) => setCellSel(cellSel?.label === "月" && cellSel.cell === c ? null : { label: "月", cell: c })}
+            dayStem={result.chart.day.stem}
+            fromYear={result.targetYear}
+          />
+        </div>
+        <RelationConnector
+          relations={result.adjacentPillarRelations.filter((r) => r.pillars === "月年")}
+          pair="月年"
+          left={result.chart.month}
+          right={result.chart.year}
+          selectedKey={relationSel?.key ?? null}
+          onSelect={(sel) => setRelationSel(relationSel?.key === sel.key ? null : sel)}
+        />
+        <div className="flex-1 min-w-0">
+          <PillarColumn
+            label="年"
+            pillar={result.chart.year}
+            stemCounted={isCounted(result.dayMasterStrength.breakdown, "年干")}
+            branchCounted={isCounted(result.dayMasterStrength.breakdown, "年支")}
+            shensha={shenshaFor(result.shensha, "年")}
+            stage={result.lifeStages?.["年"]}
+            showPositions
+            selectedCell={cellSel?.label === "年" ? cellSel.cell : null}
+            onCell={(c) => setCellSel(cellSel?.label === "年" && cellSel.cell === c ? null : { label: "年", cell: c })}
+          />
+        </div>
+        {/* 讲义 bzday5 p.4: 天干＝表現性格、地支＝內在性格 (owner sketch 2026-12-05). */}
+        <div className="shrink-0 flex flex-col pt-px">
+          <div className={PILLAR_HEADER_H} />
+          {["表現性格", "內在性格"].map((t) => (
+            <div key={t} className="h-16 flex items-center gap-0.5">
+              <span className="w-1 h-12 border-y border-r border-gold/50 rounded-r-sm" />
+              <span className="[writing-mode:vertical-rl] text-[9px] sm:text-[10px] tracking-widest text-gold/80 leading-none">{t}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="text-[10px] opacity-50 mt-1.5">點按任一字、藏干、「運」、神煞或柱間小圓標，可看說明；再點一次收起。</p>
+      {cellSel && result && (() => {
+        const map: Record<string, Pillar> = { 時: result.chart.hour, 日: result.chart.day, 月: result.chart.month, 年: result.chart.year };
+        const pos = cellSel.cell === "stem" ? "干" : cellSel.cell === "branch" ? "支" : null;
+        return (
+          <div className="mt-2 p-3 rounded-lg border border-gold/40 bg-gold/5">
+            <CellExplain
+              label={cellSel.label}
+              pillar={map[cellSel.label]}
+              cell={cellSel.cell}
+              rep={POSITION_REP[cellSel.label]}
+              chart={map}
+              relations={{
+                pairs: [...result.adjacentPillarRelations, ...(result.otherPillarRelations ?? [])],
+                groups: result.groupRelations ?? [],
+                heHua: result.dayMasterStrength.heHua,
+              }}
+              stemCounted={pos === "干" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}干` as never)}
+              branchCounted={pos === "支" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}支` as never)}
+            />
+          </div>
+        );
+      })()}
+      <MoreRelations
+        others={result.otherPillarRelations ?? []}
+        groups={result.groupRelations ?? []}
+        selectedKey={relationSel?.key ?? null}
+        onSelect={(sel) => { setRelationSel((cur) => (cur?.key === sel.key ? null : sel)); }}
+      />
+      <RelationDetail selection={relationSel} />
+    </>
+  );
+}
+
 export default function BaziComprehensive() {
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
@@ -2229,8 +2396,6 @@ export default function BaziComprehensive() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [miniChartStuck, setMiniChartStuck] = useState(false);
-  const [relationSel, setRelationSel] = useState<RelationSelection | null>(null);
-  const [cellSel, setCellSel] = useState<CellSel | null>(null);
   // 日空亡 (the 空亡 the course uses for 大運/流年/流月 checks); the 日柱 already includes the 雙胞胎 shift.
   const dayVoid: string[] = result?.dayPillarProfile?.voidBranches ?? [];
   // 大運 空亡 = 日空亡 ∪ 年空亡, as the teacher's software marks his 大運 row (owner ruling 2026-12-09, validated on 31 reports).
@@ -2264,7 +2429,6 @@ export default function BaziComprehensive() {
     setError(null);
     setLoading(true);
     setResult(null);
-    setRelationSel(null);
     setLuckCycles(null);
     setYearlyFortune(null);
     setWealth(null);
@@ -2466,24 +2630,7 @@ export default function BaziComprehensive() {
                 )}
               </div>
               </div>
-                {result.wuxingDistribution && (
-                  <div className="flex items-center gap-2 pt-2 mt-2 border-t border-black/5 dark:border-white/10">
-                    <span className="opacity-60 shrink-0 w-[5em]">五行分配：</span>
-                    <div className="flex-1 grid grid-cols-5 gap-x-3 max-w-xl">
-                      {result.wuxingDistribution.map((w) => (
-                        <span key={w.element} className="flex items-center gap-1 min-w-0">
-                          <span className={`font-medium ${WUXING_COLOR[w.element]}`}>{w.element}</span>
-                          <span className="flex-1 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                            <span className={`block h-full ${WUXING_BG[w.element]}`} style={{ width: `${w.percent}%` }} />
-                          </span>
-                          <span className="opacity-60 tabular-nums w-[2.4em] text-right" title={`${w.percent}%`}>{w.score.toFixed(1)}</span>
-                        </span>
-                      ))}
-                    </div>
-                    <span className="shrink-0 whitespace-nowrap"><span className="opacity-60">日主</span> <span className="font-medium text-gold tabular-nums">{result.dayMasterStrength.score}分</span></span>
-                    <InfoDot active={profileInfo === "wuxing"} onClick={() => setProfileInfo(profileInfo === "wuxing" ? null : "wuxing")} />
-                  </div>
-                )}
+                <WuxingBar result={result} infoActive={profileInfo === "wuxing"} onInfo={() => setProfileInfo(profileInfo === "wuxing" ? null : "wuxing")} />
               </div>
             </div>
             {profileInfo && (
@@ -2517,125 +2664,7 @@ export default function BaziComprehensive() {
               </div>
             )}
 
-            <div className="flex items-stretch gap-0.5">
-              <div className="flex-1 min-w-0">
-                <PillarColumn
-                  label="時"
-                  pillar={result.chart.hour}
-                  stemCounted={isCounted(result.dayMasterStrength.breakdown, "時干")}
-                  branchCounted={isCounted(result.dayMasterStrength.breakdown, "時支")}
-                  shensha={shenshaFor(result.shensha, "時")}
-                  stage={result.lifeStages?.["時"]}
-                  showPositions
-                  selectedCell={cellSel?.label === "時" ? cellSel.cell : null}
-                  onCell={(c) => setCellSel(cellSel?.label === "時" && cellSel.cell === c ? null : { label: "時", cell: c })}
-                />
-              </div>
-              <RelationConnector
-                relations={result.adjacentPillarRelations.filter((r) => r.pillars === "時日")}
-                pair="時日"
-                left={result.chart.hour}
-                right={result.chart.day}
-                selectedKey={relationSel?.key ?? null}
-                onSelect={(sel) => setRelationSel(relationSel?.key === sel.key ? null : sel)}
-              />
-              <div className="flex-1 min-w-0">
-                <PillarColumn
-                  label="日"
-                  pillar={result.chart.day}
-                  branchCounted={isCounted(result.dayMasterStrength.breakdown, "日支")}
-                  shensha={shenshaFor(result.shensha, "日")}
-                  stage={result.lifeStages?.["日"]}
-                  showPositions
-                  selectedCell={cellSel?.label === "日" ? cellSel.cell : null}
-                  onCell={(c) => setCellSel(cellSel?.label === "日" && cellSel.cell === c ? null : { label: "日", cell: c })}
-                />
-              </div>
-              <RelationConnector
-                relations={result.adjacentPillarRelations.filter((r) => r.pillars === "日月")}
-                pair="日月"
-                left={result.chart.day}
-                right={result.chart.month}
-                selectedKey={relationSel?.key ?? null}
-                onSelect={(sel) => setRelationSel(relationSel?.key === sel.key ? null : sel)}
-              />
-              <div className="flex-1 min-w-0">
-                <PillarColumn
-                  label="月"
-                  pillar={result.chart.month}
-                  stemCounted={isCounted(result.dayMasterStrength.breakdown, "月干")}
-                  branchCounted={isCounted(result.dayMasterStrength.breakdown, "月支")}
-                  shensha={shenshaFor(result.shensha, "月")}
-                  stage={result.lifeStages?.["月"]}
-                  showPositions
-                  selectedCell={cellSel?.label === "月" ? cellSel.cell : null}
-                  onCell={(c) => setCellSel(cellSel?.label === "月" && cellSel.cell === c ? null : { label: "月", cell: c })}
-                  dayStem={result.chart.day.stem}
-                  fromYear={result.targetYear}
-                />
-              </div>
-              <RelationConnector
-                relations={result.adjacentPillarRelations.filter((r) => r.pillars === "月年")}
-                pair="月年"
-                left={result.chart.month}
-                right={result.chart.year}
-                selectedKey={relationSel?.key ?? null}
-                onSelect={(sel) => setRelationSel(relationSel?.key === sel.key ? null : sel)}
-              />
-              <div className="flex-1 min-w-0">
-                <PillarColumn
-                  label="年"
-                  pillar={result.chart.year}
-                  stemCounted={isCounted(result.dayMasterStrength.breakdown, "年干")}
-                  branchCounted={isCounted(result.dayMasterStrength.breakdown, "年支")}
-                  shensha={shenshaFor(result.shensha, "年")}
-                  stage={result.lifeStages?.["年"]}
-                  showPositions
-                  selectedCell={cellSel?.label === "年" ? cellSel.cell : null}
-                  onCell={(c) => setCellSel(cellSel?.label === "年" && cellSel.cell === c ? null : { label: "年", cell: c })}
-                />
-              </div>
-              {/* 讲义 bzday5 p.4: 天干＝表現性格、地支＝內在性格 (owner sketch 2026-12-05). */}
-              <div className="shrink-0 flex flex-col pt-px">
-                <div className={PILLAR_HEADER_H} />
-                {["表現性格", "內在性格"].map((t) => (
-                  <div key={t} className="h-16 flex items-center gap-0.5">
-                    <span className="w-1 h-12 border-y border-r border-gold/50 rounded-r-sm" />
-                    <span className="[writing-mode:vertical-rl] text-[9px] sm:text-[10px] tracking-widest text-gold/80 leading-none">{t}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <p className="text-[10px] opacity-50 mt-1.5">點按任一字、藏干、「運」、神煞或柱間小圓標，可看說明；再點一次收起。</p>
-            {cellSel && result && (() => {
-              const map: Record<string, Pillar> = { 時: result.chart.hour, 日: result.chart.day, 月: result.chart.month, 年: result.chart.year };
-              const pos = cellSel.cell === "stem" ? "干" : cellSel.cell === "branch" ? "支" : null;
-              return (
-                <div className="mt-2 p-3 rounded-lg border border-gold/40 bg-gold/5">
-                  <CellExplain
-                    label={cellSel.label}
-                    pillar={map[cellSel.label]}
-                    cell={cellSel.cell}
-                    rep={POSITION_REP[cellSel.label]}
-                    chart={map}
-                    relations={{
-                      pairs: [...result.adjacentPillarRelations, ...(result.otherPillarRelations ?? [])],
-                      groups: result.groupRelations ?? [],
-                      heHua: result.dayMasterStrength.heHua,
-                    }}
-                    stemCounted={pos === "干" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}干` as never)}
-                    branchCounted={pos === "支" && isCounted(result.dayMasterStrength.breakdown, `${cellSel.label}支` as never)}
-                  />
-                </div>
-              );
-            })()}
-            <MoreRelations
-              others={result.otherPillarRelations ?? []}
-              groups={result.groupRelations ?? []}
-              selectedKey={relationSel?.key ?? null}
-              onSelect={(sel) => { setRelationSel((cur) => (cur?.key === sel.key ? null : sel)); }}
-            />
-            <RelationDetail selection={relationSel} />
+            <NatalPillars result={result} />
           </div>
 
           {result.lifeCurve?.length > 0 && (

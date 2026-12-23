@@ -198,17 +198,7 @@ html.theme-green .g-contents.g-contents > :not([hidden]) { margin-top: 0; }
 html.theme-green .g-gua { font-size: 56px; font-weight: 900; line-height: 1; color: var(--g-gold); }
 html.theme-green .g-gua-card { flex-wrap: wrap; }
 html.theme-green .g-gua-card > .g-stephead { width: 100%; }
-/* 個人吉方 grid: row 1 fits the input card only, row 2 takes the rest of the tall ③ card (no gap above ②);
-   on phones, show ① ② ③ in order (② 命卦 comes after ③ in the DOM, which classic keeps). */
-@media (min-width: 1024px) {
-  html.theme-green .g-pd { grid-template-rows: auto 1fr; }
-}
-@media (max-width: 1023px) {
-  html.theme-green .g-pd > *,
-  html.theme-green .g-pd .g-contents > * { order: 2; }
-  html.theme-green .g-pd > .g-step:first-child { order: 0; }
-  html.theme-green .g-pd .g-gua-card { order: 1; }
-}
+/* 個人吉方 (owner 2026-12-23) uses plain Tailwind columns in both looks (PersonalDirections.tsx), no 新版-only grid. */
 
 /* ---- 八字全解 新版 (owner 2026-12-20; preview Docs/previews/bazi_new_layout_2026-12-20.html) ----
    g-hero: summary cards above the tabs. g-tabs: ① ② ③ tab bar (sticky). g-sec-off: a section that is not the
