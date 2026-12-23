@@ -27,3 +27,7 @@ codes plus `users.is_admin`, `is_suspended` and `access_expires_at` (worker `rou
 and explanation text are derived from paid, copyrighted course material (CLAUDE.md
 constraint #2; the 讲义 has a no-reproduction notice). The owner acknowledged this and
 deferred it; get a decision, ideally with the teacher's permission, before public launch.
+
+- 2026-12-23: 问答 now answers for a chosen family member (`personContext.ts`, 【对你来说】 box). Its citation chips
+  (course · program · page) are source lines: gate them for admins when roles are built. The 对你来说 text itself is
+  computed results in plain words, fine for members.
