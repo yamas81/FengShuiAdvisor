@@ -17,11 +17,13 @@ import { ganzhiBirthYear, luckForYear, yearAtAge, xuAge } from "../lib/ages";
 import { taiSuiHits, taiSuiLabels } from "../lib/taiSui";
 import { Solar } from "lunar-javascript";
 import { generateWithQwen } from "../lib/ragGenerate";
+import { personalityTypes } from "../lib/wuxingScore";
+import { CAREER_ARCHETYPE_BY_GOD } from "../lib/wealthBazi";
 
 // Owner (2026-12-05): 白話詳解 is offered per page SECTION (① 我是誰 / ② 時機 / ③ 人生各領域), explaining
 // everything shown in that section. The single-topic modes are kept for the API but unused by the portal.
-type Topic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "section1" | "section2" | "section3";
-const TOPICS: Topic[] = ["yongshen", "wealth", "groups", "year", "luck", "section1", "section2", "section3"];
+type Topic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "personality" | "section1" | "section2" | "section3";
+const TOPICS: Topic[] = ["yongshen", "wealth", "groups", "year", "luck", "personality", "section1", "section2", "section3"];
 const SECTION_DATA_MAX = 30000; // chars of the portal's already-computed section results
 // Pillar → life area, same wording as the portal's 流年太岁 note.
 const PILLAR_AREA: Record<string, string> = { 年: "社會、朋友、長輩", 月: "事業、同事、父母兄弟", 日: "自己與配偶", 時: "子女、下屬、投資" };
@@ -140,6 +142,16 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     facts.push(`這年遇到的神煞：${a.shensha.join("、") || "無"}`);
   }
 
+  // 五行人格 (owner 2026-12-23): the five scores (owner's sheet rule, wuxingScore.ts) and, for each 十神, the course's
+  // traits from the 事業宮才能 table (wealthBazi.ts CAREER_ARCHETYPE_BY_GOD), so the model explains from computed facts.
+  if (topic === "personality") {
+    const pt = personalityTypes(chart);
+    facts.push(`五行人格分數（五型合計 8 分）：${pt.map((t) => `${t.type} ${t.score} 分（${t.gods.map((g) => `${g.god} ${g.score}`).join("＋")}）`).join("；")}`);
+    const top = Math.max(...pt.map((t) => t.score)), low = Math.min(...pt.map((t) => t.score));
+    facts.push(`最突出：${pt.filter((t) => t.score === top).map((t) => t.type).join("、")}；最弱：${pt.filter((t) => t.score === low).map((t) => t.type).join("、")}`);
+    facts.push(`各十神的特質：${Object.entries(CAREER_ARCHETYPE_BY_GOD).map(([g, a]) => `${g}＝${a.archetype}（${a.traits}；擅長${a.valueFocus}）`).join("；")}`);
+  }
+
   if (topic === "luck") {
     // One 大運, recomputed here (the client only says which one).
     const gzBirthYear = ganzhiBirthYear(birthDt);
@@ -168,6 +180,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     section1: "這是「我是誰」部分（命局本身）。請把這部分所有結果串起來，用白話說明：我是怎樣的一個人（日主與日柱、性格、愛情／事業／財務／健康觀）、身強身弱代表什麼、用神、財富能量與貴家康能量對我意味著什麼、五行分配、柱與柱的關係和全局組合、十神格局與成敗關鍵、一生起伏的大致走向。重點是這些對我這個八字代表什麼，以及生活上可以怎樣做。",
     section2: "這是「時機」部分。請把這部分所有結果串起來，用白話說明：我的大運怎樣走、接下來幾年各年要注意什麼（太歲、健康、安全、家人）、今年的流年與各月重點，以及今年在感情婚姻、子女、事業行動、投資時機各方面的重點。資料裡 onlyIfPresent 的項目（凶局、空亡被觸動、伏吟反吟）只有在內容不是空的時候才提，空的就完全不要提到。重點是什麼時候順、什麼時候要小心，以及可以怎樣準備。不要另外推算資料以外的年份。",
     section3: "這是「人生各領域」部分，講的是一生的基本盤，不是某一年。請把這部分所有結果串起來，用白話說明：財富基因、事業才能、財庫、適合的投資類型、內心的恐懼與追求、子女宮、健康與受傷風險、貴人資源與貴人／驛馬／桃花／文昌。重點是每個領域對我代表什麼、要注意什麼、可以怎樣做。",
+    personality: "請用白話解釋我的「五行人格」：五個類型（執行型、經營型、創作型、智慧型、管理型）的分數高低代表我是怎樣的人，最突出的類型是我的強項、在工作和生活上可以怎樣發揮，最弱的類型代表什麼、可以怎樣借助別人或方法去補足。每個類型的意思只根據它包含的兩個十神和上面列出的十神特質來說，不要加入資料以外的說法。",
     groups: "請解釋：我八字裡的全局組合（三合／三會／三刑等）是什麼意思、力量有多大，有沒有合化、對我有什麼影響；如有重要的柱與柱關係也簡單帶過。",
   };
   let sectionData = "";

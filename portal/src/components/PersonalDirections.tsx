@@ -178,10 +178,13 @@ export default function PersonalDirections() {
       <h2 className="text-base font-semibold mb-1">個人吉方</h2>
       <p className="text-xs opacity-60 mb-6">输入出生日期、时间与性别，计算八字四柱、贵人驿马桃花文昌方位与八宅24山吉凶方。</p>
 
-      {/* Layout (owner 2026-12-23, classic and 新版): two columns on wide screens, one on phones.
-          Top: ① 生辰, ② 命卦, ③ 八字 left; ④ 吉星 right. Below: ⑤ 吉凶方 + its 解說 left; ⑥ 流年飛星 + 九星 right. */}
-      <div className="grid lg:grid-cols-2 gap-5 items-start">
-        <div className="space-y-5 g-col min-w-0">
+      {/* Layout (owner 2026-12-23, approved preview Docs/previews/personal_directions_layout_2026-12-23.html; classic and 新版):
+          a summary bar (命卦, 最吉方, 最要避開, 今年中宮); top row ① 生辰 + ② 八字 left, ③ 吉星 tiles right (equal height);
+          bottom row ④ 個人吉凶方 and ⑤ 流年飛星 as identical 3×3 grids, each with a same-style list under it (tap a cell to
+          highlight its row). One column on phones, in that order. */}
+      {result && <DirectionsSummary result={result} />}
+      <div className="grid lg:grid-cols-2 gap-5 items-stretch">
+        <div className="flex flex-col gap-5 min-w-0">
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3 g-step">
             <StepHead n={1} title="你的生辰" sub="选家庭成员或输入出生日期、时间与性别。" />
             <MemberPicker onSelect={handleMemberSelect} />
@@ -240,234 +243,231 @@ export default function PersonalDirections() {
               {loading ? "计算中…" : "计算"}
             </button>
           </div>
-          {result && (
-            <>
-              {/* 命卦 */}
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 flex items-center gap-5 g-step g-gua-card">
-                <StepHead n={2} title="你的命卦" sub="決定你的四吉方、四凶方。" />
-                <div className="text-3xl font-semibold text-seal g-gua">{result.personalDirections.gua}</div>
-                <div>
-                  <p className="text-sm font-medium">{result.personalDirections.guaStarName}星命</p>
-                  <p className="text-xs opacity-60">{result.personalDirections.guaTrigram}卦</p>
-                </div>
-                <TrigramBars trigram={result.personalDirections.guaTrigram} />
-              </div>
-
-              {/* 八字 (owner 2026-12-23): a simple 四柱 table in the left column under 命卦 (the full 八字全解 table was too much here). */}
-              <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
-                <StepHead n={3} title="你的八字" sub="時、日、月、年四柱，上面是天干，下面是地支。" />
-                <p className="text-xs opacity-60 mb-3 c-only">八字</p>
-                <div className="grid grid-cols-2 gap-3 text-sm mb-3">
-                  <div><span className="opacity-60">農曆：</span>{result.baziChart.lunarDateStr}</div>
-                  <div><span className="opacity-60">生肖：</span>{result.baziChart.zodiac}</div>
-                </div>
-                <div className="grid grid-cols-4 gap-2">
-                  <PillarColumn label="時" pillar={result.baziChart.hour} />
-                  <PillarColumn label="日" pillar={result.baziChart.day} />
-                  <PillarColumn label="月" pillar={result.baziChart.month} />
-                  <PillarColumn label="年" pillar={result.baziChart.year} />
-                </div>
-              </div>
-            </>
-          )}
+          {result && <BaziCard result={result} />}
         </div>
-        <div className="space-y-5 g-col min-w-0">
+        <div className="flex flex-col gap-5 min-w-0">
           {!result ? (
             <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step text-xs opacity-60">
-              <StepHead n={4} title="你的吉方" sub="按「计算」后，这里会出现你的命卦、八字、贵人驿马桃花文昌和八宅吉凶方。" />
+              <StepHead n={3} title="你的吉方" sub="按「计算」后，这里会出现你的命卦、八字、贵人驿马桃花文昌和八宅吉凶方。" />
               <p className="c-only">按「计算」后，这里会出现你的命卦、八字、贵人驿马桃花文昌和八宅吉凶方。</p>
             </div>
           ) : (
-            /* 吉星 */
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
-              <StepHead n={4} title="你的吉星" sub="貴人、驛馬、桃花、文昌落在哪個方位。" />
-              <p className="text-xs opacity-60 mb-3 c-only">貴人・驛馬・桃花・文昌</p>
-              <div className="grid gap-3">
-                {(
-                  [
-                    ["貴人", result.personalDirections.guiRen.join("、")],
-                    ["驛馬", result.personalDirections.yiMa],
-                    ["桃花", result.personalDirections.taoHua],
-                    ["文昌", result.personalDirections.wenChang],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className="text-xs">
-                    <span className="font-medium text-gold">{label}：{annotateBranches(value)}</span>
-                    <p className="opacity-70 mt-0.5">{starMeaning(label, value)}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <StarsCard result={result} />
           )}
         </div>
       </div>
       {result && (
-        <div className="grid lg:grid-cols-2 gap-5 items-start mt-5">
-          <div className="space-y-5 g-col min-w-0">
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
-              <StepHead n={5} title="個人吉凶方" sub="綠色是你的吉方，紅色要避開。" />
-              <p className="text-xs opacity-60 mb-3 c-only">個人吉凶方配24山</p>
-              <div
-                className="grid gap-2 max-w-md mx-auto"
-                style={{
-                  gridTemplateAreas: '"nw n ne" "w center e" "sw s se"',
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                }}
-              >
-                {Object.entries(result.personalDirections.directions).map(([dir, label]) => {
-                  const meta = result.directionMeta[label];
-                  const mountains = result.twentyFourMountains[dir];
-                  return (
-                    <div
-                      key={dir}
-                      style={{ gridArea: COMPASS_AREAS[dir] }}
-                      className={
-                        "rounded-lg p-2.5 text-center border min-h-[92px] flex flex-col justify-center " +
-                        (meta?.isGood ? "border-jade/40 bg-jade/5" : "border-seal/30 bg-seal/5")
-                      }
-                    >
-                      <p className="text-[11px] font-medium opacity-70">{DIRECTION_LABELS[dir]}</p>
-                      <p className="text-[11px] opacity-50">{mountains?.join(" ")}</p>
-                      <p className={"text-sm font-medium mt-0.5 " + (meta?.isGood ? "text-jade dark:text-jadeDark" : "text-seal")}>
-                        {label}
-                        {label === "伏位" && <span className="text-[10px] font-normal"> (本命卦)</span>}
-                      </p>
-                      <p className="text-[11px] opacity-60">{meta?.star} · {meta?.severity}</p>
-                    </div>
-                  );
-                })}
-                <div
-                  style={{ gridArea: "center" }}
-                  className="rounded-lg p-2.5 text-center border border-gold/40 bg-gold/5 min-h-[92px] grid place-items-center"
-                >
-                  <p className="text-xs font-medium text-gold">
-                    {result.personalDirections.guaStarName}
-                    <br />
-                    {result.personalDirections.guaTrigram}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* 四吉方/四凶方 explanation */}
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
-              <StepHead title="方位吉凶解說" sub="⑤ 每個方位對你的影響。" />
-              <p className="text-xs opacity-60 mb-3 c-only">方位吉凶解說</p>
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm font-medium text-jade dark:text-jadeDark mb-2">四吉方</p>
-                  <div className="space-y-2">
-                    {Object.entries(result.directionMeta)
-                      .filter(([, m]) => m.isGood)
-                      .map(([label, m]) => (
-                        <div key={label} className="text-xs">
-                          <span className="font-medium text-jade dark:text-jadeDark">{label}方</span>
-                          <span className="opacity-50"> · {m.star}，{m.severity}</span>
-                          <p className="opacity-70 mt-0.5">{m.explanation}</p>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-seal mb-2">四凶方</p>
-                  <div className="space-y-2">
-                    {Object.entries(result.directionMeta)
-                      .filter(([, m]) => !m.isGood)
-                      .map(([label, m]) => (
-                        <div key={label} className="text-xs">
-                          <span className="font-medium text-seal">{label}方</span>
-                          <span className="opacity-50"> · {m.star}，{m.severity}</span>
-                          <p className="opacity-70 mt-0.5">{m.explanation}</p>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-          <div className="space-y-5 g-col min-w-0">
-            {/* 流年九星飛星圖 */}
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
-              <StepHead n={6} title={`${result.annualFlyingStars.year}年 流年飛星`} sub={`中宮：${result.annualFlyingStars.centerName}${result.annualFlyingStars.center}`} />
-              <p className="text-xs opacity-60 mb-3 c-only">
-                {result.annualFlyingStars.year}年 流年九星飛星圖（中宮：{result.annualFlyingStars.centerName}
-                {result.annualFlyingStars.center}）
-              </p>
-              <div
-                className="grid gap-2 max-w-md mx-auto"
-                style={{
-                  gridTemplateAreas: '"nw n ne" "w center e" "sw s se"',
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                }}
-              >
-                {Object.entries(result.annualFlyingStars.palaces).map(([trigram, star]) => {
-                  const compass = TRIGRAM_TO_COMPASS[trigram];
-                  const meta = result.nineStars[`${star.name}星`];
-                  return (
-                    <div
-                      key={trigram}
-                      style={{ gridArea: COMPASS_AREAS[compass] }}
-                      className={
-                        "rounded-lg p-2.5 text-center border min-h-[92px] flex flex-col justify-center " +
-                        (meta === undefined ? "border-black/10 dark:border-white/10" : meta.isGood ? "border-jade/40 bg-jade/5" : "border-seal/30 bg-seal/5")
-                      }
-                    >
-                      <p className="text-[11px] font-medium opacity-70">{DIRECTION_LABELS[compass]}</p>
-                      <p className={"text-lg font-semibold " + (meta === undefined ? "text-gold" : meta.isGood ? "text-jade dark:text-jadeDark" : "text-seal")}>
-                        {star.number}
-                      </p>
-                      <p className="text-[11px] opacity-60">{star.name}</p>
-                      {meta && (
-                        <p className={"text-[10px] mt-0.5 " + (meta.isGood ? "text-jade dark:text-jadeDark" : "text-seal")}>
-                          {meta.meaning.replace(/^主/, "").replace(/。$/, "")}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-                <div
-                  style={{ gridArea: "center" }}
-                  className="rounded-lg p-2.5 text-center border border-gold/40 bg-gold/5 min-h-[92px] flex flex-col justify-center"
-                >
-                  <p className="text-lg font-semibold text-gold">{result.annualFlyingStars.center}</p>
-                  <p className="text-[11px] opacity-60">{result.annualFlyingStars.centerName}</p>
-                  {result.nineStars[`${result.annualFlyingStars.centerName}星`] && (
-                    <p
-                      className={
-                        "text-[10px] mt-0.5 " +
-                        (result.nineStars[`${result.annualFlyingStars.centerName}星`].isGood ? "text-jade dark:text-jadeDark" : "text-seal")
-                      }
-                    >
-                      {result.nineStars[`${result.annualFlyingStars.centerName}星`].meaning.replace(/^主/, "").replace(/。$/, "")}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-            {/* 九星吉凶 reference */}
-            <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
-              <StepHead title="九星吉凶（參考）" sub="⑥ 每顆飛星代表什麼。" />
-              <p className="text-xs opacity-60 mb-3 c-only">九星吉凶（參考）</p>
-              <div className="grid gap-2">
-                {Object.entries(result.nineStars).map(([name, m]) => (
-                  <div
-                    key={name}
-                    className={
-                      "rounded-lg p-2.5 border text-xs " +
-                      (m.isGood ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5")
-                    }
-                  >
-                    <span className={"font-medium " + (m.isGood ? "text-jade dark:text-jadeDark" : "text-seal")}>{name}</span>
-                    <span className="opacity-50"> · 五行屬{m.element}</span>
-                    <p className="opacity-70 mt-0.5">{m.meaning}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+        <div className="grid lg:grid-cols-2 gap-5 items-stretch mt-5">
+          <LuckCard result={result} />
+          <FlyCard result={result} />
         </div>
       )}
+    </div>
+  );
+}
+
+// ---- 個人吉方 layout pieces (owner 2026-12-23, approved preview) ----
+const CARD = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step";
+const GRID_AREAS = { gridTemplateAreas: '"nw n ne" "w center e" "sw s se"', gridTemplateColumns: "repeat(3, minmax(0, 1fr))" };
+const CELL = "rounded-lg p-2 text-center border min-h-[88px] flex flex-col justify-center items-center gap-0.5 ";
+const GOOD_CELL = "border-jade/40 bg-jade/5", BAD_CELL = "border-seal/30 bg-seal/5", MID_CELL = "border-gold/40 bg-gold/5";
+const GOOD_TEXT = "text-jade dark:text-jadeDark";
+
+function DirectionsSummary({ result }: { result: PersonalDirectionsResponse }) {
+  const pd = result.personalDirections;
+  const dirOf = (label: string) => DIRECTION_LABELS[Object.entries(pd.directions).find(([, l]) => l === label)?.[0] ?? ""] ?? "";
+  const best = result.directionMeta["生氣"], worst = result.directionMeta["絕命"];
+  return simplify(
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-5">
+      <div className={CARD + " col-span-2 lg:col-span-1 flex items-center gap-4"}>
+        <div className="shrink-0 w-20 rounded-xl border border-gold/50 bg-gold/10 text-center py-1.5">
+          <p className="text-[11px] opacity-60">命卦</p>
+          <p className="text-4xl font-black text-gold leading-tight">{pd.gua}</p>
+          <p className="text-[11px] opacity-60">{pd.guaStarName}・{pd.guaTrigram}卦</p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] tracking-widest opacity-60 font-semibold">你的命卦</p>
+          <div className="flex items-center gap-2 my-0.5"><span className="text-lg font-extrabold whitespace-nowrap">{pd.guaStarName}星</span><TrigramBars trigram={pd.guaTrigram} /></div>
+          <p className="text-xs opacity-60">決定你的四吉方、四凶方。</p>
+        </div>
+      </div>
+      <div className={CARD}>
+        <p className="text-[11px] tracking-widest opacity-60 font-semibold">最吉方</p>
+        <p className={"text-lg font-extrabold my-0.5 " + GOOD_TEXT}>{dirOf("生氣")}・生氣</p>
+        <p className="text-xs opacity-60">{best?.explanation}</p>
+      </div>
+      <div className={CARD}>
+        <p className="text-[11px] tracking-widest opacity-60 font-semibold">最要避開</p>
+        <p className="text-lg font-extrabold my-0.5 text-seal">{dirOf("絕命")}・絕命</p>
+        <p className="text-xs opacity-60">{worst?.explanation}</p>
+      </div>
+      <div className={CARD + " col-span-2 lg:col-span-1"}>
+        <p className="text-[11px] tracking-widest opacity-60 font-semibold">{result.annualFlyingStars.year} 年中宮</p>
+        <p className="text-lg font-extrabold my-0.5 text-gold">{result.annualFlyingStars.centerName}</p>
+        <p className="text-xs opacity-60">今年各方位的吉凶星，見下方流年飛星圖。</p>
+      </div>
+    </div>
+  );
+}
+
+function BaziCard({ result }: { result: PersonalDirectionsResponse }) {
+  return simplify(
+    <div className={CARD + " flex-1"}>
+      <StepHead n={2} title="你的八字" sub="時、日、月、年四柱，上面是天干，下面是地支。" />
+      <p className="text-xs opacity-60 mb-3 c-only">八字</p>
+      <div className="grid grid-cols-2 gap-3 text-sm mb-3">
+        <div><span className="opacity-60">農曆：</span>{result.baziChart.lunarDateStr}</div>
+        <div><span className="opacity-60">生肖：</span>{result.baziChart.zodiac}</div>
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        <PillarColumn label="時" pillar={result.baziChart.hour} />
+        <PillarColumn label="日" pillar={result.baziChart.day} />
+        <PillarColumn label="月" pillar={result.baziChart.month} />
+        <PillarColumn label="年" pillar={result.baziChart.year} />
+      </div>
+    </div>
+  );
+}
+
+function StarsCard({ result }: { result: PersonalDirectionsResponse }) {
+  const [sel, setSel] = useState(0);
+  const pd = result.personalDirections;
+  const stars = [
+    ["貴人", pd.guiRen.join("、")],
+    ["驛馬", pd.yiMa],
+    ["桃花", pd.taoHua],
+    ["文昌", pd.wenChang],
+  ] as const;
+  const [label, value] = stars[sel];
+  return simplify(
+    <div className={CARD + " h-full"}>
+      <StepHead n={3} title="你的吉星" sub="點任何一張小卡，看它對你代表什麼。" />
+      <p className="text-xs opacity-60 mb-3 c-only">貴人・驛馬・桃花・文昌（點小卡看說明）</p>
+      <div className="grid grid-cols-2 gap-2.5">
+        {stars.map(([k, v], i) => {
+          const bs = v.split("、");
+          return (
+            <button key={k} type="button" onClick={() => setSel(i)}
+              className={"text-left rounded-lg border p-3 " + (i === sel ? "border-gold bg-gold/10" : "border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03]")}>
+              <p className="text-xs font-semibold text-gold">{k}</p>
+              <p className="text-xl font-extrabold my-0.5">{bs.join("・")}</p>
+              <p className="text-xs opacity-60">{bs.map((b) => BRANCH_ZODIAC[b]).join("・")} · {bs.map((b) => DIRECTION_LABELS[BRANCH_COMPASS[b]]).join("・")}</p>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-3 p-3 rounded-lg border border-gold/40 bg-gold/5 text-xs leading-relaxed">
+        <p className="font-medium text-gold mb-1">{label}：{annotateBranches(value)}</p>
+        <p className="opacity-80">{starMeaning(label, value)}</p>
+      </div>
+    </div>
+  );
+}
+
+function ListRow({ on, good, name, sub, text }: { on: boolean; good: boolean; name: string; sub?: string; text: string }) {
+  return simplify(
+    <div className={"grid grid-cols-[6.5rem_1fr] gap-2 items-baseline rounded-lg border px-2.5 py-2 text-xs leading-relaxed " + (on ? "border-gold bg-gold/10" : "border-transparent")}>
+      <span className={"font-semibold " + (good ? GOOD_TEXT : "text-seal")}>
+        {name}
+        {sub && <span className="block text-[10px] font-normal opacity-60">{sub}</span>}
+      </span>
+      <span className="opacity-80">{text}</span>
+    </div>
+  );
+}
+
+function LuckCard({ result }: { result: PersonalDirectionsResponse }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const pd = result.personalDirections;
+  const dirOf = (label: string) => Object.entries(pd.directions).find(([, l]) => l === label)?.[0] ?? "";
+  const group = (good: boolean) => Object.entries(result.directionMeta).filter(([, m]) => m.isGood === good);
+  return simplify(
+    <div className={CARD}>
+      <StepHead n={4} title="個人吉凶方" sub="一生不變。綠色是你的吉方，紅色要避開。點格子看說明。" />
+      <p className="text-xs opacity-60 mb-3 c-only">個人吉凶方配24山（點格子看說明）</p>
+      <div className="grid gap-2 max-w-md mx-auto" style={GRID_AREAS}>
+        {Object.entries(pd.directions).map(([dir, label]) => {
+          const m = result.directionMeta[label];
+          return (
+            <button key={dir} type="button" onClick={() => setSel(sel === label ? null : label)} style={{ gridArea: COMPASS_AREAS[dir] }}
+              className={CELL + (m?.isGood ? GOOD_CELL : BAD_CELL) + (sel === label ? " ring-2 ring-gold" : "")}>
+              <span className="text-[11px] opacity-60">{DIRECTION_LABELS[dir]}</span>
+              <span className={"text-base font-bold " + (m?.isGood ? GOOD_TEXT : "text-seal")}>{label}</span>
+              <span className="text-[10px] opacity-60">{m?.severity}</span>
+            </button>
+          );
+        })}
+        <div style={{ gridArea: "center" }} className={CELL + MID_CELL}>
+          <span className="text-[11px] opacity-60">中宮</span>
+          <span className="text-base font-bold text-gold">{pd.guaStarName}</span>
+          <span className="text-[10px] opacity-60">{pd.guaTrigram}卦</span>
+        </div>
+      </div>
+      <Legend good="吉方" bad="凶方" />
+      {[true, false].map((good) => (
+        <div key={String(good)} className="mt-3">
+          <p className={"text-xs font-bold mb-1 " + (good ? GOOD_TEXT : "text-seal")}>{good ? "四吉方" : "四凶方"}</p>
+          <div className="space-y-1">
+            {group(good).map(([label, m]) => {
+              const d = dirOf(label);
+              return (
+                <ListRow key={label} on={sel === label} good={good} name={`${DIRECTION_LABELS[d] ?? ""}・${label}`}
+                  sub={`${m.star}・${m.severity}・${result.twentyFourMountains[d]?.join("") ?? ""}`} text={m.explanation} />
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FlyCard({ result }: { result: PersonalDirectionsResponse }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const fs = result.annualFlyingStars;
+  const where: Record<string, string> = { [fs.centerName]: "中宮" };
+  Object.entries(fs.palaces).forEach(([tri, st]) => (where[st.name] = DIRECTION_LABELS[TRIGRAM_TO_COMPASS[tri]]));
+  const isGood = (name: string) => result.nineStars[`${name}星`]?.isGood;
+  const cell = (key: string, area: string, dir: string, num: number, name: string, center = false) => (
+    <button key={key} type="button" onClick={() => setSel(sel === name ? null : name)} style={{ gridArea: area }}
+      className={CELL + (center ? MID_CELL : isGood(name) ? GOOD_CELL : BAD_CELL) + (sel === name ? " ring-2 ring-gold" : "")}>
+      <span className="text-[11px] opacity-60">{dir}</span>
+      <span className={"text-lg font-bold leading-tight " + (center ? "text-gold" : isGood(name) ? GOOD_TEXT : "text-seal")}>{num}</span>
+      <span className="text-[10px] opacity-60">{name}</span>
+    </button>
+  );
+  return simplify(
+    <div className={CARD}>
+      <StepHead n={5} title={`${fs.year}年 流年飛星`} sub={`每年不同，中宮${fs.centerName}。綠色是吉星，紅色要小心。點格子看說明。`} />
+      <p className="text-xs opacity-60 mb-3 c-only">{fs.year}年 流年九星飛星圖（中宮：{fs.centerName}{fs.center}；點格子看說明）</p>
+      <div className="grid gap-2 max-w-md mx-auto" style={GRID_AREAS}>
+        {Object.entries(fs.palaces).map(([tri, st]) => {
+          const c = TRIGRAM_TO_COMPASS[tri];
+          return cell(tri, COMPASS_AREAS[c], DIRECTION_LABELS[c], st.number, st.name);
+        })}
+        {cell("center", "center", "中宮", fs.center, fs.centerName, true)}
+      </div>
+      <Legend good="吉星" bad="凶星" />
+      {[true, false].map((good) => (
+        <div key={String(good)} className="mt-3">
+          <p className={"text-xs font-bold mb-1 " + (good ? GOOD_TEXT : "text-seal")}>{good ? "吉星" : "凶星"}</p>
+          <div className="space-y-1">
+            {Object.entries(result.nineStars).filter(([, m]) => m.isGood === good).map(([full, m]) => {
+              const name = full.replace(/星$/, "");
+              return <ListRow key={full} on={sel === name} good={good} name={`${where[name] ?? ""}・${name}`} sub={`五行屬${m.element}`} text={m.meaning} />;
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Legend({ good, bad }: { good: string; bad: string }) {
+  return simplify(
+    <div className="flex justify-center gap-4 text-[11px] opacity-70 mt-2.5">
+      <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-jade dark:bg-jadeDark inline-block" />{good}</span>
+      <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-seal inline-block" />{bad}</span>
     </div>
   );
 }

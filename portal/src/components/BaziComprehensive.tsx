@@ -2168,7 +2168,7 @@ export function wuxingNote(result: BaziComprehensiveResponse): string {
 // worker (wuxingScore.ts personalityTypes: the owner's spreadsheet rule). Axis order as in the owner's sheet chart:
 // 執行型 at the top, then clockwise 經營型, 創作型, 智慧型, 管理型. Tap a type for its two 十神 (the 術語 line).
 const PERSONALITY_ORDER = ["執行型", "經營型", "創作型", "智慧型", "管理型"];
-function PersonalityRadar({ types }: { types: NonNullable<BaziComprehensiveResponse["personalityTypes"]> }) {
+function PersonalityRadar({ types, explain }: { types: NonNullable<BaziComprehensiveResponse["personalityTypes"]>; explain?: ReactNode }) {
   const [sel, setSel] = useState<string | null>(null);
   const list = PERSONALITY_ORDER.map((t) => types.find((x) => x.type === t)).filter((x): x is (typeof types)[number] => !!x);
   if (list.length !== 5) return null;
@@ -2187,6 +2187,7 @@ function PersonalityRadar({ types }: { types: NonNullable<BaziComprehensiveRespo
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
       <p className="text-xs opacity-60 mb-1">五行人格</p>
       <p className="text-sm mb-2">你最突出的是<span className="font-semibold text-gold">{leaders}</span>。點下面的類型，看它從哪裡來。</p>
+      {explain}
       <svg viewBox="0 0 360 300" className="w-full max-w-md mx-auto block text-gold" role="img" aria-label="五行人格雷達圖">
         <defs>
           <radialGradient id="pr-fill" cx="50%" cy="50%" r="60%">
@@ -2816,7 +2817,12 @@ export default function BaziComprehensive() {
             </div>
           )}
 
-          {result.personalityTypes && <PersonalityRadar types={result.personalityTypes} />}
+          {result.personalityTypes && (
+            <PersonalityRadar types={result.personalityTypes} explain={submitted && (
+              <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="personality"
+                year={result.targetYear} label="白話詳解：五行人格" />
+            )} />
+          )}
 
           {/* 身強身弱 */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">

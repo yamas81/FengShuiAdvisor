@@ -697,7 +697,7 @@ export async function getBaziComprehensive(
   }) as Promise<BaziComprehensiveResponse>;
 }
 
-export type BaziExplainTopic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "section1" | "section2" | "section3";
+export type BaziExplainTopic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "personality" | "section1" | "section2" | "section3";
 
 /** 「AI 詳解」: friendly explanation of results the worker already calculated (it never changes them). */
 export async function getBaziExplain(birthDatetime: string, isMale: boolean, topic: BaziExplainTopic, year?: number, data?: unknown, luckGanzhi?: string, twinSecond?: boolean): Promise<{ topic: string; text: string }> {

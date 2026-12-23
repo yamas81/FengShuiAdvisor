@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人吉方 · 整齐版布局预览（2026-12-23）</title>
+<style>
+  /* Preview only (owner 2026-12-23: 「make the 个人吉方 alignment tidy and nicer」). Invented 样本A data. */
+  :root { --r: 22px; }
+  body.g-dark {
+    --bg: radial-gradient(1200px 700px at 15% -10%, #1d4a3c 0%, transparent 60%), linear-gradient(180deg, #0f2620, #0a1915);
+    --text: #e9f2ed; --muted: #93ab9f; --line: rgba(150, 210, 180, .16); --card: rgba(34, 66, 55, .55); --well: rgba(6, 20, 16, .5);
+    --accent: #6fe0b4; --accent-ink: #0b2a20; --gold: #f3b443; --good: #7fd9a8; --bad: #ff6b5c; --good-bg: rgba(127, 217, 168, .1); --bad-bg: rgba(255, 107, 92, .1);
+    --head: #130f0b; --head-text: #e9f2ed; --badge: linear-gradient(160deg, #ffd27a, #f3b443); --badge-ink: #3a2604; --shadow: 0 18px 44px rgba(0, 0, 0, .25);
+  }
+  body.g-light, body.classic {
+    --bg: #e9e4dc; --text: #15110d; --muted: #6b6259; --line: rgba(0, 0, 0, .1); --card: #fff; --well: #f5f1ea;
+    --accent: #a6392c; --accent-ink: #fff; --gold: #ad8a46; --good: #3f6b55; --bad: #a6392c; --good-bg: rgba(75, 107, 87, .08); --bad-bg: rgba(166, 57, 44, .07);
+    --head: #15110d; --head-text: #e9e4dc; --badge: #a6392c; --badge-ink: #fff; --shadow: 0 6px 18px rgba(60, 40, 20, .06);
+  }
+  body.classic { --r: 10px; --shadow: none; }
+  * { box-sizing: border-box; }
+  html { background: #0a1915; } html:has(body.g-light), html:has(body.classic) { background: #e9e4dc; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; }
+  .note { max-width: 1180px; margin: 16px auto 0; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--gold); font-size: 13px; line-height: 1.6;
+    background: color-mix(in srgb, var(--gold) 10%, transparent); }
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .toggles button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .toggles button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
+  body.phone .page, body.phone .note { max-width: 400px; }
+  h1 { font-size: 22px; margin: 6px 0 2px; } .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+  .badge { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 19px; background: var(--badge); color: var(--badge-ink); }
+  .t { font-size: 16px; font-weight: 800; margin: 1px 0 2px; } .s { font-size: 12px; color: var(--muted); }
+  body.classic .badge { display: none; } body.classic .t { font-size: 12px; font-weight: 400; color: var(--muted); } body.classic .head .s { display: none; } body.classic .head { margin-bottom: 10px; }
+
+  /* Summary bar */
+  .summary { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+  .sum { display: flex; gap: 14px; align-items: center; }
+  .tile { flex: none; width: 92px; border-radius: 16px; padding: 8px; text-align: center; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+  .tile b { display: block; font-size: 40px; line-height: 1.05; color: var(--gold); } .tile small { font-size: 11px; color: var(--muted); }
+  .eyebrow { font-size: 11px; letter-spacing: .15em; color: var(--muted); font-weight: 700; }
+  .big { font-size: 22px; font-weight: 900; margin: 2px 0; } .good { color: var(--good); } .bad { color: var(--bad); }
+  .tri { display: inline-grid; gap: 4px; vertical-align: middle; margin-left: 6px; } .tri i { display: flex; gap: 4px; } .tri i span { height: 5px; background: var(--bad); border-radius: 2px; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; align-items: stretch; }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+  .col > .card.grow { flex: 1; }
+  body.phone .row { grid-template-columns: 1fr; }
+  body.phone .summary { grid-template-columns: 1fr 1fr; gap: 10px; } body.phone .summary > :first-child { grid-column: 1 / -1; }
+  body.phone .summary .card { padding: 14px; } body.phone .big { font-size: 18px; }
+  @media (max-width: 1023px) { .row { grid-template-columns: 1fr; } .summary { grid-template-columns: 1fr 1fr; gap: 10px; } .summary > :first-child { grid-column: 1 / -1; } .summary .card { padding: 14px; } .big { font-size: 18px; } }
+  @media (min-width: 1024px) and (max-width: 1180px) { .summary { grid-template-columns: 1fr 1fr; } }
+
+  /* ① person */
+  .who { display: flex; align-items: center; gap: 12px; }
+  .ava { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; background: var(--badge); color: var(--badge-ink); }
+  .btn { border: 1px solid var(--line); background: var(--well); color: var(--text); border-radius: 10px; padding: 7px 12px; font-size: 13px; }
+  .btn.main { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; }
+
+  /* ③ 八字 simple */
+  .pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pil { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; text-align: center; background: var(--well); }
+  .pil .h { background: var(--head); color: var(--head-text); font-size: 12px; padding: 5px 0; }
+  .pil .c { display: flex; justify-content: center; align-items: flex-end; gap: 3px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .pil .c b { font-size: 28px; line-height: 1; } .pil .c i { font-style: normal; font-size: 11px; }
+  .pil .hs { display: flex; } .pil .hs div { flex: 1; padding: 5px 0; font-size: 12px; border-left: 1px solid var(--line); } .pil .hs div:first-child { border-left: 0; }
+  .pil .hs small { display: block; font-size: 10px; color: var(--muted); line-height: 1.15; writing-mode: vertical-rl; margin: 2px auto 0; }
+  .meta { display: flex; gap: 22px; font-size: 13px; margin-bottom: 10px; } .meta span { color: var(--muted); }
+  .el-木 { color: #4caf7a; } .el-火 { color: #e0584a; } .el-土 { color: #c4893a; } .el-金 { color: var(--gold); } .el-水 { color: #3d9ad6; }
+
+  /* ④ 吉星 tiles */
+  .stars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .star { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--well); cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+  .star.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+  .star .k { font-size: 12px; color: var(--gold); font-weight: 700; } .star .v { font-size: 20px; font-weight: 800; margin: 2px 0; } .star .d { font-size: 12px; color: var(--muted); }
+  .explain { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); background: color-mix(in srgb, var(--gold) 6%, transparent); font-size: 13px; line-height: 1.65; }
+  .explain small { display: block; margin-top: 6px; font-size: 10.5px; color: var(--muted); }
+
+  /* ⑤ ⑥ identical grids */
+  .grid9 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 460px; margin: 0 auto; }
+  .cell { aspect-ratio: 1.15; border-radius: 14px; border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; background: var(--well); color: var(--text); font: inherit; padding: 4px; }
+  .cell.g { background: var(--good-bg); border-color: color-mix(in srgb, var(--good) 35%, transparent); } .cell.b { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+  .cell.mid { border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
+  .cell.on { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .cell .dir { font-size: 11.5px; color: var(--muted); } .cell .main { font-size: 19px; font-weight: 800; } .cell .x { font-size: 10.5px; color: var(--muted); }
+  .cell.g .main { color: var(--good); } .cell.b .main { color: var(--bad); } .cell.mid .main { color: var(--gold); }
+  .legend { display: flex; justify-content: center; gap: 14px; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+  /* explanation lists, same row style on both sides */
+  .grp { font-size: 12px; font-weight: 800; margin: 4px 0 6px; } .grp.good { color: var(--good); } .grp.bad { color: var(--bad); }
+  .list { display: grid; gap: 6px; margin-bottom: 10px; }
+  .li { display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; font-size: 12.5px; line-height: 1.5; }
+  .li.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+  .li b { font-size: 13px; } .li .sv { display: block; font-size: 10.5px; color: var(--muted); font-weight: 400; }
+  .li.g b { color: var(--good); } .li.b b { color: var(--bad); }
+  .foot { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 24px; }
+</style>
+</head>
+<body class="g-dark">
+<div class="note">
+  <b>个人吉方 · 整齐版布局预览（2026-12-23）</b>：顶部一条摘要；上排左边「生辰＋八字」、右边「吉星」，两边一样高；下排两个一样大小的九宫格，各自下面是同样格式的说明。点九宫格的格子，下面对应那一行会亮起来；点吉星小卡看详细说明。示例数据全部是虚构的（样本A）。
+  <div class="toggles">
+    <button data-look="g-dark" class="on">🌙 新版暗黑</button>
+    <button data-look="g-light">☀️ 新版明亮</button>
+    <button data-look="classic">经典版</button>
+    <button id="phone">📱 手机宽度</button>
+  </div>
+</div>
+
+<div class="page">
+  <h1>个人吉方</h1>
+  <p class="sub">你的命卦、八字、贵人驿马桃花文昌，以及八宅吉凶方和今年飞星。</p>
+
+  <!-- Summary bar -->
+  <div class="summary">
+    <div class="card sum">
+      <div class="tile"><small>命卦</small><b>1</b><small>一白・坎卦</small></div>
+      <div><p class="eyebrow">你的命卦</p><p class="big">一白星命 <span class="tri"><i><span style="width:14px"></span><span style="width:14px"></span></i><i><span style="width:32px"></span></i><i><span style="width:14px"></span><span style="width:14px"></span></i></span></p><p class="s">决定你的四吉方、四凶方。</p></div>
+    </div>
+    <div class="card"><p class="eyebrow">最吉方</p><p class="big good">东南・生气</p><p class="s">适合睡房、书桌、大门朝向。</p></div>
+    <div class="card"><p class="eyebrow">最要避开</p><p class="big bad">西南・绝命</p><p class="s">不宜长时间坐向或睡在这个方位。</p></div>
+    <div class="card"><p class="eyebrow">2026 年中宫</p><p class="big" style="color:var(--gold)">一白</p><p class="s">今年飞星见下方 ⑤。</p></div>
+  </div>
+
+  <!-- Top row -->
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <div class="head"><span class="badge">1</span><div><p class="t">你的生辰</p><p class="s">选家庭成员或输入出生日期、时间与性别。</p></div></div>
+        <div class="who"><span class="ava">A</span><div style="flex:1"><b>样本A</b><p class="s" style="margin:2px 0 0">男 · 属马 · 农历 庚午年</p></div><button class="btn">换一个人</button></div>
+      </div>
+      <div class="card grow">
+        <div class="head"><span class="badge">2</span><div><p class="t">你的八字</p><p class="s">时、日、月、年四柱，上面是天干，下面是地支。</p></div></div>
+        <div class="meta"><div><span>农历：</span>庚午年 五月廿三</div><div><span>生肖：</span>马</div></div>
+        <div class="pillars" id="pillars"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card grow">
+        <div class="head"><span class="badge">3</span><div><p class="t">你的吉星</p><p class="s">点任何一张小卡，看它对你代表什么。</p></div></div>
+        <div class="stars" id="stars"></div>
+        <div class="explain" id="starExplain"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="row">
+    <div class="col">
+      <div class="card grow">
+        <div class="head"><span class="badge">4</span><div><p class="t">个人吉凶方</p><p class="s">一生不变。绿色是你的吉方，红色要避开。点格子看说明。</p></div></div>
+        <div class="grid9" id="luckGrid"></div>
+        <div class="legend"><span><i style="background:var(--good)"></i>吉方</span><span><i style="background:var(--bad)"></i>凶方</span></div>
+        <div style="margin-top:16px" id="luckList"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card grow">
+        <div class="head"><span class="badge">5</span><div><p class="t">2026 年 流年飞星</p><p class="s">每年不同，中宫一白。绿色是吉星，红色要小心。点格子看说明。</p></div></div>
+        <div class="grid9" id="flyGrid"></div>
+        <div class="legend"><span><i style="background:var(--good)"></i>吉星</span><span><i style="background:var(--bad)"></i>凶星</span></div>
+        <div style="margin-top:16px" id="flyList"></div>
+      </div>
+    </div>
+  </div>
+  <p class="foot">诸葛测 · 个人吉方布局预览 · 示例数据为虚构 · 网站尚未改动</p>
+</div>
+
+<script>
+// Invented 样本A data (same shape as /api/tools/personal-directions).
+const PILLARS = [
+  ["时", "食神", "癸", "巳", [["丙", "正官"], ["戊", "正印"], ["庚", "劫财"]]],
+  ["日", "日主", "辛", "亥", [["壬", "伤官"], ["甲", "正财"]]],
+  ["月", "伤官", "壬", "午", [["丁", "七杀"], ["己", "偏印"]]],
+  ["年", "劫财", "庚", "午", [["丁", "七杀"], ["己", "偏印"]]],
+];
+const EL = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水",
+  子: "水", 丑: "土", 寅: "木", 卯: "木", 辰: "土", 巳: "火", 午: "火", 未: "土", 申: "金", 酉: "金", 戌: "土", 亥: "水" };
+const STARS = [
+  ["贵人", "寅・午", "虎・马", "东北・南", "遇到困难时，较容易有人拉你一把。属虎、属马的人，或东北、南方，是你较容易遇到贵人的地方。", "看日干，寅、午为天乙贵人；生肖是民间延伸参考。"],
+  ["驿马", "申", "猴", "西南", "代表变动和奔波：出差、搬家、换工作、出国较多，也适合主动向外发展。", "驿马看年支／日支。"],
+  ["桃花", "卯", "兔", "东", "人缘和异性缘：卯年、卯月或在东方，社交和合作机会比较多。", "桃花看年支／日支。"],
+  ["文昌", "子", "鼠", "北", "读书、考试、文书工作：书桌或座位朝北，可作为活化文昌的参考。", "文昌看日干；方位按二十四山。"],
+];
+// 八宅: position → [compass, 24山, 游星]; 飞星 2026: position → [number, name]
+const POS = ["NW", "N", "NE", "W", "C", "E", "SW", "S", "SE"];
+const DIR = { NW: ["西北", "戌乾亥"], N: ["北", "壬子癸"], NE: ["东北", "丑艮寅"], W: ["西", "庚酉辛"], E: ["东", "甲卯乙"], SW: ["西南", "未坤申"], S: ["南", "丙午丁"], SE: ["东南", "辰巽巳"] };
+const LUCK = { NW: "六煞", N: "伏位", NE: "五鬼", W: "祸害", E: "天医", SW: "绝命", S: "延年", SE: "生气" };
+const META = {
+  生气: ["贪狼", "最吉", 1, "提升活力、人缘和事业进取心：主要起居或工作空间的朝向。"],
+  延年: ["武曲", "大吉", 1, "家庭和睦、感情稳定：适合夫妻卧室。"],
+  天医: ["巨门", "中吉", 1, "身体健康、情绪安稳：适合休息、静养的空间。"],
+  伏位: ["辅弼", "小吉", 1, "情绪平稳、建立自信，影响较温和。"],
+  祸害: ["禄存", "小凶", 0, "容易口舌、拖延或小病，不宜长时间面对这里工作。"],
+  六煞: ["文曲", "中凶", 0, "影响情绪和判断，也和人际纷争有关，不宜做主要工作方位。"],
+  五鬼: ["廉贞", "大凶", 0, "容易脾气暴躁、破财或冲突，避免长期停留。"],
+  绝命: ["破军", "最凶", 0, "影响最负面，牵涉健康、财运和人际，尽量不要朝向这里活动或睡觉。"],
+};
+const FLY = { NW: [2, "二黑"], N: [6, "六白"], NE: [4, "四绿"], W: [3, "三碧"], C: [1, "一白"], E: [8, "八白"], SW: [7, "七赤"], S: [5, "五黄"], SE: [9, "九紫"] };
+const NINE = {
+  一白: [1, "官运、名声、人缘及贵人运。"], 二黑: [0, "病痛、破财及家宅不宁。"], 三碧: [0, "是非、官非及脾气急躁。"],
+  四绿: [1, "文昌、才华、艺术及桃花。"], 五黄: [0, "意外、血光及破财，九星中最忌讳。"], 六白: [1, "官运、事业、权力及贵人。"],
+  七赤: [0, "口舌、盗劫及破财。"], 八白: [1, "财运、产业及进财。"], 九紫: [1, "喜庆、桃花、人缘及贵人。"],
+};
+
+const $ = (id) => document.getElementById(id);
+$("pillars").innerHTML = PILLARS.map(([pos, god, s, b, hs]) => `
+  <div class="pil"><div class="h">${pos} · ${god}</div>
+    <div class="c"><b>${s}</b><i class="el-${EL[s]}">${EL[s]}</i></div>
+    <div class="c"><b>${b}</b><i class="el-${EL[b]}">${EL[b]}</i></div>
+    <div class="hs">${hs.map(([h, g]) => `<div>${h}<small>${g}</small></div>`).join("")}</div></div>`).join("");
+
+let starSel = 0;
+function drawStars() {
+  $("stars").innerHTML = STARS.map(([k, v, z, d], i) => `
+    <button class="star${i === starSel ? " on" : ""}" data-i="${i}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${z} · ${d}</div></button>`).join("");
+  const s = STARS[starSel];
+  $("starExplain").innerHTML = `<b>${s[0]}：${s[1]}（${s[2]}）</b> ${s[4]}<small>术语：${s[5]}</small>`;
+  document.querySelectorAll(".star").forEach((el) => (el.onclick = () => { starSel = +el.dataset.i; drawStars(); }));
+}
+drawStars();
+
+let luckSel = null, flySel = null;
+function drawLuck() {
+  $("luckGrid").innerHTML = POS.map((p) => {
+    if (p === "C") return `<div class="cell mid"><div class="dir">中宫</div><div class="main">一白</div><div class="x">坎卦</div></div>`;
+    const n = LUCK[p], m = META[n];
+    return `<button class="cell ${m[2] ? "g" : "b"}${luckSel === n ? " on" : ""}" data-n="${n}"><div class="dir">${DIR[p][0]}</div><div class="main">${n}</div><div class="x">${m[1]}</div></button>`;
+  }).join("");
+  const where = Object.fromEntries(Object.entries(LUCK).map(([p, n]) => [n, DIR[p][0]]));
+  const rows = (good) => Object.entries(META).filter(([, m]) => !!m[2] === good).map(([n, m]) =>
+    `<div class="li ${good ? "g" : "b"}${luckSel === n ? " on" : ""}"><b>${where[n]}・${n}<span class="sv">${m[1]}</span></b><span>${m[3]}</span></div>`).join("");
+  $("luckList").innerHTML = `<p class="grp good">四吉方</p><div class="list">${rows(true)}</div><p class="grp bad">四凶方</p><div class="list">${rows(false)}</div>`;
+  document.querySelectorAll("#luckGrid button").forEach((el) => (el.onclick = () => { luckSel = luckSel === el.dataset.n ? null : el.dataset.n; drawLuck(); }));
+}
+function drawFly() {
+  $("flyGrid").innerHTML = POS.map((p) => {
+    const [num, name] = FLY[p], good = NINE[name][0];
+    const dir = p === "C" ? "中宫" : DIR[p][0];
+    return `<button class="cell ${p === "C" ? "mid" : good ? "g" : "b"}${flySel === name ? " on" : ""}" data-n="${name}"><div class="dir">${dir}</div><div class="main">${num}</div><div class="x">${name}</div></button>`;
+  }).join("");
+  const where = Object.fromEntries(Object.entries(FLY).map(([p, [, n]]) => [n, p === "C" ? "中宫" : DIR[p][0]]));
+  const rows = (good) => Object.entries(NINE).filter(([, m]) => !!m[0] === good).map(([n, m]) =>
+    `<div class="li ${good ? "g" : "b"}${flySel === n ? " on" : ""}"><b>${where[n]}・${n}</b><span>${m[1]}</span></div>`).join("");
+  $("flyList").innerHTML = `<p class="grp good">吉星</p><div class="list">${rows(true)}</div><p class="grp bad">凶星</p><div class="list">${rows(false)}</div>`;
+  document.querySelectorAll("#flyGrid button").forEach((el) => (el.onclick = () => { flySel = flySel === el.dataset.n ? null : el.dataset.n; drawFly(); }));
+}
+drawLuck(); drawFly();
+
+document.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("[data-look]").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+  const phone = document.body.classList.contains("phone");
+  document.body.className = b.dataset.look + (phone ? " phone" : "");
+}));
+$("phone").onclick = () => { document.body.classList.toggle("phone"); $("phone").classList.toggle("on"); };
+</script>
+</body>
+</html>

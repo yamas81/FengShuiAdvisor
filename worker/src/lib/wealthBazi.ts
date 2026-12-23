@@ -114,7 +114,7 @@ export function calculateWealthVault(chart: BaziChartResult): WealthVaultResult 
 // 分析→分析速度, 比肩 人脈鏈接→生產方便). `hiddenTalents` (7 items) is new data from those
 // same cards — only confirmed for the 8 gods with a dedicated card in the slides; 傷官/偏財
 // don't have one in what was shared, so left empty rather than guessed.
-const CAREER_ARCHETYPE_BY_GOD: Record<
+export const CAREER_ARCHETYPE_BY_GOD: Record<
   string,
   { archetype: string; valueFocus: string; traits: string; hiddenTalents: string[] }
 > = {
