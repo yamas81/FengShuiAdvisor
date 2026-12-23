@@ -18,7 +18,9 @@ import {
   calculateBenefactorResources,
   calculateNobleFallback,
   calculateInvestmentTiming,
+  calculateVaultClash,
 } from "../lib/wealthBazi";
+import { personalityTypes } from "../lib/wuxingScore";
 import {
   calculateDayMasterStrength,
   calculateRelationshipTiming,
@@ -388,6 +390,9 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
       return { mingGong: mingGong(birthDt), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi() };
     })(),
     wuxingDistribution: wuxingDistribution(chart),
+    // 五行人格 (owner 2026-12-23, owner's spreadsheet) and 大財庫冲年 (course slide; wealthBazi.ts).
+    personalityTypes: personalityTypes(chart),
+    vaultClash: calculateVaultClash(chart, gridLuck, gzBirthYear),
     groupRelations: calculateGroupRelations(chart).map((g) => ({
       ...g,
       hua: g.type !== "三刑全" && dayMasterStrength.heHua.some((n) => n.level === "地支" && [...n.chars].sort().join("") === [...g.chars].sort().join("")),

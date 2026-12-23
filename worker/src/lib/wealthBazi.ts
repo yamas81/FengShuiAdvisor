@@ -573,3 +573,44 @@ export function calculateInvestmentTiming(
     assetRecommendation: { element: wealthElement, ...ASSET_CLASS_BY_ELEMENT[wealthElement] },
   };
 }
+
+// ---------------------------------------------------------------------------
+// 大財庫冲年 (owner 2026-12-23, course slide 「庚辛的大財庫」: 「如果有大財庫，可以在配合大運和流年冲年。小財庫有財
+// 但不需要冲」). Only when the natal chart HAS its 大財庫 branch (MAJOR_VAULT_BY_DAY_STEM above): the 流年 whose 地支
+// 沖s it open the vault (丑未沖, 辰戌沖), and a 大運 whose 地支 沖s it does the same in its last 5 years (大運 地支 =
+// last 5 years, 讲义 p.252). A year where both happen is marked. 小財庫 (the other 辰戌丑未) is not listed: the
+// slide says it needs no 沖.
+const VAULT_CLASH: Record<string, string> = { 辰: "戌", 戌: "辰", 丑: "未", 未: "丑" };
+const PILLAR_LABEL = ["年", "月", "日", "時"] as const;
+
+export interface VaultClashResult {
+  vaults: { branch: string; pillars: string[]; clashBranch: string }[];
+  years: { year: number; age: number; ganzhi: string; vault: string; withLuck: boolean }[];
+  luck: { ganzhi: string; startYear: number; fromYear: number; toYear: number; vault: string }[];
+}
+
+export function calculateVaultClash(
+  chart: BaziChartResult,
+  luck: { ganzhi: string; startYear: number }[],
+  gzBirthYear: number,
+  maxAge = 90,
+): VaultClashResult {
+  const branches = [chart.year.branch, chart.month.branch, chart.day.branch, chart.hour.branch];
+  const vaults = MAJOR_VAULT_BY_DAY_STEM[chart.day.stem]
+    .filter((v) => branches.includes(v))
+    .map((v) => ({ branch: v, pillars: PILLAR_LABEL.filter((_, i) => branches[i] === v), clashBranch: VAULT_CLASH[v] }));
+  const clashOf = new Map(vaults.map((v) => [v.clashBranch, v.branch]));
+  const luckOut = luck
+    .filter((l) => clashOf.has(l.ganzhi[1]))
+    .map((l) => ({ ganzhi: l.ganzhi, startYear: l.startYear, fromYear: l.startYear + 5, toYear: l.startYear + 9, vault: clashOf.get(l.ganzhi[1])! }));
+  const years: VaultClashResult["years"] = [];
+  for (let age = 1; age <= maxAge; age++) {
+    const year = gzBirthYear + age - 1;
+    const idx = (((year - 4) % 60) + 60) % 60;
+    const ganzhi = STEMS[idx % 10] + BRANCHES[idx % 12];
+    const vault = clashOf.get(ganzhi[1]);
+    if (!vault) continue;
+    years.push({ year, age, ganzhi, vault, withLuck: luckOut.some((l) => l.vault === vault && year >= l.fromYear && year <= l.toYear) });
+  }
+  return { vaults, years, luck: luckOut };
+}

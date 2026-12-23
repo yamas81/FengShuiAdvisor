@@ -673,6 +673,14 @@ export interface BaziComprehensiveResponse {
   natalExtras?: { mingGong: string; taiYuan: string; taiXi: string };
   /** 五行分配 — stems 1, 藏干 weighted, 合化 counted as the 化神; sorted high → low. */
   wuxingDistribution?: { element: string; score: number; percent: number }[];
+  /** 五行人格 (owner's spreadsheet, 2026-12-23): five types, each two 十神; total 8. Older worker: absent. */
+  personalityTypes?: { type: string; score: number; gods: { god: string; score: number }[] }[];
+  /** 大財庫冲年 (course slide): years / 大運 whose 地支 沖s the natal 大財庫. Empty vaults = no 大財庫 in the chart. */
+  vaultClash?: {
+    vaults: { branch: string; pillars: string[]; clashBranch: string }[];
+    years: { year: number; age: number; ganzhi: string; vault: string; withLuck: boolean }[];
+    luck: { ganzhi: string; startYear: number; fromYear: number; toYear: number; vault: string }[];
+  };
 }
 
 export async function getBaziComprehensive(

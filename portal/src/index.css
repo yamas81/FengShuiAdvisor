@@ -275,3 +275,4 @@ html.theme-green:not(.dark) .g-banner { background: rgba(173, 138, 70, 0.08); bo
 html.theme-green:not(.dark) .g-banner em,
 html.theme-green:not(.dark) .g-dm,
 html.theme-green:not(.dark) .g-gua { color: #a6392c; }
+html.theme-green.dark .fill-gold { fill: var(--g-gold); }

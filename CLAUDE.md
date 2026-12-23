@@ -206,12 +206,22 @@ every session.
   left unchanged: no 箭刃/進馬, 三刑 cancellation). Not built: the 通勝 book's 坐山 吉日課 and 玄空擇日. The 宜 check uses lunar-javascript's
   general 通書, not the teacher's yearly 通勝 (footnote says so); plan B (yearly photos of the 吉日課 pages) is in the handover.
   Live since worker d0d7efcc / portal v1.0.95 (找良辰吉日 moved onto the 擇日 tab in portal v1.0.98).
+- **五行人格 (owner 2026-12-23, the owner's spreadsheet, not the 讲义):** `wuxingScore.ts` `personalityTypes`. Types = 十神 pairs
+  執行 比肩+七殺, 經營 劫財+偏財, 創作 傷官+食神, 智慧 正印+偏印, 管理 正財+正官. Weights: 日干 not counted, 月支 ×2, other 天干 1, 地支 by
+  藏干 (as 五行分配); total 8; matches the sheet exactly. 合化 handling is an unchecked assumption.
+- **大財庫冲年 (owner 2026-12-23, course slide):** `wealthBazi.ts` `calculateVaultClash`: only a 大財庫 present in the chart; 流年 and
+  大運 (last 5 years) whose 地支 沖 it. 小財庫 needs no 沖 (slide), so it is not listed.
+- **五行人格 (owner 2026-12-23, owner's spreadsheet):** `wuxingScore.ts` `personalityTypes`: 執行型 = 比肩+七殺, 經營型 = 劫財+偏財,
+  創作型 = 傷官+食神, 智慧型 = 正印+偏印, 管理型 = 正財+正官; 十神 weights: 日干 not counted, 月支 ×2, other 天干 1, 地支 by 藏干 split
+  (total 8; matched the sheet 10/10). Not the 五行分配 weighting: don't merge them.
+- **大財庫冲年 (owner 2026-12-23, course slide):** `wealthBazi.ts` `calculateVaultClash`: only if the natal chart has its 大財庫;
+  流年 and 大運 (last 5 years) whose 地支 沖 it; 小財庫 needs no 沖, so it isn't listed.
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
   `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`
-  classes, plus `g-grid`/`g-contents`/`g-c1`/`g-c2`/`g-span2` and shared `components/GLayout.tsx` (`StepHead`, `ScoreTile`) (擇日, 每日通勝, 八字全解 with ①②③ tabs `g-sec-off`; 個人吉方 uses the same 2-column layout in both looks (owner 2026-12-23) and the 八字全解
-  四柱 table via the exported `NatalPillars`/`WuxingBar`; preview
+  classes, plus `g-grid`/`g-contents`/`g-c1`/`g-c2`/`g-span2` and shared `components/GLayout.tsx` (`StepHead`, `ScoreTile`) (擇日, 每日通勝, 八字全解 with ①②③ tabs `g-sec-off`; 個人吉方 uses the same 2-column layout in both looks (owner 2026-12-23) with a simple
+  四柱 table (天干 above 地支; the full 八字全解 table was too much there, owner); preview
   `Docs/previews/bazi_new_layout_2026-12-20.html`); classic must stay unchanged and 新版 must fit phones. New colour classes must look right in both; preview
   `Docs/previews/theme_dark_green_2026-12-20.html`.
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer

@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { getBaziComprehensive, getPersonalDirections, type BaziComprehensiveResponse, type Pillar, type PersonalDirectionsResponse, type FamilyMember } from "../lib/api";
+import { getPersonalDirections, type Pillar, type PersonalDirectionsResponse, type FamilyMember } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
 import { StepHead } from "./GLayout";
-import { NatalPillars, WuxingBar, wuxingNote } from "./BaziComprehensive";
 
 const COMPASS_AREAS: Record<string, string> = {
   NW: "nw", N: "n", NE: "ne", W: "w", E: "e", SW: "sw", S: "s", SE: "se",
@@ -113,20 +112,16 @@ function PillarColumn({ label, pillar }: { label: string; pillar: Pillar }) {
       <div className="bg-ink text-paper text-xs text-center py-1.5">
         {label} · {pillar.stemTenGod}
       </div>
-      <div className="flex justify-center gap-4 py-2">
-        <div className="text-center">
-          <div className="text-lg font-medium">{pillar.stem}</div>
-          <div className={`text-[10px] ${WUXING_COLOR[STEM_ELEMENT[pillar.stem]] ?? ""}`}>
-            {STEM_ELEMENT[pillar.stem]}
+      {/* 天干 above 地支 (owner 2026-12-23: 「simple like before, but 天干 地支 vertical」). */}
+      {[pillar.stem, pillar.branch].map((ch, i) => {
+        const el = (i === 0 ? STEM_ELEMENT : BRANCH_ELEMENT)[ch];
+        return (
+          <div key={i} className={"flex items-end justify-center gap-1 py-2" + (i === 1 ? " border-t border-black/5 dark:border-white/5" : "")}>
+            <span className="text-3xl font-semibold leading-none">{ch}</span>
+            <span className={`text-[11px] leading-none ${WUXING_COLOR[el] ?? ""}`}>{el}</span>
           </div>
-        </div>
-        <div className="text-center">
-          <div className="text-lg font-medium">{pillar.branch}</div>
-          <div className={`text-[10px] ${WUXING_COLOR[BRANCH_ELEMENT[pillar.branch]] ?? ""}`}>
-            {BRANCH_ELEMENT[pillar.branch]}
-          </div>
-        </div>
-      </div>
+        );
+      })}
       <div className="border-t border-black/10 dark:border-white/10 flex divide-x divide-black/5 dark:divide-white/5">
         {pillar.hiddenStems.map((hs, i) => (
           <div key={i} className="flex-1 text-center py-1.5">
@@ -148,9 +143,6 @@ export default function PersonalDirections() {
   const [time, setTime] = useState("12:00");
   const [gender, setGender] = useState<"male" | "female">("male");
   const [result, setResult] = useState<PersonalDirectionsResponse | null>(null);
-  // The 八字全解 data, for the full 四柱 table (owner 2026-12-23). Non-fatal: without it the simple table shows.
-  const [bazi, setBazi] = useState<BaziComprehensiveResponse | null>(null);
-  const [wuxingInfo, setWuxingInfo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -162,15 +154,10 @@ export default function PersonalDirections() {
     setError(null);
     setLoading(true);
     setResult(null);
-    setBazi(null);
     try {
       const birthDatetime = `${date}T${time}:00`;
-      const [r, b] = await Promise.all([
-        getPersonalDirections(birthDatetime, gender === "male"),
-        getBaziComprehensive(birthDatetime, gender === "male", new Date().getFullYear(), false).catch(() => null),
-      ]);
+      const r = await getPersonalDirections(birthDatetime, gender === "male");
       setResult(r);
-      setBazi(b);
     } catch (e) {
       setError(e instanceof Error ? e.message : "计算失败");
     } finally {
@@ -266,32 +253,20 @@ export default function PersonalDirections() {
                 <TrigramBars trigram={result.personalDirections.guaTrigram} />
               </div>
 
-              {/* 八字 (owner 2026-12-23): the same 四柱 table as 八字全解, in the left column under 命卦. */}
+              {/* 八字 (owner 2026-12-23): a simple 四柱 table in the left column under 命卦 (the full 八字全解 table was too much here). */}
               <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step">
-                <StepHead n={3} title="你的八字" sub="點任何一個字，看它對你代表什麼。" />
+                <StepHead n={3} title="你的八字" sub="時、日、月、年四柱，上面是天干，下面是地支。" />
                 <p className="text-xs opacity-60 mb-3 c-only">八字</p>
                 <div className="grid grid-cols-2 gap-3 text-sm mb-3">
                   <div><span className="opacity-60">農曆：</span>{result.baziChart.lunarDateStr}</div>
                   <div><span className="opacity-60">生肖：</span>{result.baziChart.zodiac}</div>
                 </div>
-                {bazi ? (
-                  <>
-                    <div className="text-xs mb-4">
-                      <WuxingBar result={bazi} infoActive={wuxingInfo} onInfo={() => setWuxingInfo(!wuxingInfo)} />
-                      {wuxingInfo && bazi.wuxingDistribution && (
-                        <p className="mt-2 p-3 rounded-lg border border-gold/30 bg-gold/5 leading-relaxed">{wuxingNote(bazi)}</p>
-                      )}
-                    </div>
-                    <NatalPillars result={bazi} />
-                  </>
-                ) : (
-                  <div className="grid grid-cols-4 gap-2">
-                    <PillarColumn label="時" pillar={result.baziChart.hour} />
-                    <PillarColumn label="日" pillar={result.baziChart.day} />
-                    <PillarColumn label="月" pillar={result.baziChart.month} />
-                    <PillarColumn label="年" pillar={result.baziChart.year} />
-                  </div>
-                )}
+                <div className="grid grid-cols-4 gap-2">
+                  <PillarColumn label="時" pillar={result.baziChart.hour} />
+                  <PillarColumn label="日" pillar={result.baziChart.day} />
+                  <PillarColumn label="月" pillar={result.baziChart.month} />
+                  <PillarColumn label="年" pillar={result.baziChart.year} />
+                </div>
               </div>
             </>
           )}

@@ -2163,6 +2163,128 @@ export function wuxingNote(result: BaziComprehensiveResponse): string {
     [...new Set([...rankedUseful(result.dayMasterStrength, "stem", dmEl), ...rankedUseful(result.dayMasterStrength, "branch", dmEl)])]);
 }
 
+
+// 五行人格 (owner 2026-12-23: 「only the right-hand chart, make it look modern and beautiful」). The scores come from the
+// worker (wuxingScore.ts personalityTypes: the owner's spreadsheet rule). Axis order as in the owner's sheet chart:
+// 執行型 at the top, then clockwise 經營型, 創作型, 智慧型, 管理型. Tap a type for its two 十神 (the 術語 line).
+const PERSONALITY_ORDER = ["執行型", "經營型", "創作型", "智慧型", "管理型"];
+function PersonalityRadar({ types }: { types: NonNullable<BaziComprehensiveResponse["personalityTypes"]> }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const list = PERSONALITY_ORDER.map((t) => types.find((x) => x.type === t)).filter((x): x is (typeof types)[number] => !!x);
+  if (list.length !== 5) return null;
+  const top = Math.max(...list.map((t) => t.score));
+  const max = Math.max(3, Math.ceil(top));
+  const cx = 180, cy = 158, R = 100;
+  const pt = (i: number, r: number) => {
+    const a = (-90 + i * 72) * (Math.PI / 180);
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+  };
+  const ring = (r: number) => list.map((_, i) => pt(i, r).join(",")).join(" ");
+  const shape = list.map((t, i) => pt(i, (t.score / max) * R).join(",")).join(" ");
+  const leaders = list.filter((t) => t.score === top && top > 0).map((t) => `「${t.type}」`).join("和");
+  const picked = list.find((t) => t.type === sel);
+  return simplify(
+    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
+      <p className="text-xs opacity-60 mb-1">五行人格</p>
+      <p className="text-sm mb-2">你最突出的是<span className="font-semibold text-gold">{leaders}</span>。點下面的類型，看它從哪裡來。</p>
+      <svg viewBox="0 0 360 300" className="w-full max-w-md mx-auto block text-gold" role="img" aria-label="五行人格雷達圖">
+        <defs>
+          <radialGradient id="pr-fill" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.15" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0.45" />
+          </radialGradient>
+          <filter id="pr-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="4" result="b" />
+            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+        </defs>
+        <g className="text-black/15 dark:text-white/15" stroke="currentColor" fill="none">
+          {Array.from({ length: max }, (_, k) => (
+            <polygon key={k} points={ring(((k + 1) / max) * R)} strokeDasharray={k + 1 === max ? undefined : "3 4"} />
+          ))}
+          {list.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} />; })}
+        </g>
+        <g className="text-black/40 dark:text-white/40" fill="currentColor" fontSize="9">
+          {Array.from({ length: max }, (_, k) => (
+            <text key={k} x={cx + 4} y={cy - ((k + 1) / max) * R + 3}>{k + 1}</text>
+          ))}
+        </g>
+        <polygon points={shape} fill="url(#pr-fill)" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" filter="url(#pr-glow)" />
+        {list.map((t, i) => {
+          const [x, y] = pt(i, (t.score / max) * R);
+          const on = sel === t.type || (sel === null && t.score === top);
+          return <circle key={t.type} cx={x} cy={y} r={on ? 6 : 4} fill="currentColor" className={on ? "" : "opacity-70"} />;
+        })}
+        {list.map((t, i) => {
+          const [x, y] = pt(i, R + 34);
+          const on = sel === t.type;
+          const lead = t.score === top && top > 0;
+          return (
+            <g key={t.type} onClick={() => setSel(on ? null : t.type)} className="cursor-pointer">
+              <rect x={x - 38} y={y - 16} width="76" height="32" rx="16"
+                className={on ? "fill-gold/25" : lead ? "fill-gold/15" : "fill-black/[0.04] dark:fill-white/[0.06]"} />
+              <text x={x} y={y - 1} textAnchor="middle" fontSize="14" fontWeight={lead || on ? 700 : 500}
+                className={lead || on ? "fill-gold" : "fill-current text-ink dark:text-paper"}>{t.type}</text>
+              <text x={x} y={y + 12} textAnchor="middle" fontSize="11" className="fill-current text-ink/60 dark:text-paper/60">{t.score}</text>
+            </g>
+          );
+        })}
+      </svg>
+      {picked && (
+        <div className="mt-2 p-3 rounded-lg border border-gold/40 bg-gold/5 text-xs leading-relaxed">
+          <p><span className="font-medium text-gold">{picked.type}</span> {picked.score} 分（滿分 8，五型合計 8）。</p>
+          <p className="text-[10px] opacity-50 mt-1">術語：{picked.type}＝{picked.gods.map((g) => `${g.god} ${g.score}`).join("＋")}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// 大財庫冲年 (owner 2026-12-23; course slide 「如果有大財庫，可以在配合大運和流年冲年。小財庫有財但不需要冲」). The worker
+// computes the years (wealthBazi.ts calculateVaultClash); this card only lists them.
+function VaultClashCard({ vc, targetYear, dayStem }: { vc: NonNullable<BaziComprehensiveResponse["vaultClash"]>; targetYear: number; dayStem: string }) {
+  if (vc.vaults.length === 0) {
+    return simplify(
+      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
+        <p className="text-xs opacity-60 mb-2">大財庫冲年</p>
+        <p className="text-sm">你的八字裡沒有大財庫，所以不用特別等「冲開財庫」的年份。</p>
+        <p className="text-[10px] opacity-50 mt-1.5">術語：{dayStem}日主的大財庫不在四柱地支中；小財庫有財，不需要冲。</p>
+      </div>
+    );
+  }
+  const v = vc.vaults.map((x) => `${x.branch}（${x.pillars.join("、")}柱）`).join("、");
+  const clash = [...new Set(vc.vaults.map((x) => x.clashBranch))].join("、");
+  const shown = vc.years.filter((y) => y.year >= targetYear - 12);
+  return simplify(
+    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
+      <p className="text-xs opacity-60 mb-2">大財庫冲年</p>
+      <p className="text-sm leading-relaxed">
+        你的八字有大財庫。遇到<span className="font-semibold text-gold">{clash}</span>年，財庫會被「冲開」，是比較容易動用、累積財富的年份；
+        如果大運也同時冲開（★），力量更大。
+      </p>
+      <div className="flex flex-wrap gap-2 mt-3">
+        {shown.map((y) => {
+          const past = y.year < targetYear, now = y.year === targetYear;
+          return (
+            <span key={y.year}
+              className={"rounded-lg border px-2.5 py-1.5 text-center leading-tight " +
+                (now ? "border-gold bg-gold/15" : y.withLuck ? "border-gold/60 bg-gold/5" : "border-black/10 dark:border-white/10") + (past ? " opacity-45" : "")}>
+              <span className="block text-sm font-semibold">{y.withLuck && <span className="text-gold">★</span>}{y.year}</span>
+              <span className="block text-[10px] opacity-70">{y.ganzhi}・{y.age}歲</span>
+            </span>
+          );
+        })}
+      </div>
+      {vc.luck.length > 0 && (
+        <p className="text-xs mt-3">
+          大運冲開：{vc.luck.map((l) => `${l.ganzhi}運（${l.fromYear}–${l.toYear}）`).join("、")}
+        </p>
+      )}
+      <p className="text-[10px] opacity-50 mt-1.5">術語：大財庫 {v}；{clash}沖庫。大運地支管後五年。小財庫有財，不需要冲。</p>
+    </div>
+  );
+}
+
 /** 五行分配 bar + 日主分數 (shared by 八字全解 and 個人吉方, owner 2026-12-23). */
 export function WuxingBar({ result, infoActive, onInfo }: { result: BaziComprehensiveResponse; infoActive?: boolean; onInfo?: () => void }) {
   if (!result.wuxingDistribution) return null;
@@ -2359,7 +2481,7 @@ export default function BaziComprehensive() {
       dayPillarProfile: result.dayPillarProfile, pattern: result.pattern, successFailure: result.successFailure,
       adjacentPillarRelations: result.adjacentPillarRelations, otherPillarRelations: result.otherPillarRelations, groupRelations: result.groupRelations,
       natalShensha: result.shensha.map((x) => `${x.name}（${x.pillars.join("")}）`), lifeStages: result.lifeStages, lifeCurve: result.lifeCurve,
-      wuxingDistribution: result.wuxingDistribution, wealthDna: wealth?.wealthDna,
+      wuxingDistribution: result.wuxingDistribution, wealthDna: wealth?.wealthDna, personalityTypes: result.personalityTypes,
     };
     if (n === 2) return {
       luckCycles: luckCycles?.luckCycles,
@@ -2369,6 +2491,7 @@ export default function BaziComprehensive() {
       // 「各方面重點」 card. The removed cards' facts stay here so the AI can mention them — only if present.
       thisYearAreas: { relationshipTiming: result.relationshipTiming, childTiming: result.childrenPalace.timingSignals,
         careerAction: wealth?.flowingYearAction, investmentSignals: wealth?.investmentTiming.signals },
+      vaultClash: result.vaultClash,
       onlyIfPresent: { dangerPatterns: result.dangerPatterns, voidActivation: result.voidActivation.activations, fuYinFanYin: result.fuYinFanYin },
     };
     // ③ is lifelong only: the year-specific parts moved to ② above.
@@ -2692,6 +2815,8 @@ export default function BaziComprehensive() {
               </div>
             </div>
           )}
+
+          {result.personalityTypes && <PersonalityRadar types={result.personalityTypes} />}
 
           {/* 身強身弱 */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
@@ -3202,6 +3327,7 @@ export default function BaziComprehensive() {
             </div>
           </div>
 
+          {result.vaultClash && <VaultClashCard vc={result.vaultClash} targetYear={result.targetYear} dayStem={result.chart.day.stem} />}
           </div>
           {/* ③ 人生各領域 — lifelong content only, one card per area with same-style tiles (owner 2026-12-05). */}
           <div className={"space-y-5" + (gTab !== 3 ? " g-sec-off" : "")}>
