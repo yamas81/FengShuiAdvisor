@@ -44,7 +44,8 @@
 //           purpose and 坐, only the book's 吉時.
 //   sanhe   the 坐 is the year's 三煞 side (no table in the book): owner ruling 2026-12-26 from the teacher's recordings —
 //           days that 三合 the 太歲 (2027 未 → 亥/卯/未 days), still needing the general 通書 宜, skipping 煞方 months.
-//   general the 流年's book is not loaded: the general 通書 宜 (lunar-javascript), as before, labelled so in the portal.
+//           Whether or not that 流年's book is loaded (the weeks before 立春 belong to the previous 流年).
+//   general the 流年's book is not loaded and the 坐 is not its 三煞 side: the general 通書 宜 (lunar-javascript), as before, labelled so in the portal.
 import { Solar } from "lunar-javascript";
 import { currentLiuNianYear } from "./liuNian";
 import { BRANCHES, isLiuHe, isXing, sanHeOf } from "./branchRelations";
@@ -257,10 +258,10 @@ const JIAN_CHU = ["建", "除", "满", "平", "定", "执", "破", "危", "成",
  */
 export function selectDays(
   rows: BenMingRow[], purpose: string, from: Date, days: number, book: BookInput, zuo?: string, buryHour?: string,
-): { found: SelectionDay[]; rejected: { date: string; reasons: string[] }[] } {
+): { found: SelectionDay[]; rejected: { date: string; source: DaySource; reasons: string[] }[] } {
   const p = SELECTION_PURPOSES[purpose];
   const found: SelectionDay[] = [];
-  const rejected: { date: string; reasons: string[] }[] = [];
+  const rejected: { date: string; source: DaySource; reasons: string[] }[] = [];
   for (let i = 0; i < days; i++) {
     const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + i));
     const [y, m, dd] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
@@ -277,12 +278,14 @@ export function selectDays(
 
     let source: DaySource;
     let entries: JikeEntry[] = [];
-    if (book.years.has(liuNian) && !(zuo && NEEDS_ZUO.has(purpose) && shaSide(yearGz[1]) === zuo)) {
+    const onShaSide = !!zuo && NEEDS_ZUO.has(purpose) && shaSide(yearGz[1]) === zuo;
+    if (book.years.has(liuNian) && !onShaSide) {
       source = "book";
       entries = book.days.get(date) ?? [];
       if (entries.length === 0) continue;
-    } else if (book.years.has(liuNian)) {
+    } else if (onShaSide) {
       // 坐 on the year's 三煞 side: 三合太歲 days, general 宜 still needed, 煞方 months skipped (as the book does).
+      // Applies whether or not that 流年's book is loaded (e.g. the weeks before 立春 belong to the previous 流年).
       source = "sanhe";
       if (!sanHeOf(yearGz[1])!.group.includes(dayGz[1]) || yiMatched.length === 0 || shaSide(monthGz[1]) === zuo) continue;
     } else {
@@ -310,7 +313,7 @@ export function selectDays(
     if (passing.length === 0) {
       const dayOnly = rows.map((r) => judge(r, yP, mP, dP));
       const reasons = dayOnly.flatMap((pd, idx) => pd.bad.map((b) => `${idx}:${b}`));
-      rejected.push({ date, reasons: reasons.length ? reasons : rows.map((_, idx) => `${idx}:無時辰`) });
+      rejected.push({ date, source, reasons: reasons.length ? reasons : rows.map((_, idx) => `${idx}:無時辰`) });
       continue;
     }
     // Fixes shown per person: those of the first passing hour (an hour-only fix means the listed hours matter).

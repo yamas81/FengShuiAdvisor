@@ -904,7 +904,7 @@ export interface SelectionDay {
 export interface DateSelectionResponse {
   rows: BenMingRow[];
   found: SelectionDay[];
-  rejected: { date: string; reasons: string[] }[];
+  rejected: { date: string; source: "book" | "sanhe" | "general"; reasons: string[] }[];
   zuo: string | null;
   /** 新婚安床: the bride's 埋兒時 that was removed */
   buryHour: string | null;
@@ -912,11 +912,12 @@ export interface DateSelectionResponse {
   bookEmptyMonths: { year: number; month: string; note: string }[];
   shaYears: string[];
 }
-export async function getDateSelection(birthDatetimes: string[], purpose: SelectionPurpose, months: number, zuo?: string, bride?: number): Promise<DateSelectionResponse> {
+export async function getDateSelection(birthDatetimes: string[], purpose: SelectionPurpose, months: number, zuo?: string, bride?: number, from?: string): Promise<DateSelectionResponse> {
   return authedFetch("/api/tools/date-selection", "POST", {
     people: birthDatetimes.map((b) => ({ birth_datetime: b })),
     purpose,
     months,
+    from,
     zuo,
     bride,
   }) as Promise<DateSelectionResponse>;

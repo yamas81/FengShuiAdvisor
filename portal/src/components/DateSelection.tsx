@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getDateSelection, type BenMingRow, type DateSelectionResponse, type FamilyMember, type SelectionPurpose } from "../lib/api";
+import { getDateSelection, type BenMingRow, type DateSelectionResponse, type FamilyMember, type SelectionDay, type SelectionPurpose } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { GENERAL_PURPOSES, GeneralResults, JIAN_CHU_LIST, searchGeneral, type GeneralResult, type SearchPerson } from "./GoodDaySearch";
 import { todayStr } from "./DailyCalendar";
@@ -27,6 +27,33 @@ const FAMILY: Record<string, string> = {
 const FAMILY_PLAIN: Record<string, string> = { 人缘: "人缘好（感情、合作）", 贵人: "有贵人扶持", 健康: "利健康、添丁", 财: "利财运" };
 const BAD_PLAIN: Record<string, string> = { 相沖: "相冲", 三殺: "三杀", 三刑: "相刑", 箭刃: "箭刃（易有损伤）", 回頭貢殺: "回头贡杀" };
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+
+// 推荐分 (owner 2026-12-26, after the owner's own ranking sheet; 本站排序, not a course rule):
+// each person scores 1 per good 本命 item (三合/六合/堆進 貴・長生・旺・祿・馬) minus 1 per bad item that needed 化解;
+// the day's 分 is the sum over people (the sheet's TOTAL). Stars by the average per person:
+// ≥2.5 ★5, ≥2 ★4, ≥1.5 ★3, ≥1 ★2, else ★1; a day where someone has no good item is at most ★2.
+function dayScore(d: SelectionDay): { score: number; stars: number } {
+  const per = d.people.map((p) => Math.max(0, p.good.length - p.fixes.length));
+  const score = per.reduce((a, b) => a + b, 0);
+  const avg = score / Math.max(1, per.length);
+  let stars = avg >= 2.5 ? 5 : avg >= 2 ? 4 : avg >= 1.5 ? 3 : avg >= 1 ? 2 : 1;
+  if (!d.allGood || per.some((x) => x === 0)) stars = Math.min(stars, 2);
+  return { score, stars };
+}
+// 按推荐: higher 分, then 通胜吉日课 before 三合太岁 / 一般通书, then 周堂 not 制 (no 红纸朱书 needed), then date.
+const SOURCE_RANK = { book: 0, sanhe: 1, general: 2 } as const;
+function byRecommend(a: SelectionDay, b: SelectionDay): number {
+  return dayScore(b).score - dayScore(a).score || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] ||
+    Number((a.grade ?? "").includes("制")) - Number((b.grade ?? "").includes("制")) || a.date.localeCompare(b.date);
+}
+function Stars({ n }: { n: number }) {
+  return (
+    <span className="text-gold whitespace-nowrap" title={`推荐 ${n} 星`}>
+      {"★".repeat(n)}
+      <span className="opacity-25">{"★".repeat(5 - n)}</span>
+    </span>
+  );
+}
 // 24 山 → the 坐 side the 通勝 吉日課 uses (teacher: 四隅 卦 go to the side they lean to, 「坤…偏向申就屬於南」 is his
 // example of reading the compass). Value = the side; the four 卦 appear twice, once per lean.
 const SHAN: { label: string; zuo: string }[] = [
@@ -118,7 +145,7 @@ function Summary({ count, months, verdict, note, best }: SummaryProps) {
     <ScoreTile
       lab="找到"
       num={count}
-      sub={`天 · 未来 ${months} 个月`}
+      sub={`天 · ${months < 0 ? "过去" : "未来"} ${Math.abs(months)} 个月`}
       eyebrow="结果摘要"
       verdict={verdict}
       note={note}
@@ -154,7 +181,13 @@ function SourceNote({ res, purposeLabel }: { res: DateSelectionResponse; purpose
 export default function DateSelection() {
   const [people, setPeople] = useState<Person[]>([blank(0)]);
   const [purpose, setPurposeRaw] = useState<Purpose>({ course: "移徙" });
+  // 范围: 1/3/6/12 = the coming months; -12 = the past 12 months (owner 2026-12-26: to audit against past manual sheets).
   const [months, setMonths] = useState(3);
+  const span = Math.abs(months);
+  const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today0 = new Date();
+  const rangeStart = months < 0 ? ymd(new Date(today0.getFullYear(), today0.getMonth() - span, today0.getDate())) : todayStr();
+  const rangeEnd = months < 0 ? todayStr() : ymd(new Date(today0.getFullYear(), today0.getMonth() + span, today0.getDate()));
   // House 坐山 for 安床 / 搬家 (index into SHAN), teacher's step ①.
   const [shan, setShan] = useState<number | null>(null);
   // 新婚安床 (owner 2026-12-26): drop the bride's 埋兒時; bride = index into people.
@@ -165,6 +198,7 @@ export default function DateSelection() {
   // general → 黄道 only, good-for-everyone off. Reset only when switching method.
   const [huangDaoOnly, setHuangDaoOnly] = useState(false);
   const [allGoodOnly, setAllGoodOnly] = useState(true);
+  const [sortBy, setSortBy] = useState<"date" | "rank">("rank");
   const [res, setRes] = useState<DateSelectionResponse | null>(null);
   const [gen, setGen] = useState<GeneralResult | null>(null);
   const [labels, setLabels] = useState<string[]>([]);
@@ -199,12 +233,9 @@ export default function DateSelection() {
       if ("course" in purpose) {
         const zuo = NEEDS_ZUO.has(purpose.course) ? SHAN[shan!]?.zuo : undefined;
         const brideIdx = purpose.course === "安床" && newlywed ? Math.min(bride, people.length - 1) : undefined;
-        setRes(await getDateSelection(people.map((p) => `${p.date}T${p.time}:00`), purpose.course, months, zuo, brideIdx));
+        setRes(await getDateSelection(people.map((p) => `${p.date}T${p.time}:00`), purpose.course, span, zuo, brideIdx, rangeStart));
       } else {
-        const t = new Date();
-        const endD = new Date(t.getFullYear(), t.getMonth() + months, t.getDate());
-        const end = `${endD.getFullYear()}-${String(endD.getMonth() + 1).padStart(2, "0")}-${String(endD.getDate()).padStart(2, "0")}`;
-        setGen(await searchGeneral(people, { purpose: purpose.general, months, jianChu, huangDaoOnly, allGoodOnly, start: todayStr(), end }));
+        setGen(await searchGeneral(people, { purpose: purpose.general, months: span, jianChu, huangDaoOnly, allGoodOnly, start: rangeStart, end: rangeEnd }));
       }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "计算失败");
@@ -219,9 +250,14 @@ export default function DateSelection() {
   const matchFilters = (d: { jianChu: string; huangDao: boolean }) => (jianChu.length === 0 || jianChu.includes(d.jianChu)) && (!huangDaoOnly || d.huangDao);
   const filtered = res ? res.found.filter(matchFilters) : [];
   const shown = filtered.filter((d) => !allGoodOnly || d.allGood);
+  if (sortBy === "rank") shown.sort(byRecommend);
+  const manyYears = new Set(shown.map((d) => d.date.slice(0, 4))).size > 1;
   const courseLabel = isCourse ? PURPOSES.find((x) => x.key === (purpose as { course: SelectionPurpose }).course)!.label : "";
   const rejectedBy: Record<string, number> = {};
-  if (res) for (const r of res.rejected) for (const x of new Set(r.reasons)) rejectedBy[x] = (rejectedBy[x] ?? 0) + 1;
+  // Only book days count as 「吉日课里有」; general / 三合太岁 days that were dropped are counted separately.
+  const rejectedBook = res ? res.rejected.filter((r) => r.source === "book") : [];
+  const rejectedOther = res ? res.rejected.length - rejectedBook.length : 0;
+  for (const r of rejectedBook) for (const x of new Set(r.reasons)) rejectedBy[x] = (rejectedBy[x] ?? 0) + 1;
   const multi = people.length > 1;
   // 新版 summary tile + 最推荐 banner (g-only): computed from whichever method ran.
   let summary: SummaryProps | null = null;
@@ -238,14 +274,14 @@ export default function DateSelection() {
     };
   } else if (res) {
     const good = shown.filter((d) => d.allGood);
-    const b = good[0] ?? shown[0];
-    const rejectedDays = res.rejected.length;
+    const b = [...shown].sort(byRecommend)[0];
+    const rejectedDays = rejectedBook.length;
     summary = {
       count: shown.length,
       months,
       verdict: multi ? `${good.length} 天对每一位都吉` : `${good.length} 天对你本命也吉`,
-      note: rejectedDays ? `另有 ${rejectedDays} 天在${courseLabel}吉日课里，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : "",
-      best: b ? { date: b.date, weekday: b.weekday, line: `${b.source === "book" ? "通胜吉日课" : b.source === "sanhe" ? "三合太岁日" : "一般通书"}，${b.allGood ? (multi ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}；吉时 ${b.goodHours.map((h) => h.zhi).join("、")}` } : null,
+      note: (rejectedDays ? `另有 ${rejectedDays} 天在${courseLabel}吉日课里，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : "") + (rejectedOther ? `${rejectedDays ? "" : "另有"} ${rejectedOther} 天（一般通书或三合太岁日）也因此排除。` : ""),
+      best: b ? { date: b.date, weekday: b.weekday, line: `${"★".repeat(dayScore(b).stars)} ${dayScore(b).score}分・${b.source === "book" ? "通胜吉日课" : b.source === "sanhe" ? "三合太岁日" : "一般通书"}，${b.allGood ? (multi ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}；吉时 ${b.goodHours.map((h) => h.zhi).join("、")}` } : null,
     };
   }
 
@@ -380,8 +416,8 @@ export default function DateSelection() {
         <label className="flex items-center gap-1.5">
           范围
           <select value={months} onChange={(e) => setMonths(+e.target.value)} className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-2 py-1 text-sm">
-            {[1, 3, 6, 12].map((m) => (
-              <option key={m} value={m}>未来{m}个月</option>
+            {[1, 3, 6, 12, -12].map((m) => (
+              <option key={m} value={m}>{m < 0 ? `过去${-m}个月（核对用）` : `未来${m}个月`}</option>
             ))}
           </select>
         </label>
@@ -395,7 +431,7 @@ export default function DateSelection() {
       </div>
       <div className="g-col space-y-3">
       <div className="g-step space-y-3 g-results">
-      <StepHead n={3} title="找到的日子" sub={multi ? "点一天看每个人的详情。★ ＝ 对每一位本命都吉。" : "点一天看详情。"} />
+      <StepHead n={3} title="找到的日子" sub="点一天看详情。星数＝推荐程度（1–5 星），分＝每人本命吉项相加（被化解的凶项扣 1）。" />
       {!gen && !res && <p hidden className="g-only text-sm opacity-60">填好上面的资料，按「择日」就会在这里列出日子。</p>}
       {summary && <Summary {...summary} />}
       {gen && <GeneralResults res={gen} />}
@@ -424,16 +460,29 @@ export default function DateSelection() {
                     return `${labels[+idx]}${BAD_PLAIN[kind]} ${n} 天`;
                   })
                   .join("、")}
+            {rejectedOther > 0 && `；一般通书或三合太岁日被排除 ${rejectedOther} 天`}
+          </p>
+          <p className="flex items-center gap-2 text-xs">
+            <span className="opacity-60">排序</span>
+            {(["rank", "date"] as const).map((k) => (
+              <button key={k} type="button" onClick={() => setSortBy(k)}
+                className={`px-2 py-0.5 rounded-full border ${sortBy === k ? "border-gold text-gold" : "border-black/10 dark:border-white/10 opacity-70"}`}>
+                {k === "rank" ? "按推荐" : "按日期"}
+              </button>
+            ))}
           </p>
 
           {shown.slice(0, 60).map((d) => (
             <div key={d.date} className="border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm space-y-1">
               <p className="flex flex-wrap items-center gap-x-3">
                 <span className="font-medium">
-                  {d.allGood && <span className="text-gold">★ </span>}
-                  {+d.date.slice(5, 7)}月{+d.date.slice(8, 10)}日 星期{WEEK[d.weekday]}
+                  {manyYears && `${d.date.slice(0, 4)}年`}{+d.date.slice(5, 7)}月{+d.date.slice(8, 10)}日 星期{WEEK[d.weekday]}
                 </span>
                 <span className="text-xs opacity-60">农历{d.lunar}</span>
+                <span className="ml-auto flex items-center gap-1.5 text-xs">
+                  <Stars n={dayScore(d).stars} />
+                  <span className="opacity-60">{dayScore(d).score}分</span>
+                </span>
               </p>
               <p className="text-xs">
                 <span className="opacity-60">① </span>

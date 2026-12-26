@@ -211,13 +211,13 @@ every session.
   開市 / 豎招牌 one table (zuo 全); only the book's days and 吉時. ② 本命 per hour (below). ③ the day's general 通書 宜忌 shown.
   The book rows live in D1 `jike_days` / `jike_months` (migration `2026-12-26_jike_days.sql`), loaded from the private transcription
   `data/private/tongshu_YYYY/jike_YYYY.txt` with `pipeline/load_jike.py` — **never in git**. Validate every line first (日柱 / 農曆 /
-  weekday vs lunar-javascript; 2027: 458 lines, 0 errors). 坐 on the year's 三煞 side (no book table) → 三合太歲 days (owner ruling),
+  weekday vs lunar-javascript; 2027: 458 lines, 0 errors). 坐 on the year's 三煞 side (no book table) → 三合太歲 days (owner ruling; also for a 流年 whose book is not loaded, e.g. the weeks before 立春),
   still needing 通書 宜, skipping months whose 月三煞 is that 坐. A 流年 with no book loaded → general 宜, labelled. `selectDays` source
   = book | sanhe | general. **吉時 (owner 2026-12-26):** only the book's hours; each hour is judged as a full 四柱 with the month
   pillar in force at that hour (節 days: the book's 節前/節後 hours match the computed 節 time); 子時 = the day's own 00:00-00:59
   (owner, also in 每日通勝); 新婚安床 checkbox drops the bride's 埋兒時 (p.117: 子午卯酉女 忌丑, 寅申巳亥 忌申, 辰戌丑未 忌卯);
   the portal shows the book's 周堂 note (制 → 紅箋硃書 for 安床 / 三皇符 for 入宅) and 明星 (天賊日). 「其餘良時可自取」 is not
-  used (the teacher's example keeps to the listed hours). Live since worker 74ec2232 / portal v1.0.113. **Yearly maintenance:** transcribe the new 通勝's 吉日課 pages (2027 book: 安床 pp.117-118, 豎招牌 p.122,
+  used (the teacher's example keeps to the listed hours). **推荐星 (owner 2026-12-26, from the owner's ranking sheet; 本站排序, not a course rule):** per person +1 per good 本命 item, −1 per 化解 bad item; 分 = sum (the sheet's TOTAL); 1-5 stars by average per person (≥2.5/2/1.5/1), at most ★2 if someone has no good item; default sort 按推荐 (分, then book source, then 周堂 not 制, then date). `dayScore` in `DateSelection.tsx`. The owner's sheet also had a 「本命」 column (day = own 干支); owner: ignore it, no score. Live since worker 74ec2232 / portal v1.0.113 (三煞 fix, 推荐星, 过去12个月: worker ad185cd3 / portal v1.0.114). **Yearly maintenance:** transcribe the new 通勝's 吉日課 pages (2027 book: 安床 pp.117-118, 豎招牌 p.122,
   開市 p.123, 入宅 pp.127-129) before 立春.
 - **擇日 本命 bad items follow the 蔡炳圳 通書 p.113 notes (owner 2026-12-26, 「follow the book」):** each day is judged with
   each of its 12 hours as a 四柱; kept if one hour passes for everyone. 相沖 = 日/時 only; 三殺 = 日 and 時, 真三殺 (五虎遁 stem,
