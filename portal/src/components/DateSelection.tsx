@@ -40,11 +40,9 @@ function dayScore(d: SelectionDay): { score: number; stars: number } {
   if (!d.allGood || per.some((x) => x === 0)) stars = Math.min(stars, 2);
   return { score, stars };
 }
-// 按推荐: higher 分, then 通胜吉日课 before 三合太岁 / 一般通书, then 周堂 not 制 (no 红纸朱书 needed), then date.
-const SOURCE_RANK = { book: 0, sanhe: 1, general: 2 } as const;
+// 按推荐 (owner 2026-12-26): more stars first, then the earlier date.
 function byRecommend(a: SelectionDay, b: SelectionDay): number {
-  return dayScore(b).score - dayScore(a).score || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] ||
-    Number((a.grade ?? "").includes("制")) - Number((b.grade ?? "").includes("制")) || a.date.localeCompare(b.date);
+  return dayScore(b).stars - dayScore(a).stars || a.date.localeCompare(b.date);
 }
 function Stars({ n }: { n: number }) {
   return (
@@ -166,7 +164,8 @@ function Summary({ count, months, verdict, note, best }: SummaryProps) {
 function SourceNote({ res, purposeLabel }: { res: DateSelectionResponse; purposeLabel: string }) {
   const n = (src: string) => res.found.filter((d) => d.source === src).length;
   const [book, sanhe, general] = [n("book"), n("sanhe"), n("general")];
-  const empty = res.bookEmptyMonths;
+  const years = new Set(res.found.map((d) => +d.date.slice(0, 4)));
+  const empty = res.bookEmptyMonths.filter((m) => years.has(m.year) || years.has(m.year + 1));
   return simplify(
     <div className="rounded-lg border border-gold/40 bg-gold/5 p-3 text-xs space-y-1">
       <p className="font-medium text-sm">① 通胜吉日课{res.zuo ? `（坐${res.zuo}朝${FACING[res.zuo]}）` : "（全年通用，不分坐山）"}</p>
@@ -199,6 +198,7 @@ export default function DateSelection() {
   const [huangDaoOnly, setHuangDaoOnly] = useState(false);
   const [allGoodOnly, setAllGoodOnly] = useState(true);
   const [sortBy, setSortBy] = useState<"date" | "rank">("rank");
+  const [limit, setLimit] = useState(60);
   const [res, setRes] = useState<DateSelectionResponse | null>(null);
   const [gen, setGen] = useState<GeneralResult | null>(null);
   const [labels, setLabels] = useState<string[]>([]);
@@ -227,6 +227,7 @@ export default function DateSelection() {
     setBusy(true);
     setErr(null);
     setRes(null);
+    setLimit(60);
     setGen(null);
     try {
       setLabels(people.map((p) => p.label));
@@ -280,8 +281,8 @@ export default function DateSelection() {
       count: shown.length,
       months,
       verdict: multi ? `${good.length} 天对每一位都吉` : `${good.length} 天对你本命也吉`,
-      note: (rejectedDays ? `另有 ${rejectedDays} 天在${courseLabel}吉日课里，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : "") + (rejectedOther ? `${rejectedDays ? "" : "另有"} ${rejectedOther} 天（一般通书或三合太岁日）也因此排除。` : ""),
-      best: b ? { date: b.date, weekday: b.weekday, line: `${"★".repeat(dayScore(b).stars)} ${dayScore(b).score}分・${b.source === "book" ? "通胜吉日课" : b.source === "sanhe" ? "三合太岁日" : "一般通书"}，${b.allGood ? (multi ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}；吉时 ${b.goodHours.map((h) => h.zhi).join("、")}` } : null,
+      note: (rejectedDays ? `另有 ${rejectedDays} 天在${courseLabel}吉日课里，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : "") + (rejectedOther ? `${rejectedDays ? "还有" : "另有"} ${rejectedOther} 天通书宜${courseLabel}，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : ""),
+      best: b ? { date: b.date, weekday: b.weekday, line: `${"★".repeat(dayScore(b).stars)}・${b.source === "book" ? "通胜吉日课有这天" : b.source === "sanhe" ? "三合太岁日" : `${b.date.slice(0, 4)}年通胜吉课未输入，按一般通书宜${courseLabel}`}，${b.allGood ? (multi ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}；吉时 ${b.goodHours.map((h) => h.zhi).join("、")}` } : null,
     };
   }
 
@@ -431,7 +432,7 @@ export default function DateSelection() {
       </div>
       <div className="g-col space-y-3">
       <div className="g-step space-y-3 g-results">
-      <StepHead n={3} title="找到的日子" sub="点一天看详情。星数＝推荐程度（1–5 星），分＝每人本命吉项相加（被化解的凶项扣 1）。" />
+      <StepHead n={3} title="找到的日子" sub="点一天看详情。星越多越好（1–5 星）：看每个人在这天有几个吉项（被化解的凶项扣掉），有人一个吉项都没有最多 2 星。" />
       {!gen && !res && <p hidden className="g-only text-sm opacity-60">填好上面的资料，按「择日」就会在这里列出日子。</p>}
       {summary && <Summary {...summary} />}
       {gen && <GeneralResults res={gen} />}
@@ -472,7 +473,7 @@ export default function DateSelection() {
             ))}
           </p>
 
-          {shown.slice(0, 60).map((d) => (
+          {shown.slice(0, limit).map((d) => (
             <div key={d.date} className="border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm space-y-1">
               <p className="flex flex-wrap items-center gap-x-3">
                 <span className="font-medium">
@@ -481,7 +482,6 @@ export default function DateSelection() {
                 <span className="text-xs opacity-60">农历{d.lunar}</span>
                 <span className="ml-auto flex items-center gap-1.5 text-xs">
                   <Stars n={dayScore(d).stars} />
-                  <span className="opacity-60">{dayScore(d).score}分</span>
                 </span>
               </p>
               <p className="text-xs">
@@ -528,11 +528,16 @@ export default function DateSelection() {
                 <span className="text-seal ml-2">忌</span> {d.ji.slice(0, 8).join("、") || "—"}
               </p>
               <p className="text-[10px] opacity-50">
-                术语：{d.dayGz}日{d.grade ? `・周堂${d.grade}` : ""}・{d.jianChu}日・{d.huangDao ? "黄道" : "黑道"}（择日法不看建除黄道）・{d.people.map((pd, i) => `${labels[i]}${pd.good.join("") || "无"}${pd.fixes.map((f) => `・${f.kind}被${f.by}化解`).join("")}`).join("・")}
+                术语：{dayScore(d).score}分・{d.dayGz}日{d.grade ? `・周堂${d.grade}` : ""}・{d.jianChu}日・{d.huangDao ? "黄道" : "黑道"}（择日法不看建除黄道）・{d.people.map((pd, i) => `${labels[i]}${pd.good.join("") || "无"}${pd.fixes.map((f) => `・${f.kind}被${f.by}化解`).join("")}`).join("・")}
               </p>
             </div>
           ))}
-          {shown.length > 60 && <p className="text-xs opacity-60">只列出前 60 天，可缩短范围。</p>}
+          {shown.length > limit && (
+            <button type="button" onClick={() => setLimit((n) => n + 60)}
+              className="w-full rounded-lg border border-dashed border-black/20 dark:border-white/20 py-2 text-sm opacity-80">
+              已列出 {limit} 天，还有 {shown.length - limit} 天 · 再显示 {Math.min(60, shown.length - limit)} 天
+            </button>
+          )}
           <p className="text-[10px] opacity-50">
             照老师「基础择日学」的三步：① 安床、搬家查当年通胜书（蔡炳圳通书）按坐山的吉日课，开市、上招牌查全年吉日课，吉时用书上列的；今年三煞那一边的坐山书上没有吉课，按老师的做法改用三合太岁的日子（仍要通书宜、仍避开当月煞方）；那一年的通胜吉课还没输入时，用一般通书的宜忌代替，并会注明。② 每个人的本命（蔡炳圳通书「六十甲子本命宜忌」p.113）：日、时相冲才算，月、年冲可用；三杀日、时都忌，真三杀不能化解，其他三杀有贵人可用；三刑只看日，贵人、禄、六合、三合可化解；箭刃两字在年月日时同时出现才算，贵人或六合、三合可化解；回头贡杀不能化解。③ 当天的通书宜忌列出来给你再确认。结婚、安葬不能用通胜择日法。
           </p>
