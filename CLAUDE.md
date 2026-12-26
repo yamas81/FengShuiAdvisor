@@ -203,14 +203,27 @@ every session.
   from the 年柱 (rules in the file header, checked against the owner's photo of the 通勝 table): 三合/六合, 堆/進 貴・長生・旺・祿・馬
   are good; 相沖, 三殺 (歲煞 only), 三刑 (either way, minus the 沖 branch), 箭刃 (羊刃 = 祿+1 and its 沖), 回頭貢殺 (辰戌丑未 only, when
   年/月/日/時 complete the group) are bad. This is stricter than the daily calendar's day types (decoded from the teacher's calendars,
-  left unchanged: no 箭刃/進馬, 三刑 cancellation). Not built: the 通勝 book's 坐山 吉日課 and 玄空擇日. The 宜 check uses lunar-javascript's
-  general 通書, not the teacher's yearly 通勝 (footnote says so); plan B (yearly photos of the 吉日課 pages) is in the handover.
+  left unchanged: no 箭刃/進馬, 三刑 cancellation). The 坐山 吉日課 is now step ① (see 「擇日 = the teacher's three steps」);
+  the general 通書 宜 is only the fallback for a 流年 whose book is not loaded. Not built: 玄空擇日.
   Live since worker d0d7efcc / portal v1.0.95 (找良辰吉日 moved onto the 擇日 tab in portal v1.0.98).
+- **擇日 = the teacher's three steps (owner 2026-12-26, 基础择日学 Note.pptx slide 28 + lecture 2):** ① the yearly 通勝 吉日課:
+  安床 / 移徙入宅 by the house's 坐山 (portal asks the 24 山; 艮/巽/坤/乾 by lean, 丑→北 寅→東 辰→東 巳→南 未→南 申→西 戌→西 亥→北),
+  開市 / 豎招牌 one table (zuo 全); only the book's days and 吉時. ② 本命 per hour (below). ③ the day's general 通書 宜忌 shown.
+  The book rows live in D1 `jike_days` / `jike_months` (migration `2026-12-26_jike_days.sql`), loaded from the private transcription
+  `data/private/tongshu_YYYY/jike_YYYY.txt` with `pipeline/load_jike.py` — **never in git**. Validate every line first (日柱 / 農曆 /
+  weekday vs lunar-javascript; 2027: 458 lines, 0 errors). 坐 on the year's 三煞 side (no book table) → 三合太歲 days (owner ruling),
+  still needing 通書 宜, skipping months whose 月三煞 is that 坐. A 流年 with no book loaded → general 宜, labelled. `selectDays` source
+  = book | sanhe | general. **吉時 (owner 2026-12-26):** only the book's hours; each hour is judged as a full 四柱 with the month
+  pillar in force at that hour (節 days: the book's 節前/節後 hours match the computed 節 time); 子時 = the day's own 00:00-00:59
+  (owner, also in 每日通勝); 新婚安床 checkbox drops the bride's 埋兒時 (p.117: 子午卯酉女 忌丑, 寅申巳亥 忌申, 辰戌丑未 忌卯);
+  the portal shows the book's 周堂 note (制 → 紅箋硃書 for 安床 / 三皇符 for 入宅) and 明星 (天賊日). 「其餘良時可自取」 is not
+  used (the teacher's example keeps to the listed hours). Live since worker 74ec2232 / portal v1.0.113. **Yearly maintenance:** transcribe the new 通勝's 吉日課 pages (2027 book: 安床 pp.117-118, 豎招牌 p.122,
+  開市 p.123, 入宅 pp.127-129) before 立春.
 - **擇日 本命 bad items follow the 蔡炳圳 通書 p.113 notes (owner 2026-12-26, 「follow the book」):** each day is judged with
   each of its 12 hours as a 四柱; kept if one hour passes for everyone. 相沖 = 日/時 only; 三殺 = 日 and 時, 真三殺 (五虎遁 stem,
   甲子 → 辛未) never fixable, other 三殺 fixed by a 貴人; 三刑 = day only, fixed by 貴人/祿/六合/三合; 箭刃 only when both branches
   are in 年月日時 (箭刃全, the teacher agrees), fixed by 貴人 or a 合; 回頭貢殺 never fixable. `judge()` in `dateSelection.ts`.
-  结婚/订婚 were removed from the general 找良辰吉日 list (嫁娶 is chosen differently, teacher). Book 吉課 (Option B) not built yet.
+  结婚/订婚 were removed from the general 找良辰吉日 list (嫁娶 is chosen differently, teacher). Book 吉日課: built 2026-12-26 (step ①).
 - **Current year = the 流年 by 立春 (owner 2026-12-26: 查询年份 defaults to the current year):** `currentLiuNianYear()` in
   `worker/src/lib/liuNian.ts` and `portal/src/lib/liuNian.ts` (立春 table to 2050). Use it for every default year (八字 查询年份,
   個人吉方 流年飛星, 风水鉴定, 问答 context, 流年總覽); never `new Date().getFullYear()` for a 流年. 每日通勝 is a calendar view and

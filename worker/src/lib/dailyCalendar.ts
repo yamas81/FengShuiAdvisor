@@ -116,10 +116,10 @@ export interface CalendarDay {
 }
 
 function goodHours(L: ReturnType<ReturnType<typeof Solar.fromYmdHms>["getLunar"]>, yearBranch: string) {
-  const times = L.getTimes().slice(0, 12); // 早子 … 亥; the 晚子 (23:00) belongs to the same 子 hour
+  const times = L.getTimes().slice(0, 12); // 早子 … 亥; 子 is shown as the day's own 00:00-00:59 (owner 2026-12-26: avoid the 23:00 day-change question)
   return times
     .filter((t) => t.getTianShenType() === "黄道" && !isChong(t.getZhi(), yearBranch))
-    .map((t) => ({ zhi: t.getZhi(), range: t.getZhi() === "子" ? "23:00-00:59" : `${t.getMinHm()}-${t.getMaxHm()}`, tianShen: t.getTianShen() }));
+    .map((t) => ({ zhi: t.getZhi(), range: t.getZhi() === "子" ? "00:00-00:59" : `${t.getMinHm()}-${t.getMaxHm()}`, tianShen: t.getTianShen() }));
 }
 
 export function calendarDay(yearPillar: string, dayMaster: string, y: number, m: number, d: number): CalendarDay {

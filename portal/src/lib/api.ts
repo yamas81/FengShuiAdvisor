@@ -878,6 +878,14 @@ export interface BenMingRow {
 }
 export interface SelectionDay {
   date: string;
+  /** book = 通勝吉日課 for the 坐; sanhe = 坐 on the year's 三煞 side → 三合太歲 days; general = that year's book not loaded */
+  source: "book" | "sanhe" | "general";
+  grade?: string;
+  bookNote?: string;
+  bookHours?: string;
+  /** the day's general 通書 宜 / 忌 (step ③) */
+  yi: string[];
+  ji: string[];
   weekday: number;
   lunar: string;
   jieQi: string;
@@ -897,12 +905,20 @@ export interface DateSelectionResponse {
   rows: BenMingRow[];
   found: SelectionDay[];
   rejected: { date: string; reasons: string[] }[];
+  zuo: string | null;
+  /** 新婚安床: the bride's 埋兒時 that was removed */
+  buryHour: string | null;
+  bookYears: number[];
+  bookEmptyMonths: { year: number; month: string; note: string }[];
+  shaYears: string[];
 }
-export async function getDateSelection(birthDatetimes: string[], purpose: SelectionPurpose, months: number): Promise<DateSelectionResponse> {
+export async function getDateSelection(birthDatetimes: string[], purpose: SelectionPurpose, months: number, zuo?: string, bride?: number): Promise<DateSelectionResponse> {
   return authedFetch("/api/tools/date-selection", "POST", {
     people: birthDatetimes.map((b) => ({ birth_datetime: b })),
     purpose,
     months,
+    zuo,
+    bride,
   }) as Promise<DateSelectionResponse>;
 }
 

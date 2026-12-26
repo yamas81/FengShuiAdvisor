@@ -31,7 +31,22 @@
 //             六合/三合 of a 刃 branch elsewhere in the four pillars.
 //   回頭貢殺  the 三合 group complete across 年/月/日/時; can't be fixed.
 // Our daily calendar's day types were decoded from the teacher's own calendars and are left as they are.
+//
+// THE TEACHER'S THREE STEPS (Note.pptx slide 28 + 基础择日学 2 lecture; owner 2026-12-26 「read again how to 择日」):
+//   ① 通勝書 「吉日課」: 安床 / 移徙入宅 are printed per 坐山 (坐北 / 坐南 / 坐東 / 坐西 …), with each day's 吉時 and 周堂
+//      grade; 開市 and 豎招牌 are one table for everyone. 「為什麼沒有坐南？因為三煞在南…是不給你用的」: the 坐 on the year's
+//      三煞 side has no table, and months whose 月三煞 falls on the 坐 are 「煞方不取」. 四隅 坐山 (艮/坤/乾/巽) go to the side
+//      they lean to (「坤…偏向申就屬於南」); 丑/寅/辰/巳/未/申/戌/亥 likewise (丑 → 北, 寅 → 東 …).
+//   ② 六十甲子本命: remove the days AND the book hours that are bad for anyone (the rules above); prefer good tags.
+//   ③ check the day's 通勝 page (we list the general 通書 宜忌 of the day for that check).
+// Day sources, in order (SelectionDay.source):
+//   book    the 流年 has the book loaded (D1 jike_days, from data/private; never in git): only the book's days for this
+//           purpose and 坐, only the book's 吉時.
+//   sanhe   the 坐 is the year's 三煞 side (no table in the book): owner ruling 2026-12-26 from the teacher's recordings —
+//           days that 三合 the 太歲 (2027 未 → 亥/卯/未 days), still needing the general 通書 宜, skipping 煞方 months.
+//   general the 流年's book is not loaded: the general 通書 宜 (lunar-javascript), as before, labelled so in the portal.
 import { Solar } from "lunar-javascript";
+import { currentLiuNianYear } from "./liuNian";
 import { BRANCHES, isLiuHe, isXing, sanHeOf } from "./branchRelations";
 import { lifeStage } from "./baziChart";
 import { TIAN_YI_GUI_REN, YI_MA } from "./baziComprehensive";
@@ -175,8 +190,45 @@ export const SELECTION_PURPOSES: Record<string, { label: string; yi: string[] }>
   挂匾: { label: "上招牌", yi: ["挂匾"] },
 };
 
+export type DaySource = "book" | "sanhe" | "general";
+/** One book 吉日課 line (D1 jike_days). */
+export interface JikeEntry { hours: string; grade: string; note: string }
+export interface BookInput {
+  /** 流年 years whose book is loaded for this purpose */
+  years: Set<number>;
+  /** date (YYYY-MM-DD) → the book lines for this purpose and 坐 (or 全) */
+  days: Map<string, JikeEntry[]>;
+}
+/**
+ * 新婚安床 埋兒時 (2027 通書 p.117 footnote 「新婚安床日忌埋兒時」, owner 2026-12-26: optional 新婚安床 checkbox): the bride's
+ * 年支 子午卯酉 → 忌丑時, 寅申巳亥 → 忌申時, 辰戌丑未 → 忌卯時.
+ */
+export function buryHourOf(brideYearBranch: string): string {
+  return "子午卯酉".includes(brideYearBranch) ? "丑" : "寅申巳亥".includes(brideYearBranch) ? "申" : "卯";
+}
+/** Purposes whose book table is per 坐山 (開市 / 招牌 are one table). */
+export const NEEDS_ZUO = new Set(["安床", "移徙"]);
+// 三煞 side of a 三合 group (年 or 月 branch): 申子辰 → 南 …
+const SHA_SIDE: Record<string, string> = { 申子辰: "南", 寅午戌: "北", 巳酉丑: "東", 亥卯未: "西" };
+export const shaSide = (branch: string) => SHA_SIDE[sanHeOf(branch)!.group];
+/** 24 山 → the 坐 side used by the book (四隅 卦 need the lean, given as e.g. 坤南 / 坤西). */
+export const ZUO_OF: Record<string, string> = {
+  壬: "北", 子: "北", 癸: "北", 丑: "北", 寅: "東", 甲: "東", 卯: "東", 乙: "東", 辰: "東", 巳: "南", 丙: "南", 午: "南",
+  丁: "南", 未: "南", 申: "西", 庚: "西", 酉: "西", 辛: "西", 戌: "西", 亥: "北",
+};
+
 export interface SelectionDay {
   date: string;
+  /** where the day came from (see the header) */
+  source: DaySource;
+  /** book 周堂 grade (制 清 傳 顯 曲) and notes as 「note:hours」 (節前:子 / 節後:申酉 / 明星:巳), book days only */
+  grade?: string;
+  bookNote?: string;
+  /** the book's 吉時 before the 本命 check, book days only */
+  bookHours?: string;
+  /** the day's general 通書 宜 / 忌 (step ③ check) */
+  yi: string[];
+  ji: string[];
   weekday: number;
   lunar: string;
   jieQi: string;
@@ -198,28 +250,62 @@ export interface SelectionDay {
 
 const JIAN_CHU = ["建", "除", "满", "平", "定", "执", "破", "危", "成", "收", "开", "闭"];
 
-/** Days in [from, from + days) that the 通書 marks 宜 for the purpose and that are bad for nobody. */
-export function selectDays(rows: BenMingRow[], purpose: string, from: Date, days: number): { found: SelectionDay[]; rejected: { date: string; reasons: string[] }[] } {
+/**
+ * Days in [from, from + days) for the purpose, following the teacher's steps (header): the book's 吉日課 for the 坐
+ * when that 流年 is loaded, else 三合太歲 days (坐 on the 三煞 side) or the general 通書 宜; then every person's 本命 over
+ * the candidate hours. `zuo` is 北/東/南/西 (安床・移徙) or undefined (開市・招牌).
+ */
+export function selectDays(
+  rows: BenMingRow[], purpose: string, from: Date, days: number, book: BookInput, zuo?: string, buryHour?: string,
+): { found: SelectionDay[]; rejected: { date: string; reasons: string[] }[] } {
   const p = SELECTION_PURPOSES[purpose];
   const found: SelectionDay[] = [];
   const rejected: { date: string; reasons: string[] }[] = [];
   for (let i = 0; i < days; i++) {
     const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + i));
     const [y, m, dd] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+    const date = `${y}-${String(m).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
     const solar = Solar.fromYmdHms(y, m, dd, 12, 0, 0);
     const L = solar.getLunar();
     const yi: string[] = L.getDayYi();
     const ji: string[] = L.getDayJi();
     const yiMatched = p.yi.filter((w) => yi.includes(w) && !ji.includes(w));
-    if (yiMatched.length === 0) continue;
     const yearGz: string = L.getYearInGanZhiExact();
     const monthGz: string = L.getMonthInGanZhiExact();
     const dayGz: string = L.getDayInGanZhiExact();
-    const date = `${y}-${String(m).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+    const liuNian = currentLiuNianYear(new Date(Date.UTC(y, m - 1, dd, 4)));
+
+    let source: DaySource;
+    let entries: JikeEntry[] = [];
+    if (book.years.has(liuNian) && !(zuo && NEEDS_ZUO.has(purpose) && shaSide(yearGz[1]) === zuo)) {
+      source = "book";
+      entries = book.days.get(date) ?? [];
+      if (entries.length === 0) continue;
+    } else if (book.years.has(liuNian)) {
+      // 坐 on the year's 三煞 side: 三合太歲 days, general 宜 still needed, 煞方 months skipped (as the book does).
+      source = "sanhe";
+      if (!sanHeOf(yearGz[1])!.group.includes(dayGz[1]) || yiMatched.length === 0 || shaSide(monthGz[1]) === zuo) continue;
+    } else {
+      source = "general";
+      if (yiMatched.length === 0) continue;
+    }
+
     const [yP, mP, dP] = [pillarOf(yearGz), pillarOf(monthGz), pillarOf(dayGz)];
-    const times = L.getTimes().slice(0, 12);
+    const bookHours = [...new Set(entries.flatMap((e) => [...e.hours]))];
+    // 吉時 (owner 2026-12-26): candidates are the book's hours only (the teacher's example keeps the listed hours that
+    // are bad for nobody); 新婚安床 drops the bride's 埋兒時 (book p.117 note, see buryHourOf). 子時 = the day's own
+    // 00:00-00:59 (owner: avoid the 23:00 day-change question), i.e. lunar-javascript's 早子 time.
+    const times = L.getTimes().slice(0, 12)
+      .filter((t) => source !== "book" || bookHours.includes(t.getZhi()))
+      .filter((t) => t.getZhi() !== buryHour);
+    // On a 節 day the month changes at the 節 time (the book's 節前 / 節後 hours match it), so each hour gets the month
+    // pillar in force at the middle of that hour.
+    const monthAt = (t: { getMinHm(): string }) => {
+      const hh = Number(t.getMinHm().split(":")[0]);
+      return pillarOf(Solar.fromYmdHms(y, m, dd, Math.min(hh + 1, 23), 0, 0).getLunar().getMonthInGanZhiExact());
+    };
     const passing = times
-      .map((t) => ({ t, verdicts: rows.map((r) => judge(r, yP, mP, dP, pillarOf(t.getGanZhi()))) }))
+      .map((t) => ({ t, verdicts: rows.map((r) => judge(r, yP, monthAt(t), dP, pillarOf(t.getGanZhi()))) }))
       .filter((x) => x.verdicts.every((v) => v.bad.length === 0));
     if (passing.length === 0) {
       const dayOnly = rows.map((r) => judge(r, yP, mP, dP));
@@ -229,10 +315,17 @@ export function selectDays(rows: BenMingRow[], purpose: string, from: Date, days
     }
     // Fixes shown per person: those of the first passing hour (an hour-only fix means the listed hours matter).
     const people: PersonDay[] = passing[0].verdicts;
-    const huang = passing.filter((x) => x.t.getTianShenType() === "黄道");
-    const hours = (huang.length ? huang : passing).map(({ t }) => ({ zhi: t.getZhi(), range: t.getZhi() === "子" ? "23:00-00:59" : `${t.getMinHm()}-${t.getMaxHm()}` }));
+    // Book days: the book's hours that pass. Others: 黃道 hours among the passing ones when there are any.
+    const huang = source === "book" ? passing : passing.filter((x) => x.t.getTianShenType() === "黄道");
+    const hours = (huang.length ? huang : passing).map(({ t }) => ({ zhi: t.getZhi(), range: t.getZhi() === "子" ? "00:00-00:59" : `${t.getMinHm()}-${t.getMaxHm()}` }));
     found.push({
       date,
+      source,
+      ...(source === "book"
+        ? { grade: entries.map((e) => e.grade).filter((g) => g !== "-").join("") || undefined, bookNote: entries.filter((e) => e.note).map((e) => `${e.note}:${e.hours}`).join("、") || undefined, bookHours: bookHours.join("") }
+        : {}),
+      yi,
+      ji,
       weekday: solar.getWeek(),
       lunar: `${L.getMonthInChinese()}月${L.getDayInChinese()}`,
       jieQi: L.getJieQi() || "",
@@ -245,7 +338,7 @@ export function selectDays(rows: BenMingRow[], purpose: string, from: Date, days
       people,
       allGood: people.every((pd) => pd.good.length > 0),
       goodHours: hours,
-      hoursNotHuangDao: huang.length === 0,
+      hoursNotHuangDao: source !== "book" && huang.length === 0,
     });
   }
   return { found, rejected };

@@ -9,7 +9,7 @@ import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
 import { ganzhiBirthYear, luckForYear, yearAtAge } from "../lib/ages";
 import { calculateLifeGrid } from "../lib/lifeGrid";
 import { calendarRange } from "../lib/dailyCalendar";
-import { benMingRow, selectDays, SELECTION_PURPOSES } from "../lib/dateSelection";
+import { benMingRow, buryHourOf, NEEDS_ZUO, selectDays, SELECTION_PURPOSES, type JikeEntry } from "../lib/dateSelection";
 import { taiSuiHits, taiSuiLabels, templeTaiSui } from "../lib/taiSui";
 import {
   calculateWealthVault,
@@ -503,7 +503,7 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
 // in the next 1-12 months that the 通書 marks 宜 for the purpose and that are bad for nobody. Rules: lib/dateSelection.ts.
 // Only the 年柱 matters, so gender and twin_second are not needed.
 export async function handleDateSelection(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ people?: { birth_datetime?: string }[]; purpose?: string; months?: number; from?: string }>();
+  const body = await c.req.json<{ people?: { birth_datetime?: string }[]; purpose?: string; months?: number; from?: string; zuo?: string; bride?: number }>();
   const people = Array.isArray(body.people) ? body.people : [];
   if (people.length < 1 || people.length > 5) return c.json({ error: "people must have 1-5 entries" }, 400);
   if (!body.purpose || !SELECTION_PURPOSES[body.purpose]) return c.json({ error: `purpose must be one of ${Object.keys(SELECTION_PURPOSES).join(", ")}` }, 400);
@@ -520,8 +520,35 @@ export async function handleDateSelection(c: Context<{ Bindings: Bindings }>) {
   const start = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
   const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, start.getUTCDate()));
   const days = Math.round((end.getTime() - start.getTime()) / 86400000);
-  const { found, rejected } = selectDays(rows, body.purpose, start, days);
-  return c.json({ rows, found, rejected });
+  // Step ① 吉日課 (teacher): 安床 / 移徙 need the house's 坐 (北 東 南 西, from the 24 山 in the portal).
+  const needsZuo = NEEDS_ZUO.has(body.purpose);
+  if (needsZuo && !["北", "東", "南", "西"].includes(body.zuo ?? "")) return c.json({ error: "zuo (北 | 東 | 南 | 西) is required for 安床 and 移徙" }, 400);
+  const zuo = needsZuo ? body.zuo : undefined;
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const bookYears = await c.env.DB.prepare("SELECT DISTINCT year FROM jike_days WHERE purpose = ?").bind(body.purpose).all<{ year: number }>();
+  const bookRows = await c.env.DB.prepare("SELECT date, hours, grade, note FROM jike_days WHERE purpose = ? AND zuo = ? AND date >= ? AND date < ?")
+    .bind(body.purpose, zuo ?? "全", iso(start), iso(end))
+    .all<{ date: string; hours: string; grade: string; note: string }>();
+  const bookDays = new Map<string, JikeEntry[]>();
+  for (const r of bookRows.results) bookDays.set(r.date, [...(bookDays.get(r.date) ?? []), { hours: r.hours, grade: r.grade, note: r.note }]);
+  const years = new Set(bookYears.results.map((r) => r.year));
+  const months_ = await c.env.DB.prepare("SELECT year, month, note FROM jike_months WHERE purpose = ? AND zuo = ?").bind(body.purpose, zuo ?? "全").all<{ year: number; month: string; note: string }>();
+  // 新婚安床: index of the bride among people; her 埋兒時 is removed (安床 only).
+  const bride = body.purpose === "安床" && Number.isInteger(body.bride) && rows[body.bride!] ? rows[body.bride!] : null;
+  const buryHour = bride ? buryHourOf(bride.yearPillar[1]) : undefined;
+  const { found, rejected } = selectDays(rows, body.purpose, start, days, { years, days: bookDays }, zuo, buryHour);
+  return c.json({
+    rows,
+    found,
+    rejected,
+    zuo: zuo ?? null,
+    buryHour: buryHour ?? null,
+    bookYears: [...years].sort(),
+    // months the book leaves empty for this 坐 (煞方不取 / 難覓吉日)
+    bookEmptyMonths: months_.results,
+    // the 流年 years in the range whose 三煞 side is this 坐 (→ 三合太歲 days)
+    shaYears: zuo ? [...new Set(found.filter((d) => d.source === "sanhe").map((d) => d.yearGz))] : [],
+  });
 }
 
 // 每日通勝 (2026-12-09) — personal daily calendar for one month, or the whole year (for the .ics download).

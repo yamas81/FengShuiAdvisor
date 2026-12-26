@@ -8,8 +8,9 @@ import { simplify } from "../lib/simplify";
 
 // 择日 tab (owner 2026-12-17; title 「择日」 per owner). One form for 1-5 people (merged with 找良辰吉日, owner 2026-12-20:
 // 「the input is the same, merge 要做什么 and 用途」). The purpose decides the method:
-//  - 安床 / 搬家 / 开业 / 上招牌 → the course's 基础择日学 通勝擇日 (worker lib/dateSelection.ts: 本命 table incl. 箭刃 and
-//    回头贡杀). 嫁娶/安葬 must not use it (course); 结婚/订婚 were removed from the general list too (owner 2026-12-26).
+//  - 安床 / 搬家 / 开业 / 上招牌 → the course's 基础择日学 通勝擇日, the teacher's three steps (owner 2026-12-26): ① the 通勝
+//    吉日課 (安床 / 搬家 by the house's 坐山, asked here), ② each person's 本命 (worker lib/dateSelection.ts), ③ the day's
+//    通書 宜忌 shown for a final check. 嫁娶/安葬 must not use it (course); 结婚/订婚 were removed from the general list too.
 //  - every other purpose (or 不限) → GoodDaySearch.tsx: general 通书 宜忌 + each person's 本命 day type.
 // 建除 / 黄道 / 「对每一位都吉」 filters apply to both. Plain words first; terms sit in separable 「术语」 lines.
 
@@ -26,6 +27,32 @@ const FAMILY: Record<string, string> = {
 const FAMILY_PLAIN: Record<string, string> = { 人缘: "人缘好（感情、合作）", 贵人: "有贵人扶持", 健康: "利健康、添丁", 财: "利财运" };
 const BAD_PLAIN: Record<string, string> = { 相沖: "相冲", 三殺: "三杀", 三刑: "相刑", 箭刃: "箭刃（易有损伤）", 回頭貢殺: "回头贡杀" };
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+// 24 山 → the 坐 side the 通勝 吉日課 uses (teacher: 四隅 卦 go to the side they lean to, 「坤…偏向申就屬於南」 is his
+// example of reading the compass). Value = the side; the four 卦 appear twice, once per lean.
+const SHAN: { label: string; zuo: string }[] = [
+  ["壬", "北"], ["子", "北"], ["癸", "北"], ["丑", "北"], ["艮・偏丑", "北"], ["艮・偏寅", "東"], ["寅", "東"], ["甲", "東"], ["卯", "東"], ["乙", "東"],
+  ["辰", "東"], ["巽・偏辰", "東"], ["巽・偏巳", "南"], ["巳", "南"], ["丙", "南"], ["午", "南"], ["丁", "南"], ["未", "南"], ["坤・偏未", "南"],
+  ["坤・偏申", "西"], ["申", "西"], ["庚", "西"], ["酉", "西"], ["辛", "西"], ["戌", "西"], ["乾・偏戌", "西"], ["乾・偏亥", "北"], ["亥", "北"],
+].map(([m, z]) => ({ label: `${m}山（算坐${z}）`, zuo: z }));
+const FACING: Record<string, string> = { 北: "南", 南: "北", 東: "西", 西: "東" };
+const NEEDS_ZUO = new Set<SelectionPurpose>(["安床", "移徙"]);
+// The book's notes on each 吉日課 line (2027 通書 pp.117-118 安床, p.127 入宅, pp.122-123): the 周堂 grade printed after
+// the hours, and 明星 (天賊日: 「天賊日宜明星或丙日時制」, only the listed hour).
+function gradeNote(purpose: SelectionPurpose, grade?: string): string {
+  if (!grade) return "";
+  if (grade.includes("制")) return purpose === "移徙" ? "周堂欠清：书上说要用三皇符制化（制吉乃周堂欠清，宜三皇符制用）" : "周堂「制」：书上说要用红纸朱笔写（周堂制者宜红笺朱书）";
+  if (/[顯曲傳]/.test(grade)) return purpose === "安床" ? "周堂吉星到房（显曲传星到此，贴房吉）" : "周堂吉星";
+  return "周堂清（吉）";
+}
+// Book notes arrive as 「note:hours」.
+function notePlain(n: string): string {
+  const [note, hours = ""] = n.split(":");
+  const hs = hours.split("").join("、") + "时";
+  if (note === "節前") return `这天交节：书上${hs}在交节前，算上一个月`;
+  if (note === "節後") return `这天交节：书上${hs}在交节后`;
+  if (note === "明星") return `这天是天贼日，书上只取${hs}（明星时）`;
+  return note;
+}
 // Book p.113 (owner 2026-12-26): some bad items are cleared by a 贵人, 禄 or 合; the day stays, with a plain note.
 const FIX_PLAIN: Record<string, string> = { 贵人: "有贵人化解", 禄: "有禄（财禄）化解", 合: "有六合／三合化解" };
 
@@ -108,10 +135,31 @@ function Summary({ count, months, verdict, note, best }: SummaryProps) {
   );
 }
 
+/** Which step-① source the days came from, and the months the book leaves empty for this 坐. */
+function SourceNote({ res, purposeLabel }: { res: DateSelectionResponse; purposeLabel: string }) {
+  const n = (src: string) => res.found.filter((d) => d.source === src).length;
+  const [book, sanhe, general] = [n("book"), n("sanhe"), n("general")];
+  const empty = res.bookEmptyMonths;
+  return simplify(
+    <div className="rounded-lg border border-gold/40 bg-gold/5 p-3 text-xs space-y-1">
+      <p className="font-medium text-sm">① 通胜吉日课{res.zuo ? `（坐${res.zuo}朝${FACING[res.zuo]}）` : "（全年通用，不分坐山）"}</p>
+      {book > 0 && <p>{book} 天来自通胜书的{purposeLabel}吉日课，再按每个人的本命筛过。</p>}
+      {sanhe > 0 && <p className="text-gold">今年三煞在{res.zuo}，通胜书没有坐{res.zuo}的{purposeLabel}吉课。按老师的做法改用和太岁三合的日子（{sanhe} 天），并避开当月煞方。</p>}
+      {general > 0 && <p className="opacity-80">{general} 天所在的年份还没输入通胜吉日课（已输入：{res.bookYears.join("、") || "无"}年），暂用一般通书宜忌代替，请再翻当年通胜书确认。</p>}
+      {empty.length > 0 && <p className="opacity-70">书上不取的月份：{empty.map((m) => `${m.year}年${m.month}（${m.note}）`).join("、")}。</p>}
+    </div>
+  );
+}
+
 export default function DateSelection() {
   const [people, setPeople] = useState<Person[]>([blank(0)]);
   const [purpose, setPurposeRaw] = useState<Purpose>({ course: "移徙" });
   const [months, setMonths] = useState(3);
+  // House 坐山 for 安床 / 搬家 (index into SHAN), teacher's step ①.
+  const [shan, setShan] = useState<number | null>(null);
+  // 新婚安床 (owner 2026-12-26): drop the bride's 埋兒時; bride = index into people.
+  const [newlywed, setNewlywed] = useState(false);
+  const [bride, setBride] = useState(0);
   const [jianChu, setJianChu] = useState<string[]>([]);
   // Defaults per method (as each tool had before the merge): course → no 黄道 filter, good-for-everyone on;
   // general → 黄道 only, good-for-everyone off. Reset only when switching method.
@@ -138,6 +186,10 @@ export default function DateSelection() {
       setErr(people.length > 1 ? "请输入每一位的出生日期" : "请输入出生日期");
       return;
     }
+    if ("course" in purpose && NEEDS_ZUO.has(purpose.course) && shan === null) {
+      setErr("请选房子的坐山（安床、搬家要按坐山查通胜吉日课）");
+      return;
+    }
     setBusy(true);
     setErr(null);
     setRes(null);
@@ -145,7 +197,9 @@ export default function DateSelection() {
     try {
       setLabels(people.map((p) => p.label));
       if ("course" in purpose) {
-        setRes(await getDateSelection(people.map((p) => `${p.date}T${p.time}:00`), purpose.course, months));
+        const zuo = NEEDS_ZUO.has(purpose.course) ? SHAN[shan!]?.zuo : undefined;
+        const brideIdx = purpose.course === "安床" && newlywed ? Math.min(bride, people.length - 1) : undefined;
+        setRes(await getDateSelection(people.map((p) => `${p.date}T${p.time}:00`), purpose.course, months, zuo, brideIdx));
       } else {
         const t = new Date();
         const endD = new Date(t.getFullYear(), t.getMonth() + months, t.getDate());
@@ -190,8 +244,8 @@ export default function DateSelection() {
       count: shown.length,
       months,
       verdict: multi ? `${good.length} 天对每一位都吉` : `${good.length} 天对你本命也吉`,
-      note: rejectedDays ? `另有 ${rejectedDays} 天通书宜${courseLabel}，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : "",
-      best: b ? { date: b.date, weekday: b.weekday, line: `${b.jianChu}日・${b.huangDao ? "黄道" : "黑道"}，${b.allGood ? (multi ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}` } : null,
+      note: rejectedDays ? `另有 ${rejectedDays} 天在${courseLabel}吉日课里，但和${multi ? "某一位" : "你"}犯冲、杀、刑或箭刃，已排除。` : "",
+      best: b ? { date: b.date, weekday: b.weekday, line: `${b.source === "book" ? "通胜吉日课" : b.source === "sanhe" ? "三合太岁日" : "一般通书"}，${b.allGood ? (multi ? "每一位都是吉日" : "对你本命也是吉日") : "不冲任何人"}；吉时 ${b.goodHours.map((h) => h.zhi).join("、")}` } : null,
     };
   }
 
@@ -261,11 +315,44 @@ export default function DateSelection() {
         </div>
         <p className="text-[11px] opacity-60 mt-1.5">
           {isCourse
-            ? "安床、搬家、开业、上招牌用课程的通胜择日法，规则最严（也避开箭刃、回头贡杀）。"
+            ? "安床、搬家、开业、上招牌照老师的通胜择日法：① 先查通胜书的吉日课（安床、搬家按房子坐山）② 再去掉和每个人本命冲、杀、刑、刃的日子和时辰 ③ 最后看当天通书宜忌。"
             : "这个用途按通书一般说法（宜忌、建除、黄道）加上每个人的本命吉凶来挑。"}
         </p>
       </div>
-      <div>
+      {isCourse && NEEDS_ZUO.has((purpose as { course: SelectionPurpose }).course) && (
+        <div>
+          <p className="text-xs opacity-60 mb-1">房子坐山（用罗盘量；坐＝房子背后的方向，和大门朝向相反）</p>
+          <select value={shan ?? ""} onChange={(e) => setShan(e.target.value === "" ? null : +e.target.value)}
+            className="w-full bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-2 py-1.5 text-sm">
+            <option value="">请选坐山…</option>
+            {(["北", "東", "南", "西"] as const).map((z) => (
+              <optgroup key={z} label={`坐${z}朝${FACING[z]}`}>
+                {SHAN.map((x, i) => x.zuo === z && <option key={i} value={i}>{x.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <p className="text-[11px] opacity-60 mt-1">艮、巽、坤、乾这四个山在两边中间：罗盘指针偏向哪一个字，就算哪一边。</p>
+        </div>
+      )}
+      {isCourse && (purpose as { course: SelectionPurpose }).course === "安床" && (
+        <div className="text-sm space-y-1">
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={newlywed} onChange={(e) => setNewlywed(e.target.checked)} />
+            新婚安床
+          </label>
+          {newlywed && (
+            <label className="flex items-center gap-2 text-xs">
+              女方是
+              <select value={Math.min(bride, people.length - 1)} onChange={(e) => setBride(+e.target.value)}
+                className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-2 py-1 text-sm">
+                {people.map((p, i) => <option key={i} value={i}>{p.label}</option>)}
+              </select>
+            </label>
+          )}
+          {newlywed && <p className="text-[11px] opacity-60">通书：新婚安床忌「埋儿时」，按女方生年去掉一个时辰（子午卯酉年生忌丑时，寅申巳亥忌申时，辰戌丑未忌卯时）。</p>}
+        </div>
+      )}
+      {!isCourse && <div>
         <p className="text-xs opacity-60 mb-1">建除（可多选，不选＝不限）</p>
         <div className="flex flex-wrap gap-1.5">
           {JIAN_CHU_LIST.map((j) => (
@@ -278,12 +365,14 @@ export default function DateSelection() {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm items-center">
-        <label className="flex items-center gap-1.5">
-          <input type="checkbox" checked={huangDaoOnly} onChange={(e) => setHuangDaoOnly(e.target.checked)} />
-          只要黄道吉日
-        </label>
+        {!isCourse && (
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={huangDaoOnly} onChange={(e) => setHuangDaoOnly(e.target.checked)} />
+            只要黄道吉日
+          </label>
+        )}
         <label className="flex items-center gap-1.5">
           <input type="checkbox" checked={allGoodOnly} onChange={(e) => setAllGoodOnly(e.target.checked)} />
           {multi ? "只看对每一位都吉的日子" : "只看对你本命也吉的日子"}
@@ -322,12 +411,13 @@ export default function DateSelection() {
             </div>
           </details>
 
+          <SourceNote res={res} purposeLabel={courseLabel} />
           <p className="text-xs opacity-60">
             找到 {shown.length} 天
             {allGoodOnly && filtered.length > shown.length ? `（另有 ${filtered.length - shown.length} 天不冲任何人，但不是对每个人都吉，取消勾选就会列出）` : ""}
             {res.found.length > filtered.length && `；${res.found.length - filtered.length} 天因为建除或黑道被筛掉`}
             {Object.keys(rejectedBy).length > 0 &&
-              `；通书宜${courseLabel}、但被排除的：` +
+              `；吉日课里有、但被排除的：` +
                 Object.entries(rejectedBy)
                   .map(([k, n]) => {
                     const [idx, kind] = k.split(":");
@@ -344,8 +434,22 @@ export default function DateSelection() {
                   {+d.date.slice(5, 7)}月{+d.date.slice(8, 10)}日 星期{WEEK[d.weekday]}
                 </span>
                 <span className="text-xs opacity-60">农历{d.lunar}</span>
-                <span className={"text-xs " + (d.huangDao ? "text-gold" : "opacity-60")}>{d.jianChu}日・{d.huangDao ? "黄道" : "黑道"}</span>
               </p>
+              <p className="text-xs">
+                <span className="opacity-60">① </span>
+                {d.source === "book" ? (
+                  <span className="text-jade dark:text-jadeDark">通胜{courseLabel}吉日课{res.zuo ? `（坐${res.zuo}）` : ""}有这一天</span>
+                ) : d.source === "sanhe" ? (
+                  <span className="text-gold">三合太岁日（今年三煞在{res.zuo}，通胜没有坐{res.zuo}的吉课）</span>
+                ) : (
+                  <span className="opacity-70">一般通书宜{d.yiMatched.join("、")}（这一年的通胜吉课还没输入）</span>
+                )}
+              </p>
+              {(d.grade || d.bookNote) && (
+                <p className="text-xs opacity-80">
+                  {[gradeNote((purpose as { course: SelectionPurpose }).course, d.grade), ...(d.bookNote ?? "").split("、").filter(Boolean).map(notePlain)].filter(Boolean).join("；")}
+                </p>
+              )}
               {d.people.map((pd, i) => (
                 <p key={i} className="text-xs">
                   <span className="opacity-70">{labels[i]}：</span>
@@ -362,17 +466,26 @@ export default function DateSelection() {
                 </p>
               ))}
               <p className="text-xs">
-                <span className="opacity-60">{d.hoursNotHuangDao ? "吉时（这天没有合适的黄道时辰，以下时辰对每个人都可以）" : "吉时"} </span>
+                <span className="opacity-60">
+                  {d.source === "book"
+                    ? `吉时（通胜列出${d.bookHours!.split("").join("、")}时，已去掉对${multi ? "任何一位" : "你"}不利的${res.buryHour ? `和新婚埋儿时${res.buryHour}时` : ""}；子时指当天 00:00–00:59）`
+                    : d.hoursNotHuangDao ? "吉时（这天没有合适的黄道时辰，以下时辰对每个人都可以）" : "吉时"}{" "}
+                </span>
                 {d.goodHours.map((h) => `${h.zhi}时 ${h.range}`).join("、")}
               </p>
+              <p className="text-xs">
+                <span className="opacity-60">③ 当天通书：</span>
+                <span className="text-jade dark:text-jadeDark">宜</span> {d.yi.slice(0, 8).join("、") || "—"}
+                <span className="text-seal ml-2">忌</span> {d.ji.slice(0, 8).join("、") || "—"}
+              </p>
               <p className="text-[10px] opacity-50">
-                术语：{d.dayGz}日・通书宜{d.yiMatched.join("、")}・{d.people.map((pd, i) => `${labels[i]}${pd.good.join("") || "无"}${pd.fixes.map((f) => `・${f.kind}被${f.by}化解`).join("")}`).join("・")}
+                术语：{d.dayGz}日{d.grade ? `・周堂${d.grade}` : ""}・{d.jianChu}日・{d.huangDao ? "黄道" : "黑道"}（择日法不看建除黄道）・{d.people.map((pd, i) => `${labels[i]}${pd.good.join("") || "无"}${pd.fixes.map((f) => `・${f.kind}被${f.by}化解`).join("")}`).join("・")}
               </p>
             </div>
           ))}
           {shown.length > 60 && <p className="text-xs opacity-60">只列出前 60 天，可缩短范围。</p>}
           <p className="text-[10px] opacity-50">
-            按课程「基础择日学」的通胜择日法计算：本命表（三合、贵人、禄马、冲杀刑刃）每年都一样，已按规则算好；「宜不宜搬家、开市」用的是一般通书的宜忌，不是老师用的当年通胜书。选定日子后，请再翻当年通胜书的吉日课（按房子坐山）确认。冲杀刑刃按通胜书（蔡炳圳通书「六十甲子本命宜忌」）的规定：日、时相冲才算，月、年冲可用；三杀日、时都忌，真三杀不能化解，其他三杀有贵人可用；三刑只看日，贵人、禄、六合、三合可化解；箭刃两字在年月日时同时出现才算，贵人或六合、三合可化解；回头贡杀不能化解。吉时是对每一位都可以的时辰，有黄道时辰时只列黄道时辰。结婚、安葬不能用通胜择日法。
+            照老师「基础择日学」的三步：① 安床、搬家查当年通胜书（蔡炳圳通书）按坐山的吉日课，开市、上招牌查全年吉日课，吉时用书上列的；今年三煞那一边的坐山书上没有吉课，按老师的做法改用三合太岁的日子（仍要通书宜、仍避开当月煞方）；那一年的通胜吉课还没输入时，用一般通书的宜忌代替，并会注明。② 每个人的本命（蔡炳圳通书「六十甲子本命宜忌」p.113）：日、时相冲才算，月、年冲可用；三杀日、时都忌，真三杀不能化解，其他三杀有贵人可用；三刑只看日，贵人、禄、六合、三合可化解；箭刃两字在年月日时同时出现才算，贵人或六合、三合可化解；回头贡杀不能化解。③ 当天的通书宜忌列出来给你再确认。结婚、安葬不能用通胜择日法。
           </p>
         </div>
       )}
