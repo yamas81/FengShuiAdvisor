@@ -141,7 +141,8 @@ export function personYear(p: PersonInput, year: number) {
     const tri = Object.keys(TRI_DIR).find((t) => TRI_DIR[t] === DIR[compass])!;
     return fs.palaces[tri].number;
   };
-  const dirs = Object.entries(pd.directions).map(([compass, label]) => ({ label, dir: DIR[compass], star: starAt(compass) }));
+  const yq = yingQi(yearGz);
+  const dirs = Object.entries(pd.directions).map(([compass, label]) => ({ label, dir: DIR[compass], star: starAt(compass), active: yq.labels.includes(label) }));
   const stemEl = STEM_EL[yearGz[0]];
   const branchEl = BRANCH_EL[yearGz[1]];
   return {
@@ -159,6 +160,24 @@ export function personYear(p: PersonInput, year: number) {
     guaName: `${GUA_STAR_NAME[pd.gua]}${GUA_TRIGRAM_DISPLAY[pd.gua]}命`,
     goodDirs: dirs.filter((d) => ["生氣", "天醫", "延年", "伏位"].includes(d.label)),
     badDirs: dirs.filter((d) => ["絕命", "五鬼", "六煞", "禍害"].includes(d.label)),
+    // 應期: which 八宅 stars this 流年 引動, and by which 五行 (stem / branch by 三合).
+    yingQi: yq,
   };
 }
 export type PersonYear = ReturnType<typeof personYear>;
+
+/**
+ * 八宅 應期 (teacher, Momentum 2025-09 recording): a 八宅 star is 「引動」 (felt most) in a year whose 天干 or 地支 shares its
+ * 五行. 生氣/伏位 木, 延年/絕命 金, 天醫/禍害 土, 五鬼 火, 六煞 水 (六煞 by the same pattern; the teacher gave no example).
+ * His examples: 2025 乙巳 → 乙 生氣・伏位, 巳 延年・絕命; 2026 丙午 → 五鬼.
+ * Owner ruling 2026-12-26: a 地支 counts by its 三合 group only (申子辰 水, 寅午戌 火, 巳酉丑 金, 亥卯未 木), so 辰戌丑未
+ * never count as 土 and 天醫/禍害 are 引動 only by 戊/己 years. 2027 丁未 → 五鬼 (丁), 生氣・伏位 (未 = 亥卯未 木).
+ */
+export const BAZHAI_STAR_EL: Record<string, string> = { 生氣: "木", 伏位: "木", 延年: "金", 絕命: "金", 天醫: "土", 禍害: "土", 五鬼: "火", 六煞: "水" };
+const SANHE_EL: Record<string, string> = { 申: "水", 子: "水", 辰: "水", 寅: "火", 午: "火", 戌: "火", 巳: "金", 酉: "金", 丑: "金", 亥: "木", 卯: "木", 未: "木" };
+export function yingQi(yearGz: string) {
+  const stemEl = STEM_EL[yearGz[0]];
+  const branchEl = SANHE_EL[yearGz[1]];
+  const labels = Object.keys(BAZHAI_STAR_EL).filter((l) => BAZHAI_STAR_EL[l] === stemEl || BAZHAI_STAR_EL[l] === branchEl);
+  return { stemEl, branchEl, labels };
+}

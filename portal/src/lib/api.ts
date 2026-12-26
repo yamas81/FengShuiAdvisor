@@ -974,8 +974,10 @@ export interface PersonYear {
   colours: string[];
   hits: { level: string; pillar: string; area: string; kind: string }[];
   guaName: string;
-  goodDirs: { label: string; dir: string; star: number }[];
-  badDirs: { label: string; dir: string; star: number }[];
+  goodDirs: { label: string; dir: string; star: number; active: boolean }[];
+  badDirs: { label: string; dir: string; star: number; active: boolean }[];
+  /** 八宅 應期: the 八宅 stars this 流年 引動 (stem 五行, branch 五行 by 三合). */
+  yingQi: { stemEl: string; branchEl: string; labels: string[] };
 }
 export async function getYearPerson(year: number, memberId: number): Promise<PersonYear> {
   return authedFetch("/api/tools/year-person", "POST", { year, member_id: memberId }) as Promise<PersonYear>;

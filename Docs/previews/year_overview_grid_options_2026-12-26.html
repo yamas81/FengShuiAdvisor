@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>流年总览 方位排版方案 2026-12-26</title>
+<style>
+  :root { --bg:#0f2a24; --panel:#173a32; --line:rgba(255,255,255,.10); --ink:#e9efe9; --mute:rgba(233,239,233,.62); --gold:#f2c063; --jade:#7fe0b4; --seal:#ff6b5e; --sky:#8fc7ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(1200px 600px at 20% -10%, #1d4a3f, var(--bg)); color:var(--ink); font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif; }
+  .page { max-width:900px; margin:0 auto; padding:24px 16px 60px; }
+  .note { background:#2b2410; border:1px solid #6b5520; color:#f5deb0; border-radius:10px; padding:10px 14px; font-size:12.5px; margin-bottom:18px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; margin-top:18px; }
+  .opt { display:inline-block; background:var(--gold); color:#3a2a08; font-weight:800; border-radius:8px; padding:2px 10px; margin-right:8px; }
+  h3 { margin:0 0 4px; font-size:16px; } .sub { color:var(--mute); font-size:12.5px; margin:0 0 12px; }
+  .good { color:var(--jade); } .bad { color:var(--seal); } .sky { color:var(--sky); } .gold { color:var(--gold); }
+  .g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .yd { font-size:9.5px; padding:0 5px; border-radius:6px; background:var(--gold); color:#3a2a08; font-weight:700; }
+  .tag { font-size:9.5px; padding:0 4px; border-radius:4px; background:rgba(255,107,94,.15); color:var(--seal); margin:0 1px; }
+  .tag.g { background:rgba(127,224,180,.15); color:var(--jade); }
+  .vd-best { border-color:rgba(127,224,180,.7)!important; background:rgba(127,224,180,.10)!important; }
+  .vd-ok { border-color:rgba(127,224,180,.3)!important; }
+  .vd-warn { border-color:rgba(255,107,94,.4)!important; background:rgba(255,107,94,.05)!important; }
+  .vd-worst { border-color:rgba(255,107,94,.75)!important; background:rgba(255,107,94,.14)!important; }
+  .pros { font-size:12.5px; margin-top:10px; color:var(--mute); }
+  .pros b { color:var(--ink); }
+
+  /* A: three small grids */
+  .trio { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .trio h4 { margin:0 0 6px; font-size:13px; text-align:center; }
+  .mini { border:1px solid var(--line); border-radius:9px; text-align:center; padding:6px 2px; min-height:62px; }
+  .mini .d { font-size:10px; color:var(--mute); } .mini .v { font-size:14px; font-weight:700; }
+  .mini.n .v { font-size:18px; }
+
+  /* B: split cell */
+  .split { border:1px solid var(--line); border-radius:12px; overflow:hidden; text-align:center; }
+  .split .dir { font-size:11px; color:var(--mute); padding:4px 0 0; }
+  .split .top { padding:4px 4px 6px; }
+  .split .top .lab { font-size:9.5px; color:var(--mute); display:block; }
+  .split .top .v { font-size:15px; font-weight:700; }
+  .split .bot { background:rgba(143,199,255,.08); border-top:1px dashed rgba(143,199,255,.35); padding:5px 4px; }
+  .split .bot .lab { font-size:9.5px; color:var(--sky); display:block; }
+  .num { display:inline-flex; width:22px; height:22px; border-radius:50%; align-items:center; justify-content:center; font-weight:800; font-size:13px; border:1.5px solid currentColor; margin-right:3px; }
+  .split .vd { font-size:11px; font-weight:700; padding:4px; border-top:1px solid var(--line); }
+
+  /* C: tabs */
+  .tabs { display:flex; gap:6px; margin-bottom:10px; }
+  .tab { font-size:12.5px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); color:var(--mute); }
+  .tab.on { border-color:var(--gold); color:var(--gold); background:rgba(242,192,99,.10); font-weight:700; }
+  .cc { border:1px solid var(--line); border-radius:12px; text-align:center; padding:10px 4px; min-height:84px; }
+  .cc .d { font-size:11px; color:var(--mute); } .cc .v { font-size:18px; font-weight:800; } .cc .s { font-size:11px; }
+
+  /* D: table */
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11.5px; color:var(--mute); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th.b { color:var(--ink); } th.y { color:var(--sky); }
+  td { padding:7px 8px; border-bottom:1px dashed var(--line); vertical-align:middle; }
+  tr.best td:first-child { border-left:3px solid var(--jade); } tr.worst td:first-child { border-left:3px solid var(--seal); }
+  tr.warn td:first-child { border-left:3px solid rgba(255,107,94,.45); } tr.ok td:first-child { border-left:3px solid rgba(127,224,180,.4); }
+  .grp td { font-size:11.5px; color:var(--mute); padding-top:12px; border-bottom:none; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="note">
+  预览：流年总览「方位」一格的四种排版，请选一种（也可以混搭）。资料是真实的 2027 丁未年；「测试甲」是虚构的测试资料（一白坎命），不是任何真人。<br>
+  颜色约定（四种都一样）：<b class="good">绿</b>＝吉、<b class="bad">红</b>＝凶；<b class="sky">蓝色区块</b>＝今年飞星（每年换）；白字区块＝你的本命（一生不变）；<span class="yd">今年引动</span>＝今年特别有感应。
+</div>
+
+<div class="card">
+  <h3><span class="opt">A</span>三张小九宫并排：本命 ＋ 今年飞星 ＝ 今年对你</h3>
+  <p class="sub">先分开看，再看合起来的结果。和「个人吉方」④⑤ 的两张九宫一样的看法。</p>
+  <div class="trio" id="A"></div>
+  <p class="pros"><b>好处：</b>本命和飞星完全分开，绝对不会混。<b>缺点：</b>手机上三张会变小，要上下排。</p>
+</div>
+
+<div class="card">
+  <h3><span class="opt">B</span>一格分上下两半：上＝本命，下＝今年飞星（蓝底）</h3>
+  <p class="sub">一张九宫，每格用颜色和虚线切开；最下一行是评语。</p>
+  <div class="g3" id="B" style="max-width:600px;margin:0 auto"></div>
+  <p class="pros"><b>好处：</b>一张图看完，靠蓝底分清楚。<b>缺点：</b>格子里字比较多。</p>
+</div>
+
+<div class="card">
+  <h3><span class="opt">C</span>一张九宫，上面切换：本命 ／ 今年飞星 ／ 合起来</h3>
+  <p class="sub">每次只显示一层，格子很干净。下面三张是三个按钮分别按下去的样子。</p>
+  <div class="trio" id="C"></div>
+  <p class="pros"><b>好处：</b>最干净，手机也好看。<b>缺点：</b>要按按钮才看到另一层，不能同时对照。</p>
+</div>
+
+<div class="card">
+  <h3><span class="opt">D</span>不用九宫，用一张表：一行一个方位，从最好排到最差</h3>
+  <p class="sub">每一列有清楚的标题：本命一列、今年飞星一列、神煞一列、评语一列。</p>
+  <table id="D"></table>
+  <p class="pros"><b>好处：</b>最清楚，直接告诉你先用哪里、避开哪里。<b>缺点：</b>看不出方位在房子里的位置（可以配合 C 的小九宫）。</p>
+</div>
+</div>
+
+<script>
+const D = [
+  // dir, area, 本命, 本命吉?, 引动, star, starName, star吉?, tags[[name,good]], verdict, tone
+  ["西北","nw","六煞",0,0,1,"一白",1,[["岁煞",0],["博士",1]],"一般，少动土","warn"],
+  ["北","n","伏位",1,1,5,"五黄",0,[["五黄",0]],"可住，别动土","warn"],
+  ["东北","ne","五鬼",0,1,3,"三碧",0,[["岁破",0],["蚕室",0]],"今年最要避开","worst"],
+  ["西","w","祸害",0,0,2,"二黑",0,[["灾煞",0],["己都天",0]],"今年最要避开","worst"],
+  ["中宫","c","",1,0,9,"九紫",1,[],"九运最旺","mid"],
+  ["东","e","天医",1,0,7,"七赤",0,[],"可用，防破财","ok"],
+  ["西南","sw","绝命",0,0,6,"六白",1,[["太岁",0],["劫煞",0],["戊都天",0],["力士",0]],"今年最要避开","worst"],
+  ["南","s","延年",1,0,4,"四绿",1,[],"★ 好用","best"],
+  ["东南","se","生气",1,1,8,"八白",1,[["奏书",1]],"★ 最好用","best"],
+];
+const STAR = {1:"贵人",2:"病符",3:"是非",4:"文昌",5:"最凶",6:"事业",7:"破财",8:"财运",9:"喜庆"};
+const c = (ok) => ok ? "good" : "bad";
+const tags = (t) => t.map(([n,g]) => `<span class="tag ${g?"g":""}">${n}</span>`).join("");
+const yd = (x) => x[4] ? `<div><span class="yd">今年引动</span></div>` : "";
+
+// A
+const mini = (f, cls="") => D.map(x => `<div class="mini ${cls} ${f.cls?f.cls(x):""}"><div class="d">${x[0]}</div>${f.v(x)}</div>`).join("");
+document.getElementById("A").innerHTML = `
+  <div><h4>① 你的本命 <span style="color:var(--mute);font-weight:400">（一生不变）</span></h4><div class="g3">${mini({v:x=>x[2]?`<div class="v ${c(x[3])}">${x[2]}</div>${x[4]?'<span class="yd">引动</span>':''}`:`<div class="v gold">一白</div>`})}</div></div>
+  <div><h4 class="sky">② 今年飞星 <span style="color:var(--mute);font-weight:400">（2027）</span></h4><div class="g3">${mini({v:x=>`<div class="v ${c(x[7])}">${x[5]}</div><div class="d">${x[6]}・${STAR[x[5]]}</div>`}, "n")}</div></div>
+  <div><h4 class="gold">③ 今年对你</h4><div class="g3">${mini({v:x=>`<div class="v" style="font-size:12px;margin-top:4px" class="${x[10]}">${x[9].replace("今年","")}</div>`, cls:x=>"vd-"+x[10]})}</div></div>`;
+
+// B
+document.getElementById("B").innerHTML = D.map(x => x[1]==="c"
+  ? `<div class="split" style="border-color:rgba(242,192,99,.4)"><div class="dir">中宫</div><div class="top"><span class="lab">本命命卦</span><span class="v gold">一白坎命</span></div><div class="bot"><span class="lab">今年飞星</span><span class="${c(1)}"><span class="num">9</span>九紫・喜庆</span></div><div class="vd gold">九运最旺</div></div>`
+  : `<div class="split vd-${x[10]}">
+      <div class="dir">${x[0]} ${x[4]?'<span class="yd">今年引动</span>':''}</div>
+      <div class="top"><span class="lab">本命</span><span class="v ${c(x[3])}">${x[2]}</span></div>
+      <div class="bot"><span class="lab">今年飞星</span><span class="${c(x[7])}"><span class="num">${x[5]}</span>${x[6]}・${STAR[x[5]]}</span><div style="margin-top:2px">${tags(x[8])}</div></div>
+      <div class="vd ${x[10]==="best"||x[10]==="ok"?"good":"bad"}">${x[9]}</div>
+    </div>`).join("");
+
+// C
+const cGrid = (on, f) => `<div><div class="tabs">${["本命","今年飞星","合起来"].map(t=>`<span class="tab ${t===on?"on":""}">${t}</span>`).join("")}</div><div class="g3">${D.map(x=>`<div class="cc ${f.cls?f.cls(x):""}"><div class="d">${x[0]}</div>${f.v(x)}</div>`).join("")}</div></div>`;
+document.getElementById("C").innerHTML =
+  cGrid("本命", {v:x=>x[2]?`<div class="v ${c(x[3])}">${x[2]}</div>${x[4]?'<span class="yd">今年引动</span>':''}`:`<div class="v gold">一白</div><div class="s">坎命</div>`}) +
+  cGrid("今年飞星", {v:x=>`<div class="v ${c(x[7])}">${x[5]}</div><div class="s">${x[6]}・${STAR[x[5]]}</div><div>${tags(x[8])}</div>`}) +
+  cGrid("合起来", {v:x=>x[2]?`<div class="s"><span class="${c(x[3])}">${x[2]}</span> ＋ <span class="${c(x[7])}">${x[5]}${x[6]}</span></div><div class="s" style="font-weight:700;margin-top:6px">${x[9]}</div>`:`<div class="v gold">9</div><div class="s gold">九运最旺</div>`, cls:x=>x[1]==="c"?"":"vd-"+x[10]});
+
+// D
+const order = ["best","ok","warn","worst"];
+const GRP = {best:"今年最好用",ok:"可以用，小心一点",warn:"一般／别动土",worst:"今年最要避开"};
+const rows = D.filter(x=>x[1]!=="c").sort((a,b)=>order.indexOf(a[10])-order.indexOf(b[10]));
+let last="", html = `<tr><th>方位</th><th class="b">你的本命<br><span style="font-weight:400;color:var(--mute)">一生不变</span></th><th class="y">今年飞星<br><span style="font-weight:400;color:var(--mute)">2027 年</span></th><th>今年神煞</th><th>今年对你</th></tr>`;
+for (const x of rows) {
+  if (x[10]!==last) { html += `<tr class="grp"><td colspan="5">${GRP[x[10]]}</td></tr>`; last=x[10]; }
+  html += `<tr class="${x[10]}"><td><b>${x[0]}</b></td><td><span class="${c(x[3])}" style="font-weight:700">${x[2]}</span> ${x[4]?'<span class="yd">今年引动</span>':''}</td><td style="background:rgba(143,199,255,.06)"><span class="${c(x[7])}"><span class="num">${x[5]}</span>${x[6]}・${STAR[x[5]]}</span></td><td>${tags(x[8])||'<span style="color:var(--mute)">—</span>'}</td><td class="${x[10]==="best"||x[10]==="ok"?"good":"bad"}" style="font-weight:700">${x[9]}</td></tr>`;
+}
+document.getElementById("D").innerHTML = html;
+</script>
+</body>
+</html>

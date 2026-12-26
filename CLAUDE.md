@@ -227,6 +227,12 @@ every session.
   personal = computed facts only. Its citations are a source line (admin-gate later).
 - **今年 / 明年 picker (owner 2026-12-26):** `portal/src/components/YearPicker.tsx` on 流年總覽, 八字全解 查询年份, 风水鉴定 and
   個人吉方 流年飛星 (fetches `/api/tools/annual-flying-stars`). Add it to any new year-based tool.
+- **八宅 應期 (owner 2026-12-26, teacher's Momentum 2025-09 recording):** a 八宅 star is 「今年引動」 when the 流年 天干 or 地支 shares
+  its 五行 (生氣/伏位 木, 延年/絕命 金, 天醫/禍害 土, 五鬼 火, 六煞 水). Owner ruling: a 地支 counts **only by its 三合 group** (申子辰 水,
+  寅午戌 火, 巳酉丑 金, 亥卯未 木), so 辰戌丑未 never count as 土 and 天醫/禍害 are 引動 only in 戊/己 years. 2027 丁未 = 五鬼 + 生氣・伏位.
+  `yingQi()` in `personContext.ts`; `personYear` dirs carry `active`. 流年總覽 layout (preview `Docs/previews/year_overview_layout_2026-12-26.html`):
+  ① 今年对你 ② 方位 = one 九宮 with a switch 本命 / 今年飛星 / 合起來 (option C, equal-size boxes), with a per-square verdict (`verdictOf` in `YearOverview.tsx`, owner OK, labelled 本站综合,
+  not a course rule) ③ 太歲 (general, 「不一定是你」) ④ 年景 ⑤ AI.
 - **五行人格 (owner 2026-12-23, owner's spreadsheet):** `wuxingScore.ts` `personalityTypes`: 執行型 = 比肩+七殺, 經營型 = 劫財+偏財,
   創作型 = 傷官+食神, 智慧型 = 正印+偏印, 管理型 = 正財+正官; 十神 weights: 日干 not counted, 月支 ×2, other 天干 1, 地支 by 藏干 split
   (total 8). **No 合化**: every character keeps its own 十神 (a second owner sheet with 卯戌合/甲己合 matched 10/10 only without it).
