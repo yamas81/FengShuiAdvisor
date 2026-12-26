@@ -4,7 +4,7 @@ import { currentLiuNianYear } from "../lib/liuNian";
 import { simplify } from "../lib/simplify";
 import { ScoreTile, StepHead } from "./GLayout";
 import YearPicker from "./YearPicker";
-import { getYearPerson, getYearReading, listMembers, type PersonYear, type YearReading } from "../lib/api";
+import { getYearPerson, getYearReading, listMembers, type FamilyMember, type PersonYear, type YearReading } from "../lib/api";
 
 // 流年總覽 (owner 2026-12-26: 「The 2027 年運 card — let's build it… a home page on yearly prediction with all these
 // information」). One page per 流年: the year at a glance, the 九宮 with this year's 太歲 / 三煞 / 五黃 marks, where not to
@@ -298,28 +298,53 @@ function ChunNiuCard({ r }: { r: YearOverviewResponse }) {
   );
 }
 
-/** 「对我来说」: the 「这是我」 member's computed year facts (worker personYear), plus an optional AI explanation. */
+/**
+ * 「对我来说」: one family member's computed year facts (worker personYear), plus an optional AI explanation.
+ * 「为谁看」 chips like 问答's 为谁问 (owner 2026-12-26): default = the member marked 「这是我」, else the first; 「只看一般」 hides it.
+ */
 function PersonCard({ year }: { year: number }) {
-  const [memberId, setMemberId] = useState<number | null | undefined>(undefined);
+  const [members, setMembers] = useState<FamilyMember[] | null>(null);
+  const [personId, setPersonId] = useState<number | null>(null);
   const [me, setMe] = useState<PersonYear | null>(null);
   useEffect(() => {
     listMembers()
-      .then((ms) => setMemberId(ms.find((x) => x.isSelf)?.id ?? null))
-      .catch(() => setMemberId(null));
+      .then((ms) => {
+        setMembers(ms);
+        setPersonId((ms.find((x) => x.isSelf) ?? ms[0])?.id ?? null);
+      })
+      .catch(() => setMembers([]));
   }, []);
   useEffect(() => {
-    if (memberId) getYearPerson(year, memberId).then(setMe).catch(() => setMe(null));
-  }, [memberId, year]);
-  if (memberId === undefined) return null;
-  if (memberId === null)
-    return simplify(<p className="text-xs opacity-60">想看「对我来说」？到「家庭成员」把自己标为「这是我」。</p>);
-  if (!me) return null;
+    setMe(null);
+    if (personId) getYearPerson(year, personId).then(setMe).catch(() => setMe(null));
+  }, [personId, year]);
+  if (members === null) return null;
+  if (members.length === 0)
+    return simplify(<p className="text-xs opacity-60">想看自己的流年重点？先到「家庭成员」加入资料，并把自己标为「这是我」。</p>);
+  const chips = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs opacity-60 mr-0.5">为谁看</span>
+      {[...members.map((m) => ({ id: m.id as number | null, label: m.name, self: !!m.isSelf })), { id: null, label: "只看一般", self: false }].map((o) => (
+        <button key={String(o.id)} type="button" onClick={() => setPersonId(o.id)}
+          className={"text-sm rounded-full px-3 py-1 border " +
+            (personId === o.id ? "border-gold bg-gold/10 font-semibold" : "border-black/10 dark:border-white/10 bg-white dark:bg-panel opacity-80 hover:opacity-100")}>
+          {o.self && <span className="text-gold mr-1">我</span>}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+  if (!personId) return simplify(chips);
+  if (!me) return simplify(<div className="space-y-2">{chips}<p className="text-xs opacity-50">载入中…</p></div>);
+  const who = members.find((m) => m.id === personId)?.isSelf ? "我" : me.name;
   const goodNow = me.goodDirs.filter((d) => [1, 4, 6, 8, 9].includes(d.star));
   const fiveInGood = me.goodDirs.find((d) => d.star === 5 || d.star === 2);
   return simplify(
+    <div className="space-y-2">
+    {chips}
     <div className={CARD + " border-gold/40"}>
-      <StepHead title={`对我来说（${me.name}）`} sub="用你的八字算出来的今年重点。" />
-      <p className="text-sm font-medium mb-2 c-only">对我来说（{me.name}）</p>
+      <StepHead title={`对${who}来说（${me.name}）`} sub="用八字算出来的今年重点。" />
+      <p className="text-sm font-medium mb-2 c-only">对{who}来说（{me.name}）</p>
       <div className="text-sm space-y-1.5">
         <p>
           {me.hits.length
@@ -338,8 +363,9 @@ function PersonCard({ year }: { year: number }) {
         {me.goodDirs.map((d) => `${d.label}${d.dir}${d.star}`).join(" ")}
       </p>
       <div className="mt-3">
-        <AiReading year={year} part="personal" memberId={memberId} title="AI 白话解读（对我来说）" inline />
+        <AiReading year={year} part="personal" memberId={personId} title={`AI 白话解读（对${who}来说）`} inline />
       </div>
+    </div>
     </div>
   );
 }
