@@ -10,6 +10,7 @@ import FengShuiDivination from "./components/FengShuiDivination";
 import QimenTools from "./components/QimenTools";
 import DailyCalendar from "./components/DailyCalendar";
 import DateSelection from "./components/DateSelection";
+import YearOverview from "./components/YearOverview";
 import Admin from "./components/Admin";
 import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
 import { applyTheme, getInitialGreenTheme, getInitialStyle, getInitialTheme, type Style, type Theme } from "./lib/theme";
@@ -31,6 +32,7 @@ type Tab =
   | "qimen"
   | "daily-calendar"
   | "date-selection"
+  | "year-overview"
   | "members"
   | "admin";
 
@@ -101,7 +103,7 @@ export default function App() {
   // structured". Below lg the header is a single compact bar (brand · current page · ☰) and the
   // tabs open in a grouped panel; lg and up keep the single-row inline nav.
   const groups: { title: string; items: { tab: Tab; label: string }[] }[] = [
-    { title: "常用", items: [{ tab: "chat", label: "问答" }, { tab: "members", label: "家庭成员" }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: "管理" }] : [])] },
+    { title: "常用", items: [{ tab: "chat", label: "问答" }, { tab: "year-overview", label: "流年总览" }, { tab: "members", label: "家庭成员" }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: "管理" }] : [])] },
     { title: "八字命理", items: [{ tab: "bazi-comprehensive", label: "八字全解" }, { tab: "compatibility", label: "合婚判斷法" }, { tab: "daily-calendar", label: "每日通勝" }] },
     { title: "風水", items: [{ tab: "personal-directions", label: "個人吉方" }, { tab: "fengshui", label: "風水鑑定" }, { tab: "date-selection", label: "擇日" }] },
     { title: "占卜", items: [{ tab: "hexagram", label: "易經起卦" }, { tab: "qimen", label: "奇門排盤" }] },
@@ -153,6 +155,9 @@ export default function App() {
       case "date-selection":
         // 擇日 (owner 2026-12-17: 「把择日单独做个项目，不要放在每日通胜里」) — course 基础择日学, 1-5 people.
         return <DateSelection />;
+      case "year-overview":
+        // 流年總覽 (owner 2026-12-26): the year page from the 通書 首頁 rules — lib/yearOverview.ts.
+        return <YearOverview />;
       case "members":
         return <FamilyMembers />;
       case "admin":

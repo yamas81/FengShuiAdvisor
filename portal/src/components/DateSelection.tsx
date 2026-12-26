@@ -9,7 +9,7 @@ import { simplify } from "../lib/simplify";
 // 择日 tab (owner 2026-12-17; title 「择日」 per owner). One form for 1-5 people (merged with 找良辰吉日, owner 2026-12-20:
 // 「the input is the same, merge 要做什么 and 用途」). The purpose decides the method:
 //  - 安床 / 搬家 / 开业 / 上招牌 → the course's 基础择日学 通勝擇日 (worker lib/dateSelection.ts: 本命 table incl. 箭刃 and
-//    回头贡杀). 嫁娶/安葬 must not use it (course), so 结婚 goes to the general search.
+//    回头贡杀). 嫁娶/安葬 must not use it (course); 结婚/订婚 were removed from the general list too (owner 2026-12-26).
 //  - every other purpose (or 不限) → GoodDaySearch.tsx: general 通书 宜忌 + each person's 本命 day type.
 // 建除 / 黄道 / 「对每一位都吉」 filters apply to both. Plain words first; terms sit in separable 「术语」 lines.
 
@@ -26,6 +26,8 @@ const FAMILY: Record<string, string> = {
 const FAMILY_PLAIN: Record<string, string> = { 人缘: "人缘好（感情、合作）", 贵人: "有贵人扶持", 健康: "利健康、添丁", 财: "利财运" };
 const BAD_PLAIN: Record<string, string> = { 相沖: "相冲", 三殺: "三杀", 三刑: "相刑", 箭刃: "箭刃（易有损伤）", 回頭貢殺: "回头贡杀" };
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+// Book p.113 (owner 2026-12-26): some bad items are cleared by a 贵人, 禄 or 合; the day stays, with a plain note.
+const FIX_PLAIN: Record<string, string> = { 贵人: "有贵人化解", 禄: "有禄（财禄）化解", 合: "有六合／三合化解" };
 
 type Person = SearchPerson;
 const blank = (i: number): Person => ({ label: `第${i + 1}位`, date: "", time: "12:00", isMale: true, twin: false });
@@ -58,7 +60,13 @@ function RowTable({ row, label }: { row: BenMingRow; label: string }) {
       <p>
         <span className="text-seal">要避开：</span>
         {row.bad
-          .map((b) => (b.group ? `${BAD_PLAIN[b.kind]}（年、月、日、时凑齐${b.group}）` : `${b.branches!.map((x) => x + "日").join("、")}（${BAD_PLAIN[b.kind]}）`))
+          .map((b) =>
+            b.group
+              ? `${BAD_PLAIN[b.kind]}（年、月、日、时凑齐${b.group}）`
+              : b.kind === "箭刃"
+                ? `${b.branches!.join("、")}两字同时出现在年月日时（${BAD_PLAIN[b.kind]}）`
+                : `${b.branches!.map((x) => x + "日").join("、")}（${BAD_PLAIN[b.kind]}）`
+          )
           .join("；")}
       </p>
       <p className="text-[10px] opacity-50">
@@ -346,20 +354,25 @@ export default function DateSelection() {
                   ) : (
                     <span className="opacity-60">平（不冲不犯）</span>
                   )}
+                  {pd.fixes.map((f, j) => (
+                    <span key={j} className="opacity-70">
+                      {"　"}本来有{BAD_PLAIN[f.kind]}，{FIX_PLAIN[f.by]}，可以用{f.hour ? "（要用下面列出的吉时）" : ""}
+                    </span>
+                  ))}
                 </p>
               ))}
               <p className="text-xs">
-                <span className="opacity-60">吉时 </span>
-                {d.goodHours.length ? d.goodHours.map((h) => `${h.zhi}时 ${h.range}`).join("、") : "没有对每个人都合适的黄道时辰"}
+                <span className="opacity-60">{d.hoursNotHuangDao ? "吉时（这天没有合适的黄道时辰，以下时辰对每个人都可以）" : "吉时"} </span>
+                {d.goodHours.map((h) => `${h.zhi}时 ${h.range}`).join("、")}
               </p>
               <p className="text-[10px] opacity-50">
-                术语：{d.dayGz}日・通书宜{d.yiMatched.join("、")}・{d.people.map((pd, i) => `${labels[i]}${pd.good.join("") || "无"}`).join("・")}
+                术语：{d.dayGz}日・通书宜{d.yiMatched.join("、")}・{d.people.map((pd, i) => `${labels[i]}${pd.good.join("") || "无"}${pd.fixes.map((f) => `・${f.kind}被${f.by}化解`).join("")}`).join("・")}
               </p>
             </div>
           ))}
           {shown.length > 60 && <p className="text-xs opacity-60">只列出前 60 天，可缩短范围。</p>}
           <p className="text-[10px] opacity-50">
-            按课程「基础择日学」的通胜择日法计算：本命表（三合、贵人、禄马、冲杀刑刃）每年都一样，已按规则算好；「宜不宜搬家、开市」用的是一般通书的宜忌，不是老师用的当年通胜书。选定日子后，请再翻当年通胜书的吉日课（按房子坐山）确认。吉时是通书黄道时辰，已去掉和任何一位相冲的时辰。结婚、安葬不能用通胜择日法。
+            按课程「基础择日学」的通胜择日法计算：本命表（三合、贵人、禄马、冲杀刑刃）每年都一样，已按规则算好；「宜不宜搬家、开市」用的是一般通书的宜忌，不是老师用的当年通胜书。选定日子后，请再翻当年通胜书的吉日课（按房子坐山）确认。冲杀刑刃按通胜书（蔡炳圳通书「六十甲子本命宜忌」）的规定：日、时相冲才算，月、年冲可用；三杀日、时都忌，真三杀不能化解，其他三杀有贵人可用；三刑只看日，贵人、禄、六合、三合可化解；箭刃两字在年月日时同时出现才算，贵人或六合、三合可化解；回头贡杀不能化解。吉时是对每一位都可以的时辰，有黄道时辰时只列黄道时辰。结婚、安葬不能用通胜择日法。
           </p>
         </div>
       )}

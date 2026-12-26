@@ -1,3 +1,5 @@
+import YearPicker from "./YearPicker";
+import { getAnnualFlyingStars, type AnnualFlyingStars } from "../lib/api";
 import { useState } from "react";
 import { getPersonalDirections, type Pillar, type PersonalDirectionsResponse, type FamilyMember } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
@@ -424,7 +426,9 @@ function LuckCard({ result }: { result: PersonalDirectionsResponse }) {
 
 function FlyCard({ result }: { result: PersonalDirectionsResponse }) {
   const [sel, setSel] = useState<string | null>(null);
-  const fs = result.annualFlyingStars;
+  // 今年 / 明年 (owner 2026-12-26): another year's stars are fetched on demand; the chart itself doesn't change.
+  const [other, setOther] = useState<AnnualFlyingStars | null>(null);
+  const fs = other ?? result.annualFlyingStars;
   const where: Record<string, string> = { [fs.centerName]: "中宮" };
   Object.entries(fs.palaces).forEach(([tri, st]) => (where[st.name] = DIRECTION_LABELS[TRIGRAM_TO_COMPASS[tri]]));
   const isGood = (name: string) => result.nineStars[`${name}星`]?.isGood;
@@ -440,6 +444,9 @@ function FlyCard({ result }: { result: PersonalDirectionsResponse }) {
     <div className={CARD}>
       <StepHead n={5} title={`${fs.year}年 流年飛星`} sub={`每年不同，中宮${fs.centerName}。綠色是吉星，紅色要小心。點格子看說明。`} />
       <p className="text-xs opacity-60 mb-3 c-only">{fs.year}年 流年九星飛星圖（中宮：{fs.centerName}{fs.center}；點格子看說明）</p>
+      <div className="flex justify-center mb-3">
+        <YearPicker value={fs.year} onPick={(y) => (Number(y) === result.annualFlyingStars.year ? setOther(null) : getAnnualFlyingStars(Number(y)).then(setOther).catch(() => setOther(null)))} />
+      </div>
       <div className="grid gap-2 max-w-md mx-auto" style={GRID_AREAS}>
         {Object.entries(fs.palaces).map(([tri, st]) => {
           const c = TRIGRAM_TO_COMPASS[tri];

@@ -887,9 +887,11 @@ export interface SelectionDay {
   jianChu: string;
   huangDao: boolean;
   yiMatched: string[];
-  people: { good: string[]; bad: string[] }[];
+  people: { good: string[]; bad: string[]; fixes: { kind: string; by: "贵人" | "禄" | "合"; hour?: boolean }[] }[];
   allGood: boolean;
   goodHours: { zhi: string; range: string }[];
+  /** no passing hour is 黃道: goodHours lists the passing 黑道 hours */
+  hoursNotHuangDao: boolean;
 }
 export interface DateSelectionResponse {
   rows: BenMingRow[];
@@ -918,4 +920,78 @@ export async function getDailyCalendar(
     year,
     month,
   }) as Promise<DailyCalendarResponse>;
+}
+
+// 流年總覽 (2026-12-26) — see worker/src/lib/yearOverview.ts.
+export interface PalaceDir {
+  palace: string;
+  dir: string;
+}
+export interface YearOverviewResponse {
+  year: number;
+  yearGz: string;
+  animal: string;
+  naYin: string;
+  liChun: string;
+  liChunChart: { year: string; month: string; day: string; hour: string };
+  flyingStars: AnnualFlyingStars;
+  goodStars: { number: number; palace: string; dir: string }[];
+  taiSui: { branch: string; dir: string };
+  suiPo: { branch: string; dir: string };
+  sanSha: { dir: string; jie: string; zai: string; sui: string };
+  wuJiDuTian: { wu: string; jia: string; ji: string; dir: string };
+  wuHuang: PalaceDir;
+  erHei: PalaceDir;
+  liShi: PalaceDir;
+  canShi: PalaceDir;
+  boShi: PalaceDir;
+  zouShu: PalaceDir;
+  daLi: string;
+  buLi: string;
+  yunQi: { element: string; excess: boolean; ji: string; strong: string; siTian: string; zaiQuan: string };
+  zhongTaiSui: { ganzhi: string; years: number[] }[];
+  dates: { name: string; date: string; lunar: string; ganzhi: string }[];
+  almanac: string[];
+  diMuJing: { poem: string[]; bu: string[] } | null;
+  taiSuiName: string | null;
+  suiDe: { de: string; deDir: string; he: string; heDir: string };
+  chunNiu: {
+    liChunDay: string;
+    niu: { size: string; head: string; body: string; belly: string; hornEarTail: string; shin: string; hoof: string; tail: string; mouth: string; rope: string; board: string };
+    mangShen: { size: string; age: string; clothes: string; hair: string; anEr: string | null; shoes: string; place: string; whip: string };
+  };
+}
+export interface PersonYear {
+  name: string;
+  year: number;
+  yearGz: string;
+  yearGod: string;
+  stemEl: string;
+  branchEl: string;
+  stemUseful: boolean;
+  branchUseful: boolean;
+  useful: string[];
+  colours: string[];
+  hits: { level: string; pillar: string; area: string; kind: string }[];
+  guaName: string;
+  goodDirs: { label: string; dir: string; star: number }[];
+  badDirs: { label: string; dir: string; star: number }[];
+}
+export async function getYearPerson(year: number, memberId: number): Promise<PersonYear> {
+  return authedFetch("/api/tools/year-person", "POST", { year, member_id: memberId }) as Promise<PersonYear>;
+}
+export interface YearReading {
+  text: string;
+  citations: { course: string; program: string | null; locator: string | null }[];
+}
+export async function getYearReading(year: number, part: "world" | "folk" | "personal", memberId?: number): Promise<YearReading> {
+  return authedFetch("/api/tools/year-reading", "POST", { year, part, member_id: memberId }) as Promise<YearReading>;
+}
+export async function getYearOverview(year?: number): Promise<YearOverviewResponse> {
+  return authedFetch("/api/tools/year-overview", "POST", year ? { year } : {}) as Promise<YearOverviewResponse>;
+}
+
+// 個人吉方 流年飛星 for a chosen year (今年 / 明年 picker, owner 2026-12-26).
+export async function getAnnualFlyingStars(year: number): Promise<AnnualFlyingStars> {
+  return authedFetch("/api/tools/annual-flying-stars", "POST", { year }) as Promise<AnnualFlyingStars>;
 }

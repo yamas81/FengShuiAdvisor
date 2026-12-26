@@ -206,6 +206,27 @@ every session.
   left unchanged: no 箭刃/進馬, 三刑 cancellation). Not built: the 通勝 book's 坐山 吉日課 and 玄空擇日. The 宜 check uses lunar-javascript's
   general 通書, not the teacher's yearly 通勝 (footnote says so); plan B (yearly photos of the 吉日課 pages) is in the handover.
   Live since worker d0d7efcc / portal v1.0.95 (找良辰吉日 moved onto the 擇日 tab in portal v1.0.98).
+- **擇日 本命 bad items follow the 蔡炳圳 通書 p.113 notes (owner 2026-12-26, 「follow the book」):** each day is judged with
+  each of its 12 hours as a 四柱; kept if one hour passes for everyone. 相沖 = 日/時 only; 三殺 = 日 and 時, 真三殺 (五虎遁 stem,
+  甲子 → 辛未) never fixable, other 三殺 fixed by a 貴人; 三刑 = day only, fixed by 貴人/祿/六合/三合; 箭刃 only when both branches
+  are in 年月日時 (箭刃全, the teacher agrees), fixed by 貴人 or a 合; 回頭貢殺 never fixable. `judge()` in `dateSelection.ts`.
+  结婚/订婚 were removed from the general 找良辰吉日 list (嫁娶 is chosen differently, teacher). Book 吉課 (Option B) not built yet.
+- **Current year = the 流年 by 立春 (owner 2026-12-26: 查询年份 defaults to the current year):** `currentLiuNianYear()` in
+  `worker/src/lib/liuNian.ts` and `portal/src/lib/liuNian.ts` (立春 table to 2050). Use it for every default year (八字 查询年份,
+  個人吉方 流年飛星, 风水鉴定, 问答 context, 流年總覽); never `new Date().getFullYear()` for a 流年. 每日通勝 is a calendar view and
+  keeps the calendar year.
+- **流年總覽 (owner 2026-12-26):** `worker/src/lib/yearOverview.ts`, `/api/tools/year-overview`, portal tab 「流年总览」 (常用). 太歲,
+  歲破, 年三煞, 五黃, 戊己都天 (五虎遁), 力士/蠶室/博士/奏書, 大利/不利, 九宮 stars, 重太歲 by 年柱 (讲义 p.305), 五運六氣, 地母經
+  (transcribed years only: 丁未), 伏/霉/社 dates. Checked against the 2027 通書 首頁 (all match; 末伏 scan unclear). `simplify()`
+  turns a lone 乾 into 干: name palaces by direction in displayed text.
+  Also 歲德/歲德合, 太歲 name (transcribed years only), 春牛芒神 「运色」 (`chunNiu()`: classical 春牛經 rules, every item
+  matches 2027; 罨耳 not decoded, book years only). 「对我来说」 card = `personYear()` in `personContext.ts` (`/api/tools/year-person`,
+  the 「这是我」 member). AI 白話解讀 (`routes/yearReading.ts`, `/api/tools/year-reading`, part world | folk | personal; owner
+  2026-12-26): world = computed year facts + RAG course excerpts (九運, 赤馬紅羊), must say when it reasons from 五行 (no 2027 course
+  content), no prices/dates/stocks, ends 「僅供參考，不是投資建議」; folk = AI explains 春牛/芒神/地母經/六畜 as traditional sayings;
+  personal = computed facts only. Its citations are a source line (admin-gate later).
+- **今年 / 明年 picker (owner 2026-12-26):** `portal/src/components/YearPicker.tsx` on 流年總覽, 八字全解 查询年份, 风水鉴定 and
+  個人吉方 流年飛星 (fetches `/api/tools/annual-flying-stars`). Add it to any new year-based tool.
 - **五行人格 (owner 2026-12-23, owner's spreadsheet):** `wuxingScore.ts` `personalityTypes`: 執行型 = 比肩+七殺, 經營型 = 劫財+偏財,
   創作型 = 傷官+食神, 智慧型 = 正印+偏印, 管理型 = 正財+正官; 十神 weights: 日干 not counted, 月支 ×2, other 天干 1, 地支 by 藏干 split
   (total 8). **No 合化**: every character keeps its own 十神 (a second owner sheet with 卯戌合/甲己合 matched 10/10 only without it).

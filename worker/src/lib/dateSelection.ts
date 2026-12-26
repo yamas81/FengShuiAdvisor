@@ -17,10 +17,22 @@
 //   箭刃               the 年干's 羊刃 (one past its 祿, yin stems too: 乙辰 丁未 己未 辛戌 癸丑) and its 沖
 //   回頭貢殺           辰戌丑未 年支 only: 年/月/日/時 branches complete 巳酉丑 / 亥卯未 / 申子辰 / 寅午戌
 // 長生/帝旺/祿 use the 十二長生 table of baziChart.ts (yin stems run backwards: 乙 長生 午), which the photo confirms.
-// Our daily calendar's day types were decoded from the teacher's own calendars and are left as they are; this
-// module applies the course table strictly (no 三刑 cancellation, 進馬 and 箭刃 included).
+// The 2027 蔡炳圳 通書 (pp.110-113, owner scans 2026-12-26) prints the same table; all spot-checked cells match.
+//
+// How the bad items are judged (owner 2026-12-26: 「follow the book」, the notes on 通書 p.113; the teacher's 基础择日学
+// example agrees on 箭刃: 「卯酉兩個字在一起才不可以，一個字有酉沒問題」). A day is judged with each of its 12 hours as a
+// 四柱 (年 月 日 時); it is kept when at least one hour passes for everyone, and the passing hours are the 吉時.
+//   相沖      only the 日 or 時 branch clashing the 年支 counts (月沖 usable, 年沖 not avoided).
+//   三殺      日 and 時 both count. The 真三殺 (the 三殺 branch with the stem 五虎遁 gives from the 年干, e.g. 甲子 → 辛未)
+//             can't be fixed; any other 三殺 day/hour is usable when the person has a 貴人 (堆貴/進貴) on the 日 or 時.
+//   三刑      only the day counts; cleared by the person's 貴人 or 祿 on the 日/時, or a 六合/三合 of the day branch in
+//             the 年/月/時 (book: 辛卯命 壬子日 進貴可用, or 丑 時 六合 / 申辰 三合).
+//   箭刃      bad only when BOTH branches appear in 年/月/日/時 (箭刃全); cleared by the person's 貴人 on the 日/時 or a
+//             六合/三合 of a 刃 branch elsewhere in the four pillars.
+//   回頭貢殺  the 三合 group complete across 年/月/日/時; can't be fixed.
+// Our daily calendar's day types were decoded from the teacher's own calendars and are left as they are.
 import { Solar } from "lunar-javascript";
-import { BRANCHES, isChong, isLiuHe, isXing, sanHeOf } from "./branchRelations";
+import { BRANCHES, isLiuHe, isXing, sanHeOf } from "./branchRelations";
 import { lifeStage } from "./baziChart";
 import { TIAN_YI_GUI_REN, YI_MA } from "./baziComprehensive";
 
@@ -78,19 +90,82 @@ export function benMingRow(yearPillar: string): BenMingRow {
   return { yearPillar, good: good.filter((g) => (g.branches ?? g.stems ?? []).length > 0), bad };
 }
 
+export type FixBy = "贵人" | "禄" | "合";
+/** A bad item that is present but cleared (book p.113). `hour`: only some hours clear it. */
+export interface Fix {
+  kind: BadKind;
+  by: FixBy;
+  hour?: boolean;
+}
 export interface PersonDay {
   good: GoodKind[];
   bad: BadKind[];
+  fixes: Fix[];
 }
+interface Pillar {
+  stem: string;
+  branch: string;
+}
+const pillarOf = (gz: string): Pillar => ({ stem: gz[0], branch: gz[1] });
+const sameSanHe = (a: string, b: string) => a !== b && [...sanHeOf(a)!.group].includes(b);
+const heWith = (a: string, b: string) => isLiuHe(a, b) || sameSanHe(a, b);
+// 五虎遁: the stem of 寅 for each 年干; the 真三殺 pillar uses it.
+const WU_HU: Record<string, string> = { 甲: "丙", 己: "丙", 乙: "戊", 庚: "戊", 丙: "庚", 辛: "庚", 丁: "壬", 壬: "壬", 戊: "甲", 癸: "甲" };
+export function zhenSanSha(yearPillar: string): string {
+  const sha = SUI_SHA[sanHeOf(yearPillar[1])!.group];
+  const off = (BRANCHES.indexOf(sha) - BRANCHES.indexOf("寅") + 12) % 12;
+  return STEMS[(STEMS.indexOf(WU_HU[yearPillar[0]]) + off) % 10] + sha;
+}
+const goodOf = (row: BenMingRow, kind: GoodKind) => row.good.find((g) => g.kind === kind);
+const hasStar = (row: BenMingRow, dui: GoodKind, jin: GoodKind, ps: Pillar[]) =>
+  ps.some((p) => (goodOf(row, dui)?.branches ?? []).includes(p.branch) || (goodOf(row, jin)?.stems ?? []).includes(p.stem));
 
-/** One person's verdict on a day. 回頭貢殺 is checked on the year/month/day branches (an hour can still complete it). */
-export function personDay(row: BenMingRow, yearBranch: string, monthBranch: string, dayPillar: string): PersonDay {
-  const [dg, dz] = [dayPillar[0], dayPillar[1]];
-  const good = row.good.filter((g) => (g.branches ? g.branches.includes(dz) : g.stems!.includes(dg))).map((g) => g.kind);
-  const bad = row.bad
-    .filter((b) => (b.group ? [...b.group].every((x) => [yearBranch, monthBranch, dz].includes(x)) : b.branches!.includes(dz)))
-    .map((b) => b.kind);
-  return { good, bad };
+/**
+ * One person's verdict on a day (h = the hour pillar; without it, only what the day alone decides — an item an
+ * hour could still clear is then reported as bad). Rules: file header.
+ */
+export function judge(row: BenMingRow, y: Pillar, m: Pillar, d: Pillar, h?: Pillar): PersonDay {
+  const badRow = (k: BadKind) => row.bad.find((b) => b.kind === k);
+  const dh = h ? [d, h] : [d];
+  const all = h ? [y, m, d, h] : [y, m, d];
+  const gui = hasStar(row, "堆貴", "進貴", dh);
+  const lu = hasStar(row, "堆祿", "進祿", dh);
+  const hourOnly = (dayOnlyOk: boolean) => (dayOnlyOk ? undefined : true);
+  const bad: BadKind[] = [];
+  const fixes: Fix[] = [];
+  const good = row.good.filter((g) => (g.branches ? g.branches.includes(d.branch) : g.stems!.includes(d.stem))).map((g) => g.kind);
+
+  const chong = badRow("相沖")!.branches![0];
+  if (dh.some((p) => p.branch === chong)) bad.push("相沖");
+
+  const sha = badRow("三殺")!.branches![0];
+  const zhen = zhenSanSha(row.yearPillar);
+  const shaHits = dh.filter((p) => p.branch === sha);
+  if (shaHits.length) {
+    if (shaHits.some((p) => p.stem + p.branch === zhen) || !gui) bad.push("三殺");
+    else fixes.push({ kind: "三殺", by: "贵人", hour: hourOnly(hasStar(row, "堆貴", "進貴", [d])) });
+  }
+
+  if (badRow("三刑")!.branches!.includes(d.branch)) {
+    const heP = all.filter((p) => p !== d && heWith(p.branch, d.branch));
+    if (gui) fixes.push({ kind: "三刑", by: "贵人", hour: hourOnly(hasStar(row, "堆貴", "進貴", [d])) });
+    else if (lu) fixes.push({ kind: "三刑", by: "禄", hour: hourOnly(hasStar(row, "堆祿", "進祿", [d])) });
+    else if (heP.length) fixes.push({ kind: "三刑", by: "合", hour: hourOnly(heP.some((p) => p !== h)) });
+    else bad.push("三刑");
+  }
+
+  const ren = badRow("箭刃")!.branches!;
+  const branches = all.map((p) => p.branch);
+  if (ren.every((b) => branches.includes(b))) {
+    const heP = all.filter((p) => !ren.includes(p.branch) && ren.some((r) => heWith(p.branch, r)));
+    if (gui) fixes.push({ kind: "箭刃", by: "贵人", hour: hourOnly(hasStar(row, "堆貴", "進貴", [d])) });
+    else if (heP.length) fixes.push({ kind: "箭刃", by: "合", hour: hourOnly(heP.some((p) => p !== h)) });
+    else bad.push("箭刃");
+  }
+
+  const hui = badRow("回頭貢殺")?.group;
+  if (hui && [...hui].every((x) => branches.includes(x))) bad.push("回頭貢殺");
+  return { good, bad, fixes };
 }
 
 export const SELECTION_PURPOSES: Record<string, { label: string; yi: string[] }> = {
@@ -115,8 +190,10 @@ export interface SelectionDay {
   people: PersonDay[];
   /** every person has at least one good 本命 item */
   allGood: boolean;
-  /** 通書 黃道 時辰 that clash nobody's 年支 and complete nobody's 回頭貢殺 */
+  /** hours that pass for everyone (book p.113 rules), 通書 黃道 ones only when there are any */
   goodHours: { zhi: string; range: string }[];
+  /** true when no passing hour is 黃道, so goodHours lists the passing 黑道 hours */
+  hoursNotHuangDao: boolean;
 }
 
 const JIAN_CHU = ["建", "除", "满", "平", "定", "执", "破", "危", "成", "收", "开", "闭"];
@@ -139,23 +216,21 @@ export function selectDays(rows: BenMingRow[], purpose: string, from: Date, days
     const monthGz: string = L.getMonthInGanZhiExact();
     const dayGz: string = L.getDayInGanZhiExact();
     const date = `${y}-${String(m).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
-    const people = rows.map((r) => personDay(r, yearGz[1], monthGz[1], dayGz));
-    const reasons = people.flatMap((pd, idx) => pd.bad.map((b) => `${idx}:${b}`));
-    if (reasons.length) {
-      rejected.push({ date, reasons });
+    const [yP, mP, dP] = [pillarOf(yearGz), pillarOf(monthGz), pillarOf(dayGz)];
+    const times = L.getTimes().slice(0, 12);
+    const passing = times
+      .map((t) => ({ t, verdicts: rows.map((r) => judge(r, yP, mP, dP, pillarOf(t.getGanZhi()))) }))
+      .filter((x) => x.verdicts.every((v) => v.bad.length === 0));
+    if (passing.length === 0) {
+      const dayOnly = rows.map((r) => judge(r, yP, mP, dP));
+      const reasons = dayOnly.flatMap((pd, idx) => pd.bad.map((b) => `${idx}:${b}`));
+      rejected.push({ date, reasons: reasons.length ? reasons : rows.map((_, idx) => `${idx}:無時辰`) });
       continue;
     }
-    const hours = L.getTimes()
-      .slice(0, 12)
-      .filter((t) => t.getTianShenType() === "黄道")
-      .filter((t) =>
-        rows.every((r) => {
-          if (isChong(t.getZhi(), r.yearPillar[1])) return false;
-          const hui = r.bad.find((b) => b.kind === "回頭貢殺")?.group;
-          return !hui || ![...hui].every((x) => [yearGz[1], monthGz[1], dayGz[1], t.getZhi()].includes(x));
-        })
-      )
-      .map((t) => ({ zhi: t.getZhi(), range: t.getZhi() === "子" ? "23:00-00:59" : `${t.getMinHm()}-${t.getMaxHm()}` }));
+    // Fixes shown per person: those of the first passing hour (an hour-only fix means the listed hours matter).
+    const people: PersonDay[] = passing[0].verdicts;
+    const huang = passing.filter((x) => x.t.getTianShenType() === "黄道");
+    const hours = (huang.length ? huang : passing).map(({ t }) => ({ zhi: t.getZhi(), range: t.getZhi() === "子" ? "23:00-00:59" : `${t.getMinHm()}-${t.getMaxHm()}` }));
     found.push({
       date,
       weekday: solar.getWeek(),
@@ -170,6 +245,7 @@ export function selectDays(rows: BenMingRow[], purpose: string, from: Date, days
       people,
       allGood: people.every((pd) => pd.good.length > 0),
       goodHours: hours,
+      hoursNotHuangDao: huang.length === 0,
     });
   }
   return { found, rejected };

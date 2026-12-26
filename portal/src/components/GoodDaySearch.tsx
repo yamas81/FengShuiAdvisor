@@ -13,8 +13,7 @@ import { simplify } from "../lib/simplify";
 
 /** Purposes searched with the general 通书; the yi words are lunar-javascript's 宜/忌 words. */
 export const GENERAL_PURPOSES: { label: string; yi: string[] }[] = [
-  { label: "结婚", yi: ["嫁娶"] },
-  { label: "订婚／提亲", yi: ["纳采", "订盟"] },
+  // 结婚 / 订婚 removed (owner 2026-12-26): the teacher says 嫁娶 is chosen a different, harder way (基础择日学).
   { label: "签约／交易", yi: ["立券", "交易"] },
   { label: "收款／纳财", yi: ["纳财"] },
   { label: "出行", yi: ["出行"] },

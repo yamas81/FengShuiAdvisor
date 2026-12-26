@@ -1,3 +1,5 @@
+import YearPicker from "./YearPicker";
+import { currentLiuNianYear } from "../lib/liuNian";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   getBaziComprehensive,
@@ -2452,7 +2454,7 @@ export default function BaziComprehensive() {
   const [gender, setGender] = useState<"male" | "female">("male");
   // 雙胞胎第二個出生 (超越命運八字班 辅导班): 日柱 moves to the next 干支; 年/月/時 unchanged (worker does it).
   const [twinSecond, setTwinSecond] = useState(false);
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [year, setYear] = useState(String(currentLiuNianYear()));
   const [result, setResult] = useState<BaziComprehensiveResponse | null>(null);
   const [luckCycles, setLuckCycles] = useState<LuckCyclesResponse | null>(null);
   const [profileInfo, setProfileInfo] = useState<"wealth" | "gjk" | "tiaohou" | "stem" | "branch" | "wuxing" | "strength" | null>(null);
@@ -2633,6 +2635,11 @@ export default function BaziComprehensive() {
             />
           </div>
         </div>
+        {/* 今年 / 明年 (owner 2026-12-26): quick choice of the 查询年份; press 计算 to apply. */}
+        <div className="flex items-center gap-2 text-xs opacity-80">
+          <span className="opacity-70">查询年份</span>
+          <YearPicker value={year} onPick={setYear} />
+        </div>
 
         <div className="flex gap-2">
           <button
@@ -2706,7 +2713,7 @@ export default function BaziComprehensive() {
               <div className="space-y-1.5">
                 <p className="text-[10px] text-gold/80 mb-0.5">基本資料</p>
                 <ProfileField k="姓名">{name || "－"}</ProfileField>
-                <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{xuAgeIn(new Date().getFullYear(), result.gzBirthYear)}歲{submitted?.twinSecond && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">雙胞胎・第二個</span>}</ProfileField>
+                <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{xuAgeIn(currentLiuNianYear(), result.gzBirthYear)}歲{submitted?.twinSecond && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">雙胞胎・第二個</span>}</ProfileField>
                 <ProfileField k="生肖">{result.chart.zodiac}</ProfileField>
                 <ProfileField k="陽曆生辰">{date} {time}</ProfileField>
                 <ProfileField k="農曆生辰">{result.chart.lunarDateStr} {result.chart.hour.branch}時</ProfileField>

@@ -1,3 +1,4 @@
+import { currentLiuNianYear } from "../lib/liuNian";
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculateBaziChart, tenGod } from "../lib/baziChart";
@@ -36,7 +37,7 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
   if (Number.isNaN(birthDt.getTime())) {
     return c.json({ error: "birth_datetime is not a valid date" }, 400);
   }
-  const targetYear = body.year ?? new Date().getFullYear();
+  const targetYear = body.year ?? currentLiuNianYear();
 
   const baziChart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
   const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });

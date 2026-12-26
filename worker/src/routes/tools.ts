@@ -1,3 +1,5 @@
+import { currentLiuNianYear } from "../lib/liuNian";
+import { yearOverview } from "../lib/yearOverview";
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "../lib/personalDirections";
@@ -83,7 +85,7 @@ export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }
     twentyFourMountains: TWENTY_FOUR_MOUNTAINS,
     directionMeta: DIRECTION_META,
     nineStars: NINE_STARS,
-    annualFlyingStars: calculateAnnualFlyingStars(new Date().getFullYear()),
+    annualFlyingStars: calculateAnnualFlyingStars(currentLiuNianYear()),
   });
 }
 
@@ -110,7 +112,7 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
   };
 
   const strength = calculateDayMasterStrength(natalChart);
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentLiuNianYear();
   const years = body.check_years?.length
     ? body.check_years
     : Array.from({ length: 8 }, (_, i) => currentYear + i);
@@ -261,7 +263,7 @@ ${describeHexagram("變卦", cast.changed)}`;
 
 export async function handleAnnualFlyingStars(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ year?: number }>();
-  const year = body.year ?? new Date().getFullYear();
+  const year = body.year ?? currentLiuNianYear();
   return c.json(calculateAnnualFlyingStars(year));
 }
 
@@ -278,7 +280,7 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
   if (Number.isNaN(birthDt.getTime())) {
     return c.json({ error: "birth_datetime is not a valid date" }, 400);
   }
-  const targetYear = body.year ?? new Date().getFullYear();
+  const targetYear = body.year ?? currentLiuNianYear();
 
   const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
   const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
@@ -327,7 +329,7 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
   if (Number.isNaN(birthDt.getTime())) {
     return c.json({ error: "birth_datetime is not a valid date" }, 400);
   }
-  const targetYear = body.year ?? new Date().getFullYear();
+  const targetYear = body.year ?? currentLiuNianYear();
 
   const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
   const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
@@ -452,7 +454,7 @@ export async function handleCompatibility(c: Context<{ Bindings: Bindings }>) {
 // out (玄空飛星排盤/城門訣/天龍八局 all need a table this pass couldn't confirm cleanly).
 export async function handleFengshuiTools(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ period?: number; year?: number }>().catch(() => ({}) as { period?: number; year?: number });
-  const year = body.year ?? new Date().getFullYear();
+  const year = body.year ?? currentLiuNianYear();
 
   let zhengLingShen = null;
   if (body.period !== undefined) {
@@ -543,4 +545,12 @@ export async function handleDailyCalendar(c: Context<{ Bindings: Bindings }>) {
   const strength = calculateDayMasterStrength(chart);
   const usefulElements = [...new Set([...strength.usefulElementsByStem, ...strength.usefulElementsByBranch])];
   return c.json({ yearPillar, dayMaster: chart.day.stem, usefulElements, days: calendarRange(yearPillar, chart.day.stem, year, month) });
+}
+
+// 流年總覽 (2026-12-26) — the year page: 太歲, 吉凶方, 飛星, 運氣, 地母經, 伏/霉/社日. Rules: lib/yearOverview.ts.
+export async function handleYearOverview(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ year?: number }>().catch(() => ({}) as { year?: number });
+  const year = body.year ?? currentLiuNianYear();
+  if (!Number.isInteger(year) || year < 1925 || year > 2099) return c.json({ error: "year must be 1925-2099" }, 400);
+  return c.json(yearOverview(year));
 }

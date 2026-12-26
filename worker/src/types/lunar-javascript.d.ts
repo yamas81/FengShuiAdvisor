@@ -18,6 +18,7 @@ declare module "lunar-javascript" {
   }
   interface Lunar {
     getEightChar(): EightChar;
+    getSolar(): Solar;
     getYearInGanZhi(): string;
     getMonthInChinese(): string;
     getDayInChinese(): string;
@@ -44,6 +45,8 @@ declare module "lunar-javascript" {
   }
   interface LunarTime {
     getZhi(): string;
+    getGan(): string;
+    getGanZhi(): string;
     getTianShen(): string;
     getTianShenType(): string; // 黃道 / 黑道
     getMinHm(): string;
@@ -60,7 +63,12 @@ declare module "lunar-javascript" {
     toYmdHms(): string;
     getWeek(): number; // 0 = Sunday
   }
+  export const Lunar: { fromYmd(year: number, month: number, day: number): Lunar };
   export const LunarUtil: { NAYIN: Record<string, string> };
+  // 流年總覽 (yearOverview.ts): the almanac's 「幾龍治水・幾牛耕田・幾日得金」 for a lunar year
+  export const LunarYear: {
+    fromYear(year: number): { getZhiShui(): string; getGengTian(): string; getDeJin(): string };
+  };
   export const Solar: {
     fromYmdHms(year: number, month: number, day: number, hour: number, minute: number, second: number): Solar;
     fromYmd(year: number, month: number, day: number): Solar;

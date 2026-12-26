@@ -1,3 +1,4 @@
+import { handleYearReading, handleYearPerson } from "./routes/yearReading";
 import { handleBaziExplain } from "./routes/baziExplain";
 import { Hono } from "hono";
 import type { Bindings } from "./types";
@@ -16,6 +17,7 @@ import {
   handleQimenTools,
   handleDailyCalendar,
   handleDateSelection,
+  handleYearOverview,
 } from "./routes/tools";
 import { handleYearlyFortune } from "./routes/yearlyFortune";
 import {
@@ -67,6 +69,9 @@ app.post("/api/tools/fengshui", requireAuth, handleFengshuiTools);
 app.post("/api/tools/qimen", requireAuth, handleQimenTools);
 app.post("/api/tools/daily-calendar", requireAuth, handleDailyCalendar);
 app.post("/api/tools/date-selection", requireAuth, handleDateSelection);
+app.post("/api/tools/year-overview", requireAuth, handleYearOverview);
+app.post("/api/tools/year-reading", requireAuth, handleYearReading);
+app.post("/api/tools/year-person", requireAuth, handleYearPerson);
 
 // Saved family-member birth profiles, scoped per-user.
 app.get("/api/members", requireAuth, handleListMembers);

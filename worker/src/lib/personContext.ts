@@ -4,6 +4,7 @@
 //   - suggestions: questions built from the chart by fixed rules (owner OK: rules, not AI), each with a reason;
 //   - factSheet: the computed facts sent with a chat question, so the answer can say what it means for this person.
 // The AI only explains these facts, it never calculates (same rule as 白話詳解).
+import { currentLiuNianYear } from "./liuNian";
 import { calculateBaziChart, tenGod } from "./baziChart";
 import { calculateDayMasterStrength } from "./baziComprehensive";
 import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "./personalDirections";
@@ -48,7 +49,8 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
   const pd = calculatePersonalDirections(birthDt, p.isMale);
   const dirOf = (label: string) => DIR[Object.entries(pd.directions).find(([, l]) => l === label)?.[0] ?? ""] ?? "";
   const guaName = `${GUA_STAR_NAME[pd.gua]}${GUA_TRIGRAM_DISPLAY[pd.gua]}命`;
-  const year = ymd.y;
+  // The 流年 in force on that day: before 立春 the previous 干支 year is still running (owner 2026-12-26).
+  const year = currentLiuNianYear(new Date(Date.UTC(ymd.y, ymd.m - 1, ymd.d, 4)));
   const fs = calculateAnnualFlyingStars(year);
   const where = (n: number) => (fs.center === n ? "中宮" : TRI_DIR[Object.entries(fs.palaces).find(([, s]) => s.number === n)?.[0] ?? ""] ?? "");
   const yearGz: string = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
@@ -119,3 +121,44 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
 
   return { todayCard, suggestions: sug.slice(0, 4), facts };
 }
+
+/**
+ * 流年總覽 「对我来说」 card (owner 2026-12-26): the chosen member's computed facts for one 流年 — 太歲 hits, whether
+ * the year's 干/支 elements are 用神, and which flying star sits in each personal 吉方 / 凶方 that year. Computed only.
+ */
+export function personYear(p: PersonInput, year: number) {
+  const birthDt = new Date(p.birthDatetime);
+  const chart = calculateBaziChart(birthDt, { twinSecond: p.isTwinSecond });
+  const st = calculateDayMasterStrength(chart);
+  const dm = chart.day.stem;
+  const useful = [...new Set([...st.usefulElementsByStem, ...st.usefulElementsByBranch])];
+  const yearGz: string = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
+  const natal = { year: chart.year.stem + chart.year.branch, month: chart.month.stem + chart.month.branch, day: chart.day.stem + chart.day.branch, hour: chart.hour.stem + chart.hour.branch };
+  const { hits } = taiSuiHits(year, natal);
+  const pd = calculatePersonalDirections(birthDt, p.isMale);
+  const fs = calculateAnnualFlyingStars(year);
+  const starAt = (compass: string) => {
+    const tri = Object.keys(TRI_DIR).find((t) => TRI_DIR[t] === DIR[compass])!;
+    return fs.palaces[tri].number;
+  };
+  const dirs = Object.entries(pd.directions).map(([compass, label]) => ({ label, dir: DIR[compass], star: starAt(compass) }));
+  const stemEl = STEM_EL[yearGz[0]];
+  const branchEl = BRANCH_EL[yearGz[1]];
+  return {
+    name: p.name,
+    year,
+    yearGz,
+    yearGod: tenGod(dm, yearGz[0]),
+    stemEl,
+    branchEl,
+    stemUseful: useful.includes(stemEl),
+    branchUseful: useful.includes(branchEl),
+    useful,
+    colours: useful.map((e) => COLOUR[e]),
+    hits: hits.map((h) => ({ level: h.level, pillar: h.natalPillar, area: TAI_SUI_PILLAR_DOMAIN[h.natalPillar], kind: h.kind })),
+    guaName: `${GUA_STAR_NAME[pd.gua]}${GUA_TRIGRAM_DISPLAY[pd.gua]}命`,
+    goodDirs: dirs.filter((d) => ["生氣", "天醫", "延年", "伏位"].includes(d.label)),
+    badDirs: dirs.filter((d) => ["絕命", "五鬼", "六煞", "禍害"].includes(d.label)),
+  };
+}
+export type PersonYear = ReturnType<typeof personYear>;

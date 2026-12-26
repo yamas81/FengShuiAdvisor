@@ -1,3 +1,5 @@
+import YearPicker from "./YearPicker";
+import { currentLiuNianYear } from "../lib/liuNian";
 import { useEffect, useState } from "react";
 import { getFengshuiTools, type FengshuiToolsResponse } from "../lib/api";
 import { simplify } from "../lib/simplify";
@@ -6,7 +8,7 @@ const CHAPTER_ORDER = ["大門篇", "明堂篇", "馬路篇", "宅相篇"];
 
 export default function FengShuiDivination() {
   const [period, setPeriod] = useState("8");
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [year, setYear] = useState(String(currentLiuNianYear()));
   const [data, setData] = useState<FengshuiToolsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -69,6 +71,9 @@ export default function FengShuiDivination() {
               onChange={(e) => setYear(e.target.value)}
               className="w-28 bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
             />
+            <div className="mt-1">
+              <YearPicker value={year} onPick={setYear} />
+            </div>
           </div>
           <button
             onClick={submit}
