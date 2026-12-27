@@ -310,6 +310,12 @@ export interface FamilyMember {
   isSelf?: boolean;
 }
 
+/** Members plus the account's 家庭成员 cap (null = no cap, admins). Owner 2026-12-28. */
+export async function listMembersWithLimit(): Promise<{ members: FamilyMember[]; limit: number | null }> {
+  const res = (await authedFetch("/api/members", "GET")) as { members: FamilyMember[]; limit?: number | null };
+  return { members: res.members, limit: res.limit ?? null };
+}
+
 export async function listMembers(): Promise<FamilyMember[]> {
   const res = (await authedFetch("/api/members", "GET")) as { members: FamilyMember[] };
   return res.members;

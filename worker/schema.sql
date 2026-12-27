@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS users (
   is_admin            INTEGER NOT NULL DEFAULT 0,
   is_suspended        INTEGER NOT NULL DEFAULT 0,  -- admin-set kill switch, checked on every request
   access_expires_at   TEXT,                        -- admin-set account expiry (added 2026-07-20), distinct from session expiry
+  features            TEXT,
+  max_members         INTEGER NOT NULL DEFAULT 1,  -- 家庭成员 cap, admins exempt (added 2026-12-28)                        -- JSON array of feature keys, NULL = all (added 2026-12-27, migrations/)
   invited_by          INTEGER REFERENCES users(id),
   created_at          TEXT NOT NULL
 );

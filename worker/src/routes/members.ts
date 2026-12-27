@@ -6,6 +6,13 @@ function nowIso() {
   return new Date().toISOString();
 }
 
+/** 家庭成员 cap (owner 2026-12-28): admin-set per user, default 1; null = no cap (admins). */
+async function memberLimit(c: Context<{ Bindings: Bindings }>, user: AuthedUser): Promise<number | null> {
+  if (user.is_admin) return null;
+  const row = await c.env.DB.prepare("SELECT max_members FROM users WHERE id = ?").bind(user.id).first<{ max_members: number }>();
+  return row?.max_members ?? 1;
+}
+
 export async function handleListMembers(c: Context<{ Bindings: Bindings }>) {
   const user = c.get("user" as never) as AuthedUser;
   const { results } = await c.env.DB.prepare(
@@ -15,6 +22,7 @@ export async function handleListMembers(c: Context<{ Bindings: Bindings }>) {
     .all<{ id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number; is_self: number }>();
 
   return c.json({
+    limit: await memberLimit(c, user),
     members: results.map((r) => ({ id: r.id, name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male, isTwinSecond: !!r.is_twin_second, isSelf: !!r.is_self })),
   });
 }
@@ -27,6 +35,12 @@ export async function handleCreateMember(c: Context<{ Bindings: Bindings }>) {
   }
   if (Number.isNaN(new Date(body.birth_datetime).getTime())) {
     return c.json({ error: "birth_datetime is not a valid date" }, 400);
+  }
+
+  const limit = await memberLimit(c, user);
+  if (limit !== null) {
+    const { n } = (await c.env.DB.prepare("SELECT COUNT(*) AS n FROM family_members WHERE user_id = ?").bind(user.id).first<{ n: number }>())!;
+    if (n >= limit) return c.json({ error: `家庭成员已达上限（${limit} 位），如需增加请联系管理员` }, 403);
   }
 
   const maxOrder = await c.env.DB.prepare(

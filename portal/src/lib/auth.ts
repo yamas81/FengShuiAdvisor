@@ -5,6 +5,8 @@ export interface SessionUser {
   id: number;
   email: string;
   is_admin: boolean;
+  /** Feature keys this member may use (lib/features.ts); null/absent = all. */
+  features?: string[] | null;
 }
 
 export function getToken(): string | null {
@@ -59,6 +61,17 @@ export async function register(
   return user;
 }
 
+/** Re-reads the signed-in user (admin flag, features) so an admin's change reaches an open session. */
+export async function refreshMe(): Promise<SessionUser | null> {
+  const token = getToken();
+  if (!token) return null;
+  const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) return null;
+  const { user } = (await res.json()) as { user: SessionUser };
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  return user;
+}
+
 export async function createInvite(): Promise<{ code: string; expires_at: string }> {
   const res = await fetch("/api/auth/invite", {
     method: "POST",
@@ -76,6 +89,10 @@ export interface AdminUser {
   isAdmin: boolean;
   isSuspended: boolean;
   accessExpiresAt: string | null;
+  /** null = all features. */
+  features: string[] | null;
+  /** 家庭成员 cap (admins are not capped). */
+  maxMembers: number;
   createdAt: string;
 }
 
@@ -99,6 +116,8 @@ export async function updateUser(
     is_admin: boolean;
     is_suspended: boolean;
     access_expires_at: string | null;
+    features: string[] | null;
+    max_members: number;
   }>
 ): Promise<AdminUser> {
   const res = await fetch(`/api/admin/users/${id}`, {

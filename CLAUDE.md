@@ -186,7 +186,7 @@ every session.
   comment above `calculateShensha`, `data/private/teacher_bazi_validation/`.
 - **每日通勝 (daily calendar, 2026-12-09):** `worker/src/lib/dailyCalendar.ts`. The 本命 day type compares the day 干支 with the
   person's **年柱** both ways (rules decoded from the teacher's calendars; 樣本A 365/365, see the file header). On 節 days the
-  month is the one in force at 12:00. The teacher's personal 吉/平/凶 hours are not decoded: don't guess them (the 通書 吉時 below are
+  month is the one in force at 12:00. The teacher's 吉/平/凶 hours are a fixed table per day pillar (same for everyone and every year; plus the hour that 沖 the 年支 is 凶; 3 samples, 2025 + 2027), but owner ruling 2026-12-28: keep our 通書 吉時, don't ship his table (the 通書 吉時 below are
   a different, labelled thing). Live since worker 3827cd81 / portal v1.0.90.
   Colours (owner 2026-12-16): the teacher's colour rule is not decoded, so the day shows OUR OWN colour (on-screen note, owner wording 2026-12-16: 「当天的五行，跟个人无关」)
   (`dayColours`: 大吉 = the element the day branch generates, 次吉 = the day branch, 小吉 = what 大吉 controls; matches the

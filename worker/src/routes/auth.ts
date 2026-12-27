@@ -1,5 +1,7 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
+import { parseFeatures } from "../lib/features";
+import type { AuthedUser } from "../lib/authMiddleware";
 import { hashPassword, verifyPassword, randomToken, randomInviteCode } from "../lib/crypto";
 
 const SESSION_DAYS = 30;
@@ -38,7 +40,7 @@ export async function handleSetup(c: Context<{ Bindings: Bindings }>) {
     .bind(token, userId, nowIso(), sessionExpiryIso())
     .run();
 
-  return c.json({ token, user: { id: userId, email: body.email, is_admin: true } });
+  return c.json({ token, user: { id: userId, email: body.email, is_admin: true, features: null } });
 }
 
 // Admin-only: generate a one-time invite code.
@@ -96,7 +98,7 @@ export async function handleRegister(c: Context<{ Bindings: Bindings }>) {
     .bind(token, userId, nowIso(), sessionExpiryIso())
     .run();
 
-  return c.json({ token, user: { id: userId, email: body.email, is_admin: false } });
+  return c.json({ token, user: { id: userId, email: body.email, is_admin: false, features: null } });
 }
 
 export async function handleLogin(c: Context<{ Bindings: Bindings }>) {
@@ -106,10 +108,10 @@ export async function handleLogin(c: Context<{ Bindings: Bindings }>) {
   }
 
   const user = await c.env.DB.prepare(
-    "SELECT id, password_hash, is_admin, is_suspended, access_expires_at FROM users WHERE email = ?"
+    "SELECT id, password_hash, is_admin, features, is_suspended, access_expires_at FROM users WHERE email = ?"
   )
     .bind(body.email)
-    .first<{ id: number; password_hash: string; is_admin: number; is_suspended: number; access_expires_at: string | null }>();
+    .first<{ id: number; password_hash: string; is_admin: number; features: string | null; is_suspended: number; access_expires_at: string | null }>();
 
   // Always take the same code path whether or not the user exists, to avoid
   // leaking account existence via response timing / shape.
@@ -129,5 +131,12 @@ export async function handleLogin(c: Context<{ Bindings: Bindings }>) {
     .bind(token, user.id, nowIso(), sessionExpiryIso())
     .run();
 
-  return c.json({ token, user: { id: user.id, email: body.email, is_admin: !!user.is_admin } });
+  return c.json({ token, user: { id: user.id, email: body.email, is_admin: !!user.is_admin, features: parseFeatures(user.features) } });
+}
+
+// The signed-in user as the server sees it now (2026-12-27). The portal calls this on load so an
+// admin's change to someone's features (or admin flag) reaches an open session without re-login.
+export async function handleMe(c: Context<{ Bindings: Bindings }>) {
+  const user = c.get("user" as never) as AuthedUser;
+  return c.json({ user: { id: user.id, email: user.email, is_admin: !!user.is_admin, features: user.features ?? null } });
 }

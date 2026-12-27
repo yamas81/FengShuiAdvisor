@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import type { AuthedUser } from "../lib/authMiddleware";
+import { parseFeatures, serializeFeatures } from "../lib/features";
 
 // Member management (added 2026-07-20, owner: "how do i manage all the member? i need to
 // control their account eg, suspend, set expiry date, delete, update all the member
@@ -15,6 +16,8 @@ interface AdminUserRow {
   is_admin: number;
   is_suspended: number;
   access_expires_at: string | null;
+  features: string | null;
+  max_members: number;
   created_at: string;
 }
 
@@ -26,6 +29,8 @@ function serializeUser(row: AdminUserRow) {
     isAdmin: !!row.is_admin,
     isSuspended: !!row.is_suspended,
     accessExpiresAt: row.access_expires_at,
+    features: parseFeatures(row.features), // null = all features
+    maxMembers: row.max_members,
     createdAt: row.created_at,
   };
 }
@@ -35,7 +40,7 @@ export async function handleListUsers(c: Context<{ Bindings: Bindings }>) {
   if (!admin?.is_admin) return c.json({ error: "Admin access required" }, 403);
 
   const { results } = await c.env.DB.prepare(
-    "SELECT id, email, display_name, is_admin, is_suspended, access_expires_at, created_at FROM users ORDER BY created_at"
+    "SELECT id, email, display_name, is_admin, is_suspended, access_expires_at, features, max_members, created_at FROM users ORDER BY created_at"
   ).all<AdminUserRow>();
 
   return c.json({ users: results.map(serializeUser) });
@@ -54,6 +59,9 @@ export async function handleUpdateUser(c: Context<{ Bindings: Bindings }>) {
     is_admin?: boolean;
     is_suspended?: boolean;
     access_expires_at?: string | null;
+    /** Feature keys (lib/features.ts), or null for all features. */
+    features?: string[] | null;
+    max_members?: number;
   }>();
 
   // Guard against an admin locking themselves out — this app has no password-reset flow,
@@ -95,6 +103,22 @@ export async function handleUpdateUser(c: Context<{ Bindings: Bindings }>) {
     values.push(body.access_expires_at);
   }
 
+  if (body.features !== undefined) {
+    try {
+      fields.push("features = ?");
+      values.push(serializeFeatures(body.features));
+    } catch {
+      return c.json({ error: "features 格式不正确" }, 400);
+    }
+  }
+
+  if (body.max_members !== undefined) {
+    const n = Number(body.max_members);
+    if (!Number.isInteger(n) || n < 0 || n > 100) return c.json({ error: "家庭成员上限需为 0–100 的整数" }, 400);
+    fields.push("max_members = ?");
+    values.push(n);
+  }
+
   if (fields.length === 0) return c.json({ error: "没有需要更新的字段" }, 400);
 
   values.push(targetId);
@@ -103,7 +127,7 @@ export async function handleUpdateUser(c: Context<{ Bindings: Bindings }>) {
     .run();
 
   const updated = await c.env.DB.prepare(
-    "SELECT id, email, display_name, is_admin, is_suspended, access_expires_at, created_at FROM users WHERE id = ?"
+    "SELECT id, email, display_name, is_admin, is_suspended, access_expires_at, features, max_members, created_at FROM users WHERE id = ?"
   )
     .bind(targetId)
     .first<AdminUserRow>();

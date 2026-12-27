@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  listMembers,
+  listMembersWithLimit,
   createMember,
   updateMember,
   deleteMember,
@@ -21,10 +21,14 @@ export default function FamilyMembers() {
   const [twinSecond, setTwinSecond] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [limit, setLimit] = useState<number | null>(null); // null = no cap (admin)
 
   function refresh() {
-    listMembers()
-      .then(setMembers)
+    listMembersWithLimit()
+      .then((r) => {
+        setMembers(r.members);
+        setLimit(r.limit);
+      })
       .catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
   }
 
@@ -98,6 +102,9 @@ export default function FamilyMembers() {
     }
   }
 
+  // Owner 2026-12-28: admin-set cap on saved members (default 1). Editing existing ones is always allowed.
+  const atLimit = limit !== null && members.length >= limit;
+
   return simplify(
     <div className="max-w-2xl mx-auto w-full px-6 py-7">
       <h2 className="text-base font-semibold mb-1">家庭成员</h2>
@@ -156,11 +163,16 @@ export default function FamilyMembers() {
         </label>
 
         {error && <p className="text-xs text-red-600">{error}</p>}
+        {limit !== null && (
+          <p className={"text-xs " + (atLimit ? "text-seal" : "opacity-60")}>
+            已保存 {members.length} / {limit} 位{atLimit ? "，已达上限。如需增加，请联系管理员。" : ""}
+          </p>
+        )}
 
         <div className="flex gap-2">
           <button
             onClick={submit}
-            disabled={loading}
+            disabled={loading || (atLimit && editingId === null)}
             className="flex-1 bg-seal text-white rounded-lg py-2.5 text-sm font-medium disabled:opacity-50"
           >
             {loading ? "保存中…" : editingId !== null ? "保存修改" : "新增成员"}

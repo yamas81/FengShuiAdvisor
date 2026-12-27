@@ -1,6 +1,112 @@
 import { useEffect, useState } from "react";
 import { createInvite, deleteUser, listUsers, updateUser, type AdminUser, type SessionUser } from "../lib/auth";
 import { simplify } from "../lib/simplify";
+import { ALL_FEATURES, FEATURE_GROUPS } from "../lib/features";
+
+// 功能权限 (owner 2026-12-27: 「select the feature to be available by individual」). One member at a
+// time: tick the tools they may use. All ticked = saved as null (all, including tools added later).
+// Admins always have everything, so they can't be restricted here. The worker enforces it too.
+function FeatureAccess({ users, onSaved }: { users: AdminUser[]; onSaved: () => void }) {
+  const members = users.filter((u) => !u.isAdmin);
+  const [selId, setSelId] = useState<number | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set(ALL_FEATURES));
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const sel = members.find((u) => u.id === selId) ?? null;
+
+  useEffect(() => {
+    if (selId === null && members.length) setSelId(members[0].id);
+  }, [members, selId]);
+  useEffect(() => {
+    setPicked(new Set(sel?.features ?? ALL_FEATURES));
+    setMsg(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selId, sel?.features?.join(",")]);
+
+  function toggle(k: string) {
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+    setMsg(null);
+  }
+
+  async function save() {
+    if (!sel) return;
+    setSaving(true);
+    setMsg(null);
+    try {
+      const list = ALL_FEATURES.filter((k) => picked.has(k));
+      await updateUser(sel.id, { features: list.length === ALL_FEATURES.length ? null : list });
+      setMsg({ ok: true, text: "已保存。对方刷新页面后生效。" });
+      onSaved();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "保存失败" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const btn = "text-xs border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1 opacity-70 hover:opacity-100";
+  return (
+    <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 mt-5">
+      <p className="text-sm font-medium mb-1">功能权限</p>
+      <p className="text-xs opacity-60 mb-3">选择每位成员可以使用的功能。未勾选的功能不会出现在对方的菜单里。管理员始终可用全部功能；「家庭成员」人人可用。</p>
+      {members.length === 0 ? (
+        <p className="text-xs opacity-60">目前没有非管理员成员。</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 mb-4">
+            {members.map((u) => (
+              <button
+                key={u.id}
+                onClick={() => setSelId(u.id)}
+                className={
+                  "text-sm rounded-lg px-3 py-1.5 border " +
+                  (u.id === selId ? "border-seal text-seal font-semibold" : "border-black/10 dark:border-white/10 opacity-70 hover:opacity-100")
+                }
+              >
+                {u.displayName || u.email}
+                <span className="ml-1.5 text-[11px] opacity-60">{u.features ? `${u.features.length}/${ALL_FEATURES.length}` : "全部"}</span>
+              </button>
+            ))}
+          </div>
+          <div className="space-y-3">
+            {FEATURE_GROUPS.map((g) => (
+              <div key={g.title}>
+                <p className="text-[11px] tracking-widest opacity-50 mb-1.5">{g.title}</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {g.items.map((i) => (
+                    <label
+                      key={i.key}
+                      className={
+                        "flex items-center gap-2 text-sm rounded-lg border px-3 py-2 cursor-pointer " +
+                        (picked.has(i.key) ? "border-seal/60 bg-seal/5" : "border-black/10 dark:border-white/10 opacity-60")
+                      }
+                    >
+                      <input type="checkbox" checked={picked.has(i.key)} onChange={() => toggle(i.key)} />
+                      {i.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <button onClick={save} disabled={saving || !sel} className="bg-seal text-white text-sm px-4 py-2 rounded-lg disabled:opacity-50">
+              {saving ? "保存中…" : "保存"}
+            </button>
+            <button onClick={() => setPicked(new Set(ALL_FEATURES))} className={btn}>全选</button>
+            <button onClick={() => setPicked(new Set())} className={btn}>全不选</button>
+            {msg && <span className={"text-xs " + (msg.ok ? "text-jade dark:text-jadeDark" : "text-red-600")}>{msg.text}</span>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function Admin({ currentUser }: { currentUser: SessionUser }) {
   const [inviteCode, setInviteCode] = useState<{ code: string; expires_at: string } | null>(null);
@@ -16,6 +122,7 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuspended, setIsSuspended] = useState(false);
   const [expiresDate, setExpiresDate] = useState(""); // yyyy-mm-dd, or "" for no expiry
+  const [maxMembers, setMaxMembers] = useState(1);
   const [editError, setEditError] = useState<string | null>(null);
   const [editLoading, setEditLoading] = useState(false);
 
@@ -48,6 +155,7 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
     setIsAdmin(u.isAdmin);
     setIsSuspended(u.isSuspended);
     setExpiresDate(u.accessExpiresAt ? u.accessExpiresAt.slice(0, 10) : "");
+    setMaxMembers(u.maxMembers ?? 1);
     setEditError(null);
   }
 
@@ -67,6 +175,7 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
         is_admin: isAdmin,
         is_suspended: isSuspended,
         access_expires_at: expiresDate ? `${expiresDate}T23:59:59` : null,
+        max_members: maxMembers,
       });
       setEditingId(null);
       refresh();
@@ -91,7 +200,7 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
   return simplify(
     <div className="max-w-3xl mx-auto w-full px-6 py-7">
       <h2 className="text-base font-semibold mb-1">管理</h2>
-      <p className="text-xs opacity-60 mb-6">生成邀请码、管理成员账号。仅管理员可见此页面。</p>
+      <p className="text-xs opacity-60 mb-6">生成邀请码、管理成员账号、设置每人可用的功能。仅管理员可见此页面。</p>
 
       <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 mb-5">
         <p className="text-sm font-medium mb-1">生成邀请码</p>
@@ -116,7 +225,7 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
 
       <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
         <p className="text-sm font-medium mb-1">成员管理</p>
-        <p className="text-xs opacity-60 mb-3">编辑成员资料、设置/取消管理员、停用账号、设置到期日，或删除账号。</p>
+        <p className="text-xs opacity-60 mb-3">编辑成员资料、设置/取消管理员、停用账号、设置到期日、家庭成员上限，或删除账号。</p>
         {listError && <p className="text-xs text-red-600 mb-3">{listError}</p>}
 
         <div className="overflow-x-auto">
@@ -128,6 +237,8 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
                 <th className="py-2 pr-3 font-medium">管理员</th>
                 <th className="py-2 pr-3 font-medium">状态</th>
                 <th className="py-2 pr-3 font-medium">到期日</th>
+                <th className="py-2 pr-3 font-medium">功能</th>
+                <th className="py-2 pr-3 font-medium">成员上限</th>
                 <th className="py-2 pr-3 font-medium">注册时间</th>
                 <th className="py-2 font-medium">操作</th>
               </tr>
@@ -148,6 +259,8 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
                     )}
                   </td>
                   <td className="py-2 pr-3">{u.accessExpiresAt ? u.accessExpiresAt.slice(0, 10) : "－"}</td>
+                  <td className="py-2 pr-3">{u.isAdmin || !u.features ? "全部" : `${u.features.length}/${ALL_FEATURES.length}`}</td>
+                  <td className="py-2 pr-3">{u.isAdmin ? "不限" : u.maxMembers}</td>
                   <td className="py-2 pr-3">{u.createdAt.slice(0, 10)}</td>
                   <td className="py-2">
                     <button onClick={() => startEdit(u)} className="text-seal hover:opacity-70 mr-3">
@@ -203,6 +316,19 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
                 />
                 停用账号
               </label>
+              <label className="flex items-center gap-2" title="管理员不受此限制">
+                家庭成员上限
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={maxMembers}
+                  disabled={isAdmin}
+                  onChange={(e) => setMaxMembers(Math.max(0, Math.min(100, Math.floor(Number(e.target.value) || 0))))}
+                  className="w-16 bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-2 py-1 text-sm outline-none focus:border-seal disabled:opacity-40"
+                />
+                {isAdmin && <span className="text-xs opacity-60">管理员不限</span>}
+              </label>
               <label className="flex items-center gap-2">
                 到期日
                 <input
@@ -234,6 +360,8 @@ export default function Admin({ currentUser }: { currentUser: SessionUser }) {
           </div>
         )}
       </div>
+
+      <FeatureAccess users={users} onSaved={refresh} />
     </div>
   );
 }

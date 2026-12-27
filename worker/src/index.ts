@@ -3,7 +3,7 @@ import { handleBaziExplain } from "./routes/baziExplain";
 import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat, handleChatHome, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
-import { handleSetup, handleInvite, handleRegister, handleLogin } from "./routes/auth";
+import { handleSetup, handleInvite, handleRegister, handleLogin, handleMe } from "./routes/auth";
 import { handleListUsers, handleUpdateUser, handleDeleteUser } from "./routes/admin";
 import {
   handlePersonalDirections,
@@ -28,6 +28,7 @@ import {
   handleDeleteMember,
   handleSetSelfMember,
 } from "./routes/members";
+import { requireFeature } from "./lib/features";
 import { requireAuth } from "./lib/authMiddleware";
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -40,6 +41,7 @@ app.post("/api/auth/setup", handleSetup);
 app.post("/api/auth/register", handleRegister);
 app.post("/api/auth/login", handleLogin);
 app.post("/api/auth/invite", requireAuth, handleInvite);
+app.get("/api/auth/me", requireAuth, handleMe);
 
 // Member management (admin-only) — list/edit/suspend/expire/delete other accounts.
 app.get("/api/admin/users", requireAuth, handleListUsers);
@@ -48,30 +50,30 @@ app.delete("/api/admin/users/:id", requireAuth, handleDeleteUser);
 
 // Chat is gated — no public unauthenticated access to the copyrighted course
 // content, per the owner's explicit requirement (2026-07-10).
-app.post("/api/chat", requireAuth, handleChat);
-app.get("/api/chat/home", requireAuth, handleChatHome);
-app.get("/api/chat/threads", requireAuth, handleListThreads);
-app.get("/api/chat/threads/:id", requireAuth, handleGetThread);
-app.patch("/api/chat/threads/:id", requireAuth, handleUpdateThread);
-app.delete("/api/chat/threads/:id", requireAuth, handleDeleteThread);
+app.post("/api/chat", requireAuth, requireFeature("chat"), handleChat);
+app.get("/api/chat/home", requireAuth, requireFeature("chat"), handleChatHome);
+app.get("/api/chat/threads", requireAuth, requireFeature("chat"), handleListThreads);
+app.get("/api/chat/threads/:id", requireAuth, requireFeature("chat"), handleGetThread);
+app.patch("/api/chat/threads/:id", requireAuth, requireFeature("chat"), handleUpdateThread);
+app.delete("/api/chat/threads/:id", requireAuth, requireFeature("chat"), handleDeleteThread);
 
 // Calculator tools (see PROJECT_BRIEF.md §11) — same auth gate as chat.
-app.post("/api/tools/personal-directions", requireAuth, handlePersonalDirections);
-app.post("/api/tools/luck-cycles", requireAuth, handleLuckCycles);
-app.post("/api/tools/liuyao-casting", requireAuth, handleLiuyaoCasting);
-app.post("/api/tools/annual-flying-stars", requireAuth, handleAnnualFlyingStars);
-app.post("/api/tools/yearly-fortune", requireAuth, handleYearlyFortune);
-app.post("/api/tools/wealth-analysis", requireAuth, handleWealthAnalysis);
-app.post("/api/tools/bazi-comprehensive", requireAuth, handleBaziComprehensive);
-app.post("/api/tools/bazi-explain", requireAuth, handleBaziExplain);
-app.post("/api/tools/compatibility", requireAuth, handleCompatibility);
-app.post("/api/tools/fengshui", requireAuth, handleFengshuiTools);
-app.post("/api/tools/qimen", requireAuth, handleQimenTools);
-app.post("/api/tools/daily-calendar", requireAuth, handleDailyCalendar);
-app.post("/api/tools/date-selection", requireAuth, handleDateSelection);
-app.post("/api/tools/year-overview", requireAuth, handleYearOverview);
-app.post("/api/tools/year-reading", requireAuth, handleYearReading);
-app.post("/api/tools/year-person", requireAuth, handleYearPerson);
+app.post("/api/tools/personal-directions", requireAuth, requireFeature("personal-directions"), handlePersonalDirections);
+app.post("/api/tools/luck-cycles", requireAuth, requireFeature("bazi-comprehensive"), handleLuckCycles);
+app.post("/api/tools/liuyao-casting", requireAuth, requireFeature("hexagram"), handleLiuyaoCasting);
+app.post("/api/tools/annual-flying-stars", requireAuth, requireFeature("personal-directions", "fengshui", "year-overview"), handleAnnualFlyingStars);
+app.post("/api/tools/yearly-fortune", requireAuth, requireFeature("bazi-comprehensive"), handleYearlyFortune);
+app.post("/api/tools/wealth-analysis", requireAuth, requireFeature("bazi-comprehensive"), handleWealthAnalysis);
+app.post("/api/tools/bazi-comprehensive", requireAuth, requireFeature("bazi-comprehensive"), handleBaziComprehensive);
+app.post("/api/tools/bazi-explain", requireAuth, requireFeature("bazi-comprehensive"), handleBaziExplain);
+app.post("/api/tools/compatibility", requireAuth, requireFeature("compatibility"), handleCompatibility);
+app.post("/api/tools/fengshui", requireAuth, requireFeature("fengshui"), handleFengshuiTools);
+app.post("/api/tools/qimen", requireAuth, requireFeature("qimen"), handleQimenTools);
+app.post("/api/tools/daily-calendar", requireAuth, requireFeature("daily-calendar", "date-selection"), handleDailyCalendar);
+app.post("/api/tools/date-selection", requireAuth, requireFeature("date-selection"), handleDateSelection);
+app.post("/api/tools/year-overview", requireAuth, requireFeature("year-overview"), handleYearOverview);
+app.post("/api/tools/year-reading", requireAuth, requireFeature("year-overview"), handleYearReading);
+app.post("/api/tools/year-person", requireAuth, requireFeature("year-overview"), handleYearPerson);
 
 // Saved family-member birth profiles, scoped per-user.
 app.get("/api/members", requireAuth, handleListMembers);

@@ -58,8 +58,11 @@ function PersonalBox({ text }: { text: string }) {
   );
 }
 
-function ChatHomeView({ home, name, onAsk, onOpenTool }: { home: ChatHome; name: string; onAsk: (q: string) => void; onOpenTool?: (t: ToolTab) => void }) {
+function ChatHomeView({ home, name, onAsk, onOpenTool, canOpen = () => true }: { home: ChatHome; name: string; onAsk: (q: string) => void; onOpenTool?: (t: ToolTab) => void; canOpen?: (t: ToolTab) => boolean }) {
   const t = home.today;
+  // Tiles always show their facts; the link (and its 「… →」 line) only for tools this member may use.
+  const go = (k: ToolTab) => (canOpen(k) ? onOpenTool?.(k) : undefined);
+  const link = (k: ToolTab, label: string) => (canOpen(k) ? <span className="block text-[11px] text-gold mt-1">{label} →</span> : null);
   const tile = "text-left rounded-xl p-3 bg-paper/70 dark:bg-ink/50 border border-black/10 dark:border-white/10 hover:border-gold/70 min-w-0";
   return simplify(
     <div className="max-w-2xl mx-auto">
@@ -68,32 +71,32 @@ function ChatHomeView({ home, name, onAsk, onOpenTool }: { home: ChatHome; name:
       <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-xl p-4 g-step">
         <p className="text-[11px] tracking-widest opacity-60 font-semibold mb-2.5">今天给你</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-          <button className={tile} onClick={() => onOpenTool?.("daily-calendar")}>
+          <button className={tile} onClick={() => go("daily-calendar")}>
             <span className="block text-[11px] opacity-60">今天对你</span>
             <span className={"block text-base font-bold my-0.5 " + (t.dayGood === false ? "text-seal" : t.dayGood ? "text-jade dark:text-jadeDark" : "")}>{t.dayLabel}</span>
             <span className="block text-[11px] opacity-60 leading-snug">{t.dayWhy}</span>
-            <span className="block text-[11px] text-gold mt-1">每日通胜 →</span>
+            {link("daily-calendar", "每日通胜")}
           </button>
-          <button className={tile} onClick={() => onOpenTool?.("bazi-comprehensive")}>
+          <button className={tile} onClick={() => go("bazi-comprehensive")}>
             <span className="block text-[11px] opacity-60">你的幸运色</span>
             <span className="block text-base font-bold my-0.5">
               {t.useful.map((e) => <i key={e} className="inline-block w-3 h-3 rounded-sm mr-1 align-[-1px] border border-black/20 dark:border-white/30" style={{ background: SWATCH[e] }} />)}
               {t.useful.map((e) => COLOUR_WORD[e]).join("・")}
             </span>
             <span className="block text-[11px] opacity-60 leading-snug">来自你的用神 {t.useful.join("、")}</span>
-            <span className="block text-[11px] text-gold mt-1">八字全解 →</span>
+            {link("bazi-comprehensive", "八字全解")}
           </button>
-          <button className={tile} onClick={() => onOpenTool?.("personal-directions")}>
+          <button className={tile} onClick={() => go("personal-directions")}>
             <span className="block text-[11px] opacity-60">最吉方</span>
             <span className="block text-base font-bold my-0.5 text-jade dark:text-jadeDark">{t.bestDir}</span>
             <span className="block text-[11px] opacity-60 leading-snug">你是{t.guaName}，一生不变</span>
-            <span className="block text-[11px] text-gold mt-1">个人吉方 →</span>
+            {link("personal-directions", "个人吉方")}
           </button>
-          <button className={tile} onClick={() => onOpenTool?.("personal-directions")}>
+          <button className={tile} onClick={() => go("personal-directions")}>
             <span className="block text-[11px] opacity-60">{t.year} 年</span>
             <span className="block text-base font-bold my-0.5">中宫 {t.centerName}</span>
             <span className="block text-[11px] opacity-60 leading-snug">五黄在{t.badStarDir}，今年少在那里久待</span>
-            <span className="block text-[11px] text-gold mt-1">流年飞星 →</span>
+            {link("personal-directions", "流年飞星")}
           </button>
         </div>
       </div>
@@ -130,7 +133,7 @@ function GeneralHome({ onAsk, hasMembers }: { onAsk: (q: string) => void; hasMem
   );
 }
 
-export default function Chat({ onOpenTool }: { onOpenTool?: (t: ToolTab) => void }) {
+export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?: (t: ToolTab) => void; canOpen?: (t: ToolTab) => boolean }) {
   const [threads, setThreads] = useState<ChatThreadSummary[]>([]);
   const [threadId, setThreadId] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -406,7 +409,7 @@ export default function Chat({ onOpenTool }: { onOpenTool?: (t: ToolTab) => void
           )}
           {messages.length === 0 && !loading &&
             (person && home ? (
-              <ChatHomeView home={home} name={person.name} onAsk={(q) => send(q)} onOpenTool={onOpenTool} />
+              <ChatHomeView home={home} name={person.name} onAsk={(q) => send(q)} onOpenTool={onOpenTool} canOpen={canOpen} />
             ) : person ? (
               <p className="text-sm opacity-50 text-center mt-10">载入中…</p>
             ) : (
@@ -424,7 +427,7 @@ export default function Chat({ onOpenTool }: { onOpenTool?: (t: ToolTab) => void
                 {(() => {
                   const [general, personal] = m.role === "assistant" ? m.text.split(PERSONAL_MARK) : [m.text];
                   const ask = m.role === "assistant" ? (messages[i - 1]?.text ?? "") + m.text : "";
-                  const tools = m.role === "assistant" && onOpenTool ? TOOL_LINKS.filter((t) => t.re.test(ask)).slice(0, 2) : [];
+                  const tools = m.role === "assistant" && onOpenTool ? TOOL_LINKS.filter((t) => t.re.test(ask) && canOpen(t.tab)).slice(0, 2) : [];
                   return (
                     <>
                       <p className="whitespace-pre-wrap text-sm leading-relaxed">{general.trim()}</p>

@@ -12,7 +12,8 @@ import DailyCalendar from "./components/DailyCalendar";
 import DateSelection from "./components/DateSelection";
 import YearOverview from "./components/YearOverview";
 import Admin from "./components/Admin";
-import { clearSession, getToken, getUser, type SessionUser } from "./lib/auth";
+import { clearSession, getToken, getUser, refreshMe, type SessionUser } from "./lib/auth";
+import { canUse } from "./lib/features";
 import { applyTheme, getInitialGreenTheme, getInitialStyle, getInitialTheme, type Style, type Theme } from "./lib/theme";
 import { simplify } from "./lib/simplify";
 
@@ -80,6 +81,19 @@ export default function App() {
     applyTheme(theme, style, greenTheme);
   }, [theme, style, greenTheme]);
 
+  // Pick up admin changes (feature access, admin flag) made since this session logged in.
+  useEffect(() => {
+    if (user) refreshMe().then((u) => u && setUser(u)).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  // Per-member feature access (owner 2026-12-27): if the open tab isn't allowed, go to the first one that is.
+  useEffect(() => {
+    if (!user || canUse(user, tab)) return;
+    const order: Tab[] = ["chat", "year-overview", "bazi-comprehensive", "compatibility", "daily-calendar", "personal-directions", "fengshui", "date-selection", "hexagram", "qimen"];
+    setTab(order.find((t) => canUse(user, t)) ?? "members");
+  }, [user, tab]);
+
   // 明亮/暗黑 switches the look in use: classic and 新版 each remember their own (owner 2026-12-20: 新版 bright).
   function toggleTheme() {
     (style === "green" ? setGreenTheme : setTheme)((t) => (t === "dark" ? "light" : "dark"));
@@ -102,13 +116,20 @@ export default function App() {
   // 2026-12-05 owner: "mobile phone menu is kind of messy and ugly, please make it nicer and
   // structured". Below lg the header is a single compact bar (brand · current page · ☰) and the
   // tabs open in a grouped panel; lg and up keep the single-row inline nav.
-  const groups: { title: string; items: { tab: Tab; label: string }[] }[] = [
+  const allGroups: { title: string; items: { tab: Tab; label: string }[] }[] = [
     { title: "常用", items: [{ tab: "chat", label: "问答" }, { tab: "year-overview", label: "流年总览" }, { tab: "members", label: "家庭成员" }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: "管理" }] : [])] },
     { title: "八字命理", items: [{ tab: "bazi-comprehensive", label: "八字全解" }, { tab: "compatibility", label: "合婚判斷法" }, { tab: "daily-calendar", label: "每日通勝" }] },
     { title: "風水", items: [{ tab: "personal-directions", label: "個人吉方" }, { tab: "fengshui", label: "風水鑑定" }, { tab: "date-selection", label: "擇日" }] },
     { title: "占卜", items: [{ tab: "hexagram", label: "易經起卦" }, { tab: "qimen", label: "奇門排盤" }] },
   ];
+  // Only the tools this member may use (admin: all); empty groups drop out of the phone menu.
+  const groups = allGroups
+    .map((g) => ({ ...g, items: g.items.filter((i) => canUse(user, i.tab)) }))
+    .filter((g) => g.items.length > 0);
   const allItems = groups.flatMap((g) => g.items);
+  const openTool = (t: Tab) => {
+    if (canUse(user, t)) setTab(t);
+  };
   // Desktop row: 问答 first, the tools, then 家庭成员/管理 at the end (the pre-2026-12-05 order).
   const desktopItems = [
     ...allItems.filter((i) => i.tab === "chat"),
@@ -125,7 +146,7 @@ export default function App() {
   }
 
   function selectTab(t: Tab) {
-    setTab(t);
+    openTool(t);
     setMenuOpen(false);
   }
 
@@ -137,7 +158,7 @@ export default function App() {
   function renderTab() {
     switch (tab) {
       case "chat":
-        return <Chat onOpenTool={setTab} />;
+        return <Chat onOpenTool={openTool} canOpen={(t) => canUse(user, t)} />;
       case "personal-directions":
         return <PersonalDirections />;
       case "hexagram":
@@ -255,7 +276,7 @@ export default function App() {
         )}
       </header>
       <main className={tab === "chat" ? "flex-1 min-h-0 flex flex-col" : "flex-1 min-h-0"}>
-        {tab === "chat" ? <Chat onOpenTool={setTab} /> : <div className="h-full overflow-y-auto">{renderTab()}</div>}
+        {tab === "chat" ? <Chat onOpenTool={openTool} canOpen={(t) => canUse(user, t)} /> : <div className="h-full overflow-y-auto">{renderTab()}</div>}
       </main>
     </div>
   );

@@ -1,10 +1,13 @@
 import type { Context, Next } from "hono";
 import type { Bindings } from "../types";
+import { parseFeatures, type Feature } from "./features";
 
 export interface AuthedUser {
   id: number;
   email: string;
   is_admin: number;
+  /** null = every feature (see lib/features.ts). */
+  features?: Feature[] | null;
 }
 
 // Requires a valid `Authorization: Bearer <token>` header, matching an unexpired
@@ -22,12 +25,12 @@ export async function requireAuth(c: Context<{ Bindings: Bindings }>, next: Next
   }
 
   const row = await c.env.DB.prepare(
-    `SELECT u.id, u.email, u.is_admin, u.is_suspended, u.access_expires_at, s.expires_at
+    `SELECT u.id, u.email, u.is_admin, u.features, u.is_suspended, u.access_expires_at, s.expires_at
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = ?`
   )
     .bind(token)
-    .first<AuthedUser & { is_suspended: number; access_expires_at: string | null; expires_at: string }>();
+    .first<Omit<AuthedUser, "features"> & { features: string | null; is_suspended: number; access_expires_at: string | null; expires_at: string }>();
 
   if (!row || new Date(row.expires_at) < new Date()) {
     return c.json({ error: "Session expired or invalid — please log in again" }, 401);
@@ -39,6 +42,6 @@ export async function requireAuth(c: Context<{ Bindings: Bindings }>, next: Next
     return c.json({ error: "账号使用期限已过，请联系管理员" }, 403);
   }
 
-  c.set("user" as never, { id: row.id, email: row.email, is_admin: row.is_admin } as never);
+  c.set("user" as never, { id: row.id, email: row.email, is_admin: row.is_admin, features: parseFeatures(row.features) } as never);
   await next();
 }
