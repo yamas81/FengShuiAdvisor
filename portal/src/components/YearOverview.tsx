@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { getYearOverview, type YearOverviewResponse } from "../lib/api";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { simplify } from "../lib/simplify";
+import { isEn, tr } from "../lib/i18n";
+import { ANIMAL_EN, AREA_EN, COLOUR_EN, ELEMENT_EN, MANSION_EN, MARK_MEANING_EN, TAI_SUI_LEVEL_EN, dirEn } from "../lib/glossary";
 import { ScoreTile, StepHead } from "./GLayout";
 import YearPicker from "./YearPicker";
 import { getYearPerson, getYearReading, listMembers, type FamilyMember, type PersonYear, type YearReading } from "../lib/api";
@@ -21,10 +23,23 @@ const BRANCH_PALACE: Record<string, string> = {
 const STAR_PLAIN: Record<number, string> = {
   1: "贵人、名声", 2: "病符，注意健康", 3: "是非口舌", 4: "文昌、读书", 5: "五黄，最凶，容易有意外", 6: "事业、权力", 7: "破财、防盗", 8: "财运", 9: "喜庆、当旺（九运最旺）",
 };
+const STAR_PLAIN_EN: Record<number, string> = {
+  1: "helpful people and reputation", 2: "the illness star, so look after your health", 3: "arguments and gossip", 4: "study and exams",
+  5: "the worst star of the year, prone to accidents", 6: "career and authority", 7: "money loss and theft", 8: "money luck",
+  9: "celebrations, and the strongest star of the current 20-year period",
+};
 const GOOD_STAR = new Set([1, 4, 6, 8, 9]);
 // 司天 rules the first half of the year, 在泉 the second half.
 const QI_PLAIN: Record<string, string> = {
   少陰君火: "偏热", 少陽相火: "偏热", 太陰濕土: "湿气重", 太陽寒水: "偏寒", 陽明燥金: "偏干燥", 厥陰風木: "多风",
+};
+const QI_PLAIN_EN: Record<string, string> = {
+  少陰君火: "on the hot side", 少陽相火: "on the hot side", 太陰濕土: "damp and humid", 太陽寒水: "on the cold side", 陽明燥金: "on the dry side", 厥陰風木: "windy",
+};
+const DATE_PLAIN_EN: Record<string, string> = {
+  初伏: "Start of the hottest stretch of the year", 中伏: "Middle of the hottest stretch", 末伏: "Last ten days of the hottest stretch",
+  入霉: "Plum-rain (rainy) season begins", 出霉: "Plum-rain season ends",
+  春社: "Spring earth-god festival (prayers for a good harvest)", 秋社: "Autumn earth-god festival (thanks for the harvest)",
 };
 const DATE_PLAIN: Record<string, string> = {
   初伏: "三伏天开始（一年最热的时段）", 中伏: "中伏", 末伏: "末伏（三伏最后十天）", 入霉: "进入梅雨季", 出霉: "梅雨季结束",
@@ -40,6 +55,22 @@ interface Mark {
 function marksOf(r: YearOverviewResponse): Record<string, Mark[]> {
   const m: Record<string, Mark[]> = {};
   const add = (palace: string, label: string, bad = true) => (m[palace] ??= []).push({ label, bad });
+  if (isEn) {
+    // English: plain names; a " (2)" suffix keeps the parts of one influence apart and is stripped for display.
+    add(BRANCH_PALACE[r.taiSui.branch], "Tai Sui");
+    add(BRANCH_PALACE[r.suiPo.branch], "Year Breaker");
+    add(BRANCH_PALACE[r.sanSha.jie], "Three Killings");
+    add(BRANCH_PALACE[r.sanSha.zai], "Three Killings (2)");
+    add(BRANCH_PALACE[r.sanSha.sui], "Three Killings (3)");
+    if (r.wuHuang.palace !== "中宮") add(r.wuHuang.palace, "5 Yellow");
+    add(BRANCH_PALACE[r.wuJiDuTian.wu], "Earth Spirit");
+    add(BRANCH_PALACE[r.wuJiDuTian.ji], "Earth Spirit (2)");
+    add(r.liShi.palace, "Strongman");
+    add(r.canShi.palace, "Silkworm");
+    add(r.boShi.palace, "Scholar", false);
+    add(r.zouShu.palace, "Herald", false);
+    return m;
+  }
   add(BRANCH_PALACE[r.taiSui.branch], `太岁（${r.taiSui.branch}）`);
   add(BRANCH_PALACE[r.suiPo.branch], `岁破（${r.suiPo.branch}）`);
   add(BRANCH_PALACE[r.sanSha.jie], `三煞・劫煞（${r.sanSha.jie}）`);
@@ -69,7 +100,7 @@ export default function YearOverview() {
       setData(await getYearOverview(y ? Number(y) : undefined));
       setSel(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "查询失败");
+      setError(e instanceof Error ? e.message : tr("查询失败", "Couldn't load the year. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -84,13 +115,13 @@ export default function YearOverview() {
   return simplify(
     <div className="max-w-3xl mx-auto w-full px-6 py-7 g-page space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <h2 className="text-base font-semibold">流年总览</h2>
+        <h2 className="text-base font-semibold">{tr("流年总览", "Year Ahead")}</h2>
         <label className="text-xs opacity-70 flex items-center gap-2">
-          年份
+          {tr("年份", "Year")}
           <input className={inputCls} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))} />
         </label>
         <button type="button" onClick={() => load(year)} disabled={loading} className="text-sm px-3 py-1.5 rounded-lg bg-seal text-white disabled:opacity-50">
-          {loading ? "查询中…" : "查询"}
+          {loading ? tr("查询中…", "Loading…") : tr("查询", "Show")}
         </button>
         <YearPicker value={data?.year ?? year} disabled={loading} onPick={(y) => { setYear(y); load(y); }} />
       </div>
@@ -107,12 +138,27 @@ const LABEL_PLAIN: Record<string, string> = {
   生氣: "财运、事业、贵人", 延年: "人缘、感情、家庭和睦", 天醫: "健康、休养", 伏位: "平稳、自信",
   禍害: "口舌、拖延、小病", 六煞: "情绪、人际纠纷", 五鬼: "脾气、破财、小人是非", 絕命: "健康、破财、意外",
 };
+const LABEL_PLAIN_EN: Record<string, string> = {
+  生氣: "money, career and helpful people", 延年: "relationships, love and family harmony", 天醫: "health and recovery", 伏位: "calm and self-confidence",
+  禍害: "arguments, delays and minor illness", 六煞: "moods and falling-outs", 五鬼: "temper, money loss and backstabbing", 絕命: "health, money loss and accidents",
+};
+const LABEL_USE_EN: Record<string, string> = {
+  生氣: "point your bed head, desk or office chair this way", 延年: "a good spot for the couple's bedroom and for family talks", 天醫: "a good spot for resting or recovering", 伏位: "good for study and quiet time",
+};
+const plainOf = (l: string) => (isEn ? LABEL_PLAIN_EN[l] : LABEL_PLAIN[l]);
+const useOf = (l: string) => (isEn ? LABEL_USE_EN[l] : LABEL_USE[l]);
+const lab = (l: string) => (isEn ? MANSION_EN[l] ?? l : l);
+const D = (s: string) => (isEn ? dirEn(s) : s);
+const noNum = (x: string) => x.replace(/ \(\d\)$/, "");
 const LABEL_USE: Record<string, string> = {
   生氣: "床头、书桌、办公桌朝这里", 延年: "夫妻睡房、谈感情和家事放这里", 天醫: "休息、养病的房间放这里", 伏位: "读书、静心可以用这里",
 };
 type View = "mine" | "star" | "both";
 const STAR_SHORT: Record<number, string> = { 1: "贵人", 2: "病符", 3: "是非", 4: "文昌", 5: "最凶", 6: "事业", 7: "破财", 8: "财运", 9: "喜庆" };
-const STAR_CN = ["", "一白", "二黑", "三碧", "四绿", "五黄", "六白", "七赤", "八白", "九紫"];
+const STAR_CN = isEn
+  ? ["", "1 White", "2 Black", "3 Jade", "4 Green", "5 Yellow", "6 White", "7 Red", "8 White", "9 Purple"]
+  : ["", "一白", "二黑", "三碧", "四绿", "五黄", "六白", "七赤", "八白", "九紫"];
+const STAR_SHORT_EN: Record<number, string> = { 1: "helpers", 2: "illness", 3: "quarrels", 4: "study", 5: "worst", 6: "career", 7: "loss", 8: "money", 9: "joy" };
 
 type Tone = "best" | "ok" | "warn" | "worst";
 interface Verdict { tone: Tone; text: string }
@@ -124,12 +170,12 @@ interface Verdict { tone: Tone; text: string }
 function verdictOf(label: string, star: number, bad: number): Verdict {
   const goodStar = GOOD_STAR.has(star);
   if (GOOD_LABEL.includes(label)) {
-    if (goodStar) return bad ? { tone: "ok", text: "可用，别动土" } : { tone: "best", text: "★ 好用" };
-    if (star === 5 || star === 2) return { tone: "warn", text: "可住，别动土" };
-    return { tone: "ok", text: star === 7 ? "可用，防破财" : "可用，防口舌" };
+    if (goodStar) return bad ? { tone: "ok", text: tr("可用，别动土", "Fine, no building work") } : { tone: "best", text: tr("★ 好用", "★ Good") };
+    if (star === 5 || star === 2) return { tone: "warn", text: tr("可住，别动土", "OK to live in, no building work") };
+    return { tone: "ok", text: star === 7 ? tr("可用，防破财", "Fine, watch your money") : tr("可用，防口舌", "Fine, avoid arguments") };
   }
-  if (!goodStar || bad >= 2) return { tone: "worst", text: "今年最要避开" };
-  return { tone: "warn", text: bad ? "一般，少动土" : "一般，少用" };
+  if (!goodStar || bad >= 2) return { tone: "worst", text: tr("今年最要避开", "Avoid this year") };
+  return { tone: "warn", text: bad ? tr("一般，少动土", "So-so, no building work") : tr("一般，少用", "So-so, use it less") };
 }
 const TONE_CLS: Record<Tone, string> = {
   best: "border-jade/60 bg-jade/10",
@@ -157,16 +203,16 @@ function Overview({ r, sel, setSel }: { r: YearOverviewResponse; sel: string | n
     setMe(null);
     if (personId) getYearPerson(r.year, personId).then(setMe).catch(() => setMe(null));
   }, [personId, r.year]);
-  const who = me ? (members?.find((m) => m.id === personId)?.isSelf ? "你" : me.name) : "";
+  const who = me ? (members?.find((m) => m.id === personId)?.isSelf ? tr("你", "you") : me.name) : "";
 
   const chips = members && members.length > 0 && (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs opacity-60 mr-0.5">为谁看</span>
-      {[...members.map((m) => ({ id: m.id as number | null, label: m.name, self: !!m.isSelf })), { id: null, label: "只看一般", self: false }].map((o) => (
+      <span className="text-xs opacity-60 mr-0.5">{tr("为谁看", "Showing for")}</span>
+      {[...members.map((m) => ({ id: m.id as number | null, label: m.name, self: !!m.isSelf })), { id: null, label: tr("只看一般", "General only"), self: false }].map((o) => (
         <button key={String(o.id)} type="button" onClick={() => setPersonId(o.id)}
           className={"text-sm rounded-full px-3 py-1 border " +
             (personId === o.id ? "border-gold bg-gold/10 font-semibold" : "border-black/10 dark:border-white/10 bg-white dark:bg-panel opacity-80 hover:opacity-100")}>
-          {o.self && <span className="text-gold mr-1">我</span>}
+          {o.self && <span className="text-gold mr-1">{tr("我", "Me")}</span>}
           {o.label}
         </button>
       ))}
@@ -176,14 +222,31 @@ function Overview({ r, sel, setSel }: { r: YearOverviewResponse; sel: string | n
   return simplify(
     <>
       {chips}
-      {members && members.length === 0 && <p className="text-xs opacity-60">想看自己的流年重点？先到「家庭成员」加入资料，并把自己标为「这是我」。</p>}
+      {members && members.length === 0 && <p className="text-xs opacity-60">{tr("想看自己的流年重点？先到「家庭成员」加入资料，并把自己标为「这是我」。", "Want the year's highlights for you personally? Add your birth details under My People and mark them 'This is me'.")}</p>}
 
+      {isEn ? (
+        <ScoreTile lab="Year" num={r.yearGz} sub={`${r.year} · Year of the ${ANIMAL_EN[r.yearGz[1]] ?? r.animal}`} eyebrow={`Starts ${r.liChun} (Start of Spring)`} verdict={`Best: ${dirEn(r.daLi)} · Avoid: ${dirEn(r.buLi)}`}
+          note={<>
+            Directions with a blessing this year: {dirEn(r.suiDe.deDir)} and {dirEn(r.suiDe.heDir)}.
+            <span className="block text-[10px] opacity-60 mt-1">Terms: 纳音{r.naYin}・{r.flyingStars.centerName}入中・岁德{r.suiDe.de}・岁德合{r.suiDe.he}{r.taiSuiName ? `・值年太岁 ${r.taiSuiName}` : ""}</span>
+          </>} />
+      ) : (
       <ScoreTile lab="流年" num={r.yearGz} sub={`${r.year}・${r.animal}年`} eyebrow={`立春 ${r.liChun} 起算`} verdict={`大利${r.daLi}・不利${r.buLi}方`}
         note={<>
           {r.taiSuiName && <>值年太岁：{r.taiSuiName}大将军。</>}今年有吉神的方位：{r.suiDe.deDir}（岁德）、{r.suiDe.heDir}（岁德合）。
           <span className="block text-[10px] opacity-60 mt-1">术语：纳音{r.naYin}・{r.flyingStars.centerName}入中・岁德{r.suiDe.de}・岁德合{r.suiDe.he}</span>
         </>} />
+      )}
       <div className={CARD + " c-only"}>
+        {isEn ? (<>
+        <p className="text-lg font-semibold">{r.year}: Year of the {ANIMAL_EN[r.yearGz[1]] ?? r.animal} ({r.yearGz})</p>
+        <p className="text-sm mt-1">
+          This year favours the <span className="text-jade dark:text-jadeDark font-medium">{dirEn(r.daLi)}</span>, and the <span className="text-seal font-medium">{dirEn(r.buLi)}</span> is the direction to be careful with.
+          {" "}{dirEn(r.suiDe.deDir)} and {dirEn(r.suiDe.heDir)} carry a blessing this year, so renovation or building work there tends to go smoothly.
+        </p>
+        <p className="text-xs opacity-60 mt-1">In this tradition the year begins at the Start of Spring ({r.liChun}), not on 1 January; before that date the previous year still applies.</p>
+        <p className="text-[10px] opacity-50 mt-1">Terms: 纳音{r.naYin}・{r.flyingStars.centerName}入中・岁德{r.suiDe.de}・岁德合{r.suiDe.he}{r.taiSuiName ? `・值年太岁 ${r.taiSuiName}` : ""}</p>
+        </>) : (<>
         <p className="text-lg font-semibold">{r.year} {r.yearGz}年（{r.animal}年）</p>
         <p className="text-sm mt-1">
           今年<span className="text-jade dark:text-jadeDark font-medium">大利{r.daLi}</span>，<span className="text-seal font-medium">不利{r.buLi}方</span>。
@@ -191,15 +254,16 @@ function Overview({ r, sel, setSel }: { r: YearOverviewResponse; sel: string | n
         </p>
         <p className="text-xs opacity-60 mt-1">流年从立春（{r.liChun}）开始算，立春前还是上一年。</p>
         <p className="text-[10px] opacity-50 mt-1">术语：纳音{r.naYin}・{r.flyingStars.centerName}入中・岁德{r.suiDe.de}・岁德合{r.suiDe.he}</p>
+        </>)}
       </div>
 
-      {personId && !me && <p className="text-xs opacity-50">载入中…</p>}
+      {personId && !me && <p className="text-xs opacity-50">{tr("载入中…", "Loading…")}</p>}
       {me && <PersonCard r={r} me={me} who={who} personId={personId!} />}
       <DirectionsCard r={r} me={me} who={who} sel={sel} setSel={setSel} n={me ? 2 : 1} />
       <TaiSuiCard r={r} n={me ? 3 : 2} />
       <SceneCard r={r} n={me ? 4 : 3} />
-      <AiReading year={r.year} part="world" n={me ? 5 : 4} title="大白话：世界局势、经济、投资、个人发展"
-        sub="AI 根据今年的五行、九运趋势和课程内容联想，只供参考。" />
+      <AiReading year={r.year} part="world" n={me ? 5 : 4} title={tr("大白话：世界局势、经济、投资、个人发展", "In plain words: the world, the economy, investing and personal growth")}
+        sub={tr("AI 根据今年的五行、九运趋势和课程内容联想，只供参考。", "Written by AI from this year's elements and the long-term cycle. For reference only.")} />
     </>
   );
 }
@@ -221,8 +285,31 @@ function PersonCard({ r, me, who, personId }: { r: YearOverviewResponse; me: Per
   );
   return simplify(
     <div className={CARD + " border-gold/40"}>
-      <StepHead n={1} title={`今年对${who === "你" ? "你" : who}（${me.name}）`} sub="用八字和命卦算出来的重点，一眼看完。" />
-      <p className="text-sm font-medium mb-2 c-only">今年对{who}（{me.name}）</p>
+      <StepHead n={1} title={tr(`今年对${who}（${me.name}）`, `This year for ${me.name}`)} sub={tr("用八字和命卦算出来的重点，一眼看完。", "The key points at a glance, worked out from the birth chart.")} />
+      <p className="text-sm font-medium mb-2 c-only">{tr(`今年对${who}（${me.name}）`, `This year for ${me.name}`)}</p>
+      {isEn && (<>
+      {row("Tai Sui", me.hits.length
+        ? <span className="text-seal">This year brings a {me.hits.map((h) => `${TAI_SUI_LEVEL_EN[h.level] ?? h.level} affecting ${AREA_EN[h.area] ?? h.area}`).join(", and a ")}. Take extra care and talk things through in these areas.</span>
+        : <span className="text-jade dark:text-jadeDark">No clash with the Tai Sui (the year's ruling star) this year.</span>)}
+      {row("Elements", <>
+        This year brings {ELEMENT_EN[me.stemEl]} and {ELEMENT_EN[me.branchEl]}.{" "}
+        {me.stemUseful && me.branchUseful ? "Both are elements that help you, so on the whole it's a supportive year."
+          : !me.stemUseful && !me.branchUseful ? "Neither is one of your helpful elements, so lean on your own lucky elements and colours this year."
+          : `${ELEMENT_EN[me.stemUseful ? me.stemEl : me.branchEl]} helps you and ${ELEMENT_EN[me.stemUseful ? me.branchEl : me.stemEl]} doesn't, so expect both support and some resistance.`}
+        {" "}Lucky colours: {me.useful.map((e) => COLOUR_EN[e] ?? e).join(", ")}.
+      </>)}
+      {row("Stirred up", active.length ? (
+        <div className="space-y-1">
+          <p>Each year a few directions are especially "switched on". This year they are:</p>
+          {active.map((d) => GOOD_LABEL.includes(d.label)
+            ? <p key={d.dir}><span className="text-jade dark:text-jadeDark font-medium">{dirEn(d.dir)}, your {lab(d.label)} direction (good)</span>: a real boost for {plainOf(d.label)} this year, especially if your bedroom or desk is on this side.</p>
+            : <p key={d.dir}><span className="text-seal font-medium">{dirEn(d.dir)}, your {lab(d.label)} direction (bad)</span>: problems with {plainOf(d.label)} show up more this year. Sleep and sit here less, and don't start renovation work on this side.</p>)}
+        </div>
+      ) : "No direction is especially stirred up for you this year.")}
+      {best.length > 0 && row("Best", <>{best.map((d) => `${dirEn(d.dir)} (${lab(d.label)} + this year's ${STAR_CN[d.star]})`).join(", ")}: {useOf(best[0].label)}.</>)}
+      {careful.length > 0 && row("Careful", <span className="text-seal">{careful.map((d) => `${dirEn(d.dir)} (${lab(d.label)}) gets the ${STAR_CN[d.star]} star this year`).join("; ")}. Avoid drilling or building work on this side.</span>)}
+      </>)}
+      {!isEn && (<>
       {row("太岁", me.hits.length
         ? <span className="text-seal">今年{me.hits.map((h) => `${h.level}（${h.area}方面）`).join("、")}，这些方面多留意、多沟通。</span>
         : <span className="text-jade dark:text-jadeDark">今年没有犯太岁。</span>)}
@@ -241,11 +328,12 @@ function PersonCard({ r, me, who, personId }: { r: YearOverviewResponse; me: Per
       ) : "今年没有特别引动的方位。")}
       {best.length > 0 && row("好方位", <>{best.map((d) => `${d.dir}（${d.label}＋今年${STAR_CN[d.star]}）`).join("、")}今年最好用，{LABEL_USE[best[0].label]}。</>)}
       {careful.length > 0 && row("小心", <span className="text-seal">{careful.map((d) => `${d.dir}（${d.label}）今年飞到${STAR_CN[d.star]}`).join("、")}：这边少动土、少敲打。</span>)}
+      </>)}
       <p className="text-[10px] opacity-50 mt-2">
-        术语：流年{me.yearGz}・天干{me.yearGz[0]}是日主的{me.yearGod}・用神{me.useful.join("、")}・{me.guaName}・应期：年干{me.yearGz[0]}属{me.yingQi.stemEl}、年支{me.yearGz[1]}按三合属{me.yingQi.branchEl}，引动{me.yingQi.labels.join("、")}
+        {tr("术语：", "Terms: ")}流年{me.yearGz}・天干{me.yearGz[0]}是日主的{me.yearGod}・用神{me.useful.join("、")}・{me.guaName}・应期：年干{me.yearGz[0]}属{me.yingQi.stemEl}、年支{me.yearGz[1]}按三合属{me.yingQi.branchEl}，引动{me.yingQi.labels.join("、")}
       </p>
       <div className="mt-3">
-        <AiReading year={r.year} part="personal" memberId={personId} title={`AI 白话解读（对${who}来说）`} inline />
+        <AiReading year={r.year} part="personal" memberId={personId} title={tr(`AI 白话解读（对${who}来说）`, `AI explains what this year means for ${who}`)} inline />
       </div>
     </div>
   );
@@ -283,7 +371,7 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
       <span className="flex justify-center gap-0.5 h-3.5 overflow-hidden">
         {shown.map((x) => (
           <span key={x.label} className={"text-[9px] leading-[14px] px-1 rounded whitespace-nowrap " + (x.bad ? "bg-seal/15 text-seal" : "bg-jade/15 text-jade dark:text-jadeDark")}>
-            {x.label.replace(/（.*）/, "").replace("三煞・", "")}
+            {noNum(x.label.replace(/（.*）/, "").replace("三煞・", ""))}
           </span>
         ))}
         {ms.length > 2 && <span className="text-[9px] leading-[14px] opacity-60">+{ms.length - 2}</span>}
@@ -308,23 +396,23 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
       body = center
         ? <><span className="text-lg font-bold text-gold leading-tight">{me!.guaName.slice(0, 2)}</span><span className="text-[11px] opacity-70">{me!.guaName.slice(2)}</span></>
         : <><span className={"text-lg font-bold leading-tight " + mineCls}>{m?.label}</span>
-            <span className="h-3.5">{m?.active && <span className="text-[9px] leading-[14px] font-bold px-1 rounded bg-gold text-ink">今年引动</span>}</span></>;
+            <span className="h-3.5">{m?.active && <span className="text-[9px] leading-[14px] font-bold px-1 rounded bg-gold text-ink">{tr("今年引动", "Active")}</span>}</span></>;
     } else if (view === "star") {
       body = <><span className={"text-lg font-bold leading-tight " + starCls}>{nStar}</span>
-        <span className="text-[11px] opacity-80">{STAR_CN[nStar]}・{STAR_SHORT[nStar]}</span>{tagLine(ms)}</>;
+        <span className="text-[11px] opacity-80">{isEn ? STAR_SHORT_EN[nStar] : `${STAR_CN[nStar]}・${STAR_SHORT[nStar]}`}</span>{tagLine(ms)}</>;
     } else {
       body = center
-        ? <><span className="text-lg font-bold text-gold leading-tight">{nStar}</span><span className="text-[11px] font-semibold text-gold">{nStar === 9 ? "九运最旺" : STAR_CN[nStar]}</span></>
-        : <><span className="text-[11px] whitespace-nowrap"><span className={mineCls}>{m?.label}</span> ＋ <span className={starCls}>{nStar}{STAR_CN[nStar].slice(1)}</span></span>
+        ? <><span className="text-lg font-bold text-gold leading-tight">{nStar}</span><span className="text-[11px] font-semibold text-gold">{nStar === 9 ? tr("九运最旺", "Strongest now") : STAR_CN[nStar]}</span></>
+        : <><span className="text-[11px] whitespace-nowrap"><span className={mineCls}>{m ? lab(m.label) : ""}</span> {isEn ? "+" : "＋"} <span className={starCls}>{isEn ? STAR_CN[nStar] : `${nStar}${STAR_CN[nStar].slice(1)}`}</span></span>
             <span className={"text-xs font-semibold " + (v && (v.tone === "best" || v.tone === "ok") ? "text-jade dark:text-jadeDark" : "text-seal")}>
-              {p === bestPalace ? "★ 最好用" : v?.text.replace("今年", "")}
+              {p === bestPalace ? tr("★ 最好用", "★ Best") : v?.text.replace("今年", "").replace(" this year", "")}
             </span>
-            <span className="h-3.5">{m?.active && <span className="text-[9px] leading-[14px] font-bold px-1 rounded bg-gold text-ink">今年引动</span>}</span></>;
+            <span className="h-3.5">{m?.active && <span className="text-[9px] leading-[14px] font-bold px-1 rounded bg-gold text-ink">{tr("今年引动", "Active")}</span>}</span></>;
     }
     return (
       <button key={p} type="button" onClick={() => setSel(sel === p ? null : p)} style={{ gridArea: center ? "center" : AREA[p] }}
         className={"rounded-lg px-1 border h-[92px] flex flex-col items-center justify-center gap-0.5 overflow-hidden " + boxCls + (sel === p ? " ring-2 ring-gold" : "")}>
-        <span className="text-[11px] opacity-60">{center ? "中宫" : DIR[p]}</span>
+        <span className="text-[11px] opacity-60">{center ? tr("中宫", "Centre") : D(DIR[p])}</span>
         {body}
       </button>
     );
@@ -333,18 +421,24 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
   const selM = sel ? mineOf(sel) : null;
   const selPlain = sel && (
     <div className="mt-3 border border-black/10 dark:border-white/10 rounded-lg p-3 text-sm space-y-1">
-      <p className="font-medium">{sel === "中宮" ? "中宫" : DIR[sel]}</p>
-      {selM && (
+      <p className="font-medium">{sel === "中宮" ? tr("中宫", "Centre") : D(DIR[sel])}</p>
+      {selM && isEn && (
+        <p className="text-xs">
+          <span className={GOOD_LABEL.includes(selM.label) ? "text-jade dark:text-jadeDark" : "text-seal"}>Your {lab(selM.label)} direction (for life)</span>: it governs {plainOf(selM.label)}.
+          {selM.active && (GOOD_LABEL.includes(selM.label) ? " It's switched on this year, so the benefits are stronger." : " It's switched on this year, so the problems are stronger.")}
+        </p>
+      )}
+      {selM && !isEn && (
         <p className="text-xs">
           <span className={GOOD_LABEL.includes(selM.label) ? "text-jade dark:text-jadeDark" : "text-seal"}>你的{selM.label}（一生不变）</span>：管{LABEL_PLAIN[selM.label]}。
           {selM.active && (GOOD_LABEL.includes(selM.label) ? "今年被引动，好处特别明显。" : "今年被引动，麻烦特别明显。")}
         </p>
       )}
-      <p className="text-xs">今年飞到{starOf(sel)}号星（{STAR_CN[starOf(sel)]}）：{STAR_PLAIN[starOf(sel)]}。</p>
+      <p className="text-xs">{isEn ? `This year's star here is ${STAR_CN[starOf(sel)]}: ${STAR_PLAIN_EN[starOf(sel)]}.` : `今年飞到${starOf(sel)}号星（${STAR_CN[starOf(sel)]}）：${STAR_PLAIN[starOf(sel)]}。`}</p>
       {(marks[sel] ?? []).length > 0 && (
         <p className="text-xs">
-          今年这个方位有：{(marks[sel] ?? []).map((x) => x.label).join("、")}。
-          {badCount(sel) >= 2 ? "凶的叠在一起，今年尽量不要在这里动土、敲打。" : badCount(sel) === 1 ? "装修时不要从这里开始敲。" : "是吉神，动工可以从这里开始。"}
+          {isEn ? `Also here this year: ${[...new Set((marks[sel] ?? []).map((x) => noNum(x.label)))].map((x) => (MARK_MEANING_EN[x] ? `${x} (${MARK_MEANING_EN[x]})` : x)).join(", ")}. ` : `今年这个方位有：${(marks[sel] ?? []).map((x) => x.label).join("、")}。`}
+          {badCount(sel) >= 2 ? tr("凶的叠在一起，今年尽量不要在这里动土、敲打。", "Several bad influences pile up here, so avoid drilling or building work on this side this year.") : badCount(sel) === 1 ? tr("装修时不要从这里开始敲。", "If you renovate, don't start the work on this side.") : tr("是吉神，动工可以从这里开始。", "These are lucky influences: a good place to start building work.")}
         </p>
       )}
     </div>
@@ -355,17 +449,18 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
   const why = (p: string) => {
     const m = mineOf(p)!;
     const ms = (marks[p] ?? []).filter((x) => x.bad).map((x) => x.label.replace(/（.*）/, "").replace("三煞・", ""));
+    if (isEn) return `your ${lab(m.label)} direction${m.active ? " (switched on this year)" : ""}, with this year's ${STAR_CN[starOf(p)]}${(() => { const extra = [...new Set(ms.map(noNum))].filter((x) => x !== STAR_CN[starOf(p)]); return extra.length ? " and " + extra.join(", ") : ""; })()}`;
     return `你的${m.label}${m.active ? "（今年被引动）" : ""}・今年${STAR_CN[starOf(p)]}${ms.length ? "・" + ms.join("、") : ""}`;
   };
 
   return simplify(
     <div className={CARD}>
-      <StepHead n={n} title={me ? `方位：今年九宫 × ${who === "你" ? "你" : who}的本命` : "今年的九宫"}
-        sub={me ? "按上面的按钮切换：本命＝你的八宅方位（一生不变）；今年飞星＝今年飞到这里的星和神煞（每年换）；合起来＝两层加在一起的评语。点格子看说明。" : "数字是流年飞星，标签是今年的太岁、三煞、五黄等。点格子看说明。"} />
-      <p className="text-sm font-medium mb-2 c-only">{me ? `方位：今年九宫 × ${who}的本命` : "今年的九宫"}（点格子看说明）</p>
+      <StepHead n={n} title={me ? tr(`方位：今年九宫 × ${who}的本命`, `Directions: this year's map × ${who === "you" ? "your" : `${who}'s`} own directions`) : tr("今年的九宫", "This year's direction map")}
+        sub={me ? tr("按上面的按钮切换：本命＝你的八宅方位（一生不变）；今年飞星＝今年飞到这里的星和神煞（每年换）；合起来＝两层加在一起的评语。点格子看说明。", "Use the buttons to switch layers. Personal = your own good and bad directions, which never change. This year = the stars and influences that land in each direction this year. Combined = the two put together. Tap a square for details.") : tr("数字是流年飞星，标签是今年的太岁、三煞、五黄等。点格子看说明。", "The number is this year's flying star; the tags show influences such as the Tai Sui and the Three Killings. Tap a square for details.")} />
+      <p className="text-sm font-medium mb-2 c-only">{me ? tr(`方位：今年九宫 × ${who}的本命`, `Directions: this year × ${who === "you" ? "your" : `${who}'s`} own`) : tr("今年的九宫", "This year's direction map")}{tr("（点格子看说明）", " (tap a square for details)")}</p>
       {me && (
         <div className="flex justify-center gap-2 mb-2">
-          {([["mine", "本命（一生不变）"], ["star", "今年飞星"], ["both", "合起来"]] as [View, string][]).map(([k, label]) => (
+          {([["mine", tr("本命（一生不变）", "Personal (for life)")], ["star", tr("今年飞星", "This year")], ["both", tr("合起来", "Combined")]] as [View, string][]).map(([k, label]) => (
             <button key={k} type="button" onClick={() => setViewSel(k)}
               className={"text-xs rounded-full px-3 py-1 border " + (view === k ? "border-gold bg-gold/10 text-gold font-semibold" : "border-black/10 dark:border-white/10 opacity-70 hover:opacity-100")}>
               {label}
@@ -379,30 +474,41 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
       </div>
       {me && (
         <div className="flex flex-wrap justify-center gap-3 text-[11px] opacity-70 mt-2">
-          <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-jade/70 mr-1" />吉</span>
-          <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-seal/70 mr-1" />凶</span>
-          <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-gold mr-1" />今年引动＝今年特别有感应</span>
+          <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-jade/70 mr-1" />{tr("吉", "Good")}</span>
+          <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-seal/70 mr-1" />{tr("凶", "Bad")}</span>
+          <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-gold mr-1" />{tr("今年引动＝今年特别有感应", "Active = felt most strongly this year")}</span>
         </div>
       )}
       {selPlain}
       <div className="grid gap-2 mt-3 text-sm">
         {goodList.length > 0 && (
           <div className="rounded-lg p-3 bg-jade/5">
-            <p className="font-medium text-jade dark:text-jadeDark mb-1">今年对{who}最好用</p>
+            <p className="font-medium text-jade dark:text-jadeDark mb-1">{tr(`今年对${who}最好用`, `Best for ${who} this year`)}</p>
             <ul className="list-disc pl-5 space-y-0.5">
-              {goodList.map((p) => <li key={p}>{DIR[p]}：{why(p)} → {LABEL_USE[mineOf(p)!.label]}。</li>)}
+              {goodList.map((p) => <li key={p}>{isEn ? `${D(DIR[p])}: ${why(p)}. ${useOf(mineOf(p)!.label).replace(/^./, (c) => c.toUpperCase())}.` : `${DIR[p]}：${why(p)} → ${LABEL_USE[mineOf(p)!.label]}。`}</li>)}
             </ul>
           </div>
         )}
         {badList.length > 0 && (
           <div className="rounded-lg p-3 bg-seal/5">
-            <p className="font-medium text-seal mb-1">今年对{who}要小心</p>
+            <p className="font-medium text-seal mb-1">{tr(`今年对${who}要小心`, `Be careful with these, ${who === "you" ? "this year" : `${who}, this year`}`)}</p>
             <ul className="list-disc pl-5 space-y-0.5">
-              {badList.map((p) => <li key={p}>{DIR[p]}：{why(p)} → {vOf(p)!.tone === "worst" ? "少睡、少坐，不要放重要的东西。" : vOf(p)!.text.replace("，", "；") + "。"}</li>)}
+              {badList.map((p) => <li key={p}>{isEn ? `${D(DIR[p])}: ${why(p)}. ${vOf(p)!.tone === "worst" ? "Sleep and sit here as little as you can, and don't keep important things here." : vOf(p)!.text + "."}` : `${DIR[p]}：${why(p)} → ${vOf(p)!.tone === "worst" ? "少睡、少坐，不要放重要的东西。" : vOf(p)!.text.replace("，", "；") + "。"}`}</li>)}
             </ul>
           </div>
         )}
         <div className="rounded-lg p-3 bg-black/[0.03] dark:bg-white/[0.04]">
+          {isEn && (<>
+          <p className="font-medium mb-1">Renovation and building work (the same for everyone)</p>
+          <p>
+            <span className="text-seal">Don't start the work in these directions: </span>
+            {avoid.map((p) => `${D(DIR[p])} (${[...new Set((marks[p] ?? []).filter((x) => x.bad).map((x) => noNum(x.label)))].join(", ")})`).join("; ")}.
+            {avoid.some((p) => badCount(p) >= 2) && <> Take most care where several bad influences pile up: {avoid.filter((p) => badCount(p) >= 2).map((p) => D(DIR[p])).join(", ")}, especially if elderly people live with you.</>}
+          </p>
+          {start.length > 0 && <p className="mt-1"><span className="text-jade dark:text-jadeDark">Good places to start: </span>{start.map((g) => `${dirEn(g.dir)} (star ${g.number})`).join(", ")}.</p>}
+          <p className="text-xs opacity-70 mt-1">It's not that the whole direction is off-limits; just don't make it the first place you knock or drill. Water features for wealth aren't affected.</p>
+          </>)}
+          {!isEn && (<>
           <p className="font-medium mb-1">装修、动土（每个人都一样）</p>
           <p>
             <span className="text-seal">不要从这些方位开始敲：</span>
@@ -411,10 +517,11 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
           </p>
           {start.length > 0 && <p className="mt-1"><span className="text-jade dark:text-jadeDark">可以从这里开始：</span>{start.map((g) => `${g.dir}（${g.number}号星）`).join("、")}。</p>}
           <p className="text-xs opacity-70 mt-1">不是整个方位都不能动，而是不要从那里开始敲；只用水催财不受影响。</p>
+          </>)}
         </div>
       </div>
       <p className="text-[10px] opacity-50 mt-2">
-        术语：{fs.centerName}入中・太岁{r.taiSui.branch}・岁破{r.suiPo.branch}・三煞{r.sanSha.jie}{r.sanSha.zai}{r.sanSha.sui}・戊己都天{r.wuJiDuTian.wu}{r.wuJiDuTian.jia}{r.wuJiDuTian.ji}・力士{r.liShi.dir}・蚕室{r.canShi.dir}・博士{r.boShi.dir}・奏书{r.zouShu.dir}
+        {tr("术语：", "Terms: ")}{fs.centerName}入中・太岁{r.taiSui.branch}・岁破{r.suiPo.branch}・三煞{r.sanSha.jie}{r.sanSha.zai}{r.sanSha.sui}・戊己都天{r.wuJiDuTian.wu}{r.wuJiDuTian.jia}{r.wuJiDuTian.ji}・力士{r.liShi.dir}・蚕室{r.canShi.dir}・博士{r.boShi.dir}・奏书{r.zouShu.dir}
         {me && "・格子评语＝八宅吉凶 × 飞星吉凶 × 神煞（本站综合）・今年引动＝八宅应期"}
       </p>
     </div>
@@ -425,8 +532,22 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
 function TaiSuiCard({ r, n }: { r: YearOverviewResponse; n: number }) {
   return simplify(
     <div className={CARD}>
-      <StepHead n={n} title="今年的太岁" sub="每个人都一样的一般资料。" />
-      <p className="text-sm font-medium mb-2 c-only">今年的太岁（一般资料）</p>
+      <StepHead n={n} title={tr("今年的太岁", "This year's Tai Sui")} sub={tr("每个人都一样的一般资料。", "General information, the same for everyone.")} />
+      <p className="text-sm font-medium mb-2 c-only">{tr("今年的太岁（一般资料）", "This year's Tai Sui (general)")}</p>
+      {isEn && (
+      <div className="text-sm space-y-2">
+        <p>The Tai Sui, the year's ruling star, sits in the {dirEn(r.taiSui.dir)}. Opposite it, the {dirEn(r.suiPo.dir)} is the "Year Breaker" ({MARK_MEANING_EN["Year Breaker"]}), and the "Three Killings" ({MARK_MEANING_EN["Three Killings"]}) sit in the {dirEn(r.sanSha.dir)}. Avoid starting building work in these directions this year.</p>
+        <div>
+          <span className="text-[11px] px-1.5 py-0.5 rounded bg-gold/15 text-gold">General: may not apply to you</span>
+          <p className="mt-1">
+            People born in these years are in a strong clash with the Tai Sui this year, which tends to bring more ups and downs, so take things carefully:{" "}
+            {r.zhongTaiSui.map((z) => `born in ${z.years.join(" or ")}`).join("; ")}.
+          </p>
+          <p className="text-xs opacity-70 mt-1">Whether the Tai Sui affects you personally depends on your whole chart, not just your birth year. See "This year for you" above, or look it up in Full Reading.</p>
+        </div>
+      </div>
+      )}
+      {!isEn && (
       <div className="text-sm space-y-2">
         <p>太岁在{r.taiSui.dir}，对面的{r.suiPo.dir}是岁破，三煞在{r.sanSha.dir}方：这几个方位今年不宜动土。</p>
         <div>
@@ -438,8 +559,9 @@ function TaiSuiCard({ r, n }: { r: YearOverviewResponse; n: number }) {
           <p className="text-xs opacity-70 mt-1">自己有没有犯太岁（连月柱、日柱、时柱一起看），看上面「今年对你」；没选人的话到「八字全解」查。</p>
         </div>
       </div>
+      )}
       <p className="text-[10px] opacity-50 mt-2">
-        术语：立春八字 {r.liChunChart.year} {r.liChunChart.month} {r.liChunChart.day} {r.liChunChart.hour}・年柱伏吟、反吟（{r.zhongTaiSui.map((z) => z.ganzhi).join("、")}）＝重太岁
+        {tr("术语：", "Terms: ")}立春八字 {r.liChunChart.year} {r.liChunChart.month} {r.liChunChart.day} {r.liChunChart.hour}・年柱伏吟、反吟（{r.zhongTaiSui.map((z) => z.ganzhi).join("、")}）＝重太岁
       </p>
     </div>
   );
@@ -460,6 +582,8 @@ function SceneCard({ r, n }: { r: YearOverviewResponse; n: number }) {
     ["小腿", nu.shin, `立春日支${r.chunNiu.liChunDay[1]}`],
     ["蹄", nu.hoof, "立春日纳音"],
   ];
+  const PART_EN: Record<string, string> = { 头: "Head", 身: "Body", 肚: "Belly", 角耳尾: "Horns, ears, tail", 小腿: "Legs", 蹄: "Hooves" };
+  const COLOUR_WORD_EN: Record<string, string> = { 青: "green", 紅: "red", 黃: "yellow", 白: "white", 黑: "black" };
   const row = (k: string, body: ReactNode) => (
     <div className="flex gap-3 py-2 border-t border-dashed border-black/10 dark:border-white/10 first:border-t-0">
       <div className="w-12 shrink-0 text-xs opacity-60 pt-0.5">{k}</div>
@@ -468,53 +592,62 @@ function SceneCard({ r, n }: { r: YearOverviewResponse; n: number }) {
   );
   return simplify(
     <div className={CARD}>
-      <StepHead n={n} title="年景：天气、运色、收成、节令" sub="通书对这一年大环境的说法，每个人都一样。" />
-      <p className="text-sm font-medium mb-2 c-only">年景：天气、运色、收成、节令</p>
-      {row("天气", <>
-        今年{r.yunQi.element}运{r.yunQi.excess ? "太过" : "不及"}，{r.yunQi.strong}气偏旺；上半年{QI_PLAIN[r.yunQi.siTian]}，下半年{QI_PLAIN[r.yunQi.zaiQuan]}。
-        <p className="text-[10px] opacity-50 mt-1">术语：{r.yunQi.ji}・{r.yunQi.siTian}司天・{r.yunQi.zaiQuan}在泉</p>
+      <StepHead n={n} title={tr("年景：天气、运色、收成、节令", "The year's outlook: weather, omens, harvest, dates")} sub={tr("通书对这一年大环境的说法，每个人都一样。", "What the traditional almanac says about the year as a whole. The same for everyone.")} />
+      <p className="text-sm font-medium mb-2 c-only">{tr("年景：天气、运色、收成、节令", "The year's outlook: weather, omens, harvest, dates")}</p>
+      {row(tr("天气", "Weather"), <>
+        {isEn
+          ? `${ELEMENT_EN[r.yunQi.element]} energy is ${r.yunQi.excess ? "in excess" : "on the weak side"} this year, which lets ${ELEMENT_EN[r.yunQi.strong]} energy dominate. The first half of the year runs ${QI_PLAIN_EN[r.yunQi.siTian]}, the second half ${QI_PLAIN_EN[r.yunQi.zaiQuan]}.`
+          : `今年${r.yunQi.element}运${r.yunQi.excess ? "太过" : "不及"}，${r.yunQi.strong}气偏旺；上半年${QI_PLAIN[r.yunQi.siTian]}，下半年${QI_PLAIN[r.yunQi.zaiQuan]}。`}
+        <p className="text-[10px] opacity-50 mt-1">{tr("术语：", "Terms: ")}{r.yunQi.ji}・{r.yunQi.siTian}司天・{r.yunQi.zaiQuan}在泉</p>
       </>)}
-      {row("运色", <>
+      {row(tr("运色", "Omens"), <>
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {parts.map(([k, c]) => (
             <span key={k} className="flex items-center gap-1">
               <span className={"w-3.5 h-3.5 rounded-sm inline-block " + (COLOUR_CLS[c] ?? "")} />
-              牛{k}{c}<span className="text-xs opacity-60">（{EL_OF_COLOUR[c]}）</span>
+              {isEn ? <>{PART_EN[k]}: {COLOUR_WORD_EN[c] ?? c}<span className="text-xs opacity-60"> ({ELEMENT_EN[EL_OF_COLOUR[c]] ?? ""})</span></> : <>牛{k}{c}<span className="text-xs opacity-60">（{EL_OF_COLOUR[c]}）</span></>}
             </span>
           ))}
         </div>
-        <p className="mt-1">
+        {isEn && <p className="mt-1">These are the colours of this year's traditional Spring Ox figure. Each part's colour comes from the year's elements, and folk custom reads them as hints about the farming year and the weather. The AI button below explains them.</p>}
+        <p className={"mt-1" + (isEn ? " hidden" : "")}>
           春牛{nu.mouth.replace("牛", "")}、{nu.tail.replace("牛", "")}；芒神是{m.age.replace("像", "")}的样子，{m.clothes}，{m.place.replace("與牛並立於牛", "和牛并排站在")}。
         </p>
         <p className="text-[10px] opacity-50 mt-1">
-          术语：{parts.map(([k, c, w]) => `牛${k}${c}（${w}）`).join("・")}・{nu.size}・{nu.rope}・{nu.board}・芒神{m.size}、{m.hair}{m.anEr ? `、${m.anEr}` : ""}、{m.shoes}、{m.whip}
+          {tr("术语：", "Terms: ")}{parts.map(([k, c, w]) => `牛${k}${c}（${w}）`).join("・")}・{nu.size}・{nu.rope}・{nu.board}・芒神{m.size}、{m.hair}{m.anEr ? `、${m.anEr}` : ""}、{m.shoes}、{m.whip}
         </p>
       </>)}
-      {row("收成", r.diMuJing ? (
+      {row(tr("收成", "Harvest"), r.diMuJing ? (
         <>
-          <p>《地母经》（古书对今年收成的说法）：「{r.diMuJing.bu.join("")}」</p>
+          {isEn
+            ? <p>The <i>Di Mu Jing</i>, an old verse almanac, gives a prediction for this year's harvest. The original Chinese is below; the AI button explains it in plain English.</p>
+            : <p>《地母经》（古书对今年收成的说法）：「{r.diMuJing.bu.join("")}」</p>}
           <details className="mt-1">
-            <summary className="cursor-pointer text-gold text-xs">看全文</summary>
+            <summary className="cursor-pointer text-gold text-xs">{tr("看全文", "Show the original text")}</summary>
             <div className="mt-1 leading-relaxed">
               {r.diMuJing.poem.map((l) => <p key={l}>{l}</p>)}
               <p className="mt-1 text-xs opacity-80">卜曰：{r.diMuJing.bu.join("")}</p>
             </div>
           </details>
         </>
-      ) : <span className="opacity-70">今年的《地母经》还没收录。</span>)}
-      {row("节令", <>
+      ) : <span className="opacity-70">{tr("今年的《地母经》还没收录。", "This year's harvest verse hasn't been added yet.")}</span>)}
+      {row(tr("节令", "Dates"), <>
         <div className="space-y-0.5">
           {r.dates.map((d) => (
             <p key={d.name}>
+              {isEn ? <>
+                <span className="tabular-nums">{new Date(d.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>　{DATE_PLAIN_EN[d.name] ?? d.name}
+              </> : <>
               <span className="tabular-nums">{+d.date.slice(5, 7)}月{+d.date.slice(8, 10)}日</span>
               <span className="text-xs opacity-60">（农历{d.lunar}）</span>　{DATE_PLAIN[d.name] ?? d.name}
+              </>}
             </p>
           ))}
         </div>
-        <p className="text-[10px] opacity-50 mt-1">术语：{r.dates.map((d) => `${d.name}${d.ganzhi}`).join("・")}・{r.almanac.join("・")}</p>
+        <p className="text-[10px] opacity-50 mt-1">{tr("术语：", "Terms: ")}{r.dates.map((d) => `${d.name}${d.ganzhi}`).join("・")}・{r.almanac.join("・")}</p>
       </>)}
       <div className="mt-3">
-        <AiReading year={r.year} part="folk" title="AI：春牛、芒神、地母经、六畜耕种的白话意思" inline />
+        <AiReading year={r.year} part="folk" title={tr("AI：春牛、芒神、地母经、六畜耕种的白话意思", "AI explains the Spring Ox, the harvest verse and the other folk omens")} inline />
       </div>
     </div>
   );
@@ -534,7 +667,7 @@ function AiReading({ year, part, memberId, n, title, sub, inline }: { year: numb
     try {
       setRes(await getYearReading(year, part, memberId));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "暂时无法产生");
+      setErr(e instanceof Error ? e.message : tr("暂时无法产生", "Not available right now. Please try again later."));
     } finally {
       setBusy(false);
     }
@@ -543,13 +676,13 @@ function AiReading({ year, part, memberId, n, title, sub, inline }: { year: numb
     <>
       {!res && (
         <button type="button" onClick={go} disabled={busy} className="text-sm px-3 py-1.5 rounded-lg border border-gold/50 text-gold disabled:opacity-50">
-          {busy ? "AI 正在写，约需 20–40 秒…" : `✨ ${title}`}
+          {busy ? tr("AI 正在写，约需 20–40 秒…", "The AI is writing, about 20–40 seconds…") : `✨ ${title}`}
         </button>
       )}
       {err && <p className="text-sm text-seal mt-2">{err}</p>}
       {res && <div className="text-sm leading-relaxed whitespace-pre-wrap">{res.text.replace(/\*\*/g, "").replace(/^#+\s*/gm, "")}</div>}
       {res && res.citations.length > 0 && (
-        <p className="text-[10px] opacity-50 mt-2">参考：{res.citations.map((c) => `${c.course}${c.program ? "・" + c.program : ""}${c.locator ? "・" + c.locator : ""}`).join("；")}</p>
+        <p className="text-[10px] opacity-50 mt-2">{tr("参考：", "Sources: ")}{res.citations.map((c) => `${c.course}${c.program ? "・" + c.program : ""}${c.locator ? "・" + c.locator : ""}`).join("；")}</p>
       )}
     </>
   );

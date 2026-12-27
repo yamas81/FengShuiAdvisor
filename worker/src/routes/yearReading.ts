@@ -17,6 +17,7 @@ import { currentLiuNianYear } from "../lib/liuNian";
 import { personYear, type PersonYear } from "../lib/personContext";
 import { generateWithQwen, retrieveChunks, type RetrievedChunk } from "../lib/ragGenerate";
 import { memberBirthOrder } from "../lib/baziChart";
+import { ENGLISH_ANSWER, L, langOf } from "../lib/lang";
 
 type Part = "world" | "folk" | "personal";
 const PARTS: Part[] = ["world", "folk", "personal"];
@@ -119,7 +120,7 @@ export async function handleYearReading(c: Context<{ Bindings: Bindings }>) {
   }
 
   try {
-    const text = await generateWithQwen(c, system, user, 2200);
+    const text = await generateWithQwen(c, system + (langOf(c) === "en" ? ENGLISH_ANSWER + " Length: about 400-500 English words." : ""), user, 2200);
     if (!text.trim()) throw new Error("empty");
     return c.json({
       year,

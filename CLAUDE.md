@@ -274,6 +274,15 @@ every session.
   四柱 table (天干 above 地支; the full 八字全解 table was too much there, owner); preview
   `Docs/previews/bazi_new_layout_2026-12-20.html`); classic must stay unchanged and 新版 must fit phones. New colour classes must look right in both; preview
   `Docs/previews/theme_dark_green_2026-12-20.html`.
+- **中文 / English (owner 2026-12-28, for the public launch):** every screen string is written as `tr("中文", "English")`
+  (`portal/src/lib/i18n.ts`; switch = 「EN / 中文」 button, localStorage `zgc_lang`, reloads the page). **The English must read
+  naturally, not word for word** (owner): say what it means in everyday words; terms via `lib/glossary.ts` (portal) and
+  `worker/src/lib/glossary.ts` (worker), e.g. 用神 = "helpful element", 生氣 = "Prosperity". Owner-set terms (2026-12-28): 命卦 = "Life Destiny"
+  (never "life gua"), 禍害 = "Harmful", 六煞 = "Disputes & Entanglements", 三煞 = Three Killings "(theft, disaster, injury,
+  financial loss)", 歲破 = Year Breaker "(wealth loss, obstacles, illness)". 「術語」 lines stay Chinese under a
+  "Terms:" label. Requests carry `X-Lang`; the worker reads it with `langOf(c)` (`lib/lang.ts`) and AI prompts append
+  `ENGLISH_ANSWER`. Any new screen text or worker sentence needs both languages. Done so far: app frame, login, 家庭成员,
+  问答 (+ home card), 流年总覽. Still Chinese: 八字全解, 每日通勝, 個人吉方, 擇日 (next, in that priority), then the rest.
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).
 - **Explanations for members must be 白話** (owner): say what a result means *for this person's

@@ -19,6 +19,7 @@ import { Solar } from "lunar-javascript";
 import { generateWithQwen } from "../lib/ragGenerate";
 import { personalityTypes } from "../lib/wuxingScore";
 import { CAREER_ARCHETYPE_BY_GOD } from "../lib/wealthBazi";
+import { ENGLISH_ANSWER, L, langOf } from "../lib/lang";
 
 // Owner (2026-12-05): 白話詳解 is offered per page SECTION (① 我是誰 / ② 時機 / ③ 人生各領域), explaining
 // everything shown in that section. The single-topic modes are kept for the API but unused by the portal.
@@ -195,11 +196,13 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     `\n\n${question[topic]}`;
 
   try {
-    const text = (await generateWithQwen(c, systemPrompt(isSection ? "900 至 1500" : "400 至 700"), userPrompt, isSection ? 4096 : 2048)).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-    if (!text) return c.json({ error: "AI 暫時沒有回應，請稍後再試" }, 502);
+    const en = langOf(c) === "en";
+    const text = (await generateWithQwen(c, systemPrompt(isSection ? "900 至 1500" : "400 至 700") + (en ? ENGLISH_ANSWER + `
+Length: about ${isSection ? "500-800" : "250-400"} English words.` : ""), userPrompt, isSection ? 4096 : 2048)).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if (!text) return c.json({ error: L(langOf(c), "AI 暫時沒有回應，請稍後再試", "The AI didn't respond. Please try again in a moment.") }, 502);
     return c.json({ topic, text });
   } catch (err) {
     console.error("bazi-explain AI failed", err);
-    return c.json({ error: "AI 詳解暫時無法使用，請稍後再試" }, 502);
+    return c.json({ error: L(langOf(c), "AI 詳解暫時無法使用，請稍後再試", "The plain-English explanation isn't available right now. Please try again later.") }, 502);
   }
 }

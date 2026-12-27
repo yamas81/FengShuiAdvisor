@@ -13,6 +13,8 @@ import {
   type FamilyMember,
 } from "../lib/api";
 import { simplify } from "../lib/simplify";
+import { isEn, tr } from "../lib/i18n";
+import { COLOUR_EN, ELEMENT_EN } from "../lib/glossary";
 
 // 问答 for a person (owner 2026-12-23, preview Docs/previews/chat_personal_2026-12-23.html): 「为谁问」 chips
 // (default = the member marked 「这是我」, else the first), a 「今天给你」 card and chart-based suggested questions
@@ -24,10 +26,10 @@ const COLOUR_WORD: Record<string, string> = { 木: "绿", 火: "红", 土: "黄"
 const PERSONAL_MARK = /【(?:对你来说|對你來說)】/;
 // Tool buttons under an answer, by keywords in the question and answer.
 const TOOL_LINKS: { tab: ToolTab; label: string; re: RegExp }[] = [
-  { tab: "personal-directions", label: "看个人吉方", re: /方位|方向|朝|坐向|床|书桌|書桌|沙发|沙發|大门|大門|飞星|飛星|五黄|五黃|二黑|吉方|凶方|命卦/ },
-  { tab: "bazi-comprehensive", label: "看八字全解", re: /流年|大运|大運|太岁|太歲|运势|運勢|财库|財庫|用神|身强|身強|身弱|事业|事業|工作|求财|求財|五行人格/ },
-  { tab: "daily-calendar", label: "看每日通胜", re: /今天|今日|明天|每日|颜色|顏色|穿/ },
-  { tab: "date-selection", label: "去择日", re: /择日|擇日|搬家|入伙|入伙|开市|開市|安床|吉日|日子/ },
+  { tab: "personal-directions", label: tr("看个人吉方", "See your best directions"), re: /方位|方向|朝|坐向|床|书桌|書桌|沙发|沙發|大门|大門|飞星|飛星|五黄|五黃|二黑|吉方|凶方|命卦|direction|facing|\bbed\b|desk|sofa|front door|flying star/i },
+  { tab: "bazi-comprehensive", label: tr("看八字全解", "See your full reading"), re: /流年|大运|大運|太岁|太歲|运势|運勢|财库|財庫|用神|身强|身強|身弱|事业|事業|工作|求财|求財|五行人格|this year|luck|career|\bjob\b|money|wealth|personality/i },
+  { tab: "daily-calendar", label: tr("看每日通胜", "See today's guide"), re: /今天|今日|明天|每日|颜色|顏色|穿|today|tomorrow|colou?r|wear/i },
+  { tab: "date-selection", label: tr("去择日", "Pick a date"), re: /择日|擇日|搬家|入伙|入伙|开市|開市|安床|吉日|日子|move house|moving|good day|open(ing)? a (shop|business)|which date/i },
 ];
 
 interface Message {
@@ -40,19 +42,19 @@ interface Message {
 function relativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return "刚刚";
-  if (mins < 60) return `${mins} 分钟前`;
+  if (mins < 1) return tr("刚刚", "just now");
+  if (mins < 60) return tr(`${mins} 分钟前`, `${mins} min ago`);
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return tr(`${hours} 小时前`, `${hours} h ago`);
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} 天前`;
+  if (days < 7) return tr(`${days} 天前`, days === 1 ? "yesterday" : `${days} days ago`);
   return new Date(iso).toLocaleDateString();
 }
 
 function PersonalBox({ text }: { text: string }) {
   return simplify(
     <div className="mt-3 rounded-lg border border-jade/35 bg-jade/5 px-3 py-2.5">
-      <p className="text-xs font-semibold text-jade dark:text-jadeDark mb-1">对你来说</p>
+      <p className="text-xs font-semibold text-jade dark:text-jadeDark mb-1">{tr("对你来说", "For you")}</p>
       <p className="whitespace-pre-wrap text-sm leading-relaxed">{text}</p>
     </div>
   );
@@ -66,46 +68,46 @@ function ChatHomeView({ home, name, onAsk, onOpenTool, canOpen = () => true }: {
   const tile = "text-left rounded-xl p-3 bg-paper/70 dark:bg-ink/50 border border-black/10 dark:border-white/10 hover:border-gold/70 min-w-0";
   return simplify(
     <div className="max-w-2xl mx-auto">
-      <p className="text-lg md:text-xl font-bold mt-1">{name}，{t.dayGood === false ? "今天宜低调守成" : t.dayGood ? "今天有助力，可以主动一点" : "今天平平，按部就班就好"}</p>
-      <p className="text-xs opacity-60 mb-4">{t.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, "$1月$2日")} · 以下按{name}的八字和命卦算出</p>
+      <p className="text-lg md:text-xl font-bold mt-1">{tr(`${name}，`, `${name}, `)}{t.dayGood === false ? tr("今天宜低调守成", "keep a low profile today") : t.dayGood ? tr("今天有助力，可以主动一点", "today is on your side, so take the lead") : tr("今天平平，按部就班就好", "an ordinary day: just keep to your plans")}</p>
+      <p className="text-xs opacity-60 mb-4">{tr(t.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, "$1月$2日"), new Date(t.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }))} · {tr(`以下按${name}的八字和命卦算出`, `worked out from ${name}'s birth chart`)}</p>
       <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-xl p-4 g-step">
-        <p className="text-[11px] tracking-widest opacity-60 font-semibold mb-2.5">今天给你</p>
+        <p className="text-[11px] tracking-widest opacity-60 font-semibold mb-2.5">{tr("今天给你", "Today for you")}</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
           <button className={tile} onClick={() => go("daily-calendar")}>
-            <span className="block text-[11px] opacity-60">今天对你</span>
+            <span className="block text-[11px] opacity-60">{tr("今天对你", "Your day")}</span>
             <span className={"block text-base font-bold my-0.5 " + (t.dayGood === false ? "text-seal" : t.dayGood ? "text-jade dark:text-jadeDark" : "")}>{t.dayLabel}</span>
             <span className="block text-[11px] opacity-60 leading-snug">{t.dayWhy}</span>
-            {link("daily-calendar", "每日通胜")}
+            {link("daily-calendar", tr("每日通胜", "Daily guide"))}
           </button>
           <button className={tile} onClick={() => go("bazi-comprehensive")}>
-            <span className="block text-[11px] opacity-60">你的幸运色</span>
+            <span className="block text-[11px] opacity-60">{tr("你的幸运色", "Your lucky colours")}</span>
             <span className="block text-base font-bold my-0.5">
               {t.useful.map((e) => <i key={e} className="inline-block w-3 h-3 rounded-sm mr-1 align-[-1px] border border-black/20 dark:border-white/30" style={{ background: SWATCH[e] }} />)}
-              {t.useful.map((e) => COLOUR_WORD[e]).join("・")}
+              {t.useful.map((e) => (isEn ? COLOUR_EN[e] : COLOUR_WORD[e])).join(isEn ? ", " : "・")}
             </span>
-            <span className="block text-[11px] opacity-60 leading-snug">来自你的用神 {t.useful.join("、")}</span>
-            {link("bazi-comprehensive", "八字全解")}
+            <span className="block text-[11px] opacity-60 leading-snug">{tr(`来自你的用神 ${t.useful.join("、")}`, `from the elements that help you most: ${t.useful.map((e) => ELEMENT_EN[e] ?? e).join(", ")}`)}</span>
+            {link("bazi-comprehensive", tr("八字全解", "Full reading"))}
           </button>
           <button className={tile} onClick={() => go("personal-directions")}>
-            <span className="block text-[11px] opacity-60">最吉方</span>
+            <span className="block text-[11px] opacity-60">{tr("最吉方", "Your best direction")}</span>
             <span className="block text-base font-bold my-0.5 text-jade dark:text-jadeDark">{t.bestDir}</span>
-            <span className="block text-[11px] opacity-60 leading-snug">你是{t.guaName}，一生不变</span>
-            {link("personal-directions", "个人吉方")}
+            <span className="block text-[11px] opacity-60 leading-snug">{tr(`你是${t.guaName}，一生不变`, `${t.guaName}, for life`)}</span>
+            {link("personal-directions", tr("个人吉方", "Best directions"))}
           </button>
           <button className={tile} onClick={() => go("personal-directions")}>
-            <span className="block text-[11px] opacity-60">{t.year} 年</span>
-            <span className="block text-base font-bold my-0.5">中宫 {t.centerName}</span>
-            <span className="block text-[11px] opacity-60 leading-snug">五黄在{t.badStarDir}，今年少在那里久待</span>
-            {link("personal-directions", "流年飞星")}
+            <span className="block text-[11px] opacity-60">{tr(`${t.year} 年`, `In ${t.year}`)}</span>
+            <span className="block text-base font-bold my-0.5">{tr(`中宫 ${t.centerName}`, `Centre star: ${t.centerName}`)}</span>
+            <span className="block text-[11px] opacity-60 leading-snug">{tr(`五黄在${t.badStarDir}，今年少在那里久待`, `The bad-luck star sits in the ${t.badStarDir} this year, so don't linger there`)}</span>
+            {link("personal-directions", tr("流年飞星", "This year's stars"))}
           </button>
         </div>
       </div>
-      <p className="text-[11px] tracking-widest opacity-60 font-semibold mt-5 mb-2.5">根据{name}的命盘，你可能想问</p>
+      <p className="text-[11px] tracking-widest opacity-60 font-semibold mt-5 mb-2.5">{tr(`根据${name}的命盘，你可能想问`, `Questions you might ask, based on ${name}'s chart`)}</p>
       <div className="grid md:grid-cols-2 gap-2.5">
         {home.suggestions.map((s) => (
           <button key={s.q} onClick={() => onAsk(s.q)} className="text-left rounded-xl px-3.5 py-3 bg-white dark:bg-panel border border-black/10 dark:border-white/10 hover:border-gold/70">
             <span className="block text-sm font-semibold mb-1">{s.q}</span>
-            <span className="block text-[11px] opacity-70 leading-snug"><span className="text-gold">为什么问：</span>{s.why}</span>
+            <span className="block text-[11px] opacity-70 leading-snug"><span className="text-gold">{tr("为什么问：", "Why: ")}</span>{s.why}</span>
           </button>
         ))}
       </div>
@@ -113,14 +115,16 @@ function ChatHomeView({ home, name, onAsk, onOpenTool, canOpen = () => true }: {
   );
 }
 
-const GENERAL_SUGGESTIONS = ["沙发要靠墙吗？", "什么是伏吟、反吟？", "大门正对楼梯怎么化解？", "今年五黄二黑在哪个方位？"];
+const GENERAL_SUGGESTIONS = isEn
+  ? ["Should the sofa have a wall behind it?", "What do 'Fu Yin' and 'Fan Yin' mean in a chart?", "My front door faces a staircase. What can I do?", "Where are this year's bad-luck stars?"]
+  : ["沙发要靠墙吗？", "什么是伏吟、反吟？", "大门正对楼梯怎么化解？", "今年五黄二黑在哪个方位？"];
 
 function GeneralHome({ onAsk, hasMembers }: { onAsk: (q: string) => void; hasMembers: boolean }) {
   return simplify(
     <div className="max-w-2xl mx-auto">
-      <p className="text-lg md:text-xl font-bold mt-1">有什么想问的？</p>
+      <p className="text-lg md:text-xl font-bold mt-1">{tr("有什么想问的？", "What would you like to ask?")}</p>
       <p className="text-xs opacity-60 mb-4">
-        {hasMembers ? "一般问题不会用到任何人的生辰。想要针对某人的回答，上面选他就好。" : "到「家庭成员」加入你的生辰并标「这是我」，这里就会出现你今天的提醒和为你算的问题。"}
+        {hasMembers ? tr("一般问题不会用到任何人的生辰。想要针对某人的回答，上面选他就好。", "General questions don't use anyone's birth details. For an answer about a particular person, pick them above.") : tr("到「家庭成员」加入你的生辰并标「这是我」，这里就会出现你今天的提醒和为你算的问题。", "Add your birth details under My People and mark them 'This is me'. You'll then see a daily note here, plus questions worked out for you.")}
       </p>
       <div className="grid md:grid-cols-2 gap-2.5">
         {GENERAL_SUGGESTIONS.map((q) => (
@@ -193,7 +197,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
       const detail = await getChatThread(id);
       setMessages(detail.messages);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "载入对话失败");
+      setError(e instanceof Error ? e.message : tr("载入对话失败", "Couldn't load this conversation."));
     }
   }
 
@@ -217,7 +221,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
         ...m,
         {
           role: "assistant",
-          text: res.answer ?? res.note ?? "（没有找到相关内容）",
+          text: res.answer ?? res.note ?? tr("（没有找到相关内容）", "(Nothing relevant found.)"),
           citations: res.citations,
           note: res.note,
         },
@@ -225,7 +229,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
       if (res.thread_id !== threadId) setThreadId(res.thread_id);
       refreshThreads();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "请求失败");
+      setError(e instanceof Error ? e.message : tr("请求失败", "Something went wrong. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -244,13 +248,13 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
 
   async function removeThread(id: number, e: React.MouseEvent) {
     e.stopPropagation();
-    if (!confirm("删除这个对话？此操作无法复原。")) return;
+    if (!confirm(tr("删除这个对话？此操作无法复原。", "Delete this conversation? This can't be undone."))) return;
     try {
       await deleteChatThread(id);
       if (threadId === id) startNewThread();
       refreshThreads();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "删除失败");
+      setError(err instanceof Error ? err.message : tr("删除失败", "Couldn't delete. Please try again."));
     }
   }
 
@@ -303,21 +307,21 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
         <button
           onClick={(e) => toggleBookmark(t, e)}
           className={"shrink-0 text-xs " + (t.bookmarked ? "opacity-100" : "opacity-40 md:opacity-0 md:group-hover:opacity-40 hover:!opacity-100")}
-          title="收藏"
+          title={tr("收藏", "Bookmark")}
         >
           {t.bookmarked ? "★" : "☆"}
         </button>
         <button
           onClick={(e) => startRename(t, e)}
           className="shrink-0 text-xs px-1 opacity-40 md:opacity-0 md:group-hover:opacity-40 hover:!opacity-100"
-          title="重新命名"
+          title={tr("重新命名", "Rename")}
         >
           ✎
         </button>
         <button
           onClick={(e) => removeThread(t.id, e)}
           className="shrink-0 text-xs px-1 opacity-40 md:opacity-0 md:group-hover:opacity-40 hover:!opacity-100 hover:!text-seal"
-          title="删除"
+          title={tr("删除", "Delete")}
         >
           ✕
         </button>
@@ -328,14 +332,14 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
   const threadList = (
     <>
         {threadsLoading ? (
-          <p className="text-xs opacity-50 px-2">载入中…</p>
+          <p className="text-xs opacity-50 px-2">{tr("载入中…", "Loading…")}</p>
         ) : threads.length === 0 ? (
-          <p className="text-xs opacity-50 px-2">还没有对话记录</p>
+          <p className="text-xs opacity-50 px-2">{tr("还没有对话记录", "No conversations yet")}</p>
         ) : (
           <div className="space-y-3">
             {bookmarked.length > 0 && (
               <div>
-                <p className="text-[11px] opacity-50 px-2.5 mb-1">已收藏</p>
+                <p className="text-[11px] opacity-50 px-2.5 mb-1">{tr("已收藏", "Bookmarked")}</p>
                 <div className="space-y-0.5">
                   {bookmarked.map((t) => (
                     <ThreadRow key={t.id} t={t} />
@@ -345,7 +349,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
             )}
             {recent.length > 0 && (
               <div>
-                <p className="text-[11px] opacity-50 px-2.5 mb-1">最近</p>
+                <p className="text-[11px] opacity-50 px-2.5 mb-1">{tr("最近", "Recent")}</p>
                 <div className="space-y-0.5">
                   {recent.map((t) => (
                     <ThreadRow key={t.id} t={t} />
@@ -365,7 +369,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
           onClick={startNewThread}
           className="mx-1 mb-3 text-sm bg-seal text-white rounded-lg py-2 font-medium"
         >
-          ＋ 新对话
+          {tr("＋ 新对话", "＋ New chat")}
         </button>
         {threadList}
       </div>
@@ -374,13 +378,13 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
         {/* Phone bar: new chat + history toggle */}
         <div className="md:hidden flex items-center gap-2 px-3 py-2 border-b border-black/10 dark:border-white/10">
           <button onClick={startNewThread} className="text-sm bg-seal text-white rounded-lg px-3 py-1.5 font-medium">
-            ＋ 新对话
+            {tr("＋ 新对话", "＋ New chat")}
           </button>
           <button
             onClick={() => setListOpen(!listOpen)}
             className={"text-sm rounded-lg px-3 py-1.5 border " + (listOpen ? "bg-white dark:bg-panel border-gold" : "border-black/10 dark:border-white/10")}
           >
-            历史记录{threads.length ? `（${threads.length}）` : ""} {listOpen ? "▴" : "▾"}
+            {tr("历史记录", "History")}{threads.length ? tr(`（${threads.length}）`, ` (${threads.length})`) : ""} {listOpen ? "▴" : "▾"}
           </button>
         </div>
         {listOpen && (
@@ -391,8 +395,8 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
         <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 md:px-6 md:py-7 space-y-5">
           {members.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 max-w-2xl mx-auto">
-              <span className="text-xs opacity-60 mr-0.5">为谁问</span>
-              {[...members.map((m) => ({ id: m.id as number | null, label: m.name, self: !!m.isSelf })), { id: null, label: "一般问题", self: false }].map((o) => (
+              <span className="text-xs opacity-60 mr-0.5">{tr("为谁问", "Asking for")}</span>
+              {[...members.map((m) => ({ id: m.id as number | null, label: m.name, self: !!m.isSelf })), { id: null, label: tr("一般问题", "General question"), self: false }].map((o) => (
                 <button
                   key={String(o.id)}
                   onClick={() => setPersonId(o.id)}
@@ -401,7 +405,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
                     (personId === o.id ? "border-gold bg-gold/10 font-semibold" : "border-black/10 dark:border-white/10 bg-white dark:bg-panel opacity-80 hover:opacity-100")
                   }
                 >
-                  {o.self && <span className="text-gold mr-1">我</span>}
+                  {o.self && <span className="text-gold mr-1">{tr("我", "Me")}</span>}
                   {o.label}
                 </button>
               ))}
@@ -411,7 +415,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
             (person && home ? (
               <ChatHomeView home={home} name={person.name} onAsk={(q) => send(q)} onOpenTool={onOpenTool} canOpen={canOpen} />
             ) : person ? (
-              <p className="text-sm opacity-50 text-center mt-10">载入中…</p>
+              <p className="text-sm opacity-50 text-center mt-10">{tr("载入中…", "Loading…")}</p>
             ) : (
               <GeneralHome onAsk={(q) => send(q)} hasMembers={members.length > 0} />
             ))}
@@ -460,7 +464,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
               </div>
             </div>
           ))}
-          {loading && <p className="text-sm opacity-60">思考中…</p>}
+          {loading && <p className="text-sm opacity-60">{tr("思考中…", "Thinking…")}</p>}
           {error && <p className="text-sm text-red-600">{error}</p>}
         </div>
 
@@ -468,7 +472,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
           <div className="flex items-center gap-2 bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg px-3 md:px-4 py-2">
             {members.length > 0 && (
               <span className="shrink-0 text-xs rounded-full px-2.5 py-1 border border-gold/70 bg-gold/10 max-w-[8rem] truncate">
-                {person ? `为 ${person.name} 问` : "一般问题"}
+                {person ? tr(`为 ${person.name} 问`, `For ${person.name}`) : tr("一般问题", "General")}
               </span>
             )}
             <input
@@ -476,7 +480,7 @@ export default function Chat({ onOpenTool, canOpen = () => true }: { onOpenTool?
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder={person ? "问问看……例如「我今年适合搬家吗？」" : "问问看……例如「沙发要靠墙吗？」"}
+              placeholder={person ? tr("问问看……例如「我今年适合搬家吗？」", "Ask anything, e.g. 'Is this a good year for me to move house?'") : tr("问问看……例如「沙发要靠墙吗？」", "Ask anything, e.g. 'Should the sofa have a wall behind it?'")}
               className="flex-1 bg-transparent text-ink dark:text-paper placeholder:text-ink/40 dark:placeholder:text-paper/40 outline-none text-base md:text-sm py-1.5 min-w-0"
             />
             <button

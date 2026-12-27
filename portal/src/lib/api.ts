@@ -1,4 +1,5 @@
 import { clearSession, getToken } from "./auth";
+import { LANG } from "./i18n";
 
 async function authedFetch(
   path: string,
@@ -10,6 +11,7 @@ async function authedFetch(
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${getToken()}`,
+      "X-Lang": LANG,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });

@@ -4,6 +4,7 @@ import type { AuthedUser } from "../lib/authMiddleware";
 import { retrieveChunks, formatExcerpts, generateWithQwen } from "../lib/ragGenerate";
 import { personContext } from "../lib/personContext";
 import { memberBirthOrder } from "../lib/baziChart";
+import { ENGLISH_ANSWER, L, langOf } from "../lib/lang";
 
 const SYSTEM_PROMPT = `You are a knowledgeable assistant answering questions about 风水 (fengshui),
 八字 (bazi), 奇门 (qimen), and 易经 (yijing), grounded strictly in the retrieved course excerpts
@@ -44,7 +45,7 @@ export async function handleChatHome(c: Context<{ Bindings: Bindings }>) {
   if (!Number.isInteger(memberId)) return c.json({ error: "member_id is required" }, 400);
   const m = await loadMember(c, user.id, memberId);
   if (!m) return c.json({ error: "member not found" }, 404);
-  const ctx = personContext(toPerson(m), parseYmd(c.req.query("date")));
+  const ctx = personContext(toPerson(m), parseYmd(c.req.query("date")), langOf(c));
   return c.json({ today: ctx.todayCard, suggestions: ctx.suggestions });
 }
 
@@ -97,13 +98,13 @@ export async function handleChat(c: Context<{ Bindings: Bindings }>) {
   let answer: string;
   let citations: { course: string; program: string | null; locator: string | null; content_kind: string }[];
   if (chunks.length === 0) {
-    answer = "抱歉，我在现有的课程资料中找不到相关内容来回答这个问题。";
+    answer = L(langOf(c), "抱歉，我在现有的课程资料中找不到相关内容来回答这个问题。", "Sorry, I couldn't find anything in the course material that answers this question.");
     citations = [];
   } else {
     const facts = member ? personContext(toPerson(member), parseYmd(body.date)).facts : null;
     answer = await generateWithQwen(
       c,
-      facts ? SYSTEM_PROMPT + PERSON_RULES : SYSTEM_PROMPT,
+      (facts ? SYSTEM_PROMPT + PERSON_RULES : SYSTEM_PROMPT) + (langOf(c) === "en" ? ENGLISH_ANSWER : ""),
       `Question: ${question}\n\nRetrieved excerpts:\n${formatExcerpts(chunks)}${facts ? `\n\nPerson fact sheet (computed, final):\n${facts.join("\n")}` : ""}`
     );
     citations = chunks.map((c) => ({ course: c.course, program: c.program, locator: c.locator, content_kind: c.content_kind }));

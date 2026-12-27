@@ -18,6 +18,8 @@ import { personalityTypes } from "./wuxingScore";
 import { isChong } from "./branchRelations";
 import { STEM_EL, BRANCH_EL } from "./yongShen";
 import { Solar } from "lunar-javascript";
+import type { Lang } from "./lang";
+import { ANIMAL_EN, COLOUR_EN, DIR_EN, ELEMENT_EN, WEALTH_WAY_EN, MANSION_EN, PERSONALITY_EN, PILLAR_AREA_EN, STAR_NAME_EN, TAI_SUI_LEVEL_EN, TEN_GOD_EN, TRIGRAM_EN, dayLabelEn } from "./glossary";
 
 const DIR: Record<string, string> = { N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北" };
 const TRI_DIR: Record<string, string> = { 乾: "西北", 兌: "西", 離: "南", 震: "東", 巽: "東南", 坎: "北", 坤: "西南", 艮: "東北" };
@@ -39,7 +41,7 @@ export interface TodayCard {
   badStarDir: string; // where 五黃 sits this year
 }
 
-export function personContext(p: PersonInput, ymd: { y: number; m: number; d: number }) {
+export function personContext(p: PersonInput, ymd: { y: number; m: number; d: number }, lang: Lang = "zh") {
   const birthDt = new Date(p.birthDatetime);
   const opts = { birthOrder: p.birthOrder };
   const chart = calculateBaziChart(birthDt, opts);
@@ -79,9 +81,51 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
     centerName: fs.centerName,
     badStarDir: where(5),
   };
+  const en = lang === "en";
+  // English card (owner 2026-12-28): the same computed facts, said in plain English. The fact sheet below stays
+  // Chinese (the AI reads it and answers in English).
+  const guaEn = `${STAR_NAME_EN[GUA_STAR_NAME[pd.gua]]} (${TRIGRAM_EN[GUA_TRIGRAM_DISPLAY[pd.gua]]})`; // owner: "Life Destiny"
+  const dirEn = (d: string) => DIR_EN[d] ?? d;
+  if (en) {
+    todayCard.dayLabel = dayLabelEn(today.type.label);
+    todayCard.dayWhy = today.type.negative
+      ? "Today clashes with your birth year, so leave important things for another day"
+      : today.type.tags.length
+        ? "Today gives you a boost in this area"
+        : "Nothing special for you either way today";
+    todayCard.bestDir = `${dirEn(dirOf("生氣"))} · Prosperity`;
+    todayCard.guaName = `Your Life Destiny: ${guaEn}`;
+    todayCard.centerName = STAR_NAME_EN[fs.centerName] ?? fs.centerName;
+    todayCard.badStarDir = where(5) === "中宮" ? "centre of the home" : dirEn(where(5));
+  }
 
   // Suggested questions: four, one per area, each from a computed fact (owner OK 2026-12-23: fixed rules).
   const sug: Suggestion[] = [];
+  if (en) {
+    const useWord = (el: string) => (fav(el) ? "one of your helpful elements" : "not one of your helpful elements");
+    if (hits.length) {
+      const h = hits[0];
+      sug.push({ q: `I have ${TAI_SUI_LEVEL_EN[h.level]} in ${year}. What should I watch out for?`, why: `This year's energy clashes with the part of your chart that stands for ${PILLAR_AREA_EN[h.natalPillar]}` });
+    } else {
+      const el = ELEMENT_EN[STEM_EL[yearGz[0]]];
+      sug.push({ q: `How does ${year} look for me overall?`, why: `${year} is a ${el} ${ANIMAL_EN[yearGz[1]]} year, and ${el} is ${useWord(STEM_EL[yearGz[0]])}` });
+    }
+    if (next && next.startYear - year <= 3) {
+      const clash = isChong(next.ganzhi[1], chart.day.branch);
+      const gap = next.startYear - year;
+      const when = gap === 0 ? "this year" : gap === 1 ? "next year" : `in ${gap} years`;
+      sug.push({ q: `A new ten-year luck period starts for me in ${next.startYear}. What should I know?`, why: `It begins ${when}${clash ? ", and it clashes with your own day sign, so expect a change of pace" : ""}` });
+    } else if (cur) {
+      sug.push({ q: `How is my current ten-year luck period going?`, why: `It runs from ${cur.startYear} to ${cur.startYear + 9}, and its theme for you is "${TEN_GOD_EN[tenGod(dm, cur.ganzhi[0])] ?? tenGod(dm, cur.ganzhi[0])}"` });
+    }
+    if (nextVault && nextVault.year - year <= 12) {
+      sug.push({ q: `Will my wealth store open up in ${nextVault.year}?`, why: `Your chart has a big wealth store, and ${nextVault.year === year ? "this year" : nextVault.year} is the year that knocks it open (age ${xuAge(nextVault.year, gzBirthYear)})` });
+    } else {
+      sug.push({ q: "What's the best way for me to make money?", why: `Your chart says money comes most easily ${WEALTH_WAY_EN[st.energies.wealth.family] ?? ""} (your wealth element is ${ELEMENT_EN[st.energies.wealth.element] ?? st.energies.wealth.element})` });
+    }
+    sug.push({ q: "Which way should my bed head and desk face?", why: `Your Life Destiny is ${guaEn}, so your best direction is ${dirEn(dirOf("生氣"))} (prosperity), and ${dirEn(dirOf("延年"))} is good for relationships` });
+    if (pers[0]?.score > 0) sug.push({ q: "What kind of work suits me?", why: `Your strongest personality type is ${PERSONALITY_EN[pers[0].type] ?? pers[0].type} (${pers[0].score} points)` });
+  } else {
   if (hits.length) {
     const h = hits[0];
     sug.push({ q: `${year}年我${h.level === "犯太歲" ? "" : "犯"}${h.level}，要注意什麼？`, why: `今年流年和你的${h.natalPillar}柱（${TAI_SUI_PILLAR_DOMAIN[h.natalPillar]}）${h.kind}` });
@@ -101,6 +145,7 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
   }
   sug.push({ q: "床頭和書桌朝哪個方向比較好？", why: `你是${guaName}，最吉方${dirOf("生氣")}（生氣），延年在${dirOf("延年")}` });
   if (pers[0]?.score > 0) sug.push({ q: "我適合什麼類型的工作？", why: `你的五行人格最突出的是${pers[0].type}（${pers[0].score} 分）` });
+  }
 
   // Fact sheet for the chat model (computed results only; no course text).
   const pillarText = (["年", "月", "日", "時"] as const).map((k) => { const x = chart[PILLAR_KEY[k]]; return `${k}柱${x.stem}${x.branch}`; }).join("、");

@@ -16,6 +16,7 @@ import { clearSession, getToken, getUser, refreshMe, type SessionUser } from "./
 import { canUse } from "./lib/features";
 import { applyTheme, getInitialGreenTheme, getInitialStyle, getInitialTheme, type Style, type Theme } from "./lib/theme";
 import { simplify } from "./lib/simplify";
+import { isEn, setLang, tr } from "./lib/i18n";
 
 // 流年大運/流年运势分析/財富八字 were all merged into 八字全解 (owner requests 2026-07-17: "move
 // 八字流年大运图表 and 流年运势分析 into 八字全解", then "把财富八字也并列到八字全解") — their standalone
@@ -53,19 +54,33 @@ function ThemeToggle({ theme, onToggle, style, onStyle }: { theme: Theme; onTogg
         onClick={onToggle}
         className="text-xs opacity-60 hover:opacity-100 border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1 whitespace-nowrap"
       >
-        {theme === "dark" ? "☀️ 明亮" : "🌙 暗黑"}
+        {theme === "dark" ? tr("☀️ 明亮", "☀️ Light") : tr("🌙 暗黑", "🌙 Dark")}
       </button>
+      <LangToggle />
       <button
         onClick={onStyle}
         className={
           "text-xs rounded-lg px-2.5 py-1 whitespace-nowrap border " +
           (style === "green" ? "theme-switch-back border-black/10 dark:border-white/10 opacity-70 hover:opacity-100" : "border-[#3f8f6f] text-[#2f7a5c] dark:text-[#6fe0b4]")
         }
-        title={style === "green" ? "回到原来的样式" : "试试新版墨绿样式"}
+        title={style === "green" ? tr("回到原来的样式", "Back to the classic look") : tr("试试新版墨绿样式", "Try the new green look")}
       >
-        {style === "green" ? "↩ 经典版" : "✦ 新版"}
+        {style === "green" ? tr("↩ 经典版", "↩ Classic") : tr("✦ 新版", "✦ New look")}
       </button>
     </span>
+  );
+}
+
+/** 中文 / English switch (owner 2026-12-28). Shows the language you can switch TO. */
+function LangToggle() {
+  return (
+    <button
+      onClick={() => setLang(isEn ? "zh" : "en")}
+      className="text-xs opacity-60 hover:opacity-100 border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1 whitespace-nowrap"
+      title={isEn ? "切换到中文" : "Switch to English"}
+    >
+      {isEn ? "中文" : "EN"}
+    </button>
   );
 }
 
@@ -117,10 +132,10 @@ export default function App() {
   // structured". Below lg the header is a single compact bar (brand · current page · ☰) and the
   // tabs open in a grouped panel; lg and up keep the single-row inline nav.
   const allGroups: { title: string; items: { tab: Tab; label: string }[] }[] = [
-    { title: "常用", items: [{ tab: "chat", label: "问答" }, { tab: "year-overview", label: "流年总览" }, { tab: "members", label: "家庭成员" }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: "管理" }] : [])] },
-    { title: "八字命理", items: [{ tab: "bazi-comprehensive", label: "八字全解" }, { tab: "compatibility", label: "合婚判斷法" }, { tab: "daily-calendar", label: "每日通勝" }] },
-    { title: "風水", items: [{ tab: "personal-directions", label: "個人吉方" }, { tab: "fengshui", label: "風水鑑定" }, { tab: "date-selection", label: "擇日" }] },
-    { title: "占卜", items: [{ tab: "hexagram", label: "易經起卦" }, { tab: "qimen", label: "奇門排盤" }] },
+    { title: tr("常用", "Everyday"), items: [{ tab: "chat", label: tr("问答", "Ask") }, { tab: "year-overview", label: tr("流年总览", "Year Ahead") }, { tab: "members", label: tr("家庭成员", "My People") }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: tr("管理", "Admin") }] : [])] },
+    { title: tr("八字命理", "Birth Chart"), items: [{ tab: "bazi-comprehensive", label: tr("八字全解", "Full Reading") }, { tab: "compatibility", label: tr("合婚判斷法", "Couple Match") }, { tab: "daily-calendar", label: tr("每日通勝", "Daily Guide") }] },
+    { title: tr("風水", "Feng Shui"), items: [{ tab: "personal-directions", label: tr("個人吉方", "Best Directions") }, { tab: "fengshui", label: tr("風水鑑定", "Home Check") }, { tab: "date-selection", label: tr("擇日", "Pick a Date") }] },
+    { title: tr("占卜", "Divination"), items: [{ tab: "hexagram", label: tr("易經起卦", "I Ching") }, { tab: "qimen", label: tr("奇門排盤", "Qi Men Chart") }] },
   ];
   // Only the tools this member may use (admin: all); empty groups drop out of the phone menu.
   const groups = allGroups
@@ -204,12 +219,12 @@ export default function App() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <span className="text-[10px] opacity-30 tabular-nums" title={`构建时间：${__BUILD_TIME__}`}>
+          <span className="text-[10px] opacity-30 tabular-nums" title={tr(`构建时间：${__BUILD_TIME__}`, `Built ${__BUILD_TIME__}`)}>
             v{__APP_VERSION__}
           </span>
           <ThemeToggle theme={style === "green" ? greenTheme : theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
           <button onClick={logout} className="text-xs opacity-60 hover:opacity-100 whitespace-nowrap">
-            退出登录
+            {tr("退出登录", "Sign out")}
           </button>
         </div>
       </header>
@@ -228,11 +243,11 @@ export default function App() {
               (style === "green" ? "border-black/10 dark:border-white/10 opacity-70" : "border-[#3f8f6f] text-[#2f7a5c] dark:text-[#6fe0b4]")
             }
           >
-            {simplify(<>{style === "green" ? "↩ 经典版" : "✦ 新版"}</>)}
+            {simplify(<>{style === "green" ? tr("↩ 经典版", "↩ Classic") : tr("✦ 新版", "✦ New")}</>)}
           </button>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="菜单"
+            aria-label={tr("菜单", "Menu")}
             aria-expanded={menuOpen}
             className="w-9 h-9 -mr-1.5 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
           >
@@ -268,7 +283,7 @@ export default function App() {
                 <ThemeToggle theme={style === "green" ? greenTheme : theme} onToggle={toggleTheme} style={style} onStyle={toggleStyle} />
                 <span className="text-[10px] opacity-30 tabular-nums">v{__APP_VERSION__}</span>
                 <button onClick={logout} className="text-xs opacity-60 hover:opacity-100 border border-black/10 dark:border-white/10 rounded-lg px-2.5 py-1">
-                  退出登录
+                  {tr("退出登录", "Sign out")}
                 </button>
               </div>
             </div>
