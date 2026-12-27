@@ -235,7 +235,7 @@ export default function DailyCalendar() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
   const [gender, setGender] = useState<"male" | "female">("male");
-  const [twinSecond, setTwinSecond] = useState(false);
+  const [birthOrder, setBirthOrder] = useState(1);
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [result, setResult] = useState<DailyCalendarResponse | null>(null);
@@ -252,7 +252,7 @@ export default function DailyCalendar() {
     setError(null);
     setLoading(true);
     try {
-      const r = await getDailyCalendar(`${date}T${time}:00`, gender === "male", twinSecond, y, m);
+      const r = await getDailyCalendar(`${date}T${time}:00`, gender === "male", birthOrder, y, m);
       setResult(r);
       setYear(y);
       setMonth(m);
@@ -274,7 +274,7 @@ export default function DailyCalendar() {
     setIcsLoading(true);
     setError(null);
     try {
-      const r = await getDailyCalendar(`${date}T${time}:00`, gender === "male", twinSecond, year);
+      const r = await getDailyCalendar(`${date}T${time}:00`, gender === "male", birthOrder, year);
       const blob = new Blob([buildIcs(year, r.days, r.usefulElements ?? [])], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -295,7 +295,7 @@ export default function DailyCalendar() {
     setDate(d);
     setTime(t);
     setGender(member.isMale ? "male" : "female");
-    setTwinSecond(!!member.isTwinSecond);
+    setBirthOrder(member.birthOrder ?? 1);
     setResult(null);
   }
 

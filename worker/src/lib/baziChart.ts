@@ -119,8 +119,8 @@ export interface Pillar {
 
 export interface BaziChartResult {
   lunarDateStr: string;
-  /** 雙胞胎 second-born: 日柱 moved to the next 干支. */
-  twinSecond?: boolean;
+  /** 胎次 (2-4) when not the first-born: the 日柱 moved forward by birthOrder − 1 干支. Absent = first / single. */
+  birthOrder?: number;
   zodiac: string;
   year: Pillar;
   month: Pillar;
@@ -135,17 +135,44 @@ export function nextGanzhi(gz: string): string {
   return STEMS10[(STEMS10.indexOf(gz[0]) + 1) % 10] + BRANCHES12[(BRANCHES12.indexOf(gz[1]) + 1) % 12];
 }
 
-/** The previous 干支 in the 60 甲子 cycle (庚申 → 己未) — the original 日柱 of a 雙胞胎 second-born. */
+/** Move a 干支 n steps along the 60 甲子 cycle (n may be negative): 己未 +2 → 辛酉. */
+export function shiftGanzhi(gz: string, n: number): string {
+  const s = ((n % 10) + 10) % 10, b = ((n % 12) + 12) % 12;
+  return STEMS10[(STEMS10.indexOf(gz[0]) + s) % 10] + BRANCHES12[(BRANCHES12.indexOf(gz[1]) + b) % 12];
+}
+
+/** 胎次 from a request body: `birth_order` 1-4, or the older `twin_second: true` (= 2). Anything else = 1. */
+export function birthOrderOf(body: { birth_order?: unknown; twin_second?: unknown }): number {
+  const n = Number(body.birth_order);
+  if (Number.isInteger(n) && n >= 1 && n <= 4) return n;
+  return body.twin_second === true ? 2 : 1;
+}
+
+/** 胎次 of a stored family member: `birth_order` (1-4), else the older `is_twin_second` flag. */
+export function memberBirthOrder(m: { birth_order?: number | null; is_twin_second?: number | null }): number {
+  const n = Number(m.birth_order);
+  if (Number.isInteger(n) && n >= 1 && n <= 4) return n;
+  return m.is_twin_second ? 2 : 1;
+}
+
+/** The previous 干支 in the 60 甲子 cycle (庚申 → 己未). */
 export function prevGanzhi(gz: string): string {
   return STEMS10[(STEMS10.indexOf(gz[0]) + 9) % 10] + BRANCHES12[(BRANCHES12.indexOf(gz[1]) + 11) % 12];
 }
 
-/** Chart options. twinSecond — 雙胞胎 second-born (超越命運八字班 辅导班, the twins Q&A): the 日柱 moves to
- *  the NEXT 干支 in the 60 甲子 cycle; 年/月/時柱 stay unchanged; so the 日主, every 十神, the 日支 藏干,
- *  用神 and the 大運 十神 all follow the new 日柱. 龍鳳胎 use the same rule, with 大運 direction by each
- *  child's own gender. (If the elder twin died soon after birth, the younger keeps the original 日柱 —
- *  that is simply "not twinSecond".) */
-export interface ChartOptions { twinSecond?: boolean }
+/** Chart options. birthOrder — 胎次 of a multiple birth (1 = first-born or single, the default).
+ *  Second-born (超越命運八字班 辅导班, the twins Q&A): the 日柱 moves to the NEXT 干支 in the 60 甲子 cycle;
+ *  年/月/時柱 stay unchanged; so the 日主, every 十神, the 日支 藏干, 用神 and the 大運 十神 all follow the new
+ *  日柱. 龍鳳胎 use the same rule, with 大運 direction by each child's own gender. (If the elder twin died soon
+ *  after birth, the younger keeps the original 日柱, i.e. birthOrder 1.)
+ *  Third / fourth-born (三胞胎 / 四胞胎): owner ruling 2026-12-28, extending the same rule one 干支 per child
+ *  (3rd = +2, 4th = +3). The course doesn't cover them; the teacher's software offers them (not yet cross-checked). */
+export interface ChartOptions { birthOrder?: number }
+
+export function dayShiftOf(opts: ChartOptions): number {
+  const n = opts.birthOrder ?? 1;
+  return n >= 2 && n <= 4 ? n - 1 : 0;
+}
 
 export function calculateBaziChart(birthDt: Date, opts: ChartOptions = {}): BaziChartResult {
   const solar = Solar.fromYmdHms(
@@ -161,7 +188,7 @@ export function calculateBaziChart(birthDt: Date, opts: ChartOptions = {}): Bazi
 
   const yearPillar: string = eightChar.getYear();
   const monthPillar: string = eightChar.getMonth();
-  const dayPillar: string = opts.twinSecond ? nextGanzhi(eightChar.getDay()) : eightChar.getDay();
+  const dayPillar: string = shiftGanzhi(eightChar.getDay(), dayShiftOf(opts));
   const timePillar: string = eightChar.getTime();
 
   const dayStem = dayPillar[0];
@@ -183,7 +210,7 @@ export function calculateBaziChart(birthDt: Date, opts: ChartOptions = {}): Bazi
   return {
     lunarDateStr: `${lunar.getYearInGanZhi()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
     zodiac: ZODIAC[yearPillar[1]],
-    ...(opts.twinSecond ? { twinSecond: true } : {}),
+    ...(dayShiftOf(opts) ? { birthOrder: dayShiftOf(opts) + 1 } : {}),
     year: buildPillar(yearPillar, false),
     month: buildPillar(monthPillar, false),
     day: buildPillar(dayPillar, true),

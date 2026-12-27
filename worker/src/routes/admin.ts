@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { Bindings } from "../types";
 import type { AuthedUser } from "../lib/authMiddleware";
 import { parseFeatures, serializeFeatures } from "../lib/features";
+import { hashPassword } from "../lib/crypto";
 
 // Member management (added 2026-07-20, owner: "how do i manage all the member? i need to
 // control their account eg, suspend, set expiry date, delete, update all the member
@@ -164,4 +165,70 @@ export async function handleDeleteUser(c: Context<{ Bindings: Bindings }>) {
   ]);
 
   return c.json({ deleted: true });
+}
+
+// Add a member directly by email (owner 2026-12-28: 「other than generating the code, can I add the
+// member with email directly?」). The admin gets a starting password to pass on (typed, or generated
+// and shown once). Nothing is emailed: the app sends no mail. Features / 家庭成员上限 start at the
+// defaults (all features, 1) and are set in the same admin page afterwards.
+const PASSWORD_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"; // no ambiguous l/i/o/0/1
+
+function randomPassword(len = 10): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(len));
+  return [...bytes].map((b) => PASSWORD_CHARS[b % PASSWORD_CHARS.length]).join("");
+}
+
+function checkPassword(pw: string): string | null {
+  return pw.length >= 6 && pw.length <= 100 ? null : "密码需为 6–100 个字符";
+}
+
+export async function handleCreateUser(c: Context<{ Bindings: Bindings }>) {
+  const admin = c.get("user" as never) as AuthedUser | undefined;
+  if (!admin?.is_admin) return c.json({ error: "Admin access required" }, 403);
+
+  const body = await c.req.json<{ email?: string; display_name?: string | null; password?: string }>();
+  const email = (body.email ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: "请输入正确的邮箱" }, 400);
+  const typed = (body.password ?? "").trim();
+  const password = typed || randomPassword();
+  const bad = checkPassword(password);
+  if (bad) return c.json({ error: bad }, 400);
+
+  const dupe = await c.env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+  if (dupe) return c.json({ error: "该邮箱已有账号" }, 400);
+
+  const result = await c.env.DB.prepare(
+    "INSERT INTO users (email, password_hash, display_name, is_admin, invited_by, created_at) VALUES (?, ?, ?, 0, ?, ?)"
+  )
+    .bind(email, await hashPassword(password), body.display_name?.trim() || null, admin.id, new Date().toISOString())
+    .run();
+
+  const row = await c.env.DB.prepare(
+    "SELECT id, email, display_name, is_admin, is_suspended, access_expires_at, features, max_members, created_at FROM users WHERE id = ?"
+  )
+    .bind(result.meta.last_row_id)
+    .first<AdminUserRow>();
+  return c.json({ user: serializeUser(row!), password });
+}
+
+/** Set a new password for a member (typed, or generated and shown once). Signs them out everywhere. */
+export async function handleResetPassword(c: Context<{ Bindings: Bindings }>) {
+  const admin = c.get("user" as never) as AuthedUser | undefined;
+  if (!admin?.is_admin) return c.json({ error: "Admin access required" }, 403);
+
+  const targetId = Number(c.req.param("id"));
+  if (!Number.isInteger(targetId)) return c.json({ error: "invalid user id" }, 400);
+  const body = await c.req.json<{ password?: string }>().catch(() => ({} as { password?: string }));
+  const password = (body.password ?? "").trim() || randomPassword();
+  const bad = checkPassword(password);
+  if (bad) return c.json({ error: bad }, 400);
+
+  const existing = await c.env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(targetId).first();
+  if (!existing) return c.json({ error: "用户不存在" }, 404);
+
+  const stmts = [c.env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), targetId)];
+  // Keep the admin's own current session when they reset their own password.
+  if (targetId !== admin.id) stmts.push(c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(targetId));
+  await c.env.DB.batch(stmts);
+  return c.json({ password });
 }

@@ -148,9 +148,12 @@ every session.
   pp.158/170, 大運 天干 = first 5 years and 地支 = last 5 (p.252). Conventions the books leave
   open follow the teacher's 八字终身报告: 22 of 24 years match. The 2 differences are deliberate
   讲义 choices (1984 搖動 via 破, p.302; 1988 飛刃, p.158). Re-run that comparison after any change.
-- **雙胞胎 second-born:** `calculateBaziChart(birthDt, { twinSecond })` / `calculateLuckCycles(..., { twinSecond })`
-  move the 日柱 to the next 干支 (年/月/時 unchanged), per the 超越命運八字班 辅导班 twins Q&A. Endpoints take
-  `twin_second`; any new 八字 endpoint must pass it through.
+- **胎次 (multiple births, owner 2026-12-28; replaces the 雙胞胎 checkbox):** `calculateBaziChart(birthDt, { birthOrder })` /
+  `calculateLuckCycles(..., { birthOrder })` move the 日柱 forward birthOrder − 1 干支 (年/月/時 unchanged). Second-born = next
+  干支, per the 超越命運八字班 辅导班 twins Q&A; 3rd = +2 and 4th = +3 are an owner ruling extending that rule (the course is silent;
+  the teacher's software offers 三胞胎/四胞胎, not yet cross-checked). 神煞 stay keyed by the original 日柱. Endpoints take `birth_order`
+  (1-4) via `birthOrderOf(body)`, still accepting the older `twin_second: true` (= 2); `family_members.birth_order` (with
+  `is_twin_second` kept in sync) is read with `memberBirthOrder()`. Any new 八字 endpoint must pass it through. Portal: `BirthOrderPicker`.
 - **Ages are 虛歲 by 干支 year** (owner rulings, as in the teacher's reports): year − 干支 birth year + 1,
   where the 干支 birth year is the 立春 year (a January birth counts from the previous year). A 大運 starts
   in the 立春 year of its exact 起運 date (lunar-javascript `getYun(…, 2).getStartSolar()`; 30/30 teacher

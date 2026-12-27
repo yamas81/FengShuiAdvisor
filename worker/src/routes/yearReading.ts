@@ -16,17 +16,18 @@ import { yearOverview, type YearOverview } from "../lib/yearOverview";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { personYear, type PersonYear } from "../lib/personContext";
 import { generateWithQwen, retrieveChunks, type RetrievedChunk } from "../lib/ragGenerate";
+import { memberBirthOrder } from "../lib/baziChart";
 
 type Part = "world" | "folk" | "personal";
 const PARTS: Part[] = ["world", "folk", "personal"];
 
-interface MemberRow { id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number }
+interface MemberRow { id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number; birth_order: number | null }
 export async function loadSelfOrMember(c: Context<{ Bindings: Bindings }>, memberId: number) {
   const user = c.get("user" as never) as AuthedUser;
-  const m = await c.env.DB.prepare("SELECT id, name, birth_datetime, is_male, is_twin_second FROM family_members WHERE id = ? AND user_id = ?")
+  const m = await c.env.DB.prepare("SELECT id, name, birth_datetime, is_male, is_twin_second, birth_order FROM family_members WHERE id = ? AND user_id = ?")
     .bind(memberId, user.id)
     .first<MemberRow>();
-  return m ? { name: m.name, birthDatetime: m.birth_datetime, isMale: !!m.is_male, isTwinSecond: !!m.is_twin_second } : null;
+  return m ? { name: m.name, birthDatetime: m.birth_datetime, isMale: !!m.is_male, birthOrder: memberBirthOrder(m) } : null;
 }
 
 const PALACE_DIR: Record<string, string> = { 坎: "北", 艮: "東北", 震: "東", 巽: "東南", 離: "南", 坤: "西南", 兌: "西", 乾: "西北" };

@@ -1,4 +1,4 @@
-import { nextGanzhi, type ChartOptions } from "./baziChart";
+import { shiftGanzhi, dayShiftOf, type ChartOptions } from "./baziChart";
 // 八字流年大運圖表 — ported from calculators/bazi_luck_cycles.py.
 //
 // PART A — 大運 (Major Luck, ~10-year periods): standard classical method (direction
@@ -67,7 +67,7 @@ export function calculateLuckCycles(birthDt: Date, isMale: boolean, nCycles = 8,
   const monthPillar = eightChar.getMonth();
   const monthStem = monthPillar[0];
   const monthBranch = monthPillar[1];
-  const dayStem = (opts.twinSecond ? nextGanzhi(eightChar.getDay()) : eightChar.getDay())[0]; // 雙胞胎: see baziChart.ts
+  const dayStem = shiftGanzhi(eightChar.getDay(), dayShiftOf(opts))[0]; // 胎次: see baziChart.ts
 
   const forward = STEM_YANG[yearStem] === isMale; // 阳男阴女顺排, 阴男阳女逆排
 

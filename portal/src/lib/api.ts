@@ -241,12 +241,12 @@ export async function getLuckCycles(
   birthDatetime: string,
   isMale: boolean,
   checkYears?: number[],
-  twinSecond?: boolean
+  birthOrder?: number
 ): Promise<LuckCyclesResponse> {
   return authedFetch("/api/tools/luck-cycles", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
-    twin_second: twinSecond || undefined,
+    birth_order: birthOrder && birthOrder > 1 ? birthOrder : undefined,
     check_years: checkYears,
   }) as Promise<LuckCyclesResponse>;
 }
@@ -304,8 +304,8 @@ export interface FamilyMember {
   name: string;
   birthDatetime: string;
   isMale: boolean;
-  /** 雙胞胎第二個出生 — 八字全解 then moves the 日柱 to the next 干支. */
-  isTwinSecond?: boolean;
+  /** 胎次 1-4 (1 = single / first-born). n > 1 moves the 日柱 forward n − 1 干支 (worker). */
+  birthOrder?: number;
   /** 「这是我」: the default person in 问答 (owner 2026-12-23). */
   isSelf?: boolean;
 }
@@ -321,12 +321,12 @@ export async function listMembers(): Promise<FamilyMember[]> {
   return res.members;
 }
 
-export async function createMember(name: string, birthDatetime: string, isMale: boolean, isTwinSecond = false): Promise<FamilyMember> {
+export async function createMember(name: string, birthDatetime: string, isMale: boolean, birthOrder = 1): Promise<FamilyMember> {
   return authedFetch("/api/members", "POST", {
     name,
     birth_datetime: birthDatetime,
     is_male: isMale,
-    is_twin_second: isTwinSecond,
+    birth_order: birthOrder,
   }) as Promise<FamilyMember>;
 }
 
@@ -335,13 +335,13 @@ export async function updateMember(
   name: string,
   birthDatetime: string,
   isMale: boolean,
-  isTwinSecond = false
+  birthOrder = 1
 ): Promise<FamilyMember> {
   return authedFetch(`/api/members/${id}`, "PATCH", {
     name,
     birth_datetime: birthDatetime,
     is_male: isMale,
-    is_twin_second: isTwinSecond,
+    birth_order: birthOrder,
   }) as Promise<FamilyMember>;
 }
 
@@ -389,12 +389,12 @@ export async function getYearlyFortune(
   birthDatetime: string,
   isMale: boolean,
   year?: number,
-  twinSecond?: boolean
+  birthOrder?: number
 ): Promise<YearlyFortuneResponse> {
   return authedFetch("/api/tools/yearly-fortune", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
-    twin_second: twinSecond || undefined,
+    birth_order: birthOrder && birthOrder > 1 ? birthOrder : undefined,
     year,
   }) as Promise<YearlyFortuneResponse>;
 }
@@ -488,12 +488,12 @@ export async function getWealthAnalysis(
   birthDatetime: string,
   isMale: boolean,
   year?: number,
-  twinSecond?: boolean
+  birthOrder?: number
 ): Promise<WealthAnalysisResponse> {
   return authedFetch("/api/tools/wealth-analysis", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
-    twin_second: twinSecond || undefined,
+    birth_order: birthOrder && birthOrder > 1 ? birthOrder : undefined,
     year,
   }) as Promise<WealthAnalysisResponse>;
 }
@@ -726,12 +726,12 @@ export async function getBaziComprehensive(
   birthDatetime: string,
   isMale: boolean,
   year?: number,
-  twinSecond?: boolean
+  birthOrder?: number
 ): Promise<BaziComprehensiveResponse> {
   return authedFetch("/api/tools/bazi-comprehensive", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
-    twin_second: twinSecond || undefined,
+    birth_order: birthOrder && birthOrder > 1 ? birthOrder : undefined,
     year,
   }) as Promise<BaziComprehensiveResponse>;
 }
@@ -739,7 +739,7 @@ export async function getBaziComprehensive(
 export type BaziExplainTopic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "personality" | "section1" | "section2" | "section3";
 
 /** 「AI 詳解」: friendly explanation of results the worker already calculated (it never changes them). */
-export async function getBaziExplain(birthDatetime: string, isMale: boolean, topic: BaziExplainTopic, year?: number, data?: unknown, luckGanzhi?: string, twinSecond?: boolean): Promise<{ topic: string; text: string }> {
+export async function getBaziExplain(birthDatetime: string, isMale: boolean, topic: BaziExplainTopic, year?: number, data?: unknown, luckGanzhi?: string, birthOrder?: number): Promise<{ topic: string; text: string }> {
   return authedFetch("/api/tools/bazi-explain", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
@@ -747,7 +747,7 @@ export async function getBaziExplain(birthDatetime: string, isMale: boolean, top
     year,
     data,
     luck_ganzhi: luckGanzhi,
-    twin_second: twinSecond || undefined,
+    birth_order: birthOrder && birthOrder > 1 ? birthOrder : undefined,
   }) as Promise<{ topic: string; text: string }>;
 }
 
@@ -932,14 +932,14 @@ export async function getDateSelection(birthDatetimes: string[], purpose: Select
 export async function getDailyCalendar(
   birthDatetime: string,
   isMale: boolean,
-  twinSecond: boolean,
+  birthOrder: number,
   year: number,
   month?: number
 ): Promise<DailyCalendarResponse> {
   return authedFetch("/api/tools/daily-calendar", "POST", {
     birth_datetime: birthDatetime,
     is_male: isMale,
-    twin_second: twinSecond,
+    birth_order: birthOrder > 1 ? birthOrder : undefined,
     year,
     month,
   }) as Promise<DailyCalendarResponse>;

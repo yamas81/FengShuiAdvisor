@@ -1,4 +1,5 @@
 import YearPicker from "./YearPicker";
+import { BirthOrderPicker, birthOrderTag } from "./BirthOrderPicker";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -2128,8 +2129,8 @@ function renderAiText(text: string): ReactNode {
     return <p key={i} className="mt-1">{line.replace(/^[-*•]\s*/, "・")}</p>;
   });
 }
-function AiExplain({ birthDatetime, isMale, twinSecond, topic, year, luckGanzhi, data, big, label = "白話詳解" }: { birthDatetime: string; isMale: boolean; twinSecond?: boolean; topic: BaziExplainTopic; year?: number; luckGanzhi?: string; data?: () => unknown; big?: boolean; label?: string }) {
-  const key = `${birthDatetime}|${isMale}|${twinSecond ? "twin2" : ""}|${topic}|${year ?? ""}|${luckGanzhi ?? ""}`;
+function AiExplain({ birthDatetime, isMale, birthOrder, topic, year, luckGanzhi, data, big, label = "白話詳解" }: { birthDatetime: string; isMale: boolean; birthOrder?: number; topic: BaziExplainTopic; year?: number; luckGanzhi?: string; data?: () => unknown; big?: boolean; label?: string }) {
+  const key = `${birthDatetime}|${isMale}|${birthOrder ?? 1}|${topic}|${year ?? ""}|${luckGanzhi ?? ""}`;
   const [text, setText] = useState<string | null>(aiExplainCache.get(key) ?? null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -2141,7 +2142,7 @@ function AiExplain({ birthDatetime, isMale, twinSecond, topic, year, luckGanzhi,
     if (text) return;
     setBusy(true); setErr(null);
     try {
-      const r = await getBaziExplain(birthDatetime, isMale, topic, year, data?.(), luckGanzhi, twinSecond);
+      const r = await getBaziExplain(birthDatetime, isMale, topic, year, data?.(), luckGanzhi, birthOrder);
       aiExplainCache.set(key, r.text);
       setText(r.text);
     } catch (e) {
@@ -2505,7 +2506,7 @@ export default function BaziComprehensive() {
   const [time, setTime] = useState("12:00");
   const [gender, setGender] = useState<"male" | "female">("male");
   // 雙胞胎第二個出生 (超越命運八字班 辅导班): 日柱 moves to the next 干支; 年/月/時 unchanged (worker does it).
-  const [twinSecond, setTwinSecond] = useState(false);
+  const [birthOrder, setBirthOrder] = useState(1);
   const [year, setYear] = useState(String(currentLiuNianYear()));
   const [result, setResult] = useState<BaziComprehensiveResponse | null>(null);
   const [luckCycles, setLuckCycles] = useState<LuckCyclesResponse | null>(null);
@@ -2567,7 +2568,7 @@ export default function BaziComprehensive() {
       <CellExplain label={gridCell.label} pillar={gridCell.pillar} cell={gridCell.cell} />
     </div>
   );
-  const [submitted, setSubmitted] = useState<{ birthDatetime: string; isMale: boolean; twinSecond: boolean } | null>(null);
+  const [submitted, setSubmitted] = useState<{ birthDatetime: string; isMale: boolean; birthOrder: number } | null>(null);
   const [openYearItem, setOpenYearItem] = useState<string | null>(null);
   const [yearlyFortune, setYearlyFortune] = useState<YearlyFortuneResponse | null>(null);
   const [wealth, setWealth] = useState<WealthAnalysisResponse | null>(null);
@@ -2613,12 +2614,12 @@ export default function BaziComprehensive() {
     try {
       const birthDatetime = `${date}T${time}:00`;
       const isMale = gender === "male";
-      setSubmitted({ birthDatetime, isMale, twinSecond });
+      setSubmitted({ birthDatetime, isMale, birthOrder });
       const [comprehensive, cycles, fortune, wealthAnalysis] = await Promise.all([
-        getBaziComprehensive(birthDatetime, isMale, Number(year), twinSecond),
-        getLuckCycles(birthDatetime, isMale, undefined, twinSecond),
-        getYearlyFortune(birthDatetime, isMale, Number(year), twinSecond),
-        getWealthAnalysis(birthDatetime, isMale, Number(year), twinSecond),
+        getBaziComprehensive(birthDatetime, isMale, Number(year), birthOrder),
+        getLuckCycles(birthDatetime, isMale, undefined, birthOrder),
+        getYearlyFortune(birthDatetime, isMale, Number(year), birthOrder),
+        getWealthAnalysis(birthDatetime, isMale, Number(year), birthOrder),
       ]);
       setResult(comprehensive);
       setLuckCycles(cycles);
@@ -2638,7 +2639,7 @@ export default function BaziComprehensive() {
     setDate(d);
     setTime(t);
     setGender(member.isMale ? "male" : "female");
-    setTwinSecond(!!member.isTwinSecond);
+    setBirthOrder(member.birthOrder ?? 1);
   }
 
   return simplify(
@@ -2714,13 +2715,7 @@ export default function BaziComprehensive() {
           </button>
         </div>
 
-        <label className="flex items-start gap-2 text-xs cursor-pointer select-none">
-          <input type="checkbox" className="mt-0.5 accent-gold" checked={twinSecond} onChange={(e) => setTwinSecond(e.target.checked)} />
-          <span>
-            雙胞胎：第二個出生
-            <span className="block opacity-60">勾選後，日柱改用下一個干支，年、月、時不變。第一個出生的不用勾選；龍鳳胎一樣適用。</span>
-          </span>
-        </label>
+        <BirthOrderPicker value={birthOrder} onChange={setBirthOrder} />
 
         {error && <p className="text-xs text-red-600">{error}</p>}
 
@@ -2741,7 +2736,7 @@ export default function BaziComprehensive() {
           <div className={"space-y-5" + (gTab !== 1 ? " g-sec-off" : "")}>
           <SectionHeading n="①" label="我是誰" />
           {submitted && (
-            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="section1" year={result.targetYear}
+            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} birthOrder={submitted.birthOrder} topic="section1" year={result.targetYear}
               data={() => sectionData(1)} label="白話詳解：我是誰" big />
           )}
 
@@ -2765,7 +2760,7 @@ export default function BaziComprehensive() {
               <div className="space-y-1.5">
                 <p className="text-[10px] text-gold/80 mb-0.5">基本資料</p>
                 <ProfileField k="姓名">{name || "－"}</ProfileField>
-                <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{xuAgeIn(currentLiuNianYear(), result.gzBirthYear)}歲{submitted?.twinSecond && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">雙胞胎・第二個</span>}</ProfileField>
+                <ProfileField k="性別年齡">{gender === "male" ? "男" : "女"}・{xuAgeIn(currentLiuNianYear(), result.gzBirthYear)}歲{!!submitted && submitted.birthOrder > 1 && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">{birthOrderTag(submitted.birthOrder)}</span>}</ProfileField>
                 <ProfileField k="生肖">{result.chart.zodiac}</ProfileField>
                 <ProfileField k="陽曆生辰">{date} {time}</ProfileField>
                 <ProfileField k="農曆生辰">{result.chart.lunarDateStr} {result.chart.hour.branch}時</ProfileField>
@@ -2878,7 +2873,7 @@ export default function BaziComprehensive() {
 
           {result.personalityTypes && (
             <PersonalityRadar types={result.personalityTypes} explain={submitted && (
-              <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="personality"
+              <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} birthOrder={submitted.birthOrder} topic="personality"
                 year={result.targetYear} label="白話詳解：五行人格" />
             )} />
           )}
@@ -3091,7 +3086,7 @@ export default function BaziComprehensive() {
           <div className={"space-y-5" + (gTab !== 2 ? " g-sec-off" : "")}>
           <SectionHeading n="②" label="時機" />
           {submitted && (
-            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="section2" year={result.targetYear}
+            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} birthOrder={submitted.birthOrder} topic="section2" year={result.targetYear}
               data={() => sectionData(2)} label="白話詳解：時機" big />
           )}
 
@@ -3192,7 +3187,7 @@ export default function BaziComprehensive() {
                       </>}
                     </div>
                     <p className="mt-2 text-[10px] opacity-40">術語：前5年 {a.stem.char}（{a.stem.originalTenGod}{a.stem.hua ? `→${a.stem.tenGod}` : ""}・{a.stem.favourable ? "喜用" : "忌"}）、後5年 {a.branch.char}（{a.branch.originalTenGod}{a.branch.hua ? `→${a.branch.tenGod}` : ""}・{a.branch.favourable ? "喜用" : "忌"}）{[...a.liuQin, ...a.relations, ...a.groups].length ? "、" : ""}{[...a.liuQin, ...a.relations, ...a.groups].join("、")}</p>
-                    {submitted && <AiExplain key={p.ganzhi} birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="luck" luckGanzhi={p.ganzhi} label={`白話詳解：${p.ganzhi}大運`} />}
+                    {submitted && <AiExplain key={p.ganzhi} birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} birthOrder={submitted.birthOrder} topic="luck" luckGanzhi={p.ganzhi} label={`白話詳解：${p.ganzhi}大運`} />}
                   </div>
                 );
               })()}
@@ -3312,7 +3307,7 @@ export default function BaziComprehensive() {
                     <p className="mt-2 text-[10px] opacity-40">術語：{[...a.health.map((h) => h.name), ...a.bloodLight, ...a.liuQin, ...a.relations, ...a.groups, ...(dayVoid.includes(y.yearBranch) ? [`流年地支${y.yearBranch}落日空亡（${dayVoid.join("")}）`] : [])].join("、") || "－"}</p>
                     {dayVoid.includes(y.yearBranch) && <p className="text-[9px] opacity-40">出處：超越命運八字 Part 2 p.94（日空亡所代表的凶相）、pp.98-99（大運空亡；流年同理）</p>}
                     {/* Owner 2026-12-05: keep this per-year 白話詳解 alongside the per-section ones. */}
-                    {submitted && <AiExplain key={y.year} birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="year" year={y.year} label={`白話詳解：${y.year}年`} />}
+                    {submitted && <AiExplain key={y.year} birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} birthOrder={submitted.birthOrder} topic="year" year={y.year} label={`白話詳解：${y.year}年`} />}
                   </div>
                 );
               })()}
@@ -3398,7 +3393,7 @@ export default function BaziComprehensive() {
           <div className={"space-y-5" + (gTab !== 3 ? " g-sec-off" : "")}>
           <SectionHeading n="③" label="人生各領域" />
           {submitted && (
-            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} twinSecond={submitted.twinSecond} topic="section3" year={result.targetYear}
+            <AiExplain birthDatetime={submitted.birthDatetime} isMale={submitted.isMale} birthOrder={submitted.birthOrder} topic="section3" year={result.targetYear}
               data={() => sectionData(3)} label="白話詳解：人生各領域" big />
           )}
 

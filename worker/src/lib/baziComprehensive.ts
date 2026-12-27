@@ -3,7 +3,7 @@
 // zhugece, briefly re-published 2026-07-15 for this crawl — see data/zhugece_site_mirror/
 // and pipeline/crawl_zhugece_site.py). Distinct from worker/src/lib/wealthBazi.ts, which is
 // sourced from a different (wealth-focused) course.
-import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, prevGanzhi, type BaziChartResult } from "./baziChart";
+import { tenGod, HIDDEN_STEMS, lifeStage, branchAnHe, shiftGanzhi, type BaziChartResult } from "./baziChart";
 import { STEM_HE as SHARED_STEM_HE, STEM_CHONG, LIU_HE, SAN_HE, isChong, isHai, isLiuHe, isXing, banHeType } from "./branchRelations";
 import { type SpecialPattern } from "./specialPattern";
 import { helpScore } from "./wuxingScore";
@@ -533,10 +533,10 @@ const BRANCH_ORDER = "子丑寅卯辰巳午未申酉戌亥";
 function plusBranch(b: string, n: number): string {
   return BRANCH_ORDER[(BRANCH_ORDER.indexOf(b) + n) % 12];
 }
-/** The 日柱 that keys 神煞: the original one for a 雙胞胎 second-born (the teacher's software). */
+/** The 日柱 that keys 神煞: the original (unshifted) one for a later-born of twins etc. (the teacher's software). */
 function shenshaKeyDay(chart: BaziChartResult): string {
   const d = chart.day.stem + chart.day.branch;
-  return chart.twinSecond ? prevGanzhi(d) : d;
+  return chart.birthOrder ? shiftGanzhi(d, -(chart.birthOrder - 1)) : d;
 }
 
 export function calculateShensha(chart: BaziChartResult, isMale?: boolean): ShenshaHit[] {

@@ -10,6 +10,7 @@ import {
 } from "../lib/api";
 import { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
+import { BirthOrderPicker, birthOrderTag } from "./BirthOrderPicker";
 
 export default function FamilyMembers() {
   const [members, setMembers] = useState<FamilyMember[]>([]);
@@ -18,7 +19,7 @@ export default function FamilyMembers() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
   const [gender, setGender] = useState<"male" | "female">("male");
-  const [twinSecond, setTwinSecond] = useState(false);
+  const [birthOrder, setBirthOrder] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [limit, setLimit] = useState<number | null>(null); // null = no cap (admin)
@@ -40,7 +41,7 @@ export default function FamilyMembers() {
     setDate("");
     setTime("12:00");
     setGender("male");
-    setTwinSecond(false);
+    setBirthOrder(1);
   }
 
   function startEdit(m: FamilyMember) {
@@ -50,7 +51,7 @@ export default function FamilyMembers() {
     setDate(d);
     setTime(t);
     setGender(m.isMale ? "male" : "female");
-    setTwinSecond(!!m.isTwinSecond);
+    setBirthOrder(m.birthOrder ?? 1);
     setError(null);
   }
 
@@ -64,9 +65,9 @@ export default function FamilyMembers() {
     try {
       const birthDatetime = `${date}T${time}:00`;
       if (editingId !== null) {
-        await updateMember(editingId, name, birthDatetime, gender === "male", twinSecond);
+        await updateMember(editingId, name, birthDatetime, gender === "male", birthOrder);
       } else {
-        await createMember(name, birthDatetime, gender === "male", twinSecond);
+        await createMember(name, birthDatetime, gender === "male", birthOrder);
       }
       resetForm();
       refresh();
@@ -154,13 +155,7 @@ export default function FamilyMembers() {
           </button>
         </div>
 
-        <label className="flex items-start gap-2 text-xs cursor-pointer select-none">
-          <input type="checkbox" className="mt-0.5 accent-gold" checked={twinSecond} onChange={(e) => setTwinSecond(e.target.checked)} />
-          <span>
-            雙胞胎：第二個出生
-            <span className="block opacity-60">勾選後，八字全解會把日柱改用下一個干支（年、月、時不變）。第一個出生的不用勾選。</span>
-          </span>
-        </label>
+        <BirthOrderPicker value={birthOrder} onChange={setBirthOrder} />
 
         {error && <p className="text-xs text-red-600">{error}</p>}
         {limit !== null && (
@@ -219,7 +214,7 @@ export default function FamilyMembers() {
                     {m.isSelf && <span className="ml-1.5 text-[10px] font-semibold text-gold border border-gold/60 rounded px-1 py-px align-middle">我</span>}
                   </p>
                   <p className="text-xs opacity-60">
-                    {d} {t} · {m.isMale ? "男" : "女"}{m.isTwinSecond ? " · 雙胞胎第二個" : ""}
+                    {d} {t} · {m.isMale ? "男" : "女"}{(m.birthOrder ?? 1) > 1 ? ` · ${birthOrderTag(m.birthOrder)}` : ""}
                   </p>
                 </div>
               </div>

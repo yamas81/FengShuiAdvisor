@@ -82,7 +82,7 @@ function notePlain(n: string): string {
 const FIX_PLAIN: Record<string, string> = { 贵人: "有贵人化解", 禄: "有禄（财禄）化解", 合: "有六合／三合化解" };
 
 type Person = SearchPerson;
-const blank = (i: number): Person => ({ label: `第${i + 1}位`, date: "", time: "12:00", isMale: true, twin: false });
+const blank = (i: number): Person => ({ label: `第${i + 1}位`, date: "", time: "12:00", isMale: true, order: 1 });
 /** Purpose: a course 通勝擇日 purpose, a general one (index into GENERAL_PURPOSES), or 不限 (general, -1). */
 type Purpose = { course: SelectionPurpose } | { general: number };
 
@@ -314,11 +314,11 @@ export default function DateSelection() {
               onSelect={(m: FamilyMember | null) => {
                 if (!m) return;
                 const { date, time } = splitBirthDatetime(m.birthDatetime);
-                update(i, { label: m.name, date, time, isMale: m.isMale, twin: !!m.isTwinSecond });
+                update(i, { label: m.name, date, time, isMale: m.isMale, order: m.birthOrder ?? 1 });
               }}
             />
             <div className="flex gap-2">
-              <input type="date" value={p.date} onChange={(e) => update(i, { date: e.target.value, twin: false })} className={inputCls} aria-label="出生日期" />
+              <input type="date" value={p.date} onChange={(e) => update(i, { date: e.target.value, order: 1 })} className={inputCls} aria-label="出生日期" />
               <input type="time" value={p.time} onChange={(e) => update(i, { time: e.target.value })} className={inputCls} aria-label="出生时间" />
             </div>
           </div>

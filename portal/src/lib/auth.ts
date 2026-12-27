@@ -128,6 +128,26 @@ export async function updateUser(
   return parseAdminResponse<AdminUser>(res);
 }
 
+/** Add a member directly by email (owner 2026-12-28). Empty password = the worker generates one. */
+export async function createUserDirect(email: string, displayName: string, password: string): Promise<{ user: AdminUser; password: string }> {
+  const res = await fetch("/api/admin/users", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, display_name: displayName || null, password: password || undefined }),
+  });
+  return parseAdminResponse<{ user: AdminUser; password: string }>(res);
+}
+
+/** Set a new password for a member (empty = generated). The member is signed out everywhere. */
+export async function resetUserPassword(id: number, password = ""): Promise<{ password: string }> {
+  const res = await fetch(`/api/admin/users/${id}/password`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ password: password || undefined }),
+  });
+  return parseAdminResponse<{ password: string }>(res);
+}
+
 export async function deleteUser(id: number): Promise<void> {
   const res = await fetch(`/api/admin/users/${id}`, {
     method: "DELETE",

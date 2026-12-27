@@ -3,7 +3,7 @@ import { yearOverview } from "../lib/yearOverview";
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from "../lib/personalDirections";
-import { calculateBaziChart, HIDDEN_STEMS, tenGod, lifeStage, mingGong } from "../lib/baziChart";
+import { calculateBaziChart, HIDDEN_STEMS, tenGod, lifeStage, mingGong, birthOrderOf } from "../lib/baziChart";
 import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
 import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
 import { ganzhiBirthYear, luckForYear, yearAtAge } from "../lib/ages";
@@ -62,7 +62,7 @@ import {
 } from "../lib/qimenTools";
 
 export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean }>();
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
     return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
   }
@@ -73,7 +73,7 @@ export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }
   }
 
   const personalDirections = calculatePersonalDirections(birthDt, body.is_male);
-  const baziChart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
+  const baziChart = calculateBaziChart(birthDt, { birthOrder: birthOrderOf(body) });
 
   return c.json({
     baziChart,
@@ -90,7 +90,7 @@ export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }
 }
 
 export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; check_years?: number[] }>();
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; check_years?: number[] }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
     return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
   }
@@ -100,9 +100,9 @@ export async function handleLuckCycles(c: Context<{ Bindings: Bindings }>) {
     return c.json({ error: "birth_datetime is not a valid date" }, 400);
   }
 
-  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { birthOrder: birthOrderOf(body) });
   const personYearBranch = yearBranchFor(birthDt.getFullYear());
-  const natalChart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
+  const natalChart = calculateBaziChart(birthDt, { birthOrder: birthOrderOf(body) });
   const dayStem = natalChart.day.stem;
   const natalGanzhi = {
     year: natalChart.year.stem + natalChart.year.branch,
@@ -272,7 +272,7 @@ export async function handleAnnualFlyingStars(c: Context<{ Bindings: Bindings }>
 // (十神評分系統/十神財富性格分析/五型人格/生意失敗風險診斷 — all need a Ten-God scoring
 // engine whose base weight table isn't in the source material; see the handover doc).
 export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; year?: number }>();
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
     return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
   }
@@ -282,8 +282,8 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
   }
   const targetYear = body.year ?? currentLiuNianYear();
 
-  const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
-  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
+  const chart = calculateBaziChart(birthDt, { birthOrder: birthOrderOf(body) });
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { birthOrder: birthOrderOf(body) });
   const currentLuckCycle = luckForYear(luckCycles.pillars, targetYear)?.pillar ?? null;
 
   const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
@@ -321,7 +321,7 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
 // Built incrementally, one tool at a time — see Docs/documentation.html handover for the
 // full backlog and build order.
 export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; year?: number }>();
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
     return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
   }
@@ -331,11 +331,11 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
   }
   const targetYear = body.year ?? currentLiuNianYear();
 
-  const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
+  const chart = calculateBaziChart(birthDt, { birthOrder: birthOrderOf(body) });
   const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);
   const yearGanzhi = yearSolar.getLunar().getEightChar().getYear();
 
-  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { birthOrder: birthOrderOf(body) });
   const currentLuckCycle = luckForYear(luckCycles.pillars, targetYear)?.pillar ?? null;
 
   const dayMasterStrength = calculateDayMasterStrength(chart);
@@ -365,7 +365,7 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
 
   const gzBirthYear = ganzhiBirthYear(birthDt);
   // 六十甲子 grid, ages 1-90 (lifeGrid.ts) — 10 大運 so the grid is covered to 90.
-  const gridLuck = calculateLuckCycles(birthDt, body.is_male, 10, { twinSecond: body.twin_second === true }).pillars;
+  const gridLuck = calculateLuckCycles(birthDt, body.is_male, 10, { birthOrder: birthOrderOf(body) }).pillars;
   const lifeGrid = calculateLifeGrid(chart, dayMasterStrength, gridLuck, birthDt, gzBirthYear, body.is_male);
 
   return c.json({
@@ -501,7 +501,7 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
 
 // 通勝擇日 (2026-12-17) — the course's 基础择日学 method for 1-5 people: each person's 六十甲子本命 row and the days
 // in the next 1-12 months that the 通書 marks 宜 for the purpose and that are bad for nobody. Rules: lib/dateSelection.ts.
-// Only the 年柱 matters, so gender and twin_second are not needed.
+// Only the 年柱 matters, so gender and 胎次 are not needed.
 export async function handleDateSelection(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ people?: { birth_datetime?: string }[]; purpose?: string; months?: number; from?: string; zuo?: string; bride?: number }>();
   const people = Array.isArray(body.people) ? body.people : [];
@@ -554,7 +554,7 @@ export async function handleDateSelection(c: Context<{ Bindings: Bindings }>) {
 // 每日通勝 (2026-12-09) — personal daily calendar for one month, or the whole year (for the .ics download).
 // Rules and their validation: worker/src/lib/dailyCalendar.ts.
 export async function handleDailyCalendar(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; year?: number; month?: number }>();
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number; month?: number }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
     return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
   }
@@ -566,7 +566,7 @@ export async function handleDailyCalendar(c: Context<{ Bindings: Bindings }>) {
   if (!Number.isInteger(year) || year < 1901 || year > 2099) return c.json({ error: "year must be 1901-2099" }, 400);
   const month = body.month === undefined ? undefined : Number(body.month);
   if (month !== undefined && (!Number.isInteger(month) || month < 1 || month > 12)) return c.json({ error: "month must be 1-12" }, 400);
-  const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
+  const chart = calculateBaziChart(birthDt, { birthOrder: birthOrderOf(body) });
   const yearPillar = chart.year.stem + chart.year.branch;
   // 用神 colours (owner 2026-12-16): the same 用神 as 八字全解, 天干 set first, then any extra 地支 elements.
   const strength = calculateDayMasterStrength(chart);

@@ -1,7 +1,7 @@
 import { currentLiuNianYear } from "../lib/liuNian";
 import type { Context } from "hono";
 import type { Bindings } from "../types";
-import { calculateBaziChart, tenGod } from "../lib/baziChart";
+import { calculateBaziChart, tenGod, birthOrderOf } from "../lib/baziChart";
 import { calculateLuckCycles } from "../lib/luckCycles";
 import { ganzhiBirthYear, luckForYear, xuAge } from "../lib/ages";
 import { taiSuiHits, taiSuiLabels as formatTaiSui } from "../lib/taiSui";
@@ -23,7 +23,7 @@ for personal reference only, not licensed professional advice — say so briefly
 interface YearlyFortuneRequestBody {
   birth_datetime?: string;
   is_male?: boolean;
-  twin_second?: boolean;
+  twin_second?: boolean; birth_order?: number;
   year?: number;
 }
 
@@ -39,8 +39,8 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
   }
   const targetYear = body.year ?? currentLiuNianYear();
 
-  const baziChart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
-  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true });
+  const baziChart = calculateBaziChart(birthDt, { birthOrder: birthOrderOf(body) });
+  const luckCycles = calculateLuckCycles(birthDt, body.is_male, 8, { birthOrder: birthOrderOf(body) });
   const monthlyPillars = calculateMonthlyPillars(targetYear, baziChart.day.stem);
 
   const yearSolar = Solar.fromYmdHms(targetYear, 6, 15, 12, 0, 0);

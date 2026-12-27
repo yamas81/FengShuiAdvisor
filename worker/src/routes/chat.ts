@@ -3,6 +3,7 @@ import type { Bindings } from "../types";
 import type { AuthedUser } from "../lib/authMiddleware";
 import { retrieveChunks, formatExcerpts, generateWithQwen } from "../lib/ragGenerate";
 import { personContext } from "../lib/personContext";
+import { memberBirthOrder } from "../lib/baziChart";
 
 const SYSTEM_PROMPT = `You are a knowledgeable assistant answering questions about 风水 (fengshui),
 八字 (bazi), 奇门 (qimen), and 易经 (yijing), grounded strictly in the retrieved course excerpts
@@ -21,13 +22,13 @@ what the answer means for this person, using ONLY facts from the sheet that are 
 compute anything new (no new 干支, directions, stars or dates), never contradict or re-judge the facts, and don't
 mention software, courses, teachers or page numbers in that section. If no fact is relevant, say so in one sentence.`;
 
-interface MemberRow { id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number }
+interface MemberRow { id: number; name: string; birth_datetime: string; is_male: number; is_twin_second: number; birth_order: number | null }
 async function loadMember(c: Context<{ Bindings: Bindings }>, userId: number, memberId: number) {
-  return c.env.DB.prepare("SELECT id, name, birth_datetime, is_male, is_twin_second FROM family_members WHERE id = ? AND user_id = ?")
+  return c.env.DB.prepare("SELECT id, name, birth_datetime, is_male, is_twin_second, birth_order FROM family_members WHERE id = ? AND user_id = ?")
     .bind(memberId, userId)
     .first<MemberRow>();
 }
-const toPerson = (m: MemberRow) => ({ name: m.name, birthDatetime: m.birth_datetime, isMale: !!m.is_male, isTwinSecond: !!m.is_twin_second });
+const toPerson = (m: MemberRow) => ({ name: m.name, birthDatetime: m.birth_datetime, isMale: !!m.is_male, birthOrder: memberBirthOrder(m) });
 // The portal sends the member's local date, so 「今天」 follows the user's clock, not the worker's UTC.
 function parseYmd(s: string | undefined) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? "");

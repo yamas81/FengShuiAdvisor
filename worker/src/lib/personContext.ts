@@ -24,7 +24,7 @@ const TRI_DIR: Record<string, string> = { 乾: "西北", 兌: "西", 離: "南",
 const COLOUR: Record<string, string> = { 木: "綠", 火: "紅", 土: "黃", 金: "白", 水: "黑藍" };
 const PILLAR_KEY = { 年: "year", 月: "month", 日: "day", 時: "hour" } as const;
 
-export interface PersonInput { name: string; birthDatetime: string; isMale: boolean; isTwinSecond: boolean }
+export interface PersonInput { name: string; birthDatetime: string; isMale: boolean; birthOrder: number }
 export interface Suggestion { q: string; why: string }
 export interface TodayCard {
   date: string;
@@ -41,7 +41,7 @@ export interface TodayCard {
 
 export function personContext(p: PersonInput, ymd: { y: number; m: number; d: number }) {
   const birthDt = new Date(p.birthDatetime);
-  const opts = { twinSecond: p.isTwinSecond };
+  const opts = { birthOrder: p.birthOrder };
   const chart = calculateBaziChart(birthDt, opts);
   const st = calculateDayMasterStrength(chart);
   const dm = chart.day.stem;
@@ -128,7 +128,7 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
  */
 export function personYear(p: PersonInput, year: number) {
   const birthDt = new Date(p.birthDatetime);
-  const chart = calculateBaziChart(birthDt, { twinSecond: p.isTwinSecond });
+  const chart = calculateBaziChart(birthDt, { birthOrder: p.birthOrder });
   const st = calculateDayMasterStrength(chart);
   const dm = chart.day.stem;
   const useful = [...new Set([...st.usefulElementsByStem, ...st.usefulElementsByBranch])];

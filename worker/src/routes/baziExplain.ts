@@ -8,7 +8,7 @@
 // Non-fatal like the other AI narratives: a model failure returns an error message, nothing else.
 import type { Context } from "hono";
 import type { Bindings } from "../types";
-import { calculateBaziChart } from "../lib/baziChart";
+import { calculateBaziChart, birthOrderOf } from "../lib/baziChart";
 import { calculateDayMasterStrength } from "../lib/baziComprehensive";
 import { calculateGroupRelations, calculateAdjacentPillarRelations, calculateOtherPillarRelations } from "../lib/adjacentPillarRelations";
 import { wuxingDistribution, analyzeYear, analyzeLuck } from "../lib/yearAnalysis";
@@ -49,7 +49,7 @@ const systemPrompt = (length: string) => `你是一位親切的八字解說員�
 const POS_NAME: Record<string, string> = { 年: "年柱", 月: "月柱", 日: "日柱", 時: "時柱" };
 
 export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; topic?: string; year?: number; data?: unknown; luck_ganzhi?: string }>();
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; topic?: string; year?: number; data?: unknown; luck_ganzhi?: string }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean" || !TOPICS.includes(body.topic as Topic)) {
     return c.json({ error: "birth_datetime, is_male and topic (yongshen | wealth | groups | year) are required" }, 400);
   }
@@ -61,7 +61,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
   const topic = body.topic as Topic;
   const isSection = topic.startsWith("section");
 
-  const chart = calculateBaziChart(birthDt, { twinSecond: body.twin_second === true });
+  const chart = calculateBaziChart(birthDt, { birthOrder: birthOrderOf(body) });
   const st = calculateDayMasterStrength(chart);
   const dm = chart.day.stem;
   const dmEl = STEM_EL[dm];
@@ -124,7 +124,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
     const natal = { year: chart.year.stem + chart.year.branch, month: chart.month.stem + chart.month.branch, day: chart.day.stem + chart.day.branch, hour: chart.hour.stem + chart.hour.branch };
     const gz = Solar.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar().getYear();
     const { hits } = taiSuiHits(year, natal);
-    const lcY = luckForYear(calculateLuckCycles(birthDt, body.is_male, 10, { twinSecond: body.twin_second === true }).pillars, year);
+    const lcY = luckForYear(calculateLuckCycles(birthDt, body.is_male, 10, { birthOrder: birthOrderOf(body) }).pillars, year);
     const lc = lcY?.pillar;
     const a = analyzeYear(chart, st, gz, lcY ? { ganzhi: lcY.pillar.ganzhi, stemHalf: lcY.stemHalf } : null, hits.length, "always", body.is_male);
     if (!isSection) facts.push(`天干用神：${st.usefulElementsByStem.join("＞") || "無"}；地支用神：${st.usefulElementsByBranch.join("＞") || "無"}`);
@@ -155,7 +155,7 @@ export async function handleBaziExplain(c: Context<{ Bindings: Bindings }>) {
   if (topic === "luck") {
     // One 大運, recomputed here (the client only says which one).
     const gzBirthYear = ganzhiBirthYear(birthDt);
-    const lc = calculateLuckCycles(birthDt, body.is_male, 8, { twinSecond: body.twin_second === true }).pillars.find((p) => p.ganzhi === body.luck_ganzhi);
+    const lc = calculateLuckCycles(birthDt, body.is_male, 8, { birthOrder: birthOrderOf(body) }).pillars.find((p) => p.ganzhi === body.luck_ganzhi);
     if (!lc) return c.json({ error: "luck_ganzhi is not one of this chart's 大運" }, 400);
     const y0 = lc.startYear;
     const la = analyzeLuck(chart, st, lc.ganzhi);

@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import type { Bindings } from "./types";
 import { handleChat, handleChatHome, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin, handleMe } from "./routes/auth";
-import { handleListUsers, handleUpdateUser, handleDeleteUser } from "./routes/admin";
+import { handleListUsers, handleUpdateUser, handleDeleteUser, handleCreateUser, handleResetPassword } from "./routes/admin";
 import {
   handlePersonalDirections,
   handleLuckCycles,
@@ -45,6 +45,8 @@ app.get("/api/auth/me", requireAuth, handleMe);
 
 // Member management (admin-only) — list/edit/suspend/expire/delete other accounts.
 app.get("/api/admin/users", requireAuth, handleListUsers);
+app.post("/api/admin/users", requireAuth, handleCreateUser);
+app.post("/api/admin/users/:id/password", requireAuth, handleResetPassword);
 app.patch("/api/admin/users/:id", requireAuth, handleUpdateUser);
 app.delete("/api/admin/users/:id", requireAuth, handleDeleteUser);
 

@@ -29,7 +29,8 @@ export interface SearchPerson {
   date: string;
   time: string;
   isMale: boolean;
-  twin: boolean;
+  /** 胎次 1-4 (from the member; 1 when typed in). */
+  order: number;
 }
 /** One date, with each person's version of that day (same order as people). */
 export interface Hit {
@@ -46,9 +47,9 @@ export interface GeneralResult {
 
 const yearCache = new Map<string, Promise<{ days: CalendarDay[]; useful: string[] }>>();
 function fetchYear(p: SearchPerson, y: number) {
-  const key = `${p.date}T${p.time}|${p.twin}|${y}`;
+  const key = `${p.date}T${p.time}|${p.order}|${y}`;
   if (!yearCache.has(key)) {
-    const pr = getDailyCalendar(`${p.date}T${p.time}:00`, p.isMale, p.twin, y).then((r) => ({ days: r.days, useful: r.usefulElements ?? [] }));
+    const pr = getDailyCalendar(`${p.date}T${p.time}:00`, p.isMale, p.order, y).then((r) => ({ days: r.days, useful: r.usefulElements ?? [] }));
     pr.catch(() => yearCache.delete(key));
     yearCache.set(key, pr);
   }
