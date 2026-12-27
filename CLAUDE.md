@@ -217,12 +217,19 @@ every session.
   pillar in force at that hour (節 days: the book's 節前/節後 hours match the computed 節 time); 子時 = the day's own 00:00-00:59
   (owner, also in 每日通勝); 新婚安床 checkbox drops the bride's 埋兒時 (p.117: 子午卯酉女 忌丑, 寅申巳亥 忌申, 辰戌丑未 忌卯);
   the portal shows the book's 周堂 note (制 → 紅箋硃書 for 安床 / 三皇符 for 入宅) and 明星 (天賊日). 「其餘良時可自取」 is not
-  used (the teacher's example keeps to the listed hours). **推荐星 (owner 2026-12-26, from the owner's ranking sheet; 本站排序, not a course rule):** per person +1 per good 本命 item, −1 per 化解 bad item; 分 = sum (the sheet's TOTAL); 1-5 stars by average per person (≥2.5/2/1.5/1), at most ★2 if someone has no good item; default sort 按推荐 (stars, then date; owner). Owner: judge by stars only; the 分 is shown only in the 術語 line (for audits). `dayScore` in `DateSelection.tsx`. The owner's sheet also had a 「本命」 column (day = own 干支); owner: ignore it, no score. Live since worker 74ec2232 / portal v1.0.113 (三煞 fix, 推荐星, 过去12个月: worker ad185cd3 / portal v1.0.114). **Yearly maintenance:** transcribe the new 通勝's 吉日課 pages (2027 book: 安床 pp.117-118, 豎招牌 p.122,
-  開市 p.123, 入宅 pp.127-129) before 立春.
+  used (the teacher's example keeps to the listed hours). **推荐星 (owner 2026-12-26, from the owner's ranking sheet; 本站排序, not a course rule):** per person +1 per good
+  本命 item, −1 per 化解 bad item; 分 = sum; 1-5 stars by the average per person (≥2.5/2/1.5/1), at most ★2 if someone has no good
+  item (`dayScore` in `DateSelection.tsx`). Owner: judge by stars only (分 shown only in the 術語 line, for audits); 按推荐 = stars,
+  then date; ignore the sheet's 「本命」 column (day = own 干支). Results list: no cap (「再显示」 button); 范围 includes
+  「过去12个月（核对用）」 (portal sends the worker's `from`; past 流年 have no book, so 三合太歲 / general). Live since worker
+  74ec2232 / portal v1.0.113; current worker ad185cd3 / portal v1.0.115. **Yearly maintenance:** transcribe the new 通勝's 吉日課 pages (2027 book: 安床 pp.117-118, 豎招牌 p.122,
+  開市 p.123, 入宅 pp.127-129) before 立春, validate, `pipeline/load_jike.py`, load the SQL into D1 (owner OK). Not yet transcribed:
+  出國 pp.121-122, 開光 p.126, 購車 p.130.
 - **擇日 本命 bad items follow the 蔡炳圳 通書 p.113 notes (owner 2026-12-26, 「follow the book」):** each day is judged with
   each of its 12 hours as a 四柱; kept if one hour passes for everyone. 相沖 = 日/時 only; 三殺 = 日 and 時, 真三殺 (五虎遁 stem,
   甲子 → 辛未) never fixable, other 三殺 fixed by a 貴人; 三刑 = day only, fixed by 貴人/祿/六合/三合; 箭刃 only when both branches
   are in 年月日時 (箭刃全, the teacher agrees), fixed by 貴人 or a 合; 回頭貢殺 never fixable. `judge()` in `dateSelection.ts`.
+  天干相沖 (e.g. 乙辛) is not a bad item: the book's 相沖 is by 地支 only, and the teacher picked a 庚子 day for a 甲子 person.
   结婚/订婚 were removed from the general 找良辰吉日 list (嫁娶 is chosen differently, teacher). Book 吉日課: built 2026-12-26 (step ①).
 - **Current year = the 流年 by 立春 (owner 2026-12-26: 查询年份 defaults to the current year):** `currentLiuNianYear()` in
   `worker/src/lib/liuNian.ts` and `portal/src/lib/liuNian.ts` (立春 table to 2050). Use it for every default year (八字 查询年份,

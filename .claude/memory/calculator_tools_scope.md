@@ -25,6 +25,8 @@ individually gated tools there; ours is invite-only so no gating needed).
 
 **Parked, needs more research before building:** QiMen tools (奇门命盘 and the other
 QiMen-system items) and the remaining advanced FengShui tools (玄空擇日飛星, 宅運風水).
+(Update 2026-12-27: 通勝擇日 is built and live on the 「擇日」 tab, following the teacher's three steps with the
+2027 通勝 吉日課 in D1; see CLAUDE.md → 擇日. 玄空擇日飛星 and 宅運風水 are still not built.)
 The one QiMen sample checked (`03. 奇门盘/奇门命盘 樣本A 2023.pdf`) has a garbled/unreadable
 text layer (font-encoding issue), so there's no way to validate against it, and QiMen
 chart construction is meaningfully more complex than BaZi. Don't guess at these —
