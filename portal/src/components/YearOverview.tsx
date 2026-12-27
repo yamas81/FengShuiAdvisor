@@ -3,7 +3,7 @@ import { getYearOverview, type YearOverviewResponse } from "../lib/api";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { simplify } from "../lib/simplify";
 import { isEn, tr } from "../lib/i18n";
-import { ANIMAL_EN, AREA_EN, COLOUR_EN, ELEMENT_EN, MANSION_EN, MARK_MEANING_EN, TAI_SUI_LEVEL_EN, dirEn } from "../lib/glossary";
+import { ANIMAL_EN, AREA_EN, COLOUR_EN, ELEMENT_EN, MANSION_EN, MARK_MEANING_EN, STAR_NAME_EN, TAI_SUI_LEVEL_EN, TRIGRAM_EN, dirEn } from "../lib/glossary";
 import { ScoreTile, StepHead } from "./GLayout";
 import YearPicker from "./YearPicker";
 import { getYearPerson, getYearReading, listMembers, type FamilyMember, type PersonYear, type YearReading } from "../lib/api";
@@ -394,8 +394,11 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
     let body: ReactNode;
     if (view === "mine") {
       body = center
-        ? <><span className="text-lg font-bold text-gold leading-tight">{me!.guaName.slice(0, 2)}</span><span className="text-[11px] opacity-70">{me!.guaName.slice(2)}</span></>
-        : <><span className={"text-lg font-bold leading-tight " + mineCls}>{m?.label}</span>
+        ? (isEn
+          ? <><span className="text-lg font-bold text-gold leading-tight">{STAR_NAME_EN[me!.guaName.slice(0, 2)] ?? me!.guaName.slice(0, 2)}</span>
+              <span className="text-[11px] opacity-70 text-center leading-tight">Life Destiny{TRIGRAM_EN[me!.guaName[2]] ? ` (${TRIGRAM_EN[me!.guaName[2]]})` : ""}</span></>
+          : <><span className="text-lg font-bold text-gold leading-tight">{me!.guaName.slice(0, 2)}</span><span className="text-[11px] opacity-70">{me!.guaName.slice(2)}</span></>)
+        : <><span className={(isEn ? "text-sm" : "text-lg") + " font-bold leading-tight text-center " + mineCls}>{m ? lab(m.label) : ""}</span>
             <span className="h-3.5">{m?.active && <span className="text-[9px] leading-[14px] font-bold px-1 rounded bg-gold text-ink">{tr("今年引动", "Active")}</span>}</span></>;
     } else if (view === "star") {
       body = <><span className={"text-lg font-bold leading-tight " + starCls}>{nStar}</span>
@@ -403,15 +406,15 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
     } else {
       body = center
         ? <><span className="text-lg font-bold text-gold leading-tight">{nStar}</span><span className="text-[11px] font-semibold text-gold">{nStar === 9 ? tr("九运最旺", "Strongest now") : STAR_CN[nStar]}</span></>
-        : <><span className="text-[11px] whitespace-nowrap"><span className={mineCls}>{m ? lab(m.label) : ""}</span> {isEn ? "+" : "＋"} <span className={starCls}>{isEn ? STAR_CN[nStar] : `${nStar}${STAR_CN[nStar].slice(1)}`}</span></span>
-            <span className={"text-xs font-semibold " + (v && (v.tone === "best" || v.tone === "ok") ? "text-jade dark:text-jadeDark" : "text-seal")}>
+        : <><span className={"text-[11px] " + (isEn ? "text-center leading-tight" : "whitespace-nowrap")}><span className={mineCls}>{m ? lab(m.label) : ""}</span> {isEn ? "+" : "＋"} <span className={starCls}>{isEn ? STAR_CN[nStar] : `${nStar}${STAR_CN[nStar].slice(1)}`}</span></span>
+            <span className={"text-xs font-semibold text-center leading-tight " + (v && (v.tone === "best" || v.tone === "ok") ? "text-jade dark:text-jadeDark" : "text-seal")}>
               {p === bestPalace ? tr("★ 最好用", "★ Best") : v?.text.replace("今年", "").replace(" this year", "")}
             </span>
             <span className="h-3.5">{m?.active && <span className="text-[9px] leading-[14px] font-bold px-1 rounded bg-gold text-ink">{tr("今年引动", "Active")}</span>}</span></>;
     }
     return (
       <button key={p} type="button" onClick={() => setSel(sel === p ? null : p)} style={{ gridArea: center ? "center" : AREA[p] }}
-        className={"rounded-lg px-1 border h-[92px] flex flex-col items-center justify-center gap-0.5 overflow-hidden " + boxCls + (sel === p ? " ring-2 ring-gold" : "")}>
+        className={"rounded-lg px-1 border " + (isEn ? "h-[108px]" : "h-[92px]") + " flex flex-col items-center justify-center gap-0.5 overflow-hidden " + boxCls + (sel === p ? " ring-2 ring-gold" : "")}>
         <span className="text-[11px] opacity-60">{center ? tr("中宫", "Centre") : D(DIR[p])}</span>
         {body}
       </button>

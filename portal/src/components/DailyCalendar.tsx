@@ -89,7 +89,11 @@ function dayMeaning(d: CalendarDay) {
   if (d.type.negative) return NEG_PLAIN[d.type.negative];
   return d.type.tags.length ? d.type.tags.map((t) => TAG_PLAIN[t]).join("") : PING_PLAIN;
 }
-export function buildIcs(year: number, days: CalendarDay[], useful: string[] = []) {
+/** 正北 / 东北 / 東北 → 北 / 东北: compare 喜神/财神/贵神 (lunar-javascript text) with the person's 吉方. */
+const normDir = (s: string) => s.replace("正", "").replace(/東/g, "东");
+export const isMyDir = (dir: string, mine: string[]) => mine.some((m) => normDir(m) === normDir(dir));
+
+export function buildIcs(year: number, days: CalendarDay[], useful: string[] = [], goodDirs: string[] = []) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//zhugece//daily-tongsheng//ZH", "CALSCALE:GREGORIAN", `X-WR-CALNAME:每日通胜 ${year}`];
   for (const d of days) {
@@ -119,11 +123,16 @@ export function buildIcs(year: number, days: CalendarDay[], useful: string[] = [
             [
               "你的用神颜色：",
               ...useful.map((e) => `(${e}) ${COLOUR_WORDS[e]}${dayEls.includes(e) ? " ★" : ""}`),
-              ...(overlap.length ? ["", `★与今日五行 ${overlap.map((e) => `(${e})`).join(" ")} 重叠`] : []),
             ],
           ]
         : []),
-      [`喜神方位：${d.directions.xi}`, `财神方位：${d.directions.cai}`, `贵神方位：${d.directions.gui}`],
+      // ★ on a direction = one of the person's four 吉方 (命卦); one footer for both ★ kinds (owner layout 2026-12-28).
+      [
+        `喜神方位：${d.directions.xi}${isMyDir(d.directions.xi, goodDirs) ? " ★" : ""}`,
+        `财神方位：${d.directions.cai}${isMyDir(d.directions.cai, goodDirs) ? " ★" : ""}`,
+        `贵神方位：${d.directions.gui}${isMyDir(d.directions.gui, goodDirs) ? " ★" : ""}`,
+        ...(overlap.length || [d.directions.xi, d.directions.cai, d.directions.gui].some((x) => isMyDir(x, goodDirs)) ? ["", "★与您命格重叠为首选"] : []),
+      ],
       ["吉时：", ...(d.goodHours.length ? d.goodHours.map((h) => `${h.zhi}时 ${h.range}`) : ["无"])],
     ]
       .map((p) => p.join("\n"))
@@ -177,7 +186,7 @@ function DayColours({ d, useful }: { d: CalendarDay; useful: string[] }) {
 
 // `head` (optional, 新版 only): step header + 本命 tile shown at the top of the card; with it, the plain meaning line
 // moves into the tile in 新版 (the classic look is unchanged).
-export function DayDetail({ d, useful, head }: { d: CalendarDay; useful: string[]; head?: ReactNode }) {
+export function DayDetail({ d, useful, goodDirs = [], head }: { d: CalendarDay; useful: string[]; goodDirs?: string[]; head?: ReactNode }) {
   return simplify(
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 space-y-3">
       {head}
@@ -218,7 +227,7 @@ export function DayDetail({ d, useful, head }: { d: CalendarDay; useful: string[
         {[["喜神", d.directions.xi], ["财神", d.directions.cai], ["贵神", d.directions.gui]].map(([k, v]) => (
           <div key={k} className="border border-black/10 dark:border-white/10 rounded-lg py-2">
             <p className="text-[10px] opacity-60">{k}方位</p>
-            <p>{v}</p>
+            <p>{v}{isMyDir(v, goodDirs) && <span className="text-gold" title="你的吉方之一"> ★</span>}</p>
           </div>
         ))}
       </div>
@@ -275,7 +284,7 @@ export default function DailyCalendar() {
     setError(null);
     try {
       const r = await getDailyCalendar(`${date}T${time}:00`, gender === "male", birthOrder, year);
-      const blob = new Blob([buildIcs(year, r.days, r.usefulElements ?? [])], { type: "text/calendar;charset=utf-8" });
+      const blob = new Blob([buildIcs(year, r.days, r.usefulElements ?? [], r.goodDirections ?? [])], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -409,6 +418,7 @@ export default function DailyCalendar() {
               <DayDetail
                 d={sel}
                 useful={result.usefulElements ?? []}
+                goodDirs={result.goodDirections ?? []}
                 head={
                   <>
                     <StepHead n={3} title={`${+sel.date.slice(5, 7)}月${+sel.date.slice(8, 10)}日 星期${WEEK[sel.weekday]}`} sub={`农历${sel.lunar}${sel.jieQi ? "・" + sel.jieQi : ""}`} />

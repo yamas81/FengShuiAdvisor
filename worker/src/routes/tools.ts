@@ -571,7 +571,12 @@ export async function handleDailyCalendar(c: Context<{ Bindings: Bindings }>) {
   // 用神 colours (owner 2026-12-16): the same 用神 as 八字全解, 天干 set first, then any extra 地支 elements.
   const strength = calculateDayMasterStrength(chart);
   const usefulElements = [...new Set([...strength.usefulElementsByStem, ...strength.usefulElementsByBranch])];
-  return c.json({ yearPillar, dayMaster: chart.day.stem, usefulElements, days: calendarRange(yearPillar, chart.day.stem, year, month) });
+  // The person's four 八宅 吉方 (命卦, same as 個人吉方): the calendar stars a 喜神/财神/贵神 direction that is one of them
+  // (owner 2026-12-28: 「★与您命格重叠为首选」).
+  const COMPASS: Record<string, string> = { N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北" };
+  const pd = calculatePersonalDirections(birthDt, body.is_male);
+  const goodDirections = Object.entries(pd.directions).filter(([, l]) => ["生氣", "天醫", "延年", "伏位"].includes(l)).map(([k]) => COMPASS[k]);
+  return c.json({ yearPillar, dayMaster: chart.day.stem, usefulElements, goodDirections, days: calendarRange(yearPillar, chart.day.stem, year, month) });
 }
 
 // 流年總覽 (2026-12-26) — the year page: 太歲, 吉凶方, 飛星, 運氣, 地母經, 伏/霉/社日. Rules: lib/yearOverview.ts.

@@ -875,6 +875,8 @@ export interface DailyCalendarResponse {
   dayMaster: string;
   /** 用神 elements (same as 八字全解), 天干 set first */
   usefulElements: string[];
+  /** The person's four 八宅 吉方 (北, 東南 …), for the ★ on 喜神/财神/贵神. */
+  goodDirections?: string[];
   days: CalendarDay[];
 }
 // 通勝擇日 (2026-12-17) — see worker/src/lib/dateSelection.ts.
