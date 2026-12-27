@@ -1055,7 +1055,13 @@ function PillarColumn({
   selectedCell,
   onCell,
   twoLine,
+  detailSel,
+  onDetail,
 }: {
+  /** When given (main natal chart), the 十二長生 / 神煞 explanation is shown by the parent at full width instead of
+   *  inside this narrow column (2026-12-27: on phones it wrapped to 1-3 characters a line). Key: "stage" | "star:<i>". */
+  detailSel?: string | null;
+  onDetail?: (key: string) => void;
   /** Header as two lines — label on top, 十神 in gold below (大運 cards, whose age label is long). */
   twoLine?: boolean;
   label: string;
@@ -1079,8 +1085,13 @@ function PillarColumn({
   // 魁罡; it also never worked on tap. Now the active chip is highlighted and its meaning shows
   // inside the card, right under the chips. Click/tap only (owner 2026-12-05: hover doesn't exist on
   // phones); tapping the same chip again closes it.
-  const [activeStar, setActiveStar] = useState<number | null>(null);
-  const [stageOpen, setStageOpen] = useState(false);
+  const [ownStar, setOwnStar] = useState<number | null>(null);
+  const [ownStage, setOwnStage] = useState(false);
+  const ext = !!onDetail;
+  const activeStar = ext ? (detailSel?.startsWith("star:") ? Number(detailSel.slice(5)) : null) : ownStar;
+  const setActiveStar = (i: number | null) => (ext ? onDetail!(`star:${i ?? activeStar}`) : setOwnStar(i));
+  const stageOpen = ext ? detailSel === "stage" : ownStage;
+  const setStageOpen = (v: boolean) => (ext ? onDetail!("stage") : setOwnStage(v));
   // Tapped cell: "stem" | "branch" | "h0".."h2" (hidden stem, display order) — explanation below the 藏干 row.
   const [ownCell, setOwnCell] = useState<string | null>(null);
   const cell = onCell ? selectedCell ?? null : ownCell;
@@ -1160,7 +1171,7 @@ function PillarColumn({
           )}
         </div>
       )}
-      {stage && stageOpen && (
+      {stage && stageOpen && !ext && (
         <p className="border-t border-black/10 dark:border-white/10 px-2 py-1.5 text-[10px] leading-snug">
           <StageExplain stage={stage} where={`${label}柱地支`} topics={showPositions ? stageTopics(label, pillar) : []} monthCommand={showPositions && label === "月"} dayStem={dayStem} fromYear={fromYear} />
         </p>
@@ -1181,7 +1192,7 @@ function PillarColumn({
           ))}
         </div>
       )}
-      {shensha && activeStar !== null && shensha[activeStar] && (
+      {shensha && activeStar !== null && shensha[activeStar] && !ext && (
         <p className="border-t border-black/10 dark:border-white/10 px-2 py-1.5 text-[10px] leading-snug">
           <span className={`font-medium ${SHENSHA_TONE_CLASS[toneOf(shensha[activeStar].name)].text}`}>
             {shensha[activeStar].name}（{toneOf(shensha[activeStar].name) === "中" ? "中性" : toneOf(shensha[activeStar].name)}）：
@@ -2292,16 +2303,18 @@ function VaultClashCard({ vc, targetYear, dayStem }: { vc: NonNullable<BaziCompr
 export function WuxingBar({ result, infoActive, onInfo }: { result: BaziComprehensiveResponse; infoActive?: boolean; onInfo?: () => void }) {
   if (!result.wuxingDistribution) return null;
   return simplify(
-    <div className="flex items-center gap-2 pt-2 mt-2 border-t border-black/5 dark:border-white/10">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 mt-2 border-t border-black/5 dark:border-white/10">
         <span className="opacity-60 shrink-0 w-[5em]">五行分配：</span>
-        <div className="flex-1 grid grid-cols-5 gap-x-3 max-w-xl">
+        {/* Phones (2026-12-27): the 5 cells were too narrow and the numbers overlapped the next element. Below sm
+            each cell is 「金 3.2」 over a full-width bar; from sm up it is one line as before. */}
+        <div className="flex-1 min-w-[12rem] grid grid-cols-5 gap-x-2 sm:gap-x-3 max-w-xl">
           {result.wuxingDistribution.map((w) => (
-            <span key={w.element} className="flex items-center gap-1 min-w-0">
+            <span key={w.element} className="grid grid-cols-[auto_1fr] items-center gap-x-1 gap-y-0.5 min-w-0 sm:flex sm:gap-1">
               <span className={`font-medium ${WUXING_COLOR[w.element]}`}>{w.element}</span>
-              <span className="flex-1 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+              <span className="opacity-60 tabular-nums text-right sm:order-3 sm:w-[2.4em]" title={`${w.percent}%`}>{w.score.toFixed(1)}</span>
+              <span className="col-span-2 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden sm:order-2 sm:flex-1">
                 <span className={`block h-full ${WUXING_BG[w.element]}`} style={{ width: `${w.percent}%` }} />
               </span>
-              <span className="opacity-60 tabular-nums w-[2.4em] text-right" title={`${w.percent}%`}>{w.score.toFixed(1)}</span>
             </span>
           ))}
         </div>
@@ -2311,16 +2324,46 @@ export function WuxingBar({ result, infoActive, onInfo }: { result: BaziComprehe
   );
 }
 
+/** Full-width 十二長生 / 神煞 explanation for one natal pillar (moved out of the narrow column, 2026-12-27). */
+function PillarDetail({ result, label, detKey }: { result: BaziComprehensiveResponse; label: "時" | "日" | "月" | "年"; detKey: string }) {
+  const map: Record<string, Pillar> = { 時: result.chart.hour, 日: result.chart.day, 月: result.chart.month, 年: result.chart.year };
+  const pillar = map[label];
+  const box = "mt-2 p-3 rounded-lg border border-gold/40 bg-gold/5 text-xs leading-relaxed";
+  if (detKey === "stage") {
+    const stage = result.lifeStages?.[label];
+    if (!stage) return null;
+    return (
+      <div className={box}>
+        <StageExplain stage={stage} where={`${label}柱地支`} topics={stageTopics(label, pillar)} monthCommand={label === "月"}
+          dayStem={result.chart.day.stem} fromYear={result.targetYear} />
+      </div>
+    );
+  }
+  const s = shenshaFor(result.shensha, label)[Number(detKey.slice(5))];
+  if (!s) return null;
+  const tone = toneOf(s.name);
+  return (
+    <div className={box}>
+      <span className="opacity-60">{label}柱・</span>
+      <span className={`font-medium ${SHENSHA_TONE_CLASS[tone].text}`}>{s.name}（{tone === "中" ? "中性" : tone}）：</span>
+      {s.meaning}
+    </div>
+  );
+}
+
 /** The natal 四柱 table: pillars with 藏干, 十二長生, 神煞, the relation marks between pillars, tap-to-explain and
  *  the other relations. Shared by 八字全解 and 個人吉方 (owner 2026-12-23: 「the format as per 八字全解」). */
 export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) {
   const [relationSel, setRelationSel] = useState<RelationSelection | null>(null);
   const [cellSel, setCellSel] = useState<CellSel | null>(null);
+  // 十二長生 / 神煞 explanation of one pillar, shown full width under the table (2026-12-27, phones).
+  const [det, setDet] = useState<{ label: "時" | "日" | "月" | "年"; key: string } | null>(null);
   const [forResult, setForResult] = useState(result);
   if (forResult !== result) {
     setForResult(result);
     setCellSel(null);
     setRelationSel(null);
+    setDet(null);
   }
   return simplify(
     <>
@@ -2336,6 +2379,8 @@ export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) 
             showPositions
             selectedCell={cellSel?.label === "時" ? cellSel.cell : null}
             onCell={(c) => setCellSel(cellSel?.label === "時" && cellSel.cell === c ? null : { label: "時", cell: c })}
+            detailSel={det?.label === "時" ? det.key : null}
+            onDetail={(k) => setDet(det?.label === "時" && det.key === k ? null : { label: "時", key: k })}
           />
         </div>
         <RelationConnector
@@ -2356,6 +2401,8 @@ export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) 
             showPositions
             selectedCell={cellSel?.label === "日" ? cellSel.cell : null}
             onCell={(c) => setCellSel(cellSel?.label === "日" && cellSel.cell === c ? null : { label: "日", cell: c })}
+            detailSel={det?.label === "日" ? det.key : null}
+            onDetail={(k) => setDet(det?.label === "日" && det.key === k ? null : { label: "日", key: k })}
           />
         </div>
         <RelationConnector
@@ -2377,6 +2424,8 @@ export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) 
             showPositions
             selectedCell={cellSel?.label === "月" ? cellSel.cell : null}
             onCell={(c) => setCellSel(cellSel?.label === "月" && cellSel.cell === c ? null : { label: "月", cell: c })}
+            detailSel={det?.label === "月" ? det.key : null}
+            onDetail={(k) => setDet(det?.label === "月" && det.key === k ? null : { label: "月", key: k })}
             dayStem={result.chart.day.stem}
             fromYear={result.targetYear}
           />
@@ -2400,6 +2449,8 @@ export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) 
             showPositions
             selectedCell={cellSel?.label === "年" ? cellSel.cell : null}
             onCell={(c) => setCellSel(cellSel?.label === "年" && cellSel.cell === c ? null : { label: "年", cell: c })}
+            detailSel={det?.label === "年" ? det.key : null}
+            onDetail={(k) => setDet(det?.label === "年" && det.key === k ? null : { label: "年", key: k })}
           />
         </div>
         {/* 讲义 bzday5 p.4: 天干＝表現性格、地支＝內在性格 (owner sketch 2026-12-05). */}
@@ -2414,6 +2465,7 @@ export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) 
         </div>
       </div>
       <p className="text-[10px] opacity-50 mt-1.5">點按任一字、藏干、「運」、神煞或柱間小圓標，可看說明；再點一次收起。</p>
+      {det && <PillarDetail result={result} label={det.label} detKey={det.key} />}
       {cellSel && result && (() => {
         const map: Record<string, Pillar> = { 時: result.chart.hour, 日: result.chart.day, 月: result.chart.month, 年: result.chart.year };
         const pos = cellSel.cell === "stem" ? "干" : cellSel.cell === "branch" ? "支" : null;

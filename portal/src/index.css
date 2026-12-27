@@ -22,6 +22,22 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   filter: invert(0.8);
 }
 
+/* iOS Safari gives date/time inputs an intrinsic min-width and ignores width:100%, so on a phone 出生时间 ran past
+   the card edge (2026-12-27). Let them shrink to their box; keep the value left-aligned like other inputs. */
+input[type="date"],
+input[type="time"] {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-height: 2.25rem;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* ===================================================================================================
    新版 墨绿 look (owner 2026-12-20; preview Docs/previews/theme_dark_green_2026-12-20.html).
    Active only with html.theme-green (set together with .dark by lib/theme.ts); the classic theme is
@@ -134,6 +150,13 @@ html.theme-green .g-shell {
 }
 html.theme-green .g-shell.g-shell.g-shell { box-shadow: none; border-radius: 0; }
 html.theme-green .g-shell.g-shell > :not([hidden]) { margin-top: 0; }
+/* Phones (2026-12-27): an implicit grid column is sized to its widest content, so one wide child (六十甲子 grid,
+   a nowrap line) made a whole card wider than the screen. Pin the single column to the screen width. */
+html.theme-green .g-shell,
+html.theme-green .g-grid,
+html.theme-green .g-only.g-hero { grid-template-columns: minmax(0, 1fr); }
+html.theme-green .g-col,
+html.theme-green .g-step { min-width: 0; }
 @media (min-width: 1024px) {
   html.theme-green .g-shell { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }

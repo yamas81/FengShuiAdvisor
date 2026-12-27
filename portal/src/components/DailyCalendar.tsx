@@ -96,17 +96,38 @@ export function buildIcs(year: number, days: CalendarDay[], useful: string[] = [
     const ymd = d.date.replace(/-/g, "");
     const next = new Date(Date.UTC(+d.date.slice(0, 4), +d.date.slice(5, 7) - 1, +d.date.slice(8, 10) + 1));
     const end = next.toISOString().slice(0, 10).replace(/-/g, "");
+    // Paragraphs separated by a blank line (owner 2026-12-27: Google Calendar showed one dense block; the teacher's
+    // calendar groups 日期 / 本命 / 颜色 / 方位 / 吉时).
+    const dayEls = [d.colours.best, d.colours.second, d.colours.third];
+    const overlap = useful.filter((e) => dayEls.includes(e));
     const desc = [
-      `本命${d.type.label}：${dayMeaning(d)}`,
-      `适合：${d.suitable.join("，") || "-"}`,
-      `不适合：${d.unsuitable.join("，") || "-"}`,
-      `今日颜色（本站推算）：大吉 ${COLOUR_WORDS[d.colours.best]}；次吉 ${COLOUR_WORDS[d.colours.second]}；小吉 ${COLOUR_WORDS[d.colours.third]}`,
-      ...(useful.length ? [`你的用神颜色：${useful.map((e) => COLOUR_WORDS[e]).join("；")}`] : []),
-      `${d.jianChu}日（${d.huangDao ? "黄道" : "黑道"}）：${JIAN_CHU_PLAIN[d.jianChu]}`,
-      `通书吉时：${d.goodHours.map((h) => `${h.zhi}时 ${h.range}`).join("，") || "无"}`,
-      `喜神 ${d.directions.xi}　财神 ${d.directions.cai}　贵神 ${d.directions.gui}`,
-      `农历${d.lunar}${d.jieQi ? "（" + d.jieQi + "）" : ""}　${d.yearGz}年 ${d.monthGz}月 ${d.dayGz}日　${d.jianChu}日・${d.xiu}宿`,
-    ].join("\n");
+      [
+        `农历${d.lunar} 星期${WEEK[d.weekday]}`,
+        `${d.yearGz}年 ${d.monthGz}月 ${d.dayGz}日`,
+        `${d.jianChu}日（${d.huangDao ? "黄道" : "黑道"}）・${d.xiu}宿${d.jieQi ? "・" + d.jieQi : ""}`,
+      ],
+      [`本命${d.type.label}：${dayMeaning(d)}`, `适合：${d.suitable.join("，") || "-"}`, `不适合：${d.unsuitable.join("，") || "-"}`],
+      [
+        "今日五行颜色：",
+        `大吉 (${d.colours.best})：${COLOUR_WORDS[d.colours.best]}`,
+        `次吉 (${d.colours.second})：${COLOUR_WORDS[d.colours.second]}`,
+        `小吉 (${d.colours.third})：${COLOUR_WORDS[d.colours.third]}`,
+      ],
+      // 用神 colours one per line; ★ = also one of today's three elements (owner layout 2026-12-27).
+      ...(useful.length
+        ? [
+            [
+              "你的用神颜色：",
+              ...useful.map((e) => `(${e}) ${COLOUR_WORDS[e]}${dayEls.includes(e) ? " ★" : ""}`),
+              ...(overlap.length ? ["", `★与今日五行 ${overlap.map((e) => `(${e})`).join(" ")} 重叠`] : []),
+            ],
+          ]
+        : []),
+      [`喜神方位：${d.directions.xi}`, `财神方位：${d.directions.cai}`, `贵神方位：${d.directions.gui}`],
+      ["吉时：", ...(d.goodHours.length ? d.goodHours.map((h) => `${h.zhi}时 ${h.range}`) : ["无"])],
+    ]
+      .map((p) => p.join("\n"))
+      .join("\n\n");
     lines.push(
       "BEGIN:VEVENT",
       `UID:${ymd}-tongsheng@fs.stsys.co`,
