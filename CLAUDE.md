@@ -286,10 +286,11 @@ every session.
   "Profile Type: 1 (White Life Star · Kan)" everywhere (was "Life Destiny"; never "life gua"), 禍害 = "Harmful", 六煞 = "Disputes & Entanglements", 三煞 = Three Killings "(theft, disaster, injury,
   financial loss)", 歲破 = Year Breaker "(wealth loss, obstacles, illness)". 八字全解 profile (owner 2026-12-28): 空亡 = "Void", 命主 = "Core Element", 貴家康能量 = "Status/Family/Health Energy",
   天干/地支用神 = "Favorable Elements (Outer / visible)" / "(Inner / foundational)", 調候 = "Seasonal Adjustment", 日主分數 =
-  "Score: 7.2 pts", 執行型 = "Achiever" (not "Executor"), 從強 = "Very Strong (Metal element exceptionally strong)"; fields as "Label: value" on one line,
+  "Score: 7.2 pts", 五行人格 = Executional (執行型), Business-oriented (經營型), Creative (創作型), Intellectual (智慧型), Managerial (管理型), 從強 = "Very Strong (Metal element exceptionally strong)"; fields as "Label: value" on one line,
   "Lunar Birth" shown; pillar side labels "Outer" / "Inner"; no "(Chinese count)" on ages.
   **English explanations carry no jargon** (owner 2026-12-29): say what it means for the person, naming people, e.g. "You work
-  well together with your staff", not "Bing and Xin combine"; 用神 = "favorable element(s)" in all English text. Technical
+  well together with your staff", not "Bing and Xin combine"; 用神 = "favorable element(s)" in all English text; 十神 role names (Peer, Rival, Authority, Pressure…) are not shown in
+  English, only their plain meanings (`TEN_GOD_PLAIN_LABEL`); 命主 / 日主 = "Core Element". Technical
   names belong only in the Chinese 「術語」 line. English pillar chart follows the teacher's English chart: Chinese characters
   and relation badges stay, with pinyin + element/animal underneath and 2-letter 十神 codes (F RW EG HO DW IW DO SK DR IR, 命主 DM).
   「術語」 lines stay Chinese under a

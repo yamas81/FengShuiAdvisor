@@ -1977,7 +1977,7 @@ function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) 
     : `你的日主本身幾乎沒有支援，整個八字由${sp.usefulElements.join("、")}的力量主導。這種八字要「順勢而為」：跟著最強的力量走（用神${sp.usefulElements.join("＞")}），善用環境和別人的資源；反而不宜硬去補強自己（${sp.avoidElements.join("、")}）。`;
   return simplify(
     <div className="mt-3 p-3 rounded-lg border border-gold/40 bg-gold/5 text-xs leading-relaxed">
-      <p className="font-medium text-gold mb-1">{isEn ? `Special pattern: ${patternLabel(sp)}` : `特殊格局：${sp.short}`}</p>
+      <p className="font-medium text-gold mb-1">{isEn ? patternLabel(sp) : `特殊格局：${sp.short}`}</p>
       <p>{plain}</p>
       {feeds && <p className="mt-1">{feeds.plain}</p>}
       <p className="text-[10px] opacity-50 mt-1.5">{tr("術語：", "Terms: ")}{sp.name}。{sp.reasons.join("；")}。{feeds ? `${feeds.term}。` : ""}</p>
@@ -2238,7 +2238,7 @@ function BaziHero({ result }: { result: BaziComprehensiveResponse }) {
   return simplify(
     <div hidden className="g-only g-hero">
       <div className="g-step">
-        <p className="g-eyebrow">{tr("你是誰・日主", "Who you are · your Day Master")}</p>
+        <p className="g-eyebrow">{tr("你是誰・日主", "Who you are · your Core Element")}</p>
         <div className="flex items-center gap-4 mt-2">
           <span className="g-dm">{dm}</span>
           <div className="min-w-0">
@@ -2724,7 +2724,7 @@ function TiaoHouExplain({ tiyao }: { tiyao: { dayStem: string; monthBranch: stri
     <div className="text-[11px] leading-relaxed space-y-1.5">
       {isEn ? (
         <>
-          <p>Seasonal adjustment evens out how hot, cold, dry or damp your chart is, based on the season you were born in: a {tiyao.dayStem} {elName(STEM_ELEMENT[tiyao.dayStem])} Day Master born in the {ANIMAL_EN[tiyao.monthBranch] ?? tiyao.monthBranch} month likes {tiyao.stems.map((s) => `${s} ${elName(STEM_ELEMENT[s])}`).join(", ")} to balance it.</p>
+          <p>Seasonal adjustment evens out how hot, cold, dry or damp your chart is, based on the season you were born in: someone with {tiyao.dayStem} {elName(STEM_ELEMENT[tiyao.dayStem])} as their core element, born in the {ANIMAL_EN[tiyao.monthBranch] ?? tiyao.monthBranch} month likes {tiyao.stems.map((s) => `${s} ${elName(STEM_ELEMENT[s])}`).join(", ")} to balance it.</p>
           <p>This is background to help you understand your chart. <b>For everyday colours, directions and industries, go by your favorable elements above.</b></p>
         </>
       ) : (
@@ -2822,7 +2822,8 @@ const TAI_SUI_SHORT_EN: Record<string, string> = { 嚴重太歲: "Serious clash"
 const TEMPLE_EN: Record<string, string> = { 值: "matches", 沖: "clashes with", 刑: "punishes", 害: "harms", 破: "breaks" };
 const FAMILY_NAME_EN: Record<string, string> = { 財星: "wealth star", 比劫: "peers", 食傷: "talent", 印星: "support" };
 const PERSONALITY_ORDER = ["執行型", "經營型", "創作型", "智慧型", "管理型"];
-const PERSONALITY_NAME_EN: Record<string, string> = { 執行型: "Achiever", 經營型: "Dealmaker", 創作型: "Creator", 智慧型: "Thinker", 管理型: "Manager" };
+// Owner wording 2026-12-29 (replaces Achiever / Dealmaker / Creator / Thinker / Manager).
+const PERSONALITY_NAME_EN: Record<string, string> = { 執行型: "Executional", 經營型: "Business-oriented", 創作型: "Creative", 智慧型: "Intellectual", 管理型: "Managerial" };
 const PERSONALITY_PLAIN_EN: Record<string, string> = {
   執行型: "Gets things done: independent, determined, takes action.",
   經營型: "Spots deals and opportunities: sociable, competitive, good at making money move.",
@@ -2844,6 +2845,7 @@ function PersonalityRadar({ types, explain }: { types: NonNullable<BaziComprehen
   const ring = (r: number) => list.map((_, i) => pt(i, r).join(",")).join(" ");
   const shape = list.map((t, i) => pt(i, (t.score / max) * R).join(",")).join(" ");
   const pName = (t: string) => (isEn ? PERSONALITY_NAME_EN[t] ?? t : t);
+  const pillW = (name: string) => Math.max(80, Math.round(name.length * 6.8 + 22)); // English names vary in length
   const leaders = list.filter((t) => t.score === top && top > 0).map((t) => (isEn ? pName(t.type) : `「${t.type}」`)).join(tr("和", " and "));
   const picked = list.find((t) => t.type === sel);
   return simplify(
@@ -2851,7 +2853,7 @@ function PersonalityRadar({ types, explain }: { types: NonNullable<BaziComprehen
       <p className="text-xs opacity-60 mb-1">{tr("五行人格", "Personality types")}</p>
       <p className="text-sm mb-2">{tr("你最突出的是", "You stand out most as ")}<span className="font-semibold text-gold">{leaders}</span>{tr("。點下面的類型，看它從哪裡來。", ". Tap a type below to see where it comes from.")}</p>
       {explain}
-      <svg viewBox="0 0 360 300" className="w-full max-w-md mx-auto block text-gold" role="img" aria-label={tr("五行人格雷達圖", "Personality type chart")}>
+      <svg viewBox={isEn ? "-40 0 440 300" : "0 0 360 300"} className="w-full max-w-md mx-auto block text-gold" role="img" aria-label={tr("五行人格雷達圖", "Personality type chart")}>
         <defs>
           <radialGradient id="pr-fill" cx="50%" cy="50%" r="60%">
             <stop offset="0%" stopColor="currentColor" stopOpacity="0.15" />
@@ -2885,7 +2887,7 @@ function PersonalityRadar({ types, explain }: { types: NonNullable<BaziComprehen
           const lead = t.score === top && top > 0;
           return (
             <g key={t.type} onClick={() => setSel(on ? null : t.type)} className="cursor-pointer">
-              <rect x={x - (isEn ? 46 : 38)} y={y - 16} width={isEn ? 92 : 76} height="32" rx="16"
+              <rect x={x - (isEn ? pillW(pName(t.type)) / 2 : 38)} y={y - 16} width={isEn ? pillW(pName(t.type)) : 76} height="32" rx="16"
                 className={on ? "fill-gold/25" : lead ? "fill-gold/15" : "fill-black/[0.04] dark:fill-white/[0.06]"} />
               <text x={x} y={y - 1} textAnchor="middle" fontWeight={lead || on ? 700 : 500}
                 className={lead || on ? "fill-gold" : "fill-current text-ink dark:text-paper"} fontSize={isEn ? 12 : 14}>{pName(t.type)}</text>
@@ -3705,27 +3707,27 @@ export default function BaziComprehensive() {
                 <div className="text-sm">
                   <span className="opacity-60">{tr("天干喜用神：", "Favorable Elements (Outer / visible):")}</span>
                   <span className="font-medium text-jade dark:text-jadeDark ml-1">
-                    {result.dayMasterStrength.usefulGodsByStem.map((g) => term(TEN_GOD_EN, g)).join(SEP)}
-                    {"　"}
+                    {!isEn && result.dayMasterStrength.usefulGodsByStem.map((g) => term(TEN_GOD_EN, g)).join(SEP)}
+                    {!isEn && "　"}
                     <span className="text-gold">
-                      {isEn ? `(${elJoin(rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]), "＞")})` : `（${rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}）`}
+                      {isEn ? elJoin(rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]), " > ") : `（${rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]).join("＞")}）`}
                     </span>
                   </span>
                   <p className="text-[11px] opacity-60 mt-1">
-                    {result.dayMasterStrength.usefulGodsByStem.map((g) => (isEn ? `${term(TEN_GOD_EN, g)}: ${TEN_GOD_PLAIN_LABEL[g]}` : `${g}（${TEN_GOD_PLAIN_LABEL[g]}）`)).join(isEn ? " · " : "　")}
+                    {isEn ? cap([...new Set(result.dayMasterStrength.usefulGodsByStem.map((g) => TEN_GOD_PLAIN_LABEL[g]))].join(" · ")) : result.dayMasterStrength.usefulGodsByStem.map((g) => `${g}（${TEN_GOD_PLAIN_LABEL[g]}）`).join("　")}
                   </p>
                 </div>
                 <div className="text-sm">
                   <span className="opacity-60">{tr("地支喜用神：", "Favorable Elements (Inner / foundational):")}</span>
                   <span className="font-medium text-jade dark:text-jadeDark ml-1">
-                    {result.dayMasterStrength.usefulGodsByBranch.map((g) => term(TEN_GOD_EN, g)).join(SEP)}
-                    {"　"}
+                    {!isEn && result.dayMasterStrength.usefulGodsByBranch.map((g) => term(TEN_GOD_EN, g)).join(SEP)}
+                    {!isEn && "　"}
                     <span className="text-gold">
-                      {isEn ? `(${elJoin(rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]), "＞")})` : `（${rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}）`}
+                      {isEn ? elJoin(rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]), " > ") : `（${rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]).join("＞")}）`}
                     </span>
                   </span>
                   <p className="text-[11px] opacity-60 mt-1">
-                    {result.dayMasterStrength.usefulGodsByBranch.map((g) => (isEn ? `${term(TEN_GOD_EN, g)}: ${TEN_GOD_PLAIN_LABEL[g]}` : `${g}（${TEN_GOD_PLAIN_LABEL[g]}）`)).join(isEn ? " · " : "　")}
+                    {isEn ? cap([...new Set(result.dayMasterStrength.usefulGodsByBranch.map((g) => TEN_GOD_PLAIN_LABEL[g]))].join(" · ")) : result.dayMasterStrength.usefulGodsByBranch.map((g) => `${g}（${TEN_GOD_PLAIN_LABEL[g]}）`).join("　")}
                   </p>
                 </div>
               </div>
@@ -3737,8 +3739,8 @@ export default function BaziComprehensive() {
                 <div className="flex flex-col gap-1 pl-3 opacity-80">
                   {usefulGodsList(result.dayMasterStrength.usefulGodsByStem, result.dayMasterStrength.usefulGodsByBranch).map((g) => (
                     <div key={g}>
-                      <span className="font-medium text-jade dark:text-jadeDark">{term(TEN_GOD_EN, g)}</span>
-                      {isEn ? ` (${TEN_GOD_PLAIN_LABEL[g]}): for example ${TEN_GOD_SUCCESS_EXAMPLE[g]}` : `（${TEN_GOD_PLAIN_LABEL[g]}）— 例如：${TEN_GOD_SUCCESS_EXAMPLE[g]}`}
+                      <span className="font-medium text-jade dark:text-jadeDark">{isEn ? TEN_GOD_PLAIN_LABEL[g] : term(TEN_GOD_EN, g)}</span>
+                      {isEn ? `: for example ${TEN_GOD_SUCCESS_EXAMPLE[g]}` : `（${TEN_GOD_PLAIN_LABEL[g]}）— 例如：${TEN_GOD_SUCCESS_EXAMPLE[g]}`}
                     </div>
                   ))}
                 </div>
@@ -3868,8 +3870,8 @@ export default function BaziComprehensive() {
                       <span className="opacity-60">{isEn ? `${from}–${from + 4} · ${h.char}  ` : `${from}–${from + 4}年・${h.char}　`}</span>
                       {isEn
                         ? h.favourable
-                          ? <>These five years <b className="text-jade dark:text-jadeDark">work in your favour</b>: a "{term(TEN_GOD_EN, h.tenGod)}" phase. {LUCK_GOD_GOOD[h.tenGod] ?? ""}.</>
-                          : <>These five years are <b className="text-seal">less in your favour</b>: a "{term(TEN_GOD_EN, h.tenGod)}" phase. You can still {(LUCK_GOD_GOOD[h.tenGod] ?? "").replace(/^[^:]*: /, "")}, but watch out for {LUCK_GOD_BAD[h.tenGod] ?? ""}, and play it safe.</>
+                          ? <>These five years <b className="text-jade dark:text-jadeDark">work in your favour</b>, with the focus on {(TEN_GOD_PLAIN_LABEL[h.tenGod] ?? "").toLowerCase()}. {LUCK_GOD_GOOD[h.tenGod] ?? ""}.</>
+                          : <>These five years are <b className="text-seal">less in your favour</b>, with the focus on {(TEN_GOD_PLAIN_LABEL[h.tenGod] ?? "").toLowerCase()}. You can still {(LUCK_GOD_GOOD[h.tenGod] ?? "").replace(/^[^:]*: /, "")}, but watch out for {LUCK_GOD_BAD[h.tenGod] ?? ""}, and play it safe.</>
                         : h.favourable
                           ? <>這五年<b className="text-jade dark:text-jadeDark">對你有利</b>，走「{h.tenGod}運」，適合{LUCK_GOD_GOOD[h.tenGod] ?? ""}。</>
                           : <>這五年<b className="text-seal">對你較不利</b>，走「{h.tenGod}運」：仍可{LUCK_GOD_GOOD[h.tenGod] ?? ""}，但要小心{LUCK_GOD_BAD[h.tenGod] ?? ""}，凡事宜穩。</>}
@@ -4096,7 +4098,7 @@ export default function BaziComprehensive() {
                     ).map(([god, act], i) => (
                       <p key={i}>
                         <span className="font-medium">{TEN_GOD_PLAIN_LABEL[god]}</span>
-                        <span className="opacity-50">{isEn ? ` (${term(TEN_GOD_EN, god)})` : `（${god}）`}</span>{tr("：", ": ")}
+                        <span className="opacity-50">{isEn ? "" : `（${god}）`}</span>{tr("：", ": ")}
                         <span className="text-jade dark:text-jadeDark">{tr("建議主動：", "Take the lead: ")}{act.action}</span>
                         <span className="opacity-70">{isEn ? `; otherwise you may run into ${act.negative}.` : `；不主動的話，容易遇到${act.negative}。`}</span>
                       </p>
@@ -4138,7 +4140,7 @@ export default function BaziComprehensive() {
                   </span>
                 </div>
                 <p className="opacity-60 mt-0.5">
-                  {tr("月令主氣：", "Main drive: ")}{term(TEN_GOD_EN, wealth.careerPalace.monthMainQiGod)} · {tr("價值焦點：", "What you value: ")}{wealth.careerPalace.valueFocus}
+                  {tr("月令主氣：", "Main drive: ")}{isEn ? (TEN_GOD_PLAIN_LABEL[wealth.careerPalace.monthMainQiGod] ?? "").toLowerCase() : wealth.careerPalace.monthMainQiGod} · {tr("價值焦點：", "What you value: ")}{wealth.careerPalace.valueFocus}
                 </p>
                 <p className="text-sm mt-2">{wealth.careerPalace.traits}</p>
                 {wealth.careerPalace.hiddenTalents.length > 0 && (
@@ -4224,7 +4226,7 @@ export default function BaziComprehensive() {
                 <div className="space-y-2">
                   {wealth.fearPursuit.entries.map((e, i) => (
                     <div key={i} className="text-sm">
-                      <span className="font-medium text-gold">{term(TEN_GOD_EN, e.god)}</span>
+                      <span className="font-medium text-gold">{isEn ? TEN_GOD_PLAIN_LABEL[e.god] ?? e.god : e.god}</span>
                       <p className="opacity-70 mt-0.5">😨 {e.fear}</p>
                       <p className="opacity-70 mt-0.5">🎯 {e.pursuit}</p>
                     </div>
@@ -4268,7 +4270,7 @@ export default function BaziComprehensive() {
                             : "border-seal/30 bg-seal/5 text-seal")
                         }
                       >
-                        {isEn ? `${c.position} · ${term(TEN_GOD_EN, c.god)} (${c.nature === "喜神" ? "helpful" : "unhelpful"})` : `${c.position}・${c.god}（${c.nature}）`}
+                        {isEn ? `${cap(WHO_PLAIN[c.position] ?? c.position)}: ${c.nature === "喜神" ? "helpful" : "unhelpful"}` : `${c.position}・${c.god}（${c.nature}）`}
                       </span>
                     ))}
                   </div>

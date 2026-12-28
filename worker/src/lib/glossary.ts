@@ -55,7 +55,8 @@ export function dayLabelEn(label: string): string {
 export const TAI_SUI_LEVEL_EN: Record<string, string> = { 嚴重太歲: "a serious clash with the Tai Sui", 重太歲: "a strong clash with the Tai Sui", 犯太歲: "a clash with the Tai Sui" };
 export const PILLAR_AREA_EN: Record<string, string> = { 時: "investments, children and staff", 日: "yourself and your partner", 月: "career, colleagues and your company", 年: "friends and your social life" };
 
-export const PERSONALITY_EN: Record<string, string> = { 執行型: "the Achiever", 經營型: "the Dealmaker", 創作型: "the Creator", 智慧型: "the Thinker", 管理型: "the Manager" };
+// Owner wording 2026-12-29.
+export const PERSONALITY_EN: Record<string, string> = { 執行型: "Executional", 經營型: "Business-oriented", 創作型: "Creative", 智慧型: "Intellectual", 管理型: "Managerial" };
 export const FAMILY_EN: Record<string, string> = { 財星: "wealth stars", 比劫: "friends and peers", 食傷: "talent and expression", 印星: "support and learning" };
 /** How money tends to come, by the 財富能量 family (plain sentence ending). */
 export const WEALTH_WAY_EN: Record<string, string> = {
