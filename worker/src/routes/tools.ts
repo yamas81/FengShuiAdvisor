@@ -38,7 +38,7 @@ import {
   calculateVoidBranches,
 } from "../lib/baziComprehensive";
 import { getDayPillarProfile, DAY_PILLAR_PROFILES } from "../lib/dayPillarProfiles";
-import { cachedEnglish } from "../lib/translateCache";
+import { cachedEnglish, cachedEnglishStrings, chineseStrings, PROSE_KEYS } from "../lib/translateCache";
 import { calculateAdjacentPillarRelations, calculateOtherPillarRelations, calculateGroupRelations } from "../lib/adjacentPillarRelations";
 import { Solar } from "lunar-javascript";
 import { analyzeYear, analyzeLuck, wuxingDistribution } from "../lib/yearAnalysis";
@@ -272,14 +272,13 @@ export async function handleAnnualFlyingStars(c: Context<{ Bindings: Bindings }>
 // per-framework sourcing notes and the 4 frameworks deliberately NOT included here
 // (十神評分系統/十神財富性格分析/五型人格/生意失敗風險診斷 — all need a Ten-God scoring
 // engine whose base weight table isn't in the source material; see the handover doc).
-export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>();
+export function computeWealthAnalysis(body: { birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }) {
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
-    return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
+    return { error: "birth_datetime (ISO string) and is_male (boolean) are required" };
   }
   const birthDt = new Date(body.birth_datetime);
   if (Number.isNaN(birthDt.getTime())) {
-    return c.json({ error: "birth_datetime is not a valid date" }, 400);
+    return { error: "birth_datetime is not a valid date" };
   }
   const targetYear = body.year ?? currentLiuNianYear();
 
@@ -298,7 +297,7 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
 
   const benefactorResources = calculateBenefactorResources(chart);
 
-  return c.json({
+  return {
     chart,
     targetYear,
     yearGanzhi,
@@ -314,7 +313,13 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
       luckCycleStem && luckCycleBranch ? { stem: luckCycleStem, branch: luckCycleBranch } : null,
       { stem: flowingYearStem, branch: flowingYearBranch }
     ),
-  });
+  };
+}
+
+
+export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
+  const r = computeWealthAnalysis(await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>());
+  return "error" in r ? c.json(r, 400) : c.json(r);
 }
 
 // 八字全解 — frameworks from the flagship course "2022 超越命運終極班 USD2197" and the
@@ -344,14 +349,13 @@ export async function handleDayPillarEnglish(c: Context<{ Bindings: Bindings }>)
   return c.json({ profile: en });
 }
 
-export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>();
+export function computeBaziComprehensive(body: { birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }) {
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
-    return c.json({ error: "birth_datetime (ISO string) and is_male (boolean) are required" }, 400);
+    return { error: "birth_datetime (ISO string) and is_male (boolean) are required" };
   }
   const birthDt = new Date(body.birth_datetime);
   if (Number.isNaN(birthDt.getTime())) {
-    return c.json({ error: "birth_datetime is not a valid date" }, 400);
+    return { error: "birth_datetime is not a valid date" };
   }
   const targetYear = body.year ?? currentLiuNianYear();
 
@@ -392,7 +396,7 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
   const gridLuck = calculateLuckCycles(birthDt, body.is_male, 10, { birthOrder: birthOrderOf(body) }).pillars;
   const lifeGrid = calculateLifeGrid(chart, dayMasterStrength, gridLuck, birthDt, gzBirthYear, body.is_male);
 
-  return c.json({
+  return {
     chart,
     targetYear,
     yearGanzhi,
@@ -449,7 +453,29 @@ export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>
     ),
     dayPillarProfile: getDayPillarProfile(chart.day.stem, chart.day.branch),
     dangerPatterns: calculateDangerPatterns(chart, dayMasterStrength, { stem: yearGanzhi[0], branch: yearGanzhi[1] }),
-  });
+  };
+}
+
+
+// English for the prose in the 八字全解 + 財富 results (owner 2026-12-28: AI translate + cache). Same request body
+// as /bazi-comprehensive; the worker recomputes both results itself (client text is never translated) and returns
+// a zh → en map that the portal applies to the prose it shows. The 日柱直斷 profile, the chart and the AI-free
+// short labels are skipped (/day-pillar-en and the portal glossary cover them).
+export async function handleBaziProseEnglish(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>();
+  const comp = computeBaziComprehensive(body);
+  if ("error" in comp) return c.json(comp, 400);
+  const wealth = computeWealthAnalysis(body);
+  const { chart: _c, dayPillarProfile: _d, lifeGrid: _g, lifeCurve: _l, ...compRest } = comp;
+  const { chart: _c2, ...wealthRest } = "error" in wealth ? { chart: null } : wealth;
+  const strings = chineseStrings([compRest, wealthRest], PROSE_KEYS);
+  const map = await cachedEnglishStrings(c, strings);
+  return c.json({ map, total: new Set(strings).size, translated: Object.keys(map).length });
+}
+
+export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>) {
+  const r = computeBaziComprehensive(await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>());
+  return "error" in r ? c.json(r, 400) : c.json(r);
 }
 
 // 合婚判斷法 — two-person year-pillar compatibility. Separate endpoint since it needs a

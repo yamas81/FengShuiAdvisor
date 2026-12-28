@@ -743,6 +743,16 @@ export async function getDayPillarEnglish(ganzhi: string): Promise<{ profile: Pa
   return authedFetch("/api/tools/day-pillar-en", "POST", { ganzhi }) as Promise<{ profile: Partial<DayPillarProfile> }>;
 }
 
+/** zh → en for the prose in the 八字全解 + 財富 results (worker recomputes them; AI translation cached in D1). */
+export async function getBaziProseEnglish(birthDatetime: string, isMale: boolean, year?: number, birthOrder?: number): Promise<{ map: Record<string, string>; total: number; translated: number }> {
+  return authedFetch("/api/tools/bazi-prose-en", "POST", {
+    birth_datetime: birthDatetime,
+    is_male: isMale,
+    birth_order: birthOrder && birthOrder > 1 ? birthOrder : undefined,
+    year,
+  }) as Promise<{ map: Record<string, string>; total: number; translated: number }>;
+}
+
 export type BaziExplainTopic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "personality" | "section1" | "section2" | "section3";
 
 /** 「AI 詳解」: friendly explanation of results the worker already calculated (it never changes them). */

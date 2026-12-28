@@ -282,9 +282,10 @@ every session.
   financial loss)", 歲破 = Year Breaker "(wealth loss, obstacles, illness)". 「術語」 lines stay Chinese under a
   "Terms:" label. Requests carry `X-Lang`; the worker reads it with `langOf(c)` (`lib/lang.ts`) and AI prompts append
   `ENGLISH_ANSWER`. Any new screen text or worker sentence needs both languages. Done so far: app frame, login, 家庭成员,
-  问答 (+ home card), 流年总覽, 八字全解 screens (its worker prose is still Chinese). Still Chinese: 每日通勝, 個人吉方, 擇日
-  (next, in that priority), then the rest. Course-derived prose (e.g. 日柱直斷) gets English from the model, cached in D1
-  `translations` (`lib/translateCache.ts` `cachedEnglish`, owner 2026-12-28), never as English tables in git.
+  问答 (+ home card), 流年总覽, 八字全解 (its worker prose via `/api/tools/bazi-prose-en` + `localizeProse`). Still Chinese: 每日通勝, 個人吉方, 擇日
+  (next, in that priority), then the rest. Course-derived prose (日柱直斷, the worker's 八字全解 paragraphs) gets English from
+  the model, cached in D1 `translations` (`lib/translateCache.ts` `cachedEnglish` / `cachedEnglishStrings`, owner 2026-12-28),
+  never as English tables in git. A new prose field must be added to `PROSE_KEYS` on both sides.
 - **Portal text:** `simplify()` must wrap each child component's own JSX. Prefer
   tap-to-explain over always-on text (owner preference).
 - **Explanations for members must be 白話** (owner): say what a result means *for this person's

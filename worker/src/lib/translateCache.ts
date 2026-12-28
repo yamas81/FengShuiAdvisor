@@ -75,3 +75,90 @@ export async function cachedEnglish(c: Context<{ Bindings: Bindings }>, keyPrefi
   }
   return null;
 }
+
+// ── Per-string cache (owner 2026-12-28: 「use AI translate for the remaining paragraphs too」) ──
+// For the prose the worker writes into a chart result (財富/事業宮, 財庫, 子女宮, 健康, 貴人, 格局 …). Each distinct
+// Chinese string is translated once and cached under `s:<hash>`; most come from fixed tables, so after the
+// first few charts almost everything is a cache hit. Callers pass strings the worker computed itself, never
+// text sent by the client.
+const STR_SYSTEM = `${SYSTEM.split("\nAnswer with ONE JSON object")[0]}
+These are separate snippets from one person's chart reading (labels, short notes or sentences). Translate each on its
+own. Keep a label short, like a label. Answer with ONE JSON array of strings only (no markdown fence), the same length
+and order as the input array.`;
+
+const CHUNK = 40;
+
+async function translateChunk(c: Context<{ Bindings: Bindings }>, items: string[]): Promise<(string | null)[]> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = (await c.env.AI.run(CHAT_MODEL, {
+        messages: [{ role: "system", content: STR_SYSTEM }, { role: "user", content: JSON.stringify(items) }],
+        max_tokens: 6000,
+        reasoning_effort: "low",
+      } as any)) as { choices?: { message?: { content?: string } }[] };
+      const raw = (res.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "");
+      const a = raw.indexOf("["), b = raw.lastIndexOf("]");
+      if (a < 0 || b <= a) continue;
+      const out = JSON.parse(raw.slice(a, b + 1)) as unknown;
+      if (!Array.isArray(out) || out.length !== items.length) continue;
+      return out.map((x) => (typeof x === "string" && x.trim() && !CJK.test(x) ? x.trim() : null));
+    } catch { /* retry once */ }
+  }
+  return items.map(() => null);
+}
+
+/** zh → en for each string (cache first, then the model in parallel chunks). Strings that fail are left out. */
+export async function cachedEnglishStrings(c: Context<{ Bindings: Bindings }>, strings: string[]): Promise<Record<string, string>> {
+  const uniq = [...new Set(strings)];
+  const keyOf = new Map<string, string>();
+  for (const s of uniq) keyOf.set(s, `s:${await sha(s)}`);
+  const out: Record<string, string> = {};
+  const byKey = new Map([...keyOf].map(([s, k]) => [k, s]));
+  const keys = [...byKey.keys()];
+  try {
+    for (let i = 0; i < keys.length; i += 90) {
+      const part = keys.slice(i, i + 90);
+      const rows = await c.env.DB.prepare(`SELECT key, body FROM translations WHERE lang = 'en' AND key IN (${part.map(() => "?").join(",")})`)
+        .bind(...part).all<{ key: string; body: string }>();
+      for (const r of rows.results ?? []) out[byKey.get(r.key)!] = JSON.parse(r.body) as string;
+    }
+  } catch { /* no cache table → translate everything */ }
+  const missing = uniq.filter((s) => !(s in out));
+  const chunks: string[][] = [];
+  for (let i = 0; i < missing.length; i += CHUNK) chunks.push(missing.slice(i, i + CHUNK));
+  const results = await Promise.all(chunks.map((ch) => translateChunk(c, ch)));
+  const fresh: [string, string][] = [];
+  chunks.forEach((ch, ci) => ch.forEach((s, i) => { const t = results[ci][i]; if (t) { out[s] = t; fresh.push([s, t]); } }));
+  if (fresh.length) {
+    try {
+      await c.env.DB.batch(fresh.map(([s, t]) =>
+        c.env.DB.prepare("INSERT OR REPLACE INTO translations (key, lang, body, model) VALUES (?, 'en', ?, ?)")
+          .bind(keyOf.get(s)!, JSON.stringify(t), CHAT_MODEL)));
+    } catch { /* best effort */ }
+  }
+  return out;
+}
+
+/** Prose fields of the 八字全解 / 財富 results; keep in step with PROSE_KEYS in portal/src/lib/proseEn.ts
+ *  (plus object / quadrant / name, which the portal shows through wx()). */
+export const PROSE_KEYS = new Set([
+  "detail", "meaning", "reason", "reasons", "description", "starLabel", "benefactorType",
+  "metaphor", "label", "archetype", "traits", "hiddenTalents", "valueCreationMethod", "valueFocus", "businessType",
+  "risk", "pattern", "income", "warnings", "compassHowTo", "fear", "pursuit", "note", "negative", "action", "examples",
+  "riskFlags", "healthyFlags", "region", "emotion", "foods", "ailments", "organs", "taste", "area", "condition",
+  "presenceFlags", "palaceClashes", "quadrantDetail", "hourPillarDetail", "luckCycleDetail",
+  "successLooksLike", "failureLooksLike", "successTraits", "failureTraits",
+  "object", "quadrant", "name",
+]);
+
+/** Strings with Chinese in them found under the given keys (strings or string lists), walking an object. */
+export function chineseStrings(v: unknown, keys: Set<string>, acc: string[] = []): string[] {
+  const take = (x: unknown) => {
+    if (typeof x === "string") { if (CJK.test(x)) acc.push(x); }
+    else if (Array.isArray(x)) x.forEach((y) => (typeof y === "string" ? take(y) : chineseStrings(y, keys, acc)));
+    else chineseStrings(x, keys, acc);
+  };
+  if (Array.isArray(v)) v.forEach((x) => chineseStrings(x, keys, acc));
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) (keys.has(k) ? take(x) : chineseStrings(x, keys, acc));
+  return acc;
+}

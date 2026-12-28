@@ -13,6 +13,7 @@ import {
   handleWealthAnalysis,
   handleBaziComprehensive,
   handleDayPillarEnglish,
+  handleBaziProseEnglish,
   handleCompatibility,
   handleFengshuiTools,
   handleQimenTools,
@@ -68,6 +69,7 @@ app.post("/api/tools/annual-flying-stars", requireAuth, requireFeature("personal
 app.post("/api/tools/yearly-fortune", requireAuth, requireFeature("bazi-comprehensive"), handleYearlyFortune);
 app.post("/api/tools/wealth-analysis", requireAuth, requireFeature("bazi-comprehensive"), handleWealthAnalysis);
 app.post("/api/tools/bazi-comprehensive", requireAuth, requireFeature("bazi-comprehensive"), handleBaziComprehensive);
+app.post("/api/tools/bazi-prose-en", requireAuth, requireFeature("bazi-comprehensive"), handleBaziProseEnglish);
 app.post("/api/tools/day-pillar-en", requireAuth, requireFeature("bazi-comprehensive"), handleDayPillarEnglish);
 app.post("/api/tools/bazi-explain", requireAuth, requireFeature("bazi-comprehensive"), handleBaziExplain);
 app.post("/api/tools/compatibility", requireAuth, requireFeature("compatibility"), handleCompatibility);

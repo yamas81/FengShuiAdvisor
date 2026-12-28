@@ -9,6 +9,7 @@ import {
   getWealthAnalysis,
   getBaziExplain,
   getDayPillarEnglish,
+  getBaziProseEnglish,
   type DayPillarProfile,
   type BaziExplainTopic,
   type BaziComprehensiveResponse,
@@ -30,6 +31,7 @@ import {
 } from "../lib/api";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
+import { localizeProse, setProseMap, wx } from "../lib/proseEn";
 import { isEn, pick, tr } from "../lib/i18n";
 import { ANIMAL_EN, AREA_EN, ELEMENT_EN, TAI_SUI_LEVEL_EN, SHENSHA_EN, STAGE_EN, STAR_NAME_EN, STRENGTH_EN, TEN_GOD_EN, TRIGRAM_EN, dirEn, ganzhiEn, term } from "../lib/glossary";
 import { StepHead, ScoreTile } from "./GLayout";
@@ -3257,6 +3259,9 @@ export default function BaziComprehensive() {
   const [wealth, setWealth] = useState<WealthAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // English for the worker's prose (lib/proseEn.ts): "loading" while the first translation runs.
+  const [proseEn, setProseEn] = useState<"idle" | "loading" | "failed">("idle");
+  const submitSeq = useRef(0);
   const [miniChartStuck, setMiniChartStuck] = useState(false);
   // 日空亡 (the 空亡 the course uses for 大運/流年/流月 checks); the 日柱 already includes the 雙胞胎 shift.
   const dayVoid: string[] = result?.dayPillarProfile?.voidBranches ?? [];
@@ -3290,6 +3295,8 @@ export default function BaziComprehensive() {
     }
     setError(null);
     setLoading(true);
+    submitSeq.current++;
+    setProseEn("idle");
     setResult(null);
     setLuckCycles(null);
     setYearlyFortune(null);
@@ -3308,6 +3315,19 @@ export default function BaziComprehensive() {
       setLuckCycles(cycles);
       setYearlyFortune(fortune);
       setWealth(wealthAnalysis);
+      if (isEn) {
+        const seq = ++submitSeq.current;
+        setProseEn("loading");
+        getBaziProseEnglish(birthDatetime, isMale, Number(year), birthOrder)
+          .then((r) => {
+            if (seq !== submitSeq.current) return;
+            setProseMap(r.map);
+            setResult(localizeProse(comprehensive));
+            setWealth(localizeProse(wealthAnalysis));
+            setProseEn(r.translated < r.total ? "failed" : "idle");
+          })
+          .catch(() => { if (seq === submitSeq.current) setProseEn("failed"); });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : tr("计算失败", "Couldn't work out the chart. Please try again."));
     } finally {
@@ -3414,6 +3434,13 @@ export default function BaziComprehensive() {
       {result && (
         <div className="mt-6 space-y-5">
           <BaziHero result={result} />
+          {isEn && proseEn !== "idle" && (
+            <p className="text-xs opacity-60 -mt-2">
+              {proseEn === "loading"
+                ? "Putting the written notes into English… the first time can take up to a minute; until then some notes show in Chinese."
+                : "Some notes couldn't be put into English right now and show in Chinese. Try again later."}
+            </p>
+          )}
           <div ref={tabsRef} hidden className="g-only g-tabs-anchor"><GTabs tab={gTab} onTab={pickTab} /></div>
           {/* ① 我是誰 — 命局本身 */}
           <div className={"space-y-5" + (gTab !== 1 ? " g-sec-off" : "")}>
@@ -3649,7 +3676,7 @@ export default function BaziComprehensive() {
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
             <p className="text-xs opacity-60 mb-1">{tr("十神格局", "Your chart's pattern")}</p>
             <p className="text-lg font-semibold text-gold">
-              {result.pattern.name}
+              {wx(result.pattern.name)}
               {!isEn && <span className="text-xs font-normal opacity-60 ml-2">（{result.pattern.method}）</span>}
             </p>
 
@@ -4024,7 +4051,7 @@ export default function BaziComprehensive() {
                   </span>
                 </div>
                 <p className="opacity-60 mt-0.5">
-                  {tr("月令主氣：", "Main drive: ")}{wealth.careerPalace.monthMainQiGod} · {tr("價值焦點：", "What you value: ")}{wealth.careerPalace.valueFocus}
+                  {tr("月令主氣：", "Main drive: ")}{term(TEN_GOD_EN, wealth.careerPalace.monthMainQiGod)} · {tr("價值焦點：", "What you value: ")}{wealth.careerPalace.valueFocus}
                 </p>
                 <p className="text-sm mt-2">{wealth.careerPalace.traits}</p>
                 {wealth.careerPalace.hiddenTalents.length > 0 && (
@@ -4065,7 +4092,7 @@ export default function BaziComprehensive() {
                         <div key={i} className="border border-gold/40 bg-gold/5 rounded-lg p-2.5 text-center">
                           <div className="text-2xl">{VAULT_OBJECT_ICON[r.object] ?? "✨"}</div>
                           <p className="text-xs font-medium text-gold mt-1">{isEn ? `${r.branch} (${elName(r.element)} vault)` : `${r.branch}（${r.element}的財庫）`}</p>
-                          <p className="text-[11px] opacity-70">{r.object}</p>
+                          <p className="text-[11px] opacity-70">{wx(r.object)}</p>
                         </div>
                       ))}
                     </div>
@@ -4125,7 +4152,7 @@ export default function BaziComprehensive() {
             <Tile title={tr("子女宮", "Children")} wide={result.childrenPalace.miscarriageRiskFlags.length === 0}>
               <div className="border border-gold/40 bg-gold/5 rounded-lg p-3 mb-3">
                 <p className="text-sm font-medium text-gold">
-                  {result.childrenPalace.quadrant}
+                  {wx(result.childrenPalace.quadrant)}
                   <span className="text-xs font-normal opacity-60 ml-2">{tr("星宮同參", "star and position together")}</span>
                 </p>
                 <p className="opacity-70 mt-1">{result.childrenPalace.quadrantDetail}</p>
