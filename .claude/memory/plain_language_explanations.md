@@ -23,3 +23,6 @@
   carry no jargon at all**: name the people and say what it means for them ("You work well together with your
   staff", "You get support and help from your company"), not "Bing and Xin combine into Water". 用神 =
   "favorable elements". Owner-set English terms are listed in CLAUDE.md (「中文 / English」).
+- 2026-12-29: no 十神 role names in English (Peer, Rival, Authority, Pressure…); show only their plain meanings.
+  命主 / 日主 = "Core Element". 五行人格 English names (owner): Executional, Business-oriented, Creative,
+  Intellectual, Managerial.
