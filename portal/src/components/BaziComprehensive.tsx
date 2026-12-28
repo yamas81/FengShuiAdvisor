@@ -2822,7 +2822,7 @@ const TAI_SUI_SHORT_EN: Record<string, string> = { 嚴重太歲: "Serious clash"
 const TEMPLE_EN: Record<string, string> = { 值: "matches", 沖: "clashes with", 刑: "punishes", 害: "harms", 破: "breaks" };
 const FAMILY_NAME_EN: Record<string, string> = { 財星: "wealth star", 比劫: "peers", 食傷: "talent", 印星: "support" };
 const PERSONALITY_ORDER = ["執行型", "經營型", "創作型", "智慧型", "管理型"];
-const PERSONALITY_NAME_EN: Record<string, string> = { 執行型: "Doer", 經營型: "Dealmaker", 創作型: "Creator", 智慧型: "Thinker", 管理型: "Manager" };
+const PERSONALITY_NAME_EN: Record<string, string> = { 執行型: "Achiever", 經營型: "Dealmaker", 創作型: "Creator", 智慧型: "Thinker", 管理型: "Manager" };
 const PERSONALITY_PLAIN_EN: Record<string, string> = {
   執行型: "Gets things done: independent, determined, takes action.",
   經營型: "Spots deals and opportunities: sociable, competitive, good at making money move.",
