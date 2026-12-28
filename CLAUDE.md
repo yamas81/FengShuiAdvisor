@@ -121,6 +121,11 @@ every session.
   render the component's real markup with the built CSS in headless Chromium
   (`%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win64\chrome.exe --headless
   --screenshot`), in both light and dark (`.dark` wrapper) themes.
+  The harness at `C:\dev\fs-portal-build\hx` (not in git) fakes `fetch` and renders real components: build with
+  `npx vite build hx --base ./ --outDir ../hxdist --emptyOutDir` (back up and restore `version.json` around it), serve
+  `hxdist` with `python -m http.server 8765 --bind 127.0.0.1` in the same shell command as headless Chrome. Hashes:
+  `#zh` Chinese (default English), `#light`, `#chat`, `#fam`, `#pillars`, `#bazi` (`#bazi-tap` taps a badge). 八字全解 data
+  comes from `hx/bzall.json`, dumped for a made-up birth date via esbuild + `computeBaziComprehensive` (never real people).
 
 ## Calculation conventions (八字 tools)
 

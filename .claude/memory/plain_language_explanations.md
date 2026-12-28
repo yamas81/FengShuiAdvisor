@@ -19,3 +19,7 @@
   such meanings in the tap panel, not as extra chart rows); 從兒格 must be shown in plain words.
 - Open: the 日干 picture line (`STEM_IMAGE`, e.g. 辛＝珠寶首飾) is common teaching, not 讲义. The owner hasn't
   ruled on keeping it yet.
+- 2026-12-28/29 (English): the English must read naturally, never word for word, and **English explanations
+  carry no jargon at all**: name the people and say what it means for them ("You work well together with your
+  staff", "You get support and help from your company"), not "Bing and Xin combine into Water". 用神 =
+  "favorable elements". Owner-set English terms are listed in CLAUDE.md (「中文 / English」).
