@@ -24,6 +24,11 @@ export function tr(zh: string, en: string): string {
   return isEn ? en : zh;
 }
 
+/** Same as tr() for any value, e.g. a whole lookup table: pick({…中文}, {…English}). */
+export function pick<T>(zh: T, en: T): T {
+  return isEn ? en : zh;
+}
+
 export function setLang(l: Lang) {
   try {
     localStorage.setItem("zgc_lang", l);

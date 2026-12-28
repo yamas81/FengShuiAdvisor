@@ -39,6 +39,26 @@ export const TEN_GOD_EN: Record<string, string> = {
   正官: "Authority", 七殺: "Pressure", 七杀: "Pressure", 正印: "Support", 偏印: "Insight",
 };
 
+/** 十二長生: the twelve life stages of the day master on a branch. */
+export const STAGE_EN: Record<string, string> = {
+  長生: "Birth", 长生: "Birth", 沐浴: "Bath", 冠帶: "Coming of age", 冠带: "Coming of age", 臨官: "Career start", 临官: "Career start",
+  帝旺: "Peak", 衰: "Decline", 病: "Sickness", 死: "Death", 墓: "Storehouse", 絕: "Ending", 绝: "Ending", 胎: "Conception", 養: "Nurture", 养: "Nurture",
+  四旺運: "strong phase", 四平運: "middle phase", 四低運: "low phase",
+};
+
+/** 神煞 (symbolic stars), named the way English BaZi books usually call them. */
+export const SHENSHA_EN: Record<string, string> = {
+  天乙貴人: "Nobleman", 天德貴人: "Heavenly Virtue", 月德貴人: "Monthly Virtue", 天德合: "Heavenly Virtue pair", 月德合: "Monthly Virtue pair",
+  太極貴人: "Tai Ji Nobleman", 文昌: "Study Star", 學堂: "Learning Hall", 金輿: "Golden Carriage", 祿神: "Prosperity Star", 福星貴: "Fortune Star",
+  天醫: "Heavenly Doctor", 將星: "General Star", 金匱: "Treasure Chest", 進神: "Advancing Star", 六秀: "Six Elegance", 十靈: "Ten Spirits",
+  三奇貴格: "Three Wonders", 金神貴: "Golden Spirit", 天赦貴: "Heavenly Pardon", 紅鸞: "Red Phoenix", 天喜: "Happiness Star", 學士: "Scholar Star",
+  龍德: "Dragon Virtue", 羊刃: "Goat Blade", 飛刃: "Flying Blade", 流霞: "Flowing Mist", 年血刃: "Blood Blade", 日血刃: "Blood Blade", 血刃: "Blood Blade",
+  喪門: "Mourning Door", 元辰: "Restless Star", 劫煞: "Robbery Star", 亡神: "Loss Star", 孤辰: "Lonely Star", 寡宿: "Lonely Star",
+  勾絞: "Entanglement Star", 隔角: "Barrier Star", 十惡大敗: "Ten Wicked Days", 陰差陽錯: "Yin-Yang Mismatch", 九丑: "Nine Ugly", 八專: "Eight Exclusives",
+  華蓋: "Canopy Star", 驛馬: "Travel Star", 紅艷: "Charm Star", 日桃花: "Peach Blossom", 年桃花: "Peach Blossom", 桃花: "Peach Blossom",
+  魁罡: "Kui Gang", 陰陽煞: "Yin-Yang Star", 貴人: "Nobleman",
+};
+
 /** Body strength and patterns, said plainly. */
 export const STRENGTH_EN: Record<string, string> = {
   身強: "Strong self", 身强: "Strong self", 身弱: "Weak self", 從強: "Very strong self (go with it)", 从强: "Very strong self (go with it)",

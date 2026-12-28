@@ -738,6 +738,11 @@ export async function getBaziComprehensive(
   }) as Promise<BaziComprehensiveResponse>;
 }
 
+/** 日柱直斷 in English: AI translation cached in D1 by the worker (owner 2026-12-28). */
+export async function getDayPillarEnglish(ganzhi: string): Promise<{ profile: Partial<DayPillarProfile> }> {
+  return authedFetch("/api/tools/day-pillar-en", "POST", { ganzhi }) as Promise<{ profile: Partial<DayPillarProfile> }>;
+}
+
 export type BaziExplainTopic = "yongshen" | "wealth" | "groups" | "year" | "luck" | "personality" | "section1" | "section2" | "section3";
 
 /** 「AI 詳解」: friendly explanation of results the worker already calculated (it never changes them). */

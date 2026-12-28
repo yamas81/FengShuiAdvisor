@@ -37,7 +37,8 @@ import {
   calculateDangerPatterns,
   calculateVoidBranches,
 } from "../lib/baziComprehensive";
-import { getDayPillarProfile } from "../lib/dayPillarProfiles";
+import { getDayPillarProfile, DAY_PILLAR_PROFILES } from "../lib/dayPillarProfiles";
+import { cachedEnglish } from "../lib/translateCache";
 import { calculateAdjacentPillarRelations, calculateOtherPillarRelations, calculateGroupRelations } from "../lib/adjacentPillarRelations";
 import { Solar } from "lunar-javascript";
 import { analyzeYear, analyzeLuck, wuxingDistribution } from "../lib/yearAnalysis";
@@ -320,6 +321,29 @@ export async function handleWealthAnalysis(c: Context<{ Bindings: Bindings }>) {
 // teacher's own reference site. See worker/src/lib/baziComprehensive.ts for sourcing notes.
 // Built incrementally, one tool at a time — see Docs/documentation.html handover for the
 // full backlog and build order.
+// 日柱直斷 in English (owner 2026-12-28: AI translate + cache, see lib/translateCache.ts). The portal asks for it
+// separately, so the chart itself never waits on the model. Classical text and celebrities are not translated
+// (the portal hides them in English).
+export async function handleDayPillarEnglish(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ ganzhi?: string }>().catch(() => ({} as { ganzhi?: string }));
+  const p = body.ganzhi ? DAY_PILLAR_PROFILES[body.ganzhi] : undefined;
+  if (!p) return c.json({ error: "Unknown day pillar." }, 400);
+  const en = await cachedEnglish(c, `daypillar:${p.ganzhi}:v1`, {
+    specialTitle: p.specialTitle,
+    positiveImagery: p.positiveImagery,
+    negativeImagery: p.negativeImagery,
+    personality: p.personality,
+    positiveTraits: p.positiveTraits,
+    negativeTraits: p.negativeTraits,
+    loveOutlook: p.loveOutlook,
+    careerOutlook: p.careerOutlook,
+    financeOutlook: p.financeOutlook,
+    healthOutlook: p.healthOutlook,
+  });
+  if (!en) return c.json({ error: "The English version isn't available right now. Please try again later." }, 503);
+  return c.json({ profile: en });
+}
+
 export async function handleBaziComprehensive(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number; year?: number }>();
   if (!body.birth_datetime || typeof body.is_male !== "boolean") {
