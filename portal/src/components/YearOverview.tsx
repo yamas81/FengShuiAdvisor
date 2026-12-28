@@ -294,7 +294,7 @@ function PersonCard({ r, me, who, personId }: { r: YearOverviewResponse; me: Per
       {row("Elements", <>
         This year brings {ELEMENT_EN[me.stemEl]} and {ELEMENT_EN[me.branchEl]}.{" "}
         {me.stemUseful && me.branchUseful ? "Both are elements that help you, so on the whole it's a supportive year."
-          : !me.stemUseful && !me.branchUseful ? "Neither is one of your helpful elements, so lean on your own lucky elements and colours this year."
+          : !me.stemUseful && !me.branchUseful ? "Neither is one of your favorable elements, so lean on your own lucky elements and colours this year."
           : `${ELEMENT_EN[me.stemUseful ? me.stemEl : me.branchEl]} helps you and ${ELEMENT_EN[me.stemUseful ? me.branchEl : me.stemEl]} doesn't, so expect both support and some resistance.`}
         {" "}Lucky colours: {me.useful.map((e) => COLOUR_EN[e] ?? e).join(", ")}.
       </>)}

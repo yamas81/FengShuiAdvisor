@@ -104,7 +104,7 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
   // Suggested questions: four, one per area, each from a computed fact (owner OK 2026-12-23: fixed rules).
   const sug: Suggestion[] = [];
   if (en) {
-    const useWord = (el: string) => (fav(el) ? "one of your helpful elements" : "not one of your helpful elements");
+    const useWord = (el: string) => (fav(el) ? "one of your favorable elements" : "not one of your favorable elements");
     if (hits.length) {
       const h = hits[0];
       sug.push({ q: `I have ${TAI_SUI_LEVEL_EN[h.level]} in ${year}. What should I watch out for?`, why: `This year's energy clashes with the part of your chart that stands for ${PILLAR_AREA_EN[h.natalPillar]}` });

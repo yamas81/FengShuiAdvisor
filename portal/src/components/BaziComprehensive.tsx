@@ -695,8 +695,8 @@ function guanShaYears(dayStem: string, fromYear: number, count = 20) {
 function monthCommandNote(stage: string): string {
   if (isEn)
     return MONTH_STRONG_STAGES.has(stage)
-      ? `Your month pillar is strong (${STAGE_EN[stage]}), so years that bring pressure stars can't wear you down.`
-      : `Your month pillar isn't strong (${STAGE_EN[stage]}), so in years that bring the Authority or Pressure stars, look after your health, whether your self is strong or weak.`;
+      ? `Your base at work is strong, so years of heavy pressure can't wear you down.`
+      : `Your base at work isn't strong, so in years of heavy pressure, look after your health, however strong you are overall.`;
   return MONTH_STRONG_STAGES.has(stage)
     ? `月令${stage}屬旺，流年遇官殺不怕攻身。`
     : `月令${stage}不旺（不是冠帶、臨官、帝旺），流年天干地支遇正官為「官攻」、遇七殺為「殺攻」，無論身強身弱，健康上都要留意。`;
@@ -706,18 +706,18 @@ function StageExplain({ stage, monthCommand, dayStem, fromYear }: { stage: strin
   return simplify(
     <>
       <span className={`font-medium ${STAGE_GROUP_CLASS[group]?.text ?? ""}`}>
-        {isEn ? `${STAGE_EN[stage] ?? stage} (${STAGE_EN[group] ?? group}): ` : `${stage}（${group}）：`}
+        {isEn ? `${cap(STAGE_EN[group] ?? group)}: ` : `${stage}（${group}）：`}
       </span>
       {STAGE_MEANING[stage]}
       {monthCommand && (
         <span className="block mt-0.5">
-          <span className="text-gold">{tr("月令（官殺攻身）：", "Month pillar (pressure years): ")}</span>
+          <span className="text-gold">{tr("月令（官殺攻身）：", "Years of heavy pressure: ")}</span>
           {monthCommandNote(stage)}
           {dayStem && fromYear && (
             <span className="block mt-0.5">
               <span className="opacity-60">
                 {isEn ? `Pressure years ${fromYear}–${fromYear + 19}` : `${fromYear}–${fromYear + 19}年遇官殺的流年`}
-                {MONTH_STRONG_STAGES.has(stage) ? tr("（月令旺，不怕攻身）", " (month pillar strong, no worry)") : tr("（須留意）", " (take care)")}{tr("：", ": ")}
+                {MONTH_STRONG_STAGES.has(stage) ? tr("（月令旺，不怕攻身）", " (your base is strong, no worry)") : tr("（須留意）", " (take care)")}{tr("：", ": ")}
               </span>
               {guanShaYears(dayStem, fromYear).map((y, i) => (
                 <span key={y.year} className={MONTH_STRONG_STAGES.has(stage) ? "" : "text-seal"}>
@@ -836,7 +836,7 @@ function LifeCurve({ segments, targetYear, birthYear }: { segments: LifeCurveSeg
     <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
       <p className="text-xs opacity-60 mb-1">{tr("一生起伏（十二長生 × 大運）", "Your life's ups and downs, decade by decade")}</p>
       <p className="text-[10px] opacity-50 mb-3">
-        {tr("這裡看的是大運（每十年一換）：日干在每步大運地支的十二長生狀態，和上方八字表裡本命各柱的「運」（一生不變的底子）不同。曲線高低依《八字秘诀》「十二長生代表運勢」圖；綠＝四旺、金＝四平、紅＝四低。點按可看說明。", "This follows your ten-year luck periods: how strong you are in each one. It's different from the stages in the chart above, which describe your lifelong base. Green = strong phase, gold = middle, red = low. Tap a point to read more.")}
+        {tr("這裡看的是大運（每十年一換）：日干在每步大運地支的十二長生狀態，和上方八字表裡本命各柱的「運」（一生不變的底子）不同。曲線高低依《八字秘诀》「十二長生代表運勢」圖；綠＝四旺、金＝四平、紅＝四低。點按可看說明。", "How strong you are in each ten-year period of your life, on top of your lifelong base shown above. Green = strong, gold = middle, red = low. Tap a point to read more.")}
       </p>
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block mx-auto text-ink dark:text-paper">
@@ -1244,6 +1244,59 @@ const WHO_PLAIN: Record<string, string> = pick(WHO_PLAIN_ZH, WHO_PLAIN_EN);
 function whoOf(label: string, level: "stem" | "branch"): string {
   return WHO_PLAIN[`${label}${level === "stem" ? "干" : "支"}`] ?? label;
 }
+// English explanations name the people, never the technical relation (owner 2026-12-29: 「所有的解釋不需要提到術語」,
+// e.g. "You work well together with your staff", "You get support and help from your company").
+const REL_WITH_YOU_EN: Record<AdjacentRelationType, (o: string) => string> = {
+  天干合: (o) => `You work well together with ${o}: you're drawn to each other and click straight away.`,
+  天干遙合: (o) => `You and ${o} like each other and are linked, but not closely, so the effect is small.`,
+  地支遙合: (o) => `You and ${o} like each other and are linked, but not closely, so the effect is small.`,
+  地支六合: (o) => `You get along well with ${o}, and you support each other.`,
+  "地支三合(半合)": (o) => `You understand ${o} and can help each other, though the bond isn't very close.`,
+  地支拱合: (o) => `You and ${o} would like to come together, but something is missing between you, so the help is limited.`,
+  地支暗合: (o) => `You have a quiet understanding with ${o}, mostly behind the scenes.`,
+  地支六沖: (o) => `You tend to clash and disagree with ${o}, and things in that part of your life change a lot.`,
+  地支六害: (o) => `You and ${o} tend to distrust each other, with friction that's hard to pin down.`,
+  地支六破: (o) => `Plans or ties between you and ${o} are easily upset.`,
+  地支三刑: (o) => `You tend to argue with ${o}, and it wears you both down.`,
+  地支自刑: () => `You tend to make things hard for yourself and get stuck.`,
+  地支子卯刑: (o) => `Tactless words easily cause friction between you and ${o}.`,
+};
+const REL_PAIR_EN: Record<AdjacentRelationType, (a: string, b: string) => string> = {
+  天干合: (a, b) => `${cap(a)} and ${b} work well together: they're drawn to each other and click straight away.`,
+  天干遙合: (a, b) => `${cap(a)} and ${b} like each other and are linked, but not closely, so the effect is small.`,
+  地支遙合: (a, b) => `${cap(a)} and ${b} like each other and are linked, but not closely, so the effect is small.`,
+  地支六合: (a, b) => `${cap(a)} and ${b} get along well and support each other.`,
+  "地支三合(半合)": (a, b) => `${cap(a)} and ${b} understand each other and can help, though the bond isn't very close.`,
+  地支拱合: (a, b) => `${cap(a)} and ${b} would like to come together, but something is missing, so the help is limited.`,
+  地支暗合: (a, b) => `${cap(a)} and ${b} have a quiet understanding, mostly behind the scenes.`,
+  地支六沖: (a, b) => `${cap(a)} and ${b} tend to clash and disagree, and both see more change.`,
+  地支六害: (a, b) => `${cap(a)} and ${b} tend to distrust each other, with friction that's hard to pin down.`,
+  地支六破: (a, b) => `Plans or ties between ${a} and ${b} are easily upset.`,
+  地支三刑: (a, b) => `${cap(a)} and ${b} tend to argue, and it wears them both down.`,
+  地支自刑: (a) => `Where ${a} is concerned, you tend to make things hard for yourself and get stuck.`,
+  地支子卯刑: (a, b) => `Tactless words easily cause friction between ${a} and ${b}.`,
+};
+function relPersonEn(type: AdjacentRelationType, a: string, b: string): string {
+  if (a === "you") return REL_WITH_YOU_EN[type](b);
+  if (b === "you") return REL_WITH_YOU_EN[type](a);
+  return REL_PAIR_EN[type](a, b);
+}
+/** 生/克/比 between two neighbours, as people: giver → receiver. */
+function wuxingPersonEn(type: WuxingRelationType, giver: string, receiver: string): string {
+  if (type === "比") return giver === "you" || receiver === "you"
+    ? `You and ${giver === "you" ? receiver : giver} are alike and get along naturally.`
+    : `${cap(giver)} and ${receiver} are alike and get along naturally.`;
+  if (type === "生") return receiver === "you" ? `You get support and help from ${giver}.`
+    : giver === "you" ? `You support and help ${receiver}.` : `Support and help flow from ${giver} to ${receiver}.`;
+  return receiver === "you" ? `You feel pressure and limits from ${giver}; it takes some give and take.`
+    : giver === "you" ? `You put pressure on ${receiver} and keep them in check; it takes some give and take.`
+    : `Pressure goes from ${giver} to ${receiver}; it takes some give and take.`;
+}
+function wuxingPersonForPair(r: { type: WuxingRelationType; dir: "toLeft" | "toRight" | null }, pair: PillarPair, level: "stem" | "branch"): string {
+  const [l, rr] = PAIR_SIDES[pair];
+  const left = whoOf(l, level), right = whoOf(rr, level);
+  return r.dir === "toLeft" ? wuxingPersonEn(r.type, right, left) : wuxingPersonEn(r.type, left, right);
+}
 function CellRelationList({ label, level, chart, rel }: {
   label: string; level: "stem" | "branch"; chart: Record<string, Pillar>; rel: CellRelations;
 }) {
@@ -1261,9 +1314,9 @@ function CellRelationList({ label, level, chart, rel }: {
     items.push(
       <li key={`${r.pillars}${r.type}`}>
         <span className={`font-medium ${RELATION_GOOD(r.type) ? "text-jade dark:text-jadeDark" : "text-seal"}`}>
-          {isEn ? `${RELATION_SHORT[r.type]} · ${whoOf(other, level)} ${ch(other)}: ` : `${RELATION_SHORT[r.type]}・${other}${isStem ? "干" : "支"} ${ch(other)}：`}
+          {isEn ? `${cap(whoOf(other, level))} ${ch(other)}: ` : `${RELATION_SHORT[r.type]}・${other}${isStem ? "干" : "支"} ${ch(other)}：`}
         </span>
-        {RELATION_PERSON[r.type](me, whoOf(other, level))}
+        {isEn ? relPersonEn(r.type, me, whoOf(other, level)) : RELATION_PERSON[r.type](me, whoOf(other, level))}
         {weak && <span className="opacity-70">{tr("（中間隔了柱，影響比較輕）", " (not side by side, so the effect is lighter)")}</span>}
         <span className="text-[10px] opacity-50">{tr("　術語：", "  Terms: ")}{r.detail}{hua ? `，合化成${hua.element}` : ""}</span>
       </li>
@@ -1277,11 +1330,11 @@ function CellRelationList({ label, level, chart, rel }: {
       const good = g.type !== "三刑全";
       items.push(
         <li key={g.detail}>
-          <span className={`font-medium ${good ? "text-jade dark:text-jadeDark" : "text-seal"}`}>{isEn ? `${good ? "Full group" : "Full punishment"} · ${g.chars}: ` : `${g.type}・${g.chars}：`}</span>
+          <span className={`font-medium ${good ? "text-jade dark:text-jadeDark" : "text-seal"}`}>{isEn ? "" : `${g.type}・${g.chars}：`}</span>
           {isEn
             ? good
               ? `${cap(me)}, ${people} join up into one strong ${ELEMENT_EN[g.element ?? ""] ?? ""} force: the people and matters here are tightly bound together.`
-              : `${cap(me)}, ${people} complete a full punishment set: more disputes and strain than usual, so take extra care in these areas.`
+              : `${cap(me)}, ${people} rub each other the wrong way: more disputes and strain than usual, so take extra care in these areas.`
             : good
               ? `${me}和${people}連成一氣，結成一股很強的${g.element ?? ""}的力量，這幾方面的人和事會緊緊綁在一起。`
               : `${me}和${people}三個字湊齊了相刑，糾紛、消耗比一般相刑更重，這幾方面要特別留意。`}
@@ -1290,7 +1343,7 @@ function CellRelationList({ label, level, chart, rel }: {
       );
     }
   }
-  if (items.length === 0) return <p className="opacity-70">{tr("和其他字：沒有合、沖、刑、害、破，這一格比較單純、穩定。", "With the other characters: no pairings, clashes or conflicts, so this spot is simple and stable.")}</p>;
+  if (items.length === 0) return <p className="opacity-70">{tr("和其他字：沒有合、沖、刑、害、破，這一格比較單純、穩定。", "This part of your life has no strong ties or conflicts with the rest of your chart, so it's simple and stable.")}</p>;
   return (
     <div>
       <p className="font-medium">{tr("和其他字的關係：", "How it gets on with the other characters:")}</p>
@@ -1330,7 +1383,7 @@ function CellExplain({
       personality = isEn
         ? label === "日"
           ? <>{STEM_IMAGE[char] ? `${STEM_IMAGE[char]}: ` : ""}{t.core}. Strengths: {firstFew(t.good, 4)}. Watch out for: {firstFew(t.bad, 3)}.</>
-          : <>Top characters are "the you others can see". This one is <b>{PILLAR_VIEWER[label]}</b>: {t.core}; {firstFew(t.good, 3)}. At times also {firstFew(t.bad, 2)}.</>
+          : <><b>{cap(PILLAR_VIEWER[label])}</b>: {t.core}; {firstFew(t.good, 3)}. At times also {firstFew(t.bad, 2)}.</>
         : label === "日"
           ? <>{STEM_IMAGE[char] ? `${STEM_IMAGE[char]}，` : ""}{t.core}。優點是{firstFew(t.good, 4)}；要留意{firstFew(t.bad, 3)}。</>
           : <>天干是「別人看得到的你」，這一格是<b>{PILLAR_VIEWER[label]}</b>：{t.core}，{firstFew(t.good, 3)}；有時也會{firstFew(t.bad, 2)}。</>;
@@ -1341,7 +1394,7 @@ function CellExplain({
     where = isEn ? `${PILLAR_EN[label] ?? label}, bottom character` : `${pillarName}地支`; who = rep?.branch ?? []; plainKey = `${label}支`;
     if (BRANCH_TRAIT[char] && natal) {
       personality = isEn
-        ? <>Bottom characters are "the you that doesn't show"{label === "日" ? "; this one is your own inner self" : <>; this one is how <b>{PILLAR_WHO[label]}</b> experience you</>}: {firstFew(BRANCH_TRAIT[char], 4)}.</>
+        ? <>{label === "日" ? "Your inner self, the side that doesn't show" : <>How <b>{PILLAR_WHO[label]}</b> experience you deep down</>}: {firstFew(BRANCH_TRAIT[char], 4)}.</>
         : <>地支是「不外露的你」{label === "日" ? "，日支就是你自己的內心" : <>，這一格是<b>{PILLAR_WHO[label]}</b>感受到的你</>}：{firstFew(BRANCH_TRAIT[char], 4)}。</>;
     }
     if (main) termExtra = `；以本氣${main.stem}論`;
@@ -1360,9 +1413,11 @@ function CellExplain({
   return simplify(
     <div className="text-[12px] leading-relaxed space-y-1.5">
       <p className="font-medium">
-        {isEn ? `${where}: ${char} (${ELEMENT_EN[element] ?? element})` : `${where}：${char}（${element}）`}
+        {isEn
+          ? <>{char} ({ELEMENT_EN[element] ?? element}){plainKey && WHO_PLAIN[plainKey] ? <span className="text-gold"> · {cap(WHO_PLAIN[plainKey])}</span> : who.length > 0 ? <span className="text-gold"> · {who.join(", ")}</span> : null}{cell.startsWith("h") ? <span className="opacity-70"> (deeper down, shows slowly)</span> : null}</>
+          : <>{`${where}：${char}（${element}）`}
         {who.length > 0 && <span className="text-gold">　＝ {who.join(SEP)}</span>}
-        {cell.startsWith("h") && rep?.hidden && <span className="text-gold">　＝ {rep.hidden}</span>}
+        {cell.startsWith("h") && rep?.hidden && <span className="text-gold">　＝ {rep.hidden}</span>}</>}
       </p>
       {isSelf ? (
         isEn
@@ -1372,7 +1427,7 @@ function CellExplain({
         <p>
           <span className={`font-medium ${FAMILY_TONE[fam]}`}>{isEn ? `For you: it ${FAMILY_HEADLINE[fam]}. ` : `對你來說：${FAMILY_HEADLINE[fam]}。`}</span>
           {plain ?? (isEn
-            ? <>It brings you {ROLE_PLAIN[fam]}{cell.startsWith("h") ? ", hidden inside and showing only slowly" : ""}. </>
+            ? <>It brings you {ROLE_PLAIN[fam]}{cell.startsWith("h") ? ", deeper down and showing only slowly" : ""}. </>
             : <>這個字帶來的是{ROLE_PLAIN[fam]}{cell.startsWith("h") ? "，藏在裡面、慢慢才發揮出來" : ""}。</>)}
           {GOD_NUANCE[god] && <span className="opacity-80">{GOD_NUANCE[god]}</span>}
         </p>
@@ -1381,7 +1436,7 @@ function CellExplain({
         <CellRelationList label={label} level={cell} chart={chart} rel={relations} />
       )}
       {personality && <p className="opacity-90">{personality}</p>}
-      {counted && <p className="opacity-80">{tr("這個字是幫你的力量，算進「日主分數」裡（分數越高，你越強）。", "This character supports you, so it counts towards your self-strength score (the higher, the stronger you are).")}</p>}
+      {counted && <p className="opacity-80">{tr("這個字是幫你的力量，算進「日主分數」裡（分數越高，你越強）。", "This one is on your side, so it adds to your score (the higher the score, the stronger you are).")}</p>}
       <p className="text-[10px] opacity-50">
         {tr("術語：", "Terms: ")}{isSelf ? "日主" : `十神 ${god}${fam ? `（${{ gen: "生我", same: "同我", out: "我生", ctrl: "我剋", ctrlby: "剋我" }[fam]}）` : ""}`}{termExtra}
         {counted ? "；印／比劫，計入日主分數（滿分8，大於4為身強）" : ""}
@@ -1729,24 +1784,24 @@ function RelationConnector({
         {stemRels.map((r, i) => {
           const key = `${pair}-s-${i}`;
           return <RelationBadge key={i} type={r.type} active={selectedKey === key}
-            onClick={() => pick(key, relLabel(r), RELATION_PLAIN_EXPLANATION[r.type])} />;
+            onClick={() => pick(key, relLabel(r), isEn ? relPersonEn(r.type, whoOf(PAIR_SIDES[pair][0], "stem"), whoOf(PAIR_SIDES[pair][1], "stem")) : RELATION_PLAIN_EXPLANATION[r.type])} />;
         })}
         {stemRels.length === 0 && (
           <WuxingBadge elLeft={leftStemEl} elRight={rightStemEl} active={selectedKey === `${pair}-sw`}
             onClick={() => { const r = wuxingPairRelation(leftStemEl, rightStemEl);
-              pick(`${pair}-sw`, isEn ? `Top: ${wuxingSentence(left.stem, right.stem, leftStemEl, rightStemEl)}` : `天干${r.type}（${wuxingSentence(left.stem, right.stem, leftStemEl, rightStemEl)}）`, WUXING_RELATION_EXPLANATION[r.type]); }} />
+              pick(`${pair}-sw`, isEn ? "" : `天干${r.type}（${wuxingSentence(left.stem, right.stem, leftStemEl, rightStemEl)}）`, isEn ? wuxingPersonForPair(r, pair, "stem") : WUXING_RELATION_EXPLANATION[r.type]); }} />
         )}
       </div>
       <div className="h-16 flex flex-col items-center justify-center gap-0.5">
         {branchRels.length === 0 && (
           <WuxingBadge elLeft={leftBranchEl} elRight={rightBranchEl} active={selectedKey === `${pair}-bw`}
             onClick={() => { const r = wuxingPairRelation(leftBranchEl, rightBranchEl);
-              pick(`${pair}-bw`, isEn ? `Bottom: ${wuxingSentence(left.branch, right.branch, leftBranchEl, rightBranchEl)}` : `地支${r.type}（${wuxingSentence(left.branch, right.branch, leftBranchEl, rightBranchEl)}）`, WUXING_RELATION_EXPLANATION[r.type]); }} />
+              pick(`${pair}-bw`, isEn ? "" : `地支${r.type}（${wuxingSentence(left.branch, right.branch, leftBranchEl, rightBranchEl)}）`, isEn ? wuxingPersonForPair(r, pair, "branch") : WUXING_RELATION_EXPLANATION[r.type]); }} />
         )}
         {branchRels.map((r, i) => {
           const key = `${pair}-b-${i}`;
           return <RelationBadge key={i} type={r.type} active={selectedKey === key}
-            onClick={() => pick(key, relLabel(r), RELATION_PLAIN_EXPLANATION[r.type])} />;
+            onClick={() => pick(key, relLabel(r), isEn ? relPersonEn(r.type, whoOf(PAIR_SIDES[pair][0], "branch"), whoOf(PAIR_SIDES[pair][1], "branch")) : RELATION_PLAIN_EXPLANATION[r.type])} />;
         })}
       </div>
     </div>
@@ -1779,7 +1834,7 @@ const PILLAR_PAIR_MEANING_EN: Record<PillarPair, string> = {
 };
 const PILLAR_PAIR_MEANING: Record<PillarPair, string> = pick(PILLAR_PAIR_MEANING_ZH, PILLAR_PAIR_MEANING_EN);
 const DISTANCE_LABEL_ZH: Record<number, string> = { 1: "相鄰", 2: "隔一柱，力量較弱", 3: "相隔最遠，力量最弱" };
-const DISTANCE_LABEL_EN: Record<number, string> = { 1: "side by side", 2: "one pillar apart, so weaker", 3: "furthest apart, so weakest" };
+const DISTANCE_LABEL_EN: Record<number, string> = { 1: "close", 2: "not side by side, so weaker", 3: "furthest apart, so weakest" };
 const DISTANCE_LABEL: Record<number, string> = pick(DISTANCE_LABEL_ZH, DISTANCE_LABEL_EN);
 
 const GROUP_EXPLANATION_ZH: Record<GroupRelation["type"], string> = {
@@ -1788,9 +1843,9 @@ const GROUP_EXPLANATION_ZH: Record<GroupRelation["type"], string> = {
   三刑全: "三刑齊全，比兩支相刑更重，需留意糾紛、口角、官非或傷病",
 };
 const GROUP_EXPLANATION_EN: Record<GroupRelation["type"], string> = {
-  三會局: "All three branches belong to one direction: the strongest branch combination",
-  三合局: "Three branches join into one group (they can be apart): united, pulling together",
-  三刑全: "A full punishment set, heavier than two branches: watch for disputes, quarrels, legal trouble or injury",
+  三會局: "These parts of your life join forces very strongly and pull in the same direction",
+  三合局: "These parts of your life are united and pull together, even when they seem far apart",
+  三刑全: "These parts of your life rub each other the wrong way: watch for disputes, quarrels, legal trouble or injury",
 };
 const GROUP_EXPLANATION: Record<GroupRelation["type"], string> = pick(GROUP_EXPLANATION_ZH, GROUP_EXPLANATION_EN);
 const GROUP_STYLE: Record<GroupRelation["type"], string> = {
@@ -1825,8 +1880,8 @@ function MoreRelations({ others, groups, selectedKey, onSelect }: {
               ? g.type === "三刑全" ? `${g.chars} full punishment` : `${g.chars} ${g.type === "三會局" ? "direction group" : "three-way group"}${g.element ? ` (${ELEMENT_EN[g.element]})` : ""}`
               : g.type === "三刑全" ? `${g.chars}三刑` : `${g.chars}${g.type === "三會局" ? "三會" : "三合"}${g.element ?? ""}局`;
             const huaNote = g.type === "三刑全" ? undefined
-              : g.hua ? tr(`已合化為${g.element}，該五行力量加大，並改變用神判斷`, `They merge into ${ELEMENT_EN[g.element ?? ""] ?? ""}, which makes that element stronger and changes your helpful elements`)
-              : tr("成局但月令不引化（不化），五行屬性與用神判斷不變", "The group forms but doesn't merge (the month doesn't support it), so the elements and your helpful elements stay the same");
+              : g.hua ? tr(`已合化為${g.element}，該五行力量加大，並改變用神判斷`, `Together they turn into ${ELEMENT_EN[g.element ?? ""] ?? ""}, which makes it stronger and changes your favorable elements`)
+              : tr("成局但月令不引化（不化），五行屬性與用神判斷不變", "They join up but don't change into another element, so your favorable elements stay the same");
             const posList = [...g.positions].sort((a, b) => "時日月年".indexOf(a) - "時日月年".indexOf(b));
             return chip(key, GROUP_STYLE[g.type], isEn ? `${name} (${posList.map((p) => PILLAR_SHORT_EN[p]).join(", ")})` : `${name}（${posList.join("")}）`, () =>
               onSelect({ key, label: name, text: GROUP_EXPLANATION[g.type], level: "branch", note: huaNote }));
@@ -1835,13 +1890,13 @@ function MoreRelations({ others, groups, selectedKey, onSelect }: {
       )}
       {others.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="opacity-60 mr-0.5">{tr("隔柱關係（較弱）", "Links between pillars that aren't side by side (weaker)")}</span>
+          <span className="opacity-60 mr-0.5">{tr("隔柱關係（較弱）", "Weaker links, further apart")}</span>
           {others.map((r, i) => {
             const key = `o-${i}`;
             const [l, rr] = PAIR_SIDES[r.pillars];
             const name = r.type.replace(/^地支|^天干/, "");
             return chip(key, RELATION_BADGE[r.type].className, isEn ? `${PILLAR_SHORT_EN[l]}–${PILLAR_SHORT_EN[rr]} ${RELATION_SHORT[r.type]}` : `${l}${rr} ${r.detail.replace(/（[^）]*）$/, "")}`, () =>
-              onSelect({ key, pair: r.pillars, label: isEn ? relLabel(r) : `${name}（${r.detail}）`, text: RELATION_PLAIN_EXPLANATION[r.type], level: r.type.startsWith("天干") ? "stem" : "branch",
+              onSelect({ key, pair: r.pillars, label: isEn ? relLabel(r) : `${name}（${r.detail}）`, text: isEn ? relPersonEn(r.type, whoOf(l, r.type.startsWith("天干") ? "stem" : "branch"), whoOf(rr, r.type.startsWith("天干") ? "stem" : "branch")) : RELATION_PLAIN_EXPLANATION[r.type], level: r.type.startsWith("天干") ? "stem" : "branch",
                 note: DISTANCE_LABEL[r.distance ?? 2] }), true);
           })}
         </div>
@@ -1852,6 +1907,11 @@ function MoreRelations({ others, groups, selectedKey, onSelect }: {
 
 function RelationDetail({ selection }: { selection: RelationSelection | null }) {
   if (!selection) return null;
+  if (isEn) return (
+    <div className="mt-2 rounded-md border border-gold/30 bg-gold/5 px-3 py-2 text-[11px] leading-snug">
+      <p>{selection.text}{selection.note && <span className="opacity-70">{` (${selection.note})`}</span>}</p>
+    </div>
+  );
   return simplify(
     <div className="mt-2 rounded-md border border-gold/30 bg-gold/5 px-3 py-2 text-[11px] leading-snug">
       <p>
@@ -1885,7 +1945,7 @@ const POSITION_LABEL_ZH: Record<string, string> = {
   年干: "年柱天干", 月干: "月柱天干", 時干: "時柱天干",
   年支: "年柱地支", 月支: "月柱地支", 日支: "日柱地支", 時支: "時柱地支",
 };
-const POSITION_LABEL_EN: Record<string, string> = { 年干: "Year pillar, top", 月干: "Month pillar, top", 時干: "Hour pillar, top", 年支: "Year pillar, bottom", 月支: "Month pillar, bottom", 日支: "Day pillar, bottom", 時支: "Hour pillar, bottom" };
+const POSITION_LABEL_EN: Record<string, string> = { 年干: "the wider world", 月干: "your company", 時干: "your staff and younger people", 年支: "your friends and grandparents", 月支: "your colleagues, parents and siblings", 日支: "your partner", 時支: "your children and staff" };
 const POSITION_LABEL: Record<string, string> = pick(POSITION_LABEL_ZH, POSITION_LABEL_EN);
 
 // 從強 with 官殺 among the 用神 (owner 2026-12-09): 「以身弱取用神」 + 天干有印 → 官殺 is a 用神 (讲义 p.49), because it feeds
@@ -1911,7 +1971,7 @@ function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) 
   const plain = isEn
     ? sp.family === "專旺格"
       ? `${elName(dmEl)}, and the ${elName(u1)} that feeds it, make up almost all of your chart, so its energy is very concentrated. A chart like this doesn't follow the usual "too strong, so weaken it" approach. Go with the flow instead: draw on ${elName(u0)} and ${elName(u1)}, and use your drive and your own views. Avoid ${elJoin(sp.avoidElements)} most, because they run head-on into that strength.`
-      : `Your self has almost no support, and the whole chart is run by ${elJoin(sp.usefulElements)}. A chart like this does best by going with the flow: follow the strongest force (helpful elements in order: ${elJoin(sp.usefulElements, "＞")}) and make good use of your surroundings and other people's resources. Trying to build yourself up (${elJoin(sp.avoidElements)}) works against you.`
+      : `Your self has almost no support, and the whole chart is run by ${elJoin(sp.usefulElements)}. A chart like this does best by going with the flow: follow the strongest force (favorable elements in order: ${elJoin(sp.usefulElements, "＞")}) and make good use of your surroundings and other people's resources. Trying to build yourself up (${elJoin(sp.avoidElements)}) works against you.`
     : sp.family === "專旺格"
     ? `你的八字裡${dmEl}和生${dmEl}的${u1}佔了絕大部分，力量非常集中。這種八字不用一般「太強就要削弱」的方法，而是順著這股力量走：多借${u0}、${u1}的能量，發揮你的衝勁和主見；最要避開的是${sp.avoidElements.join("、")}，因為它會跟這股強勢硬碰。`
     : `你的日主本身幾乎沒有支援，整個八字由${sp.usefulElements.join("、")}的力量主導。這種八字要「順勢而為」：跟著最強的力量走（用神${sp.usefulElements.join("＞")}），善用環境和別人的資源；反而不宜硬去補強自己（${sp.avoidElements.join("、")}）。`;
@@ -1987,6 +2047,9 @@ function taiSuiLevel(labels: string[]): string | null {
 }
 
 function ProfileField({ k, children }: { k: string; children: ReactNode }) {
+  if (isEn) return (
+    <div className="min-w-0"><span className="opacity-60">{k}:</span> {children}</div>
+  );
   return (
     <div className="flex items-baseline gap-2 min-w-0">
       <span className={`opacity-60 shrink-0 ${isEn ? "w-[9em] leading-tight" : "w-[5em] whitespace-nowrap"}`}>{k}{tr("：", ":")}</span>
@@ -2002,8 +2065,13 @@ const PATTERN_PLAIN_LABEL_ZH: Record<string, string> = {
 };
 const PATTERN_PLAIN_LABEL_EN: Record<string, string> = { 從財格: "Very weak self (go after money)", 從殺格: "Very weak self (take on responsibility and status)", 從兒格: "Very weak self (use your talents)", 從勢格: "Very weak self (go with the flow)", 從弱格: "Very weak self (go with the flow)" };
 const PATTERN_PLAIN_LABEL: Record<string, string> = pick(PATTERN_PLAIN_LABEL_ZH, PATTERN_PLAIN_LABEL_EN);
+/** 從強: "Metal element exceptionally strong" (owner wording 2026-12-29); the element is the one sp.short names. */
+function strongElementEn(sp: SpecialPattern): string {
+  const el = sp.short.match(/^從強（全盤(.)氣）$/)?.[1] ?? sp.usefulElements[0] ?? "";
+  return `${elName(el)} element exceptionally strong`;
+}
 function patternLabel(sp: SpecialPattern): string {
-  if (isEn) return sp.family === "專旺格" ? "Very strong self (go with it)" : "Very weak self (go with the flow)";
+  if (isEn) return sp.family === "專旺格" ? `Very Strong (${strongElementEn(sp)})` : "Very weak self (go with the flow)";
   return sp.family === "專旺格" ? `從強（${sp.short.replace(/^從強（全盤(.)氣）$/, "$1")}氣特別旺）` : PATTERN_PLAIN_LABEL[sp.name] ?? sp.short;
 }
 function StrengthExplain({ strength, dmEl }: { strength: DayMasterStrengthResult; dmEl: string }) {
@@ -2049,7 +2117,7 @@ function StrengthExplain({ strength, dmEl }: { strength: DayMasterStrengthResult
       <p>{body}</p>
       {sp && (
         isEn
-          ? <p>Your most helpful elements, in order: <b className="text-jade dark:text-jadeDark">{elJoin(sp.usefulElements, "＞")}</b>. Best avoided: <b className="text-seal">{elJoin(sp.avoidElements)}</b>, which would mean going against the flow.</p>
+          ? <p>Your most favorable elements, in order: <b className="text-jade dark:text-jadeDark">{elJoin(sp.usefulElements, "＞")}</b>. Best avoided: <b className="text-seal">{elJoin(sp.avoidElements)}</b>, which would mean going against the flow.</p>
           : <p>對你最有利的五行依次是<b className="text-jade dark:text-jadeDark">{sp.usefulElements.join("＞")}</b>；最好避開<b className="text-seal">{sp.avoidElements.join("、")}</b>——那等於逆著大勢走。</p>
       )}
       {sp && officerFeedsYin(sp, dmEl) && <p>{officerFeedsYin(sp, dmEl)!.plain}</p>}
@@ -2095,9 +2163,9 @@ function wuxingPersonal(dist: { element: string; percent: number }[], dmEl: stri
     const uLow = useful.filter((u) => lows.some((w) => w.element === u));
     const uTop = useful.filter((u) => u === top.element || u === second.element);
     if (useful.length) {
-      if (uLow.length) parts.push(` Your most helpful elements are ${elJoin(useful)}, and ${elJoin(uLow)} is exactly what your chart lacks most. Like a field short of water, "borrow" it from daily life: use more ${uLow.map((e) => ELEMENT_COLOR_SHORT[e]).join(", ")}, and lean towards the ${uLow.map((e) => ELEMENT_DIRECTION_SHORT[e]).join(" and ")}.`);
-      else if (uTop.length) parts.push(` Your most helpful elements are ${elJoin(useful)}, and your chart already has plenty of ${elJoin(uTop)}: make the most of it, it's your strength.`);
-      else parts.push(` Your most helpful elements are ${elJoin(useful)}; draw on them more in daily life.`);
+      if (uLow.length) parts.push(` Your most favorable elements are ${elJoin(useful)}, and ${elJoin(uLow)} is exactly what your chart lacks most. Like a field short of water, "borrow" it from daily life: use more ${uLow.map((e) => ELEMENT_COLOR_SHORT[e]).join(", ")}, and lean towards the ${uLow.map((e) => ELEMENT_DIRECTION_SHORT[e]).join(" and ")}.`);
+      else if (uTop.length) parts.push(` Your most favorable elements are ${elJoin(useful)}, and your chart already has plenty of ${elJoin(uTop)}: make the most of it, it's your strength.`);
+      else parts.push(` Your most favorable elements are ${elJoin(useful)}; draw on them more in daily life.`);
     }
     if (!useful.includes(top.element)) parts.push(` You already have a lot of ${elName(top.element)}, so there's no need to add more.`);
     parts.push(" Having more or less of an element isn't good or bad in itself; what matters is the overall balance.");
@@ -2130,7 +2198,7 @@ const SECTION_SUB_ZH: Record<string, string> = {
   人生各領域: "財富、感情、健康、貴人，一輩子都適用的重點。",
 };
 const SECTION_SUB_EN: Record<string, string> = {
-  我是誰: "Your chart itself: personality, strength, helpful elements. Tap any character to see what it means for you.",
+  我是誰: "Your chart itself: personality, strength, favorable elements. Tap any character to see what it means for you.",
   時機: "First this year, then this ten-year luck period, then month by month.",
   人生各領域: "Money, love, health and helpers: points that hold for life.",
 };
@@ -2181,7 +2249,7 @@ function BaziHero({ result }: { result: BaziComprehensiveResponse }) {
       </div>
       <div className="g-step">
         <ScoreTile lab={tr("日主", "Score")} num={st.score.toFixed(1)} sub={tr("分・滿分 8", "out of 8")} eyebrow={tr("你的底子", "Your base strength")} verdict={term(STRENGTH_EN, label)}
-          tone={label === "身強" || label === "從強" ? "good" : "flat"} note={sp ? (isEn ? patternLabel(sp) : sp.short) : STRENGTH_PLAIN[st.category]} />
+          tone={label === "身強" || label === "從強" ? "good" : "flat"} note={sp ? (isEn ? (sp.family === "專旺格" ? strongElementEn(sp) : patternLabel(sp)) : sp.short) : STRENGTH_PLAIN[st.category]} />
       </div>
       <div className="g-step">
         <p className="g-eyebrow">{tr("對你有幫助的五行（用神）", "Your favorable elements")}</p>
@@ -2192,7 +2260,7 @@ function BaziHero({ result }: { result: BaziComprehensiveResponse }) {
         </div>
         {en && (
           <div className="grid grid-cols-2 gap-2 mt-3">
-            <div className="g-mini"><p className="text-[11px] opacity-70">{tr("財富能量", "Wealth energy")}</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.wealth.element] ?? "")}>{elName(en.wealth.element)}</p></div>
+            <div className="g-mini"><p className="text-[11px] opacity-70">{tr("財富能量", "Wealth Energy")}</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.wealth.element] ?? "")}>{elName(en.wealth.element)}</p></div>
             <div className="g-mini"><p className="text-[11px] opacity-70">{tr("貴家康能量", "Status/Family/Health Energy")}</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.guiJiaKang.element] ?? "")}>{elName(en.guiJiaKang.element)}</p></div>
           </div>
         )}
@@ -2435,7 +2503,7 @@ function LifeGridTile({ grid, targetYear }: { grid: LifeGridYear[]; targetYear: 
       <p className="text-[10px] opacity-70 mt-2 flex flex-wrap gap-x-3 gap-y-1 items-center">
         <span>{tr("數字＝虛歲（由右至左）", "Numbers = age (right to left)")}</span>
         <span>
-          <span className="text-seal dark:text-[#e5534b]">{tr("紅字", "Red")}</span>{tr("＝對你有利的五行", " = a helpful element for you")}
+          <span className="text-seal dark:text-[#e5534b]">{tr("紅字", "Red")}</span>{tr("＝對你有利的五行", " = a favorable element for you")}
         </span>
         {(["thin", "thick", "cross"] as const).map((m) => (
           <span key={m} className="inline-flex items-center gap-1">
@@ -2526,7 +2594,7 @@ function UsefulGodAdvice({ title, elements, strength, level }: { title: string; 
         <p>
           <span className="text-gold font-medium">{isEn ? `First choice: ${elName(elements[0])}` : `首選：${elements[0]}`}</span>
           {isEn ? (
-            <span className="opacity-80">. {special ? `Your chart has a special pattern, so you go with its strongest force; that sets the order ${elJoin(elements, "＞")}.` : tiyao && tiyaoEls.some((e) => elements.includes(e)) ? `The order ${elJoin(elements, "＞")} follows the classic guide for your Day Master in this birth month.` : "The classic guide doesn't list these elements for your birth month, so the order is a rough guide."}</span>
+            <span className="opacity-80">. {special ? `Your chart leans strongly one way, so you go with its strongest force; that sets the order ${elJoin(elements, "＞")}.` : tiyao && tiyaoEls.some((e) => elements.includes(e)) ? `The order ${elJoin(elements, "＞")} follows the classic guide for people like you born in this month.` : "The classic guide doesn't list these elements for your birth month, so the order is a rough guide."}</span>
           ) : special ? (
             <span className="opacity-80">。你的八字屬於特殊格局，要順著整盤最強的力量走，所以次序是{elements.join("＞")}。</span>
           ) : tiyao && tiyaoEls.some((e) => elements.includes(e)) ? (
@@ -2541,7 +2609,7 @@ function UsefulGodAdvice({ title, elements, strength, level }: { title: string; 
       {heHua.length > 0 && (
         <p className="opacity-80">
           {tr("合化：", "Merged pairs (Terms): ")}{heHua.map((h) => `${h.positions.join("")}${h.level === "天干" ? "干" : "支"}${h.chars}${h.kind}化${h.element}（${h.reason}）`).join("；")}
-          {yinChanged ? tr("。這個合化改變了「有沒有印」的判斷，所以用神與一般算法不同（讲义 p.49）。", ". This merge changes whether your chart has support, so your helpful elements differ from the usual method.") : tr("。", ".")}
+          {yinChanged ? tr("。這個合化改變了「有沒有印」的判斷，所以用神與一般算法不同（讲义 p.49）。", ". Because of this, the people who back you up count differently, so your favorable elements differ from the usual method.") : tr("。", ".")}
         </p>
       )}
       <div className="grid sm:grid-cols-2 gap-2">
@@ -2587,7 +2655,7 @@ function WealthAdvice({ energy, caiXing, asset, usefulElements }: { energy: { el
   const intro = isEn
     ? energy.family === "比劫"
       ? `Your wealth energy is ${elName(el)}: the same element as you (friends, partners, people in your field). Your chart earns best with partners, friends and peers, using the strength of a team and your network rather than going it alone.`
-      : `Your wealth energy is ${elName(el)}: your wealth star. You have the strength to open things up yourself, so running your own business, managing money and dealing all suit you. Put your energy into what earns.`
+      : `Your wealth energy is ${elName(el)}: money itself. You have the strength to open things up yourself, so running your own business, managing money and dealing all suit you. Put your energy into what earns.`
     : energy.family === "比劫"
     ? `你的財富能量是「${el}」——和你同一種五行的力量（朋友、夥伴、同行）。你的八字適合和合作夥伴、朋友、同行一起賺錢，借團隊和人脈的力量，而不是一個人硬拼。`
     : `你的財富能量是「${el}」——就是你的財星。你本身有力量去開拓，自己經營、理財、做生意都適合，把力氣用在能賺錢的事上最順。`;
@@ -2597,7 +2665,7 @@ function WealthAdvice({ energy, caiXing, asset, usefulElements }: { energy: { el
       <div className={`p-2.5 rounded border ${isUseful ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5"}`}>
         {isUseful ? (
           <>
-            <p className="font-medium text-jade dark:text-jadeDark mb-1">{isEn ? `Good: ${elName(el)} is also one of your helpful elements, so you can safely use it to attract money` : `宜：${el}也是你的用神，可放心借${el}的能量招財`}</p>
+            <p className="font-medium text-jade dark:text-jadeDark mb-1">{isEn ? `Good: ${elName(el)} is also one of your favorable elements, so you can safely use it to attract money` : `宜：${el}也是你的用神，可放心借${el}的能量招財`}</p>
             <p className="mb-0.5">{isEn ? `How to "borrow" ${elName(el)}:` : `怎樣「借${el}」：`}</p>
             <ul className="list-disc pl-4 space-y-0.5">
               {ELEMENT_BORROW[el].map((t) => <li key={t}>{t}</li>)}
@@ -2610,10 +2678,10 @@ function WealthAdvice({ energy, caiXing, asset, usefulElements }: { energy: { el
           </>
         ) : (
           <>
-            <p className="font-medium text-seal mb-1">{isEn ? `Note: ${elName(el)} is not one of your helpful elements` : `注意：${el}不是你的用神`}</p>
+            <p className="font-medium text-seal mb-1">{isEn ? `Note: ${elName(el)} is not one of your favorable elements` : `注意：${el}不是你的用神`}</p>
             <ul className="list-disc pl-4 space-y-0.5">
               <li>{isEn ? `Don't go out of your way to use lots of ${ELEMENT_COLOR_SHORT[el]} or the ${ELEMENT_DIRECTION_SHORT[el]} to "chase money"` : `不宜刻意大量使用${ELEMENT_COLOR_SHORT[el]}、${ELEMENT_DIRECTION_SHORT[el]}方來「催財」`}</li>
-              <li>{isEn ? `Strengthen your helpful elements first (${elJoin(usefulElements)}); once your own base is solid, you can hold on to money` : `先補用神（${usefulElements.join("、")}），自身底氣夠了才駕馭得住財`}</li>
+              <li>{isEn ? `Strengthen your favorable elements first (${elJoin(usefulElements)}); once your own base is solid, you can hold on to money` : `先補用神（${usefulElements.join("、")}），自身底氣夠了才駕馭得住財`}</li>
             </ul>
           </>
         )}
@@ -2657,7 +2725,7 @@ function TiaoHouExplain({ tiyao }: { tiyao: { dayStem: string; monthBranch: stri
       {isEn ? (
         <>
           <p>Seasonal adjustment evens out how hot, cold, dry or damp your chart is, based on the season you were born in: a {tiyao.dayStem} {elName(STEM_ELEMENT[tiyao.dayStem])} Day Master born in the {ANIMAL_EN[tiyao.monthBranch] ?? tiyao.monthBranch} month likes {tiyao.stems.map((s) => `${s} ${elName(STEM_ELEMENT[s])}`).join(", ")} to balance it.</p>
-          <p>This is background to help you understand your chart. <b>For everyday colours, directions and industries, go by your helpful elements above.</b></p>
+          <p>This is background to help you understand your chart. <b>For everyday colours, directions and industries, go by your favorable elements above.</b></p>
         </>
       ) : (
         <>
@@ -2933,7 +3001,7 @@ function PillarDetail({ result, label, detKey }: { result: BaziComprehensiveResp
   const tone = toneOf(s.name);
   return (
     <div className={box}>
-      <span className="opacity-60">{isEn ? `${PILLAR_EN[label]} · ` : `${label}柱・`}</span>
+      {!isEn && <span className="opacity-60">{`${label}柱・`}</span>}
       <span className={`font-medium ${SHENSHA_TONE_CLASS[tone].text}`}>{isEn ? `${term(SHENSHA_EN, s.name)} (${TONE_EN[tone]}): ` : `${s.name}（${tone === "中" ? "中性" : tone}）：`}</span>
       {s.meaning}
     </div>
@@ -3045,7 +3113,7 @@ export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) 
         {/* 讲义 bzday5 p.4: 天干＝表現性格、地支＝內在性格 (owner sketch 2026-12-05). */}
         <div className="shrink-0 flex flex-col pt-px">
           <div className={PILLAR_HEADER_H} />
-          {[tr("表現性格", "Outer self"), tr("內在性格", "Inner self")].map((t) => (
+          {[tr("表現性格", "Outer"), tr("內在性格", "Inner")].map((t) => (
             <div key={t} className="h-16 flex items-center gap-0.5">
               <span className="w-1 h-12 border-y border-r border-gold/50 rounded-r-sm" />
               <span className="[writing-mode:vertical-rl] text-[9px] sm:text-[10px] tracking-widest text-gold/80 leading-none">{t}</span>
@@ -3053,7 +3121,7 @@ export function NatalPillars({ result }: { result: BaziComprehensiveResponse }) 
           ))}
         </div>
       </div>
-      <p className="text-[10px] opacity-50 mt-1.5">{tr("點按任一字、藏干、「運」、神煞或柱間小圓標，可看說明；再點一次收起。", "Tap any character, hidden character, life stage, star or the small badges between pillars to read what it means; tap again to close.")}</p>
+      <p className="text-[10px] opacity-50 mt-1.5">{tr("點按任一字、藏干、「運」、神煞或柱間小圓標，可看說明；再點一次收起。", "Tap anything in the chart to see what it means for you; tap again to close.")}</p>
       {det && <PillarDetail result={result} label={det.label} detKey={det.key} />}
       {cellSel && result && (() => {
         const map: Record<string, Pillar> = { 時: result.chart.hour, 日: result.chart.day, 月: result.chart.month, 年: result.chart.year };
@@ -3196,7 +3264,7 @@ function DayPillarCard({ profile }: { profile: DayPillarProfile }) {
       </>)}
 
       <p className="text-xs opacity-60 mt-3">
-        {tr("日柱空亡：", "Void branches of your day pillar:")}<span className="font-medium text-gold ml-1">{p.voidBranches.join(SEP)}</span>
+        {tr("日柱空亡：", "Void:")}<span className="font-medium text-gold ml-1">{p.voidBranches.join(SEP)}</span>
       </p>
     </div>
   );
@@ -3492,7 +3560,7 @@ export default function BaziComprehensive() {
                 <ProfileField k={tr("性別年齡", "Gender, age")}>{isEn ? `${gender === "male" ? "Male" : "Female"} · ${xuAgeIn(currentLiuNianYear(), result.gzBirthYear)} years old` : `${gender === "male" ? "男" : "女"}・${xuAgeIn(currentLiuNianYear(), result.gzBirthYear)}歲`}{!!submitted && submitted.birthOrder > 1 && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">{birthOrderTag(submitted.birthOrder)}</span>}</ProfileField>
                 <ProfileField k={tr("生肖", "Zodiac")}>{isEn ? ANIMAL_EN[result.chart.year.branch] ?? result.chart.zodiac : result.chart.zodiac}</ProfileField>
                 <ProfileField k={tr("陽曆生辰", "Born")}>{date} {time}</ProfileField>
-                {!isEn && <ProfileField k="農曆生辰">{result.chart.lunarDateStr} {result.chart.hour.branch}時</ProfileField>}
+                <ProfileField k={tr("農曆生辰", "Lunar Birth")}>{result.chart.lunarDateStr} {result.chart.hour.branch}時</ProfileField>
                 <ProfileField k={tr("空亡", "Void")}>
                   {isEn
                     ? <>{result.dayPillarProfile && <>Day {result.dayPillarProfile.voidBranches.join("")}　</>}Year {result.yearVoidBranches.join("")}</>
@@ -3505,7 +3573,7 @@ export default function BaziComprehensive() {
                   <span className="font-medium text-gold">{isEn ? `${result.chart.day.stem} ${elName(STEM_ELEMENT[result.chart.day.stem])}` : `${result.chart.day.stem}${STEM_ELEMENT[result.chart.day.stem]}`}</span>
                 </ProfileField>
                 {(result.dayMasterStrength.energies || wealth) && (
-                  <ProfileField k={tr("財富能量", "Wealth energy")}>
+                  <ProfileField k={tr("財富能量", "Wealth Energy")}>
                     <span className="font-medium text-gold">{result.dayMasterStrength.energies ? (isEn ? `${elName(result.dayMasterStrength.energies.wealth.element)} (${FAMILY_NAME_EN[result.dayMasterStrength.energies.wealth.family] ?? result.dayMasterStrength.energies.wealth.family})` : `${result.dayMasterStrength.energies.wealth.element}（${result.dayMasterStrength.energies.wealth.family}）`) : wealth!.wealthDna.wealthElement}</span>
                     <InfoDot active={profileInfo === "wealth"} onClick={() => setProfileInfo(profileInfo === "wealth" ? null : "wealth")} />
                   </ProfileField>
@@ -3611,7 +3679,7 @@ export default function BaziComprehensive() {
 
           {/* 身強身弱 */}
           <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-            <p className="text-xs opacity-60 mb-3">{tr("身強身弱（日主分數）", "How strong you are (self score)")}</p>
+            <p className="text-xs opacity-60 mb-3">{tr("身強身弱（日主分數）", "How strong you are (score)")}</p>
             <StrengthGauge score={result.dayMasterStrength.score} label={result.dayMasterStrength.specialPattern ? (result.dayMasterStrength.specialPattern.name.startsWith("從強") ? "從強" : "從弱") : result.dayMasterStrength.category} />
             {result.dayMasterStrength.specialPattern && (
               <SpecialPatternNote sp={result.dayMasterStrength.specialPattern} dmEl={STEM_ELEMENT[result.chart.day.stem]} />
@@ -3630,7 +3698,7 @@ export default function BaziComprehensive() {
 
             <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5">
               <p className="text-[11px] opacity-70 mb-3">
-                <span className="font-medium text-gold">{tr("什麼是用神？", "What are helpful elements?")}</span>
+                <span className="font-medium text-gold">{tr("什麼是用神？", "What are favorable elements?")}</span>
                 {tr("　用神是八字裡「對日主最有幫助」的五行／十神——身弱時補強日主的力量，身強時疏通或制衡過旺的力量。找出用神，能提示您適合往哪個方向發展、什麼樣的人事物對您比較有利。", " They are the elements (and the roles they play) that help you most: if you're weak they build you up, if you're strong they channel or balance the excess. Knowing them shows which direction suits you and what kinds of people and things work in your favour.")}
               </p>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -3747,7 +3815,7 @@ export default function BaziComprehensive() {
               </p>
               {/* 大運 laid out like 流年 (owner 2026-12-05). 讲义 p.252: 天干管上五年，地支管下五年 — shown once,
                   as a bracket at the right of the row (a one-line note on phones, where the cards wrap). */}
-              <p className="sm:hidden text-[10px] opacity-60 mb-2">{isEn ? <>Each period lasts ten years: the top character rules the <b className="text-gold">first 5 years</b>, the bottom one the <b className="text-gold">last 5</b>.</> : <>每個大運十年：上面的天干管<b className="text-gold">前5年</b>，下面的地支管<b className="text-gold">後5年</b>。</>}</p>
+              <p className="sm:hidden text-[10px] opacity-60 mb-2">{isEn ? <>Each period lasts ten years: the upper character shapes the <b className="text-gold">first 5 years</b>, the lower one the <b className="text-gold">last 5</b>.</> : <>每個大運十年：上面的天干管<b className="text-gold">前5年</b>，下面的地支管<b className="text-gold">後5年</b>。</>}</p>
               <div className="grid grid-cols-4 sm:grid-cols-[repeat(8,minmax(0,1fr))_auto] gap-2">
                 {luckCycles.luckCycles.pillars.map((p) => {
                   const y0 = p.startYear ?? 0;
@@ -3805,7 +3873,7 @@ export default function BaziComprehensive() {
                         : h.favourable
                           ? <>這五年<b className="text-jade dark:text-jadeDark">對你有利</b>，走「{h.tenGod}運」，適合{LUCK_GOD_GOOD[h.tenGod] ?? ""}。</>
                           : <>這五年<b className="text-seal">對你較不利</b>，走「{h.tenGod}運」：仍可{LUCK_GOD_GOOD[h.tenGod] ?? ""}，但要小心{LUCK_GOD_BAD[h.tenGod] ?? ""}，凡事宜穩。</>}
-                      {h.hua && <span className="block opacity-70">{isEn ? `(${h.char} merges, so it's read as "${term(TEN_GOD_EN, h.tenGod)}".)` : `（${h.char}${h.hua}，所以按「${h.tenGod}」來看。）`}</span>}
+                      {h.hua && <span className="block opacity-70">{isEn ? `(${h.char} changes its nature here, so these years are read differently.)` : `（${h.char}${h.hua}，所以按「${h.tenGod}」來看。）`}</span>}
                     </div>
                   </>
                 );
@@ -3854,7 +3922,7 @@ export default function BaziComprehensive() {
               <p className="text-xs opacity-60 mb-1">{tr("流年太岁", "Year by year: the Tai Sui")}</p>
               <p className="text-[10px] opacity-50 mb-3">
                 {tr("依讲义：流年太歲＝每年立春八字。本命四柱與太歲的年柱伏吟／反吟＝重太歲，日柱＝嚴重太歲，月柱、時柱＝犯太歲。輕重：嚴重太歲 ＞ 重太歲 ＞ 犯太歲，健康與運勢會受影響；括號內是被沖到的本命柱，提示該年在那方面要多留意（時柱＝投資/子女/下屬、日柱＝自己/配偶、月柱＝事業/同事/公司、年柱＝社會/朋友）。",
-                  "Each year has a ruling star, the Tai Sui (the year's pillar from the Start of Spring). When it matches or clashes with one of your pillars, that year needs more care. A clash with your day pillar is the most serious, then your year pillar, then your month or hour pillar; health and luck can both be affected. The area shown is the part of life to watch that year (hour = investments, children, staff; day = you and your partner; month = career, colleagues, work; year = friends and social life).")}
+                  "Each year has a ruling star, the Tai Sui. When it clashes with your chart, that year needs more care: a clash with you yourself is the most serious, then with your family roots, then with your work or your children; health and luck can both be affected. The area shown is the part of life to watch that year.")}
               </p>
               <TaiSuiDosDonts />
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -3989,7 +4057,7 @@ export default function BaziComprehensive() {
                 ))}
               </div>
               {yearlyFortune.monthlyPillars.some((m) => dayVoid.includes(m.ganzhi[1])) && simplify(
-                <p className="mt-2 text-[11px] leading-relaxed"><VoidTag /> {isEn ? `This month's bottom character falls on one of your void branches (${dayVoid.join(", ")}): ${VOID_PLAIN}. ${VOID_ADVICE}` : `這個月的地支落在你的空亡（${dayVoid.join("、")}）：${VOID_PLAIN}。${VOID_ADVICE}`}</p>
+                <p className="mt-2 text-[11px] leading-relaxed"><VoidTag /> {isEn ? `This month touches one of your "empty" spots (${dayVoid.join(", ")}): ${VOID_PLAIN}. ${VOID_ADVICE}` : `這個月的地支落在你的空亡（${dayVoid.join("、")}）：${VOID_PLAIN}。${VOID_ADVICE}`}</p>
               )}
               {gridCellBox("month")}
             </div>
@@ -4209,7 +4277,7 @@ export default function BaziComprehensive() {
               <div className="grid sm:grid-cols-2 gap-3 mb-3">
                 <div className={"rounded-lg border p-3 " + (result.childrenPalace.hourPillarNature === "喜神" ? "border-jade/30 bg-jade/5" : "border-seal/30 bg-seal/5")}>
                   <p className={"font-medium mb-1 " + (result.childrenPalace.hourPillarNature === "喜神" ? "text-jade dark:text-jadeDark" : "text-seal")}>
-                    {isEn ? `Hour pillar is ${result.childrenPalace.hourPillarNature === "喜神" ? "helpful" : "unhelpful"}` : `時柱為${result.childrenPalace.hourPillarNature}`}
+                    {isEn ? `The children's side of your chart ${result.childrenPalace.hourPillarNature === "喜神" ? "works in your favour" : "works against you"}` : `時柱為${result.childrenPalace.hourPillarNature}`}
                   </p>
                   <p className="opacity-70">{result.childrenPalace.hourPillarDetail}</p>
                 </div>
@@ -4224,7 +4292,7 @@ export default function BaziComprehensive() {
               </div>
               {result.childrenPalace.palaceClashes.length > 0 && (
                 <div>
-                  <p className="opacity-60 mb-1.5">{tr("子女宮-沖克", "Clashes on the children position")}</p>
+                  <p className="opacity-60 mb-1.5">{tr("子女宮-沖克", "What can upset things with your children")}</p>
                   <div className="space-y-1.5">
                     {result.childrenPalace.palaceClashes.map((p, i) => (
                       <p key={i} className="text-sm border-b border-black/5 dark:border-white/5 pb-1.5 last:border-0">{p}</p>
@@ -4311,7 +4379,7 @@ export default function BaziComprehensive() {
                   </div>
                 ) : wealth.nobleFallback.length ? (
                   <div>
-                    <p className="opacity-60 mb-2">{tr("本命局中沒有印星，改看天乙貴人／太極貴人：", "Your chart has no support star, so look at your helper stars instead:")}</p>
+                    <p className="opacity-60 mb-2">{tr("本命局中沒有印星，改看天乙貴人／太極貴人：", "Your chart has no built-in backers, so look at the people who come to help you instead:")}</p>
                     <div className="space-y-2">
                       {Object.entries(
                         wealth.nobleFallback.reduce<Record<string, typeof wealth.nobleFallback>>((acc, n) => {
@@ -4330,7 +4398,7 @@ export default function BaziComprehensive() {
                     </div>
                   </div>
                 ) : (
-                  <p className="opacity-60">{tr("本命局中未偵測到印星貴人資源，亦未觸發天乙貴人／太極貴人。", "Your chart shows no support star and no helper star.")}</p>
+                  <p className="opacity-60">{tr("本命局中未偵測到印星貴人資源，亦未觸發天乙貴人／太極貴人。", "Your chart shows no built-in backers and no special helpers.")}</p>
                 )}
               </Tile>
             )}

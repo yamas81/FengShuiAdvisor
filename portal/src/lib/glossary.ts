@@ -61,7 +61,7 @@ export const SHENSHA_EN: Record<string, string> = {
 
 /** Body strength and patterns, said plainly. */
 export const STRENGTH_EN: Record<string, string> = {
-  身強: "Strong self", 身强: "Strong self", 身弱: "Weak self", 從強: "Very strong self (go with it)", 从强: "Very strong self (go with it)",
+  身強: "Strong self", 身强: "Strong self", 身弱: "Weak self", 從強: "Very Strong", 从强: "Very Strong",
   從弱: "Very weak self (go with the flow)", 从弱: "Very weak self (go with the flow)",
 };
 

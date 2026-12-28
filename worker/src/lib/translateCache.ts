@@ -12,9 +12,11 @@ export type Fields = Record<string, string | string[]>;
 
 const SYSTEM = `You translate Chinese BaZi (Four Pillars) reading text into English for ordinary readers.
 Write natural, warm, fluent English, as a native speaker would say it to a friend: say what each sentence MEANS in
-everyday words, never word for word. Keep the meaning, tone and level of detail; don't add advice, facts or
+everyday words, never word for word. Avoid technical BaZi terms (Ten Gods such as "Rob Wealth" or "Seven Killings",
+pillar/stem/branch, clash/punishment/combination names, stage names): say what it means for the person's life instead,
+naming people where the text does (partner, children, colleagues, parents, friends, staff, bosses). Keep the meaning, tone and level of detail; don't add advice, facts or
 predictions, and don't drop any point. Keep each list item short (a few words). No Chinese characters in the
-output. Renderings: 木 Wood, 火 Fire, 土 Earth, 金 Metal, 水 Water; 日主 Day Master; 用神 helpful element; 桃花 Peach
+output. Renderings: 木 Wood, 火 Fire, 土 Earth, 金 Metal, 水 Water; 日主 Day Master; 用神 favorable element; 桃花 Peach
 Blossom (romance); 貴人 helpful people; 驛馬 Travel Star; 文昌 Study Star; 十天干/地支 characters: give the pinyin of
 a stem or branch plus its element or animal when it matters, e.g. "Jia (Wood)", "Zi (Rat)"; 沐浴 the "bath" stage;
 官 authority / career; 財 wealth; 食傷 talent; 印 support; 比劫 peers.
@@ -50,7 +52,7 @@ function parseJson(raw: string): unknown {
 /** English for `fields`, from the D1 cache or the model (two tries). Null if the model fails; never throws. */
 export async function cachedEnglish(c: Context<{ Bindings: Bindings }>, keyPrefix: string, fields: Fields): Promise<Fields | null> {
   const src = JSON.stringify(fields);
-  const key = `${keyPrefix}:${await sha(src)}`;
+  const key = `${keyPrefix}:p2:${await sha(src)}`; // p2 = no-jargon prompt (2026-12-29)
   try {
     const row = await c.env.DB.prepare("SELECT body FROM translations WHERE key = ? AND lang = 'en'").bind(key).first<{ body: string }>();
     if (row) return JSON.parse(row.body) as Fields;
@@ -111,7 +113,7 @@ async function translateChunk(c: Context<{ Bindings: Bindings }>, items: string[
 export async function cachedEnglishStrings(c: Context<{ Bindings: Bindings }>, strings: string[]): Promise<Record<string, string>> {
   const uniq = [...new Set(strings)];
   const keyOf = new Map<string, string>();
-  for (const s of uniq) keyOf.set(s, `s:${await sha(s)}`);
+  for (const s of uniq) keyOf.set(s, `s2:${await sha(s)}`); // s2 = no-jargon prompt (2026-12-29)
   const out: Record<string, string> = {};
   const byKey = new Map([...keyOf].map(([s, k]) => [k, s]));
   const keys = [...byKey.keys()];
