@@ -26,7 +26,7 @@ export const STAR_NAME_EN: Record<string, string> = {
   一白: "1 White", 二黑: "2 Black", 三碧: "3 Jade", 四綠: "4 Green", 五黃: "5 Yellow", 六白: "6 White", 七赤: "7 Red", 八白: "8 White", 九紫: "9 Purple",
 };
 
-/** 命卦 trigram → English name (the 命卦 itself is called "Life Destiny", owner 2026-12-28). */
+/** 命卦 trigram → English name (the 命卦 itself is called "Profile Type", owner 2026-12-28). */
 export const TRIGRAM_EN: Record<string, string> = { 坎: "Kan", 坤: "Kun", 震: "Zhen", 巽: "Xun", 乾: "Qian", 兌: "Dui", 離: "Li", 艮: "Gen" };
 
 /** 八宅 stars: what the direction does for you. */

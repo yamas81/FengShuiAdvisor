@@ -33,7 +33,7 @@ import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import { simplify } from "../lib/simplify";
 import { localizeProse, setProseMap, wx } from "../lib/proseEn";
 import { isEn, pick, tr } from "../lib/i18n";
-import { ANIMAL_EN, AREA_EN, ELEMENT_EN, TAI_SUI_LEVEL_EN, SHENSHA_EN, STAGE_EN, STAR_NAME_EN, STRENGTH_EN, TEN_GOD_EN, TRIGRAM_EN, dirEn, ganzhiEn, term } from "../lib/glossary";
+import { ANIMAL_EN, STEM_EN, AREA_EN, ELEMENT_EN, TAI_SUI_LEVEL_EN, SHENSHA_EN, STAGE_EN, STAR_NAME_EN, STRENGTH_EN, TEN_GOD_EN, TRIGRAM_EN, dirEn, ganzhiEn, term } from "../lib/glossary";
 import { StepHead, ScoreTile } from "./GLayout";
 
 /** First letter upper case (English sentences that start with a name from WHO_PLAIN). */
@@ -1453,8 +1453,8 @@ function PillarColumn({
       <div className={`${PILLAR_DOMAIN[label] ? PILLAR_HEADER_H : twoLine ? "h-11" : "h-9"} bg-ink text-paper text-[11px] sm:text-xs flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-center`}>
         {twoLine || isEn ? (
           <>
-            <span className="leading-tight whitespace-nowrap">{isEn ? PILLAR_SHORT_EN[label] ?? label : label}</span>
-            <span className="leading-tight text-gold">{term(TEN_GOD_EN, pillar.stemTenGod)}</span>
+            <span className="leading-tight whitespace-nowrap">{isEn && PILLAR_SHORT_EN[label] ? `${label} ${PILLAR_SHORT_EN[label]}` : label}</span>
+            <span className="leading-tight text-gold">{isEn ? (pillar.stemTenGod === "日主" ? "命主 DM" : `${pillar.stemTenGod} ${TEN_GOD_CODE_EN[pillar.stemTenGod] ?? ""}`) : pillar.stemTenGod}</span>
           </>
         ) : (
           <span className="leading-tight whitespace-nowrap">{label}・{pillar.stemTenGod}</span>
@@ -1472,27 +1472,43 @@ function PillarColumn({
       <div onClick={() => toggleCell("stem")} className={`h-16 flex items-center justify-center gap-1 relative cursor-pointer ${stemCounted ? "bg-gold/5" : ""} ${cellRing("stem")}`}>
         {stemCounted && <CountedTag />}
         {rep && <PositionTag items={rep.stem} />}
+        {isEn ? (
+          <span className="flex flex-col items-center">
+            <span className="text-4xl font-bold leading-none">{pillar.stem}</span>
+            <span className="text-[10px] opacity-70 leading-tight mt-1 whitespace-nowrap">{STEM_EN[pillar.stem]}, <span className={WUXING_COLOR[STEM_ELEMENT[pillar.stem]] ?? ""}>{elName(STEM_ELEMENT[pillar.stem])}</span></span>
+          </span>
+        ) : (<>
         <span className="text-4xl font-bold leading-none">{pillar.stem}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[STEM_ELEMENT[pillar.stem]] ?? ""}`}>
           {STEM_ELEMENT[pillar.stem]}
         </span>
+        </>)}
       </div>
       <div onClick={() => toggleCell("branch")} className={`h-16 flex items-center justify-center gap-1 relative cursor-pointer border-t border-black/5 dark:border-white/5 ${branchCounted ? "bg-gold/5" : ""} ${cellRing("branch")}`}>
         {branchCounted && <CountedTag />}
         {rep && <PositionTag items={rep.branch} />}
+        {isEn ? (
+          <span className="flex flex-col items-center">
+            <span className="text-4xl font-bold leading-none">{pillar.branch}</span>
+            <span className="text-[10px] opacity-70 leading-tight mt-1 whitespace-nowrap">{ANIMAL_EN[pillar.branch]}, <span className={WUXING_COLOR[BRANCH_ELEMENT[pillar.branch]] ?? ""}>{elName(BRANCH_ELEMENT[pillar.branch])}</span></span>
+          </span>
+        ) : (<>
         <span className="text-4xl font-bold leading-none">{pillar.branch}</span>
         <span className={`text-xs font-medium self-end mb-1 ${WUXING_COLOR[BRANCH_ELEMENT[pillar.branch]] ?? ""}`}>
           {BRANCH_ELEMENT[pillar.branch]}
         </span>
+        </>)}
       </div>
       <div className="border-t border-black/10 dark:border-white/10 flex divide-x divide-black/5 dark:divide-white/5">
         {hidden.map((hs, i) => (
           <div key={i} onClick={() => toggleCell(`h${i}`)} className={`flex-1 text-center py-1.5 cursor-pointer ${cellRing(`h${i}`)}`}>
             <div className="text-xs font-medium">{hs.stem}</div>
+            {isEn && <div className="text-[9px] opacity-60 leading-tight">{STEM_EN[hs.stem]}</div>}
             <div className="text-[10px] opacity-50 leading-tight">
-              {isEn ? <div>{TEN_GOD_CODE_EN[hs.tenGod] ?? hs.tenGod}</div> : hs.tenGod.split("").map((ch, j) => (
+              {hs.tenGod.split("").map((ch, j) => (
                 <div key={j}>{ch}</div>
               ))}
+              {isEn && <div className="text-[9px] mt-0.5">{TEN_GOD_CODE_EN[hs.tenGod] ?? ""}</div>}
             </div>
           </div>
         ))}
@@ -1571,9 +1587,10 @@ const RELATION_BADGE: Record<AdjacentRelationType, { char: string; className: st
 };
 
 /** English badge symbols (the chart's one-character badges): colour still says good / bad; tap explains. */
-const BADGE_EN: Record<string, string> = { 合: "∞", 遙: "≈", 拱: "⌒", 暗: "◌", 沖: "×", 害: "!", 破: "÷", 刑: "#" };
 const TONE_EN: Record<string, string> = { 吉: "good", 凶: "bad", 中: "mixed" };
-const TEN_GOD_CODE_EN: Record<string, string> = { 比肩: "Pe", 劫財: "Ri", 食神: "Ta", 傷官: "Re", 正財: "SW", 偏財: "WW", 正官: "Au", 七殺: "Pr", 正印: "Su", 偏印: "In" };
+// Codes as in the teacher's English chart (F 比肩, RW 劫財, HO 傷官, IW 偏財, DO 正官, SK 七殺, DR 正印, IR 偏印, DM 命主);
+// EG 食神 and DW 正財 follow the same common English convention.
+const TEN_GOD_CODE_EN: Record<string, string> = { 比肩: "F", 劫財: "RW", 食神: "EG", 傷官: "HO", 正財: "DW", 偏財: "IW", 正官: "DO", 七殺: "SK", 正印: "DR", 偏印: "IR", 日主: "DM" };
 /** Name of a pillar-pair relation for the detail line, e.g. "Clash (子午沖)". */
 function relLabel(r: AdjacentRelation): string {
   return isEn ? `${RELATION_SHORT[r.type]} (${r.detail})` : `${r.type.replace(/^地支|^天干/, "")}（${r.detail}）`;
@@ -1621,7 +1638,7 @@ function RelationBadge({ type, active, onClick }: { type: AdjacentRelationType; 
       onClick={onClick}
       className={`w-4 h-4 rounded-full border flex items-center justify-center text-[9px] font-medium leading-none shrink-0 ${badge.className} ${active ? "ring-2 ring-gold" : ""}`}
     >
-      {isEn ? BADGE_EN[badge.char] ?? badge.char : badge.char}
+      {badge.char}
     </button>
   );
 }
@@ -1666,7 +1683,7 @@ function WuxingBadge({ elLeft, elRight, active, onClick }: { elLeft: string; elR
       className={`h-4 rounded-full border flex items-center justify-center text-[9px] font-medium leading-none shrink-0 ${rel.dir ? "px-0.5" : "w-4"} ${WUXING_RELATION_STYLE[rel.type]} ${active ? "ring-2 ring-gold" : ""}`}
     >
       {rel.dir === "toLeft" && <span className="text-[7px] mr-px">◁</span>}
-      {isEn ? ({ 生: "+", 克: "−", 比: "=" } as const)[rel.type] : rel.type}
+      {rel.type}
       {rel.dir === "toRight" && <span className="text-[7px] ml-px">▷</span>}
     </button>
   );
@@ -1930,7 +1947,7 @@ function StrengthGauge({ score, label }: { score: number; label: string }) {
       <div className="flex items-baseline justify-between mb-1.5">
         <span className="text-2xl font-semibold text-gold">
           {term(STRENGTH_EN, label)}
-          <span className="text-sm font-normal opacity-60 ml-2">{isEn ? `Self score ${score} / 8` : `日主 ${score} / 8 分`}</span>
+          <span className="text-sm font-normal opacity-60 ml-2">{isEn ? `Score: ${score} pts / 8` : `日主 ${score} / 8 分`}</span>
         </span>
       </div>
       <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
@@ -1972,7 +1989,7 @@ function taiSuiLevel(labels: string[]): string | null {
 function ProfileField({ k, children }: { k: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline gap-2 min-w-0">
-      <span className={`opacity-60 shrink-0 whitespace-nowrap ${isEn ? "w-[9em]" : "w-[5em]"}`}>{k}{tr("：", ":")}</span>
+      <span className={`opacity-60 shrink-0 ${isEn ? "w-[9em] leading-tight" : "w-[5em] whitespace-nowrap"}`}>{k}{tr("：", ":")}</span>
       <span className="whitespace-nowrap min-w-0">{children}</span>
     </div>
   );
@@ -2163,11 +2180,11 @@ function BaziHero({ result }: { result: BaziComprehensiveResponse }) {
         </div>
       </div>
       <div className="g-step">
-        <ScoreTile lab={tr("日主", "Self")} num={st.score.toFixed(1)} sub={tr("分・滿分 8", "out of 8")} eyebrow={tr("你的底子", "Your base strength")} verdict={term(STRENGTH_EN, label)}
+        <ScoreTile lab={tr("日主", "Score")} num={st.score.toFixed(1)} sub={tr("分・滿分 8", "out of 8")} eyebrow={tr("你的底子", "Your base strength")} verdict={term(STRENGTH_EN, label)}
           tone={label === "身強" || label === "從強" ? "good" : "flat"} note={sp ? (isEn ? patternLabel(sp) : sp.short) : STRENGTH_PLAIN[st.category]} />
       </div>
       <div className="g-step">
-        <p className="g-eyebrow">{tr("對你有幫助的五行（用神）", "Your helpful elements")}</p>
+        <p className="g-eyebrow">{tr("對你有幫助的五行（用神）", "Your favorable elements")}</p>
         <div className="flex flex-wrap gap-2 mt-2">
           {useful.map((el) => (
             <span key={el} className={"g-chip " + (WUXING_COLOR[el] ?? "")}>{elName(el)}</span>
@@ -2176,7 +2193,7 @@ function BaziHero({ result }: { result: BaziComprehensiveResponse }) {
         {en && (
           <div className="grid grid-cols-2 gap-2 mt-3">
             <div className="g-mini"><p className="text-[11px] opacity-70">{tr("財富能量", "Wealth energy")}</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.wealth.element] ?? "")}>{elName(en.wealth.element)}</p></div>
-            <div className="g-mini"><p className="text-[11px] opacity-70">{tr("貴家康能量", "Helpers, home & health")}</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.guiJiaKang.element] ?? "")}>{elName(en.guiJiaKang.element)}</p></div>
+            <div className="g-mini"><p className="text-[11px] opacity-70">{tr("貴家康能量", "Status/Family/Health Energy")}</p><p className={"text-xl font-extrabold " + (WUXING_COLOR[en.guiJiaKang.element] ?? "")}>{elName(en.guiJiaKang.element)}</p></div>
           </div>
         )}
       </div>
@@ -2416,7 +2433,7 @@ function LifeGridTile({ grid, targetYear }: { grid: LifeGridYear[]; targetYear: 
         </div>
       </div>
       <p className="text-[10px] opacity-70 mt-2 flex flex-wrap gap-x-3 gap-y-1 items-center">
-        <span>{tr("數字＝虛歲（由右至左）", "Numbers = age, Chinese count (right to left)")}</span>
+        <span>{tr("數字＝虛歲（由右至左）", "Numbers = age (right to left)")}</span>
         <span>
           <span className="text-seal dark:text-[#e5534b]">{tr("紅字", "Red")}</span>{tr("＝對你有利的五行", " = a helpful element for you")}
         </span>
@@ -2639,7 +2656,7 @@ function TiaoHouExplain({ tiyao }: { tiyao: { dayStem: string; monthBranch: stri
     <div className="text-[11px] leading-relaxed space-y-1.5">
       {isEn ? (
         <>
-          <p>Climate balance evens out how hot, cold, dry or damp your chart is, based on the season you were born in: a {tiyao.dayStem} {elName(STEM_ELEMENT[tiyao.dayStem])} Day Master born in the {ANIMAL_EN[tiyao.monthBranch] ?? tiyao.monthBranch} month likes {tiyao.stems.map((s) => `${s} ${elName(STEM_ELEMENT[s])}`).join(", ")} to balance it.</p>
+          <p>Seasonal adjustment evens out how hot, cold, dry or damp your chart is, based on the season you were born in: a {tiyao.dayStem} {elName(STEM_ELEMENT[tiyao.dayStem])} Day Master born in the {ANIMAL_EN[tiyao.monthBranch] ?? tiyao.monthBranch} month likes {tiyao.stems.map((s) => `${s} ${elName(STEM_ELEMENT[s])}`).join(", ")} to balance it.</p>
           <p>This is background to help you understand your chart. <b>For everyday colours, directions and industries, go by your helpful elements above.</b></p>
         </>
       ) : (
@@ -2890,7 +2907,7 @@ export function WuxingBar({ result, infoActive, onInfo }: { result: BaziComprehe
             </span>
           ))}
         </div>
-        <span className="shrink-0 whitespace-nowrap"><span className="opacity-60">{tr("日主", "Self score")}</span> <span className="font-medium text-gold tabular-nums">{result.dayMasterStrength.score}{tr("分", "")}</span></span>
+        <span className="shrink-0 whitespace-nowrap"><span className="opacity-60">{tr("日主", "Score:")}</span> <span className="font-medium text-gold tabular-nums">{result.dayMasterStrength.score}{tr("分", " pts")}</span></span>
         {onInfo && <InfoDot active={!!infoActive} onClick={onInfo} />}
       </div>
   );
@@ -3260,7 +3277,8 @@ export default function BaziComprehensive() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // English for the worker's prose (lib/proseEn.ts): "loading" while the first translation runs.
-  const [proseEn, setProseEn] = useState<"idle" | "loading" | "failed">("idle");
+  // "pending" stays silent; it only becomes "loading" (shown) if the translation takes over 4 seconds.
+  const [proseEn, setProseEn] = useState<"idle" | "pending" | "loading" | "failed">("idle");
   const submitSeq = useRef(0);
   const [miniChartStuck, setMiniChartStuck] = useState(false);
   // 日空亡 (the 空亡 the course uses for 大運/流年/流月 checks); the 日柱 already includes the 雙胞胎 shift.
@@ -3317,7 +3335,8 @@ export default function BaziComprehensive() {
       setWealth(wealthAnalysis);
       if (isEn) {
         const seq = ++submitSeq.current;
-        setProseEn("loading");
+        setProseEn("pending");
+        setTimeout(() => { if (seq === submitSeq.current) setProseEn((st) => (st === "pending" ? "loading" : st)); }, 4000);
         getBaziProseEnglish(birthDatetime, isMale, Number(year), birthOrder)
           .then((r) => {
             if (seq !== submitSeq.current) return;
@@ -3434,10 +3453,10 @@ export default function BaziComprehensive() {
       {result && (
         <div className="mt-6 space-y-5">
           <BaziHero result={result} />
-          {isEn && proseEn !== "idle" && (
-            <p className="text-xs opacity-60 -mt-2">
+          {isEn && (proseEn === "loading" || proseEn === "failed") && (
+            <p className="text-xs opacity-60 px-1">
               {proseEn === "loading"
-                ? "Putting the written notes into English… the first time can take up to a minute; until then some notes show in Chinese."
+                ? "Translating the notes below into English… this can take up to a minute for a new chart."
                 : "Some notes couldn't be put into English right now and show in Chinese. Try again later."}
             </p>
           )}
@@ -3460,8 +3479,8 @@ export default function BaziComprehensive() {
             <div className="flex flex-col sm:flex-row gap-4 sm:items-start mb-4">
               <div className="flex items-center gap-3 border border-gold/40 bg-gold/5 rounded-lg px-4 py-3 shrink-0 self-start">
                 <div>
-                  <p className="text-sm font-semibold text-gold leading-tight">{isEn ? STAR_NAME_EN[result.guaStarName] ?? result.guaStarName : `${result.guaStarName}星命`}</p>
-                  <p className="text-xs opacity-60 leading-tight mt-0.5">{isEn ? `Life Destiny (${TRIGRAM_EN[result.guaTrigram] ?? result.guaTrigram})` : `${result.guaTrigram}卦`}</p>
+                  <p className="text-sm font-semibold text-gold leading-tight">{isEn ? `Profile Type: ${(STAR_NAME_EN[result.guaStarName] ?? "").split(" ")[0]}` : `${result.guaStarName}星命`}</p>
+                  <p className="text-xs opacity-60 leading-tight mt-0.5">{isEn ? `(${(STAR_NAME_EN[result.guaStarName] ?? result.guaStarName).split(" ").slice(1).join(" ")} Life Star · ${TRIGRAM_EN[result.guaTrigram] ?? result.guaTrigram})` : `${result.guaTrigram}卦`}</p>
                 </div>
                 <span className="text-3xl text-seal leading-none">{TRIGRAM_UNICODE[result.guaTrigram] ?? ""}</span>
               </div>
@@ -3470,11 +3489,11 @@ export default function BaziComprehensive() {
               <div className="space-y-1.5">
                 <p className="text-[10px] text-gold/80 mb-0.5">{tr("基本資料", "Basics")}</p>
                 <ProfileField k={tr("姓名", "Name")}>{name || "－"}</ProfileField>
-                <ProfileField k={tr("性別年齡", "Gender, age")}>{isEn ? `${gender === "male" ? "Male" : "Female"} · ${xuAgeIn(currentLiuNianYear(), result.gzBirthYear)} (Chinese count)` : `${gender === "male" ? "男" : "女"}・${xuAgeIn(currentLiuNianYear(), result.gzBirthYear)}歲`}{!!submitted && submitted.birthOrder > 1 && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">{birthOrderTag(submitted.birthOrder)}</span>}</ProfileField>
+                <ProfileField k={tr("性別年齡", "Gender, age")}>{isEn ? `${gender === "male" ? "Male" : "Female"} · ${xuAgeIn(currentLiuNianYear(), result.gzBirthYear)} years old` : `${gender === "male" ? "男" : "女"}・${xuAgeIn(currentLiuNianYear(), result.gzBirthYear)}歲`}{!!submitted && submitted.birthOrder > 1 && <span className="ml-1.5 text-[10px] px-1.5 py-px rounded border border-gold/50 text-gold">{birthOrderTag(submitted.birthOrder)}</span>}</ProfileField>
                 <ProfileField k={tr("生肖", "Zodiac")}>{isEn ? ANIMAL_EN[result.chart.year.branch] ?? result.chart.zodiac : result.chart.zodiac}</ProfileField>
                 <ProfileField k={tr("陽曆生辰", "Born")}>{date} {time}</ProfileField>
                 {!isEn && <ProfileField k="農曆生辰">{result.chart.lunarDateStr} {result.chart.hour.branch}時</ProfileField>}
-                <ProfileField k={tr("空亡", "Void branches")}>
+                <ProfileField k={tr("空亡", "Void")}>
                   {isEn
                     ? <>{result.dayPillarProfile && <>Day {result.dayPillarProfile.voidBranches.join("")}　</>}Year {result.yearVoidBranches.join("")}</>
                     : <>{result.dayPillarProfile && <>日 {result.dayPillarProfile.voidBranches.join("")}　</>}年 {result.yearVoidBranches.join("")}</>}
@@ -3482,7 +3501,7 @@ export default function BaziComprehensive() {
               </div>
               <div className="space-y-1.5">
                 <p className="text-[10px] text-gold/80 mb-0.5">{tr("命理重點", "Key points")}</p>
-                <ProfileField k={tr("命主", "Day Master")}>
+                <ProfileField k={tr("命主", "Core Element")}>
                   <span className="font-medium text-gold">{isEn ? `${result.chart.day.stem} ${elName(STEM_ELEMENT[result.chart.day.stem])}` : `${result.chart.day.stem}${STEM_ELEMENT[result.chart.day.stem]}`}</span>
                 </ProfileField>
                 {(result.dayMasterStrength.energies || wealth) && (
@@ -3492,7 +3511,7 @@ export default function BaziComprehensive() {
                   </ProfileField>
                 )}
                 {result.dayMasterStrength.energies && (
-                  <ProfileField k={tr("貴家康能量", "Helpers, home & health")}>
+                  <ProfileField k={tr("貴家康能量", "Status/Family/Health Energy")}>
                     <span className="font-medium text-gold">{isEn ? `${elName(result.dayMasterStrength.energies.guiJiaKang.element)} (${FAMILY_NAME_EN[result.dayMasterStrength.energies.guiJiaKang.family] ?? result.dayMasterStrength.energies.guiJiaKang.family})` : `${result.dayMasterStrength.energies.guiJiaKang.element}（${result.dayMasterStrength.energies.guiJiaKang.family}）`}</span>
                     <InfoDot active={profileInfo === "gjk"} onClick={() => setProfileInfo(profileInfo === "gjk" ? null : "gjk")} />
                   </ProfileField>
@@ -3501,19 +3520,19 @@ export default function BaziComprehensive() {
                   <span className="font-medium text-gold">
                     {result.dayMasterStrength.specialPattern ? patternLabel(result.dayMasterStrength.specialPattern) : term(STRENGTH_EN, result.dayMasterStrength.category)}
                   </span>
-                  <span className="opacity-60">{isEn ? ` (score ${result.dayMasterStrength.score})` : `（日主 ${result.dayMasterStrength.score}分）`}</span>
+                  <span className="opacity-60">{isEn ? ` (Score: ${result.dayMasterStrength.score} pts)` : `（日主 ${result.dayMasterStrength.score}分）`}</span>
                   <InfoDot active={profileInfo === "strength"} onClick={() => setProfileInfo(profileInfo === "strength" ? null : "strength")} />
                 </ProfileField>
-                <ProfileField k={tr("天干用神", "Helpful (top row)")}>
+                <ProfileField k={tr("天干用神", "Favorable Elements (Outer / visible)")}>
                   <span className="font-medium text-jade dark:text-jadeDark">{elJoin(rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem]), "＞")}</span>
                   <InfoDot active={profileInfo === "stem"} onClick={() => setProfileInfo(profileInfo === "stem" ? null : "stem")} />
                 </ProfileField>
-                <ProfileField k={tr("地支用神", "Helpful (bottom row)")}>
+                <ProfileField k={tr("地支用神", "Favorable Elements (Inner / foundational)")}>
                   <span className="font-medium text-jade dark:text-jadeDark">{elJoin(rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem]), "＞")}</span>
                   <InfoDot active={profileInfo === "branch"} onClick={() => setProfileInfo(profileInfo === "branch" ? null : "branch")} />
                 </ProfileField>
                 {result.dayMasterStrength.tiyao && (
-                  <ProfileField k={tr("調候", "Climate balance")}>
+                  <ProfileField k={tr("調候", "Seasonal Adjustment")}>
                     <span className="font-medium">{isEn ? `${result.dayMasterStrength.tiyao.stems.join("")} (${elJoin([...new Set(result.dayMasterStrength.tiyao.stems.map((s) => STEM_ELEMENT[s]))])})` : `${result.dayMasterStrength.tiyao.stems.join("")}（${[...new Set(result.dayMasterStrength.tiyao.stems.map((s) => STEM_ELEMENT[s]))].join("")}）`}</span>
                     <InfoDot active={profileInfo === "tiaohou"} onClick={() => setProfileInfo(profileInfo === "tiaohou" ? null : "tiaohou")} />
                   </ProfileField>
@@ -3542,9 +3561,9 @@ export default function BaziComprehensive() {
                 ) : profileInfo === "strength" ? (
                   <StrengthExplain strength={result.dayMasterStrength} dmEl={STEM_ELEMENT[result.chart.day.stem]} />
                 ) : profileInfo === "stem" ? (
-                  <UsefulGodAdvice title={tr("天干用神", "Helpful elements (top row)")} elements={rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="stem" />
+                  <UsefulGodAdvice title={tr("天干用神", "Favorable Elements (Outer / visible)")} elements={rankedUseful(result.dayMasterStrength, "stem", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="stem" />
                 ) : profileInfo === "branch" ? (
-                  <UsefulGodAdvice title={tr("地支用神", "Helpful elements (bottom row)")} elements={rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="branch" />
+                  <UsefulGodAdvice title={tr("地支用神", "Favorable Elements (Inner / foundational)")} elements={rankedUseful(result.dayMasterStrength, "branch", STEM_ELEMENT[result.chart.day.stem])} strength={result.dayMasterStrength} level="branch" />
                 ) : profileInfo === "wuxing" && result.wuxingDistribution ? simplify(
                   <p className="text-xs leading-relaxed">
                     {wuxingPersonal(result.wuxingDistribution, STEM_ELEMENT[result.chart.day.stem],
@@ -3599,7 +3618,7 @@ export default function BaziComprehensive() {
             )}
             <p className="text-[11px] opacity-60 mt-3">
               {isEn
-                ? <>Self score = your own element plus the element that feeds you, added up from the five-element scores (out of 8; above 4 is a strong self). Characters that help you: {result.dayMasterStrength.breakdown.filter((p) => p.counted).map((p) => POSITION_LABEL[p.position]).join(", ") || "none"} (marked with a light gold background and "+self" in the chart).</>
+                ? <>Score = your own element plus the element that feeds you, added up from the five-element scores (out of 8; above 4 is a strong self). Characters that help you: {result.dayMasterStrength.breakdown.filter((p) => p.counted).map((p) => POSITION_LABEL[p.position]).join(", ") || "none"} (marked with a light gold background and "+self" in the chart).</>
                 : <>日主分數＝你自己的五行加上生你的五行（比劫＋印），在「五行分配」裡的分數合計（滿分8，大於4為身強）。幫你的字：{result.dayMasterStrength.breakdown.filter((p) => p.counted).map((p) => POSITION_LABEL[p.position]).join("、") || "無"}
               　（八字盤中以淡金底＋「幫身」標示）</>}
             </p>
@@ -3616,7 +3635,7 @@ export default function BaziComprehensive() {
               </p>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="text-sm">
-                  <span className="opacity-60">{tr("天干喜用神：", "Helpful (top row):")}</span>
+                  <span className="opacity-60">{tr("天干喜用神：", "Favorable Elements (Outer / visible):")}</span>
                   <span className="font-medium text-jade dark:text-jadeDark ml-1">
                     {result.dayMasterStrength.usefulGodsByStem.map((g) => term(TEN_GOD_EN, g)).join(SEP)}
                     {"　"}
@@ -3629,7 +3648,7 @@ export default function BaziComprehensive() {
                   </p>
                 </div>
                 <div className="text-sm">
-                  <span className="opacity-60">{tr("地支喜用神：", "Helpful (bottom row):")}</span>
+                  <span className="opacity-60">{tr("地支喜用神：", "Favorable Elements (Inner / foundational):")}</span>
                   <span className="font-medium text-jade dark:text-jadeDark ml-1">
                     {result.dayMasterStrength.usefulGodsByBranch.map((g) => term(TEN_GOD_EN, g)).join(SEP)}
                     {"　"}
@@ -3723,7 +3742,7 @@ export default function BaziComprehensive() {
             <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
               <p className="text-xs opacity-60 mb-3">
                 {isEn
-                  ? `Ten-year luck periods (starting at age ${xuAgeIn(luckCycles.luckCycles.pillars[0]?.startYear ?? 0, luckCycles.gzBirthYear)}, Chinese count)`
+                  ? `Ten-year luck periods (starting at age ${xuAgeIn(luckCycles.luckCycles.pillars[0]?.startYear ?? 0, luckCycles.gzBirthYear)})`
                   : `大運（${luckCycles.luckCycles.forward ? "順排" : "逆排"}，起運：虛歲 ${xuAgeIn(luckCycles.luckCycles.pillars[0]?.startYear ?? 0, luckCycles.gzBirthYear)} 岁）`}
               </p>
               {/* 大運 laid out like 流年 (owner 2026-12-05). 讲义 p.252: 天干管上五年，地支管下五年 — shown once,

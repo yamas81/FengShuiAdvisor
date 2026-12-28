@@ -84,7 +84,9 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
   const en = lang === "en";
   // English card (owner 2026-12-28): the same computed facts, said in plain English. The fact sheet below stays
   // Chinese (the AI reads it and answers in English).
-  const guaEn = `${STAR_NAME_EN[GUA_STAR_NAME[pd.gua]]} (${TRIGRAM_EN[GUA_TRIGRAM_DISPLAY[pd.gua]]})`; // owner: "Life Destiny"
+  // owner 2026-12-28: 命卦 = "Profile Type", written "1 (White Life Star · Kan)".
+  const [guaNum, ...guaColour] = (STAR_NAME_EN[GUA_STAR_NAME[pd.gua]] ?? "").split(" ");
+  const guaEn = `${guaNum} (${guaColour.join(" ")} Life Star · ${TRIGRAM_EN[GUA_TRIGRAM_DISPLAY[pd.gua]]})`;
   const dirEn = (d: string) => DIR_EN[d] ?? d;
   if (en) {
     todayCard.dayLabel = dayLabelEn(today.type.label);
@@ -94,7 +96,7 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
         ? "Today gives you a boost in this area"
         : "Nothing special for you either way today";
     todayCard.bestDir = `${dirEn(dirOf("生氣"))} · Prosperity`;
-    todayCard.guaName = `Your Life Destiny: ${guaEn}`;
+    todayCard.guaName = `Your Profile Type: ${guaEn}`;
     todayCard.centerName = STAR_NAME_EN[fs.centerName] ?? fs.centerName;
     todayCard.badStarDir = where(5) === "中宮" ? "centre of the home" : dirEn(where(5));
   }
@@ -123,7 +125,7 @@ export function personContext(p: PersonInput, ymd: { y: number; m: number; d: nu
     } else {
       sug.push({ q: "What's the best way for me to make money?", why: `Your chart says money comes most easily ${WEALTH_WAY_EN[st.energies.wealth.family] ?? ""} (your wealth element is ${ELEMENT_EN[st.energies.wealth.element] ?? st.energies.wealth.element})` });
     }
-    sug.push({ q: "Which way should my bed head and desk face?", why: `Your Life Destiny is ${guaEn}, so your best direction is ${dirEn(dirOf("生氣"))} (prosperity), and ${dirEn(dirOf("延年"))} is good for relationships` });
+    sug.push({ q: "Which way should my bed head and desk face?", why: `Your Profile Type is ${guaEn}, so your best direction is ${dirEn(dirOf("生氣"))} (prosperity), and ${dirEn(dirOf("延年"))} is good for relationships` });
     if (pers[0]?.score > 0) sug.push({ q: "What kind of work suits me?", why: `Your strongest personality type is ${PERSONALITY_EN[pers[0].type] ?? pers[0].type} (${pers[0].score} points)` });
   } else {
   if (hits.length) {

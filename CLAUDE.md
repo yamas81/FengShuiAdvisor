@@ -277,9 +277,13 @@ every session.
 - **中文 / English (owner 2026-12-28, for the public launch):** every screen string is written as `tr("中文", "English")`
   (`portal/src/lib/i18n.ts`; switch = 「EN / 中文」 button, localStorage `zgc_lang`, reloads the page). **The English must read
   naturally, not word for word** (owner): say what it means in everyday words; terms via `lib/glossary.ts` (portal) and
-  `worker/src/lib/glossary.ts` (worker), e.g. 用神 = "helpful element", 生氣 = "Prosperity". Owner-set terms (2026-12-28): 命卦 = "Life Destiny"
-  (never "life gua"), 禍害 = "Harmful", 六煞 = "Disputes & Entanglements", 三煞 = Three Killings "(theft, disaster, injury,
-  financial loss)", 歲破 = Year Breaker "(wealth loss, obstacles, illness)". 「術語」 lines stay Chinese under a
+  `worker/src/lib/glossary.ts` (worker), e.g. 用神 = "helpful element", 生氣 = "Prosperity". Owner-set terms (2026-12-28): 命卦 = "Profile Type", e.g.
+  "Profile Type: 1 (White Life Star · Kan)" everywhere (was "Life Destiny"; never "life gua"), 禍害 = "Harmful", 六煞 = "Disputes & Entanglements", 三煞 = Three Killings "(theft, disaster, injury,
+  financial loss)", 歲破 = Year Breaker "(wealth loss, obstacles, illness)". 八字全解 profile (owner 2026-12-28): 空亡 = "Void", 命主 = "Core Element", 貴家康能量 = "Status/Family/Health Energy",
+  天干/地支用神 = "Favorable Elements (Outer / visible)" / "(Inner / foundational)", 調候 = "Seasonal Adjustment", 日主分數 =
+  "Score: 7.2 pts"; no "(Chinese count)" on ages. English pillar chart follows the teacher's English chart: Chinese characters
+  and relation badges stay, with pinyin + element/animal underneath and 2-letter 十神 codes (F RW EG HO DW IW DO SK DR IR, 命主 DM).
+  「術語」 lines stay Chinese under a
   "Terms:" label. Requests carry `X-Lang`; the worker reads it with `langOf(c)` (`lib/lang.ts`) and AI prompts append
   `ENGLISH_ANSWER`. Any new screen text or worker sentence needs both languages. Done so far: app frame, login, 家庭成员,
   问答 (+ home card), 流年总覽, 八字全解 (its worker prose via `/api/tools/bazi-prose-en` + `localizeProse`). Still Chinese: 每日通勝, 個人吉方, 擇日

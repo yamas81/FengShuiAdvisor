@@ -92,11 +92,14 @@ export const STAR_NAME_EN: Record<string, string> = {
   六白: "6 White", 七赤: "7 Red", 八白: "8 White", 九紫: "9 Purple",
 };
 export const TRIGRAM_EN: Record<string, string> = { 坎: "Kan", 坤: "Kun", 震: "Zhen", 巽: "Xun", 乾: "Qian", 兌: "Dui", 兑: "Dui", 離: "Li", 离: "Li", 艮: "Gen" };
-/** 命卦 name like 九紫離命 → "9 Purple (Li)" (owner 2026-12-28: say "Life Destiny", not "life gua"). */
+/** 命卦 name like 九紫離命 → "9 (Purple Life Star · Li)" (owner 2026-12-28: 命卦 = "Profile Type", e.g.
+ *  "Profile Type: 1 (White Life Star · Kan)"; never "life gua"). */
 export function guaEn(name: string): string {
   const star = STAR_NAME_EN[name.slice(0, 2)];
   const tri = TRIGRAM_EN[name[2]];
-  return star && tri ? `${star} (${tri})` : name;
+  if (!star || !tri) return name;
+  const [num, ...colour] = star.split(" ");
+  return `${num} (${colour.join(" ")} Life Star · ${tri})`;
 }
 /** What the year's bad influences bring (owner wording 2026-12-28). */
 export const MARK_MEANING_EN: Record<string, string> = {

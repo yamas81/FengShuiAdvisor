@@ -23,7 +23,7 @@ translation of the Chinese facts. Say what each idea means in everyday words. Ke
 text, except that a key term may be given once as pinyin in brackets after its plain English, e.g. "your helpful
 element (Yong Shen)". Use these renderings: 木 Wood, 火 Fire, 土 Earth, 金 Metal, 水 Water; 用神 helpful element;
 身強/身弱 strong/weak self; 大運 ten-year luck period; 流年 the year's influence; 太歲 the Tai Sui (the year's ruling
-star); 五黃 the 5 Yellow bad-luck star; 吉方 lucky direction; 命卦 Life Destiny; 三煞 the Three Killings (theft, disaster, injury,
+star); 五黃 the 5 Yellow bad-luck star; 吉方 lucky direction; 命卦 Profile Type (e.g. "Profile Type: 1 (White Life Star · Kan)"); 三煞 the Three Killings (theft, disaster, injury,
 financial loss); 歲破 the Year Breaker (wealth loss, obstacles, illness); 禍害 Harmful; 六煞 Disputes & Entanglements. Headings and any closing summary line are in English too
 (a line that the Chinese rules start with 「一句話總結：」 starts with "In a nutshell:"). If the instructions ask for a
 line starting with 「【对你来说】」, keep that exact marker unchanged at the start of the line, then continue in English.`;

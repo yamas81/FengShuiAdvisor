@@ -395,8 +395,9 @@ function DirectionsCard({ r, me, who, sel, setSel, n }: { r: YearOverviewRespons
     if (view === "mine") {
       body = center
         ? (isEn
-          ? <><span className="text-lg font-bold text-gold leading-tight">{STAR_NAME_EN[me!.guaName.slice(0, 2)] ?? me!.guaName.slice(0, 2)}</span>
-              <span className="text-[11px] opacity-70 text-center leading-tight">Life Destiny{TRIGRAM_EN[me!.guaName[2]] ? ` (${TRIGRAM_EN[me!.guaName[2]]})` : ""}</span></>
+          ? <><span className="text-[11px] opacity-70 leading-tight">Profile Type</span>
+              <span className="text-lg font-bold text-gold leading-tight">{(STAR_NAME_EN[me!.guaName.slice(0, 2)] ?? me!.guaName.slice(0, 2)).split(" ")[0]}</span>
+              <span className="text-[11px] opacity-70 text-center leading-tight">({(STAR_NAME_EN[me!.guaName.slice(0, 2)] ?? "").split(" ").slice(1).join(" ")} Life Star{TRIGRAM_EN[me!.guaName[2]] ? ` · ${TRIGRAM_EN[me!.guaName[2]]}` : ""})</span></>
           : <><span className="text-lg font-bold text-gold leading-tight">{me!.guaName.slice(0, 2)}</span><span className="text-[11px] opacity-70">{me!.guaName.slice(2)}</span></>)
         : <><span className={(isEn ? "text-sm" : "text-lg") + " font-bold leading-tight text-center " + mineCls}>{m ? lab(m.label) : ""}</span>
             <span className="h-3.5">{m?.active && <span className="text-[9px] leading-[14px] font-bold px-1 rounded bg-gold text-ink">{tr("今年引动", "Active")}</span>}</span></>;
