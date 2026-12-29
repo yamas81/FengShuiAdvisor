@@ -71,14 +71,24 @@ export async function generateWithQwen(
   userPrompt: string,
   maxTokens = 1024
 ): Promise<string> {
-  const aiRes = (await c.env.AI.run(CHAT_MODEL, {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    max_tokens: maxTokens,
-    reasoning_effort: CHAT_REASONING_EFFORT,
-  } as any)) as { choices: { message: { content: string } }[] };
-
-  return aiRes.choices?.[0]?.message?.content ?? "";
+  // The model's reasoning counts against max_tokens. With a long prompt (问答 with a person's fact sheet) a tight
+  // budget left the answer empty or cut after a heading (owner report 2026-12-29). So: an empty answer is retried
+  // once with double the budget, and an answer cut at the limit says so instead of stopping silently.
+  let budget = maxTokens;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const aiRes = (await c.env.AI.run(CHAT_MODEL, {
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      max_tokens: budget,
+      reasoning_effort: CHAT_REASONING_EFFORT,
+    } as any)) as { choices?: { message?: { content?: string | null }; finish_reason?: string }[] };
+    const choice = aiRes.choices?.[0];
+    const text = (choice?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if (text) return choice?.finish_reason === "length" ? `${text}\n\n（回答太长，到这里被截断了。）` : text;
+    console.error("generateWithQwen: empty answer", choice?.finish_reason, budget);
+    budget *= 2;
+  }
+  return "";
 }

@@ -25,6 +25,8 @@ interface YearlyFortuneRequestBody {
   is_male?: boolean;
   twin_second?: boolean; birth_order?: number;
   year?: number;
+  /** Skip the RAG narrative (owner 2026-12-29: 八字全解 never shows it, and it held the whole page for the model). */
+  no_narrative?: boolean;
 }
 
 export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
@@ -81,10 +83,12 @@ export async function handleYearlyFortune(c: Context<{ Bindings: Bindings }>) {
   // deprecation), return the computed chart data with an empty narrative instead of a 500
   // that blanks the whole 八字全解 tab.
   let chunks: Awaited<ReturnType<typeof retrieveChunks>> = [];
-  try {
-    chunks = await retrieveChunks(c, query);
-  } catch (e) {
-    console.error("yearly-fortune retrieval failed", e);
+  if (!body.no_narrative) {
+    try {
+      chunks = await retrieveChunks(c, query);
+    } catch (e) {
+      console.error("yearly-fortune retrieval failed", e);
+    }
   }
   const factsSummary = `本命四柱：${baziChart.year.stem}${baziChart.year.branch}(${baziChart.year.stemTenGod}) ${baziChart.month.stem}${baziChart.month.branch}(${baziChart.month.stemTenGod}) ${baziChart.day.stem}${baziChart.day.branch}(日主) ${baziChart.hour.stem}${baziChart.hour.branch}(${baziChart.hour.stemTenGod})
 ${targetYear}年流年：${yearGanzhi}

@@ -27,6 +27,15 @@ export default defineConfig(({ command }) => ({
     __APP_VERSION__: JSON.stringify(nextVersion(command)),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
+  // Two pages: the app, and the printable 八字报告 (owner 2026-12-29).
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        report: fileURLToPath(new URL("./report.html", import.meta.url)),
+      },
+    },
+  },
   server: {
     proxy: {
       "/api": "http://localhost:8787", // wrangler dev, once the worker exists

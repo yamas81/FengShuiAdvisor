@@ -10,6 +10,7 @@ import {
   getBaziExplain,
   getDayPillarEnglish,
   getBaziProseEnglish,
+  REPORT_REQ_KEY,
   type DayPillarProfile,
   type BaziExplainTopic,
   type BaziComprehensiveResponse,
@@ -62,7 +63,7 @@ const WUXING_BG: Record<string, string> = {
 };
 // 十神運 — 21天創造財富 讲义 bzday20 p.12: 「啟動八字的好運氣」 (what each 運 is good for) and the
 // 「負面的歹運基因」 (what goes wrong when that 十神 is unfavourable), in plain words.
-const LUCK_GOD_GOOD_ZH: Record<string, string> = {
+export const LUCK_GOD_GOOD_ZH: Record<string, string> = {
   比肩: "加強人脈——多交朋友、和同伴合作", 劫財: "擴展圈子——認識新朋友、走出舒適圈", 食神: "發揮才能——把專長表現出來，也懂得享受生活",
   傷官: "創新改革——敢於改變、嘗試新做法", 正官: "管理執行——按規矩做事、承擔責任，利升職", 七殺: "開創行動——主動出擊、開創新局面",
   正財: "理財管理——穩定賺錢、好好管錢", 偏財: "企劃商機——留意商機與投資機會", 正印: "進修學習——讀書、考證照、充實自己",
@@ -78,7 +79,7 @@ const LUCK_GOD_GOOD_EN: Record<string, string> = {
   偏印: "Specialise: go deep into your field and learn a rare skill",
 };
 const LUCK_GOD_GOOD: Record<string, string> = pick(LUCK_GOD_GOOD_ZH, LUCK_GOD_GOOD_EN);
-const LUCK_GOD_BAD_ZH: Record<string, string> = {
+export const LUCK_GOD_BAD_ZH: Record<string, string> = {
   比肩: "破財、遇到小人", 劫財: "破財、桃花糾紛", 食神: "沉迷享樂、提不起勁", 傷官: "官非、口舌是非", 正官: "壓力大、小是非",
   七殺: "官非、意外", 正財: "破財、損名聲", 偏財: "沉迷酒色、破大財", 正印: "損名聲、心情憂鬱", 偏印: "心情憂鬱、變得孤僻",
 };
@@ -91,7 +92,7 @@ const LUCK_GOD_BAD_EN: Record<string, string> = {
 const LUCK_GOD_BAD: Record<string, string> = pick(LUCK_GOD_BAD_ZH, LUCK_GOD_BAD_EN);
 
 // Plain names for the 年度分析 chips (technical names stay in the small 「術語」 line).
-const HEALTH_PLAIN_NAME_ZH: Record<string, string> = {
+export const HEALTH_PLAIN_NAME_ZH: Record<string, string> = {
   印攻: "能量過盛", 泄身: "體力透支", 凶運: "運勢偏弱", 搖動: "變動大", 納音: "流年不利", 破格: "助力被破",
   太歲: "犯太歲", 官攻: "壓力大", 殺攻: "衝擊大", 忌攻: "逆勢之年",
 };
@@ -100,14 +101,14 @@ const HEALTH_PLAIN_NAME_EN: Record<string, string> = {
   太歲: "Tai Sui clash", 官攻: "Work pressure", 殺攻: "Hard knocks", 忌攻: "Against the tide",
 };
 const HEALTH_PLAIN_NAME: Record<string, string> = pick(HEALTH_PLAIN_NAME_ZH, HEALTH_PLAIN_NAME_EN);
-const BLOOD_PLAIN_NAME_ZH: Record<string, string> = {
+export const BLOOD_PLAIN_NAME_ZH: Record<string, string> = {
   三刑: "碰撞手術", 自刑: "自己受傷", 七殺: "衝擊意外", 羊刃: "刀傷急躁", 飛刃: "意外見血", 血刃: "小傷見血",
 };
 const BLOOD_PLAIN_NAME_EN: Record<string, string> = {
   三刑: "Bumps or surgery", 自刑: "Self-inflicted injury", 七殺: "Sudden accidents", 羊刃: "Cuts, rashness", 飛刃: "Accidents, bleeding", 血刃: "Minor cuts",
 };
 const BLOOD_PLAIN_NAME: Record<string, string> = pick(BLOOD_PLAIN_NAME_ZH, BLOOD_PLAIN_NAME_EN);
-const FAMILY_KIND_PLAIN_ZH: Record<string, string> = {
+export const FAMILY_KIND_PLAIN_ZH: Record<string, string> = {
   合: "互相牽絆較多（可能更親近、合作，也可能被拖累）", 沖: "容易有變動、分隔兩地或爭執", 刑: "容易有摩擦、口角或糾紛",
   害: "容易暗中不和、互相誤會", 剋: "對方較辛苦、壓力大，要多關心",
 };
@@ -130,10 +131,10 @@ function plainFamily(liuQin: string[]): { who: string; text: string }[] {
     text: k.split("、").map((x) => FAMILY_KIND_PLAIN[x] ?? x).join(isEn ? "; " : "；"),
   }));
 }
-const AREA_OF_POS_ZH: Record<string, string> = { 年: "社會、朋友", 月: "事業、工作", 日: "自己、配偶", 時: "子女、下屬、投資" };
+export const AREA_OF_POS_ZH: Record<string, string> = { 年: "社會、朋友", 月: "事業、工作", 日: "自己、配偶", 時: "子女、下屬、投資" };
 const AREA_OF_POS_EN: Record<string, string> = { 年: "Friends and social life", 月: "Career and work", 日: "You and your partner", 時: "Children, staff and investments" };
 const AREA_OF_POS: Record<string, string> = pick(AREA_OF_POS_ZH, AREA_OF_POS_EN);
-const AREA_KIND_PLAIN_ZH: Record<string, string> = { 合: "有牽連、合作或牽絆", 沖: "有變動", 刑: "有摩擦", 害: "暗中不順", 剋: "受壓", 暗合: "私下的往來" };
+export const AREA_KIND_PLAIN_ZH: Record<string, string> = { 合: "有牽連、合作或牽絆", 沖: "有變動", 刑: "有摩擦", 害: "暗中不順", 剋: "受壓", 暗合: "私下的往來" };
 const AREA_KIND_PLAIN_EN: Record<string, string> = { 合: "ties, teamwork or obligations", 沖: "changes", 刑: "friction", 害: "things quietly going wrong", 剋: "pressure", 暗合: "dealings behind the scenes" };
 const AREA_KIND_PLAIN: Record<string, string> = pick(AREA_KIND_PLAIN_ZH, AREA_KIND_PLAIN_EN);
 function plainAreas(relations: string[]): { area: string; text: string }[] {
@@ -150,13 +151,13 @@ function plainAreas(relations: string[]): { area: string; text: string }[] {
   return [...byArea.entries()].map(([area, t]) => ({ area, text: t.join(SEP) }));
 }
 // Year 神煞 in plain words (what it means when the star arrives in that year).
-const SHENSHA_YEAR_TONE: Record<string, "吉" | "凶" | "中"> = {
+export const SHENSHA_YEAR_TONE: Record<string, "吉" | "凶" | "中"> = {
   天乙貴人: "吉", 文昌: "吉", 祿神: "吉", 學堂: "吉", 金輿: "吉", 將星: "吉", 金匱: "吉", 紅鸞: "吉", 天喜: "吉", 太極貴人: "吉", 學士: "吉", 龍德: "吉",
   日血刃: "凶", 喪門: "凶",
   羊刃: "凶", 飛刃: "凶", 流霞: "凶", 劫煞: "凶", 亡神: "凶", 孤辰: "凶", 寡宿: "凶", 勾絞: "凶", 年血刃: "凶", 隔角: "凶", 元辰: "凶",
   紅艷: "中", 華蓋: "中", 驛馬: "中", 日桃花: "中", 年桃花: "中",
 };
-const YEAR_SHENSHA_PLAIN_ZH: Record<string, string> = {
+export const YEAR_SHENSHA_PLAIN_ZH: Record<string, string> = {
   天乙貴人: "天乙貴人：這年容易遇到貴人相助，遇到難題較易逢凶化吉。",
   文昌: "文昌：利讀書、考試、寫作與需要動腦的工作。",
   祿神: "祿神：工作與收入較穩定，衣食無憂。",
@@ -222,7 +223,7 @@ const YEAR_SHENSHA_PLAIN_EN: Record<string, string> = {
 };
 const YEAR_SHENSHA_PLAIN: Record<string, string> = pick(YEAR_SHENSHA_PLAIN_ZH, YEAR_SHENSHA_PLAIN_EN);
 // Per-year 健康關 (7 大凶局) and 血光, in plain words — shown on tap in the 流年太岁 year panel.
-const YEAR_HEALTH_PLAIN_ZH: Record<string, string> = {
+export const YEAR_HEALTH_PLAIN_ZH: Record<string, string> = {
   印攻: "你本身能量已經很足，這年又再「加料」，就像吃太飽一樣，身體容易負荷過重。少熬夜、別過勞，多運動幫身體「消化」。",
   泄身: "你本身能量偏弱，這年又要大量付出，就像手機一直耗電，體力精神容易透支。記得多休息、量力而為。",
   凶運: "這幾年的大環境（大運）和這一年本身都對你不太有利，像逆風騎車。健康要多照顧，重大決定宜保守。",
@@ -247,7 +248,7 @@ const YEAR_HEALTH_PLAIN_EN: Record<string, string> = {
   忌攻: "Your chart runs strongly in one direction, and this year pushes the opposite way, like rowing against the current. Health and luck can get out of balance, so take things steadily.",
 };
 const YEAR_HEALTH_PLAIN: Record<string, string> = pick(YEAR_HEALTH_PLAIN_ZH, YEAR_HEALTH_PLAIN_EN);
-const YEAR_BLOOD_PLAIN_ZH: Record<string, string> = {
+export const YEAR_BLOOD_PLAIN_ZH: Record<string, string> = {
   三刑: "這年容易有碰撞、跌傷或需要動手術之類的事，開車、運動、做粗重工作要小心。",
   自刑: "這年容易自己不小心弄傷自己，例如切到手、扭傷，做事放慢一點。",
   七殺: "這年衝擊力較大，容易有突發的意外，出門、開車、運動都要多注意安全。",
@@ -1228,7 +1229,7 @@ const RELATION_SHORT: Record<AdjacentRelationType, string> = pick(RELATION_SHORT
 const RELATION_GOOD = (t: AdjacentRelationType) => t.includes("合");
 // How to name the people/area of one natal 干/支 inside a sentence. Written out per position
 // (owner 2026-12-06: 「"你的社會"是什麼意思？」 — 「你的」 + an area like 社會/公司 is not natural).
-const WHO_PLAIN_ZH: Record<string, string> = {
+export const WHO_PLAIN_ZH: Record<string, string> = {
   年干: "外面的社會、大環境", 年支: "你的朋友和祖輩",
   月干: "你工作的公司、平台", 月支: "你的同事、父母和兄弟姊妹",
   日干: "你自己", 日支: "你的另一半（和你的內心）",
@@ -1650,7 +1651,7 @@ const TEN_GOD_CODE_EN: Record<string, string> = { 比肩: "F", 劫財: "RW", 食
 function relLabel(r: AdjacentRelation): string {
   return isEn ? `${RELATION_SHORT[r.type]} (${r.detail})` : `${r.type.replace(/^地支|^天干/, "")}（${r.detail}）`;
 }
-const RELATION_PLAIN_EXPLANATION_ZH: Record<AdjacentRelationType, string> = {
+export const RELATION_PLAIN_EXPLANATION_ZH: Record<AdjacentRelationType, string> = {
   天干合: "兩者互相吸引、合作愉快，容易一拍即合",
   天干遙合: "兩者隔著一柱遙遙相合，有好感、有牽連，但距離遠、不會合化，力量較弱",
   地支遙合: "兩者隔著一柱遙遙相合，有好感、有牽連，但距離遠、不會合化，力量較弱",
@@ -1709,7 +1710,7 @@ const WUXING_RELATION_STYLE: Record<WuxingRelationType, string> = {
   克: "bg-seal/15 text-seal border-seal/40",
   比: "bg-gold/15 text-gold border-gold/40",
 };
-const WUXING_RELATION_EXPLANATION_ZH: Record<WuxingRelationType, string> = {
+export const WUXING_RELATION_EXPLANATION_ZH: Record<WuxingRelationType, string> = {
   生: "一方滋養、助長另一方，帶來支持與助力",
   克: "一方牽制、約束另一方，帶來壓力與磨合",
   比: "五行相同，能量相近，容易同氣相求",
@@ -1988,7 +1989,7 @@ function SpecialPatternNote({ sp, dmEl }: { sp: SpecialPattern; dmEl: string }) 
 // 空亡 for 大運/流年/流月 (owner 2026-12-09: 「把空亡年月標記出來，或者註明在流年提醒裡」). Course: 超越命運八字
 // 2022 Part 2 p.94 (日空亡所代表的凶相) and pp.98-99 (大運空亡 = a 大運 whose 地支 is one of the 日空亡). The
 // slides show 大運 only; 流年/流月 use the same check at the owner's request.
-const VOID_PLAIN_ZH = "容易錢財留不住、運勢不太順、情緒起伏、得不到別人幫忙、常忘東忘西、容易做錯決定";
+export const VOID_PLAIN_ZH = "容易錢財留不住、運勢不太順、情緒起伏、得不到別人幫忙、常忘東忘西、容易做錯決定";
 const VOID_PLAIN_EN = "money slips away, luck doesn't flow, moods swing, help from others doesn't come, you forget things and make wrong calls more easily";
 const VOID_PLAIN = pick(VOID_PLAIN_ZH, VOID_PLAIN_EN);
 const VOID_ADVICE_ZH = "重要決定多想一步、多找可靠的人商量，理財保守一點，重要事情記下來。";
@@ -2285,7 +2286,7 @@ function GTabs({ tab, onTab }: { tab: 1 | 2 | 3; onTab: (n: 1 | 2 | 3) => void }
 
 // 太歲來「沖」per natal pillar — 超越命運終極班 2023讲义 p.249 (items 1-4 = 年/月/日/時). A 反吟 always
 // includes the branch 沖; for a 伏吟 (same 干支) the same pillar is the one being stirred.
-const TAI_SUI_PILLAR_NOTE_ZH: Record<"年" | "月" | "日" | "時", string> = {
+export const TAI_SUI_PILLAR_NOTE_ZH: Record<"年" | "月" | "日" | "時", string> = {
   年: "容易與長上、上司起衝突，意見不合或不懂得忍讓，同時需注意身體狀況。",
   月: "心性會產生變化，想動、會主動做改變，以前不敢做的今年敢做；和平輩、兄弟之間易有衝突。",
   日: "未婚：會有人追（紅鸞星動），配偶較易出現，內心也想創業。已婚：夫妻易起衝突、吵架或婚變。",
@@ -2363,7 +2364,7 @@ function TaiSuiDosDonts() {
 }
 
 // 八字喜X的建議 — 超越命運終極班 2023讲义 pp.82-84, per 五行 (text kept as in the book).
-const ELEMENT_ADVICE_ZH: Record<string, { color: string; direction: string; numbers: string; time: string; season: string; home: string; health: string; sport: string; work: string }> = {
+export const ELEMENT_ADVICE_ZH: Record<string, { color: string; direction: string; numbers: string; time: string; season: string; home: string; health: string; sport: string; work: string }> = {
   木: { color: "綠色為主，也可用青色、碧綠色（室內裝璜、穿衣、車子）", direction: "東方（住朝東、睡房在東方、睡房東方有窗、辦公桌朝東）", numbers: "3 與 8", time: "上午三點至七點", season: "春天、清風徐來的天氣；卯月、寅月、兔年、虎年", home: "木床有利健康", health: "神經系統、肝、膽", sport: "高爾夫球、公園散步、徒步樹林等戶外運動", work: "和木有關的工作" },
   火: { color: "紅色為主，也可用紫色、赤色（室內裝璜、穿衣、車子）", direction: "南方（住朝南、睡房在南方、睡房南方有窗、辦公桌朝南）", numbers: "2 與 7", time: "上午九點至下午一點", season: "夏天、熱天氣；午月、巳月、馬年、蛇年", home: "木床有利健康", health: "心臟系統、血液循環、眼睛", sport: "籃球、網球、排球、騎單車等戶外運動", work: "和火有關的工作" },
   土: { color: "棕黃色為主，也可用黃色、棕色、咖啡色（室內裝璜、穿衣、車子；帶古玉很不錯）", direction: "中間（睡房在房子中間、辦公桌靠房子中間）", numbers: "0 與 5", time: "上午與下午二點、八點左右", season: "四季交接之時段；丑、辰、未、戌月，牛、龍、羊、狗年", home: "起居環境和氣候不要太乾或太濕", health: "消化系統、脾、肌肉", sport: "園藝、露營、走路；下棋或參加宗教活動", work: "和土有關的工作" },
@@ -2380,7 +2381,7 @@ const ELEMENT_ADVICE_EN: Record<string, { color: string; direction: string; numb
 const ELEMENT_ADVICE: Record<string, { color: string; direction: string; numbers: string; time: string; season: string; home: string; health: string; sport: string; work: string }> = pick(ELEMENT_ADVICE_ZH, ELEMENT_ADVICE_EN);
 // 五行行業 — 超越命運終極班 2023讲义 pp.147-148 (verbatim list per element). Replaces the vague
 // 「和X有關的工作」 (owner 2026-12-05: normal people don't know what 木 means).
-const ELEMENT_INDUSTRIES_ZH: Record<string, string> = {
+export const ELEMENT_INDUSTRIES_ZH: Record<string, string> = {
   木: "農業、商品、教育、文化活動、時尚、木工藝品、家具、木材、房地產開發",
   火: "能源、石油和天然氣、資訊科技與電訊、餐飲和招待、創業（Startups）、娛樂、媒體、醫藥、航空",
   土: "房地產、保險、託管服務、建築、採礦、土地測量、耐用品、古董、建築材料、信託基金",
@@ -2396,7 +2397,7 @@ const ELEMENT_INDUSTRIES_EN: Record<string, string> = {
 };
 const ELEMENT_INDUSTRIES: Record<string, string> = pick(ELEMENT_INDUSTRIES_ZH, ELEMENT_INDUSTRIES_EN);
 // 「借X」 in plain words: the everyday items/choices from the same 讲义 pp.82-84 table, made concrete.
-const ELEMENT_BORROW_ZH: Record<string, string[]> = {
+export const ELEMENT_BORROW_ZH: Record<string, string[]> = {
   木: ["穿綠色、青色衣服，用綠色的錢包、手機殼、車子", "家裡用綠色系裝潢，睡木床", "睡房、辦公桌放在東方或朝東", "選用含 3、8 的號碼（電話、車牌、門牌）"],
   火: ["穿紅色、紫色衣服，用紅色系的錢包、手機殼、車子", "家裡用紅、紫色系裝潢，睡木床", "睡房、辦公桌放在南方或朝南", "選用含 2、7 的號碼（電話、車牌、門牌）"],
   土: ["穿黃色、棕色、咖啡色衣服，用同色系的錢包、車子；可戴古玉", "家裡用黃、棕色系裝潢，環境不要太乾或太濕", "睡房、辦公桌靠房子中間", "選用含 0、5 的號碼（電話、車牌、門牌）"],
@@ -2414,17 +2415,17 @@ const ELEMENT_BORROW: Record<string, string[]> = pick(ELEMENT_BORROW_ZH, ELEMENT
 
 // Extra colours per 五行: 奇門風水講義 十天干 pp.27-45 (甲 青綠, 乙 蒼碧綠, 丙丁 紅紫, 戊 黃棕, 己 黃, 庚辛 白粉,
 // 壬 黑藍, 癸 黑玄) and 八卦 pp.53-60 (艮 黃棕咖啡, 離 紅赤紫). 藍 is kept under 水 only (巽木 also lists it).
-const ELEMENT_COLOR_SHORT_ZH: Record<string, string> = { 木: "綠、青色", 火: "紅、紫色", 土: "黃、棕、咖啡色", 金: "白、粉色", 水: "黑、藍色" };
+export const ELEMENT_COLOR_SHORT_ZH: Record<string, string> = { 木: "綠、青色", 火: "紅、紫色", 土: "黃、棕、咖啡色", 金: "白、粉色", 水: "黑、藍色" };
 const ELEMENT_COLOR_SHORT_EN: Record<string, string> = { 木: "green and teal", 火: "red and purple", 土: "yellow, brown and coffee", 金: "white and pink", 水: "black and blue" };
 const ELEMENT_COLOR_SHORT: Record<string, string> = pick(ELEMENT_COLOR_SHORT_ZH, ELEMENT_COLOR_SHORT_EN);
-const ELEMENT_DIRECTION_SHORT_ZH: Record<string, string> = { 木: "東", 火: "南", 土: "中", 金: "西", 水: "北" };
+export const ELEMENT_DIRECTION_SHORT_ZH: Record<string, string> = { 木: "東", 火: "南", 土: "中", 金: "西", 水: "北" };
 const ELEMENT_DIRECTION_SHORT_EN: Record<string, string> = { 木: "East", 火: "South", 土: "Centre", 金: "West", 水: "North" };
 const ELEMENT_DIRECTION_SHORT: Record<string, string> = pick(ELEMENT_DIRECTION_SHORT_ZH, ELEMENT_DIRECTION_SHORT_EN);
 
 // 六十甲子 lifetime grid (worker lib/lifeGrid.ts; owner 2026-12-05): ages 1-90 laid out like the teacher's sheet —
 // right to left, 15 a row; red 干支 = 對你有利 (用神); 细圈 / 粗圈 / 叉 mark health-stress years. The rule was fitted
 // to the teacher's 10 grids (see lifeGrid.ts). Tap an age for the plain-language reason; terms stay in the 術語 line.
-const GRID_MARK_PLAIN_ZH: Record<"thin" | "thick" | "cross", { label: string; text: string }> = {
+export const GRID_MARK_PLAIN_ZH: Record<"thin" | "thick" | "cross", { label: string; text: string }> = {
   thin: { label: "要留意", text: "這年有幾項不利的因素同時出現，身體和精神比較容易累。作息規律、別過勞，就能平穩度過。" },
   thick: { label: "要特別小心", text: "這年本身不利，加上這十年的大運也不順，壓力會疊加。體檢和休息都要做足，重大決定宜保守。" },
   cross: { label: "最需要保重", text: "這年犯太歲、氣場不合、外來壓力幾樣同時到齊，是一生中最需要保重的年份之一。提早安排體檢，出入注意安全，凡事低調穩陣。" },
@@ -3523,6 +3524,24 @@ export default function BaziComprehensive() {
       {result && (
         <div className="mt-6 space-y-5">
           <BaziHero result={result} />
+          {/* 八字报告 (owner 2026-12-29, step 1): open the printable A4 report in a new tab; the request goes through
+              localStorage so no birth data lands in the URL. The report itself is Chinese for now. */}
+          {submitted && (
+            <div className="flex justify-end">
+              <button
+                onClick={() => {
+                  localStorage.setItem(REPORT_REQ_KEY, JSON.stringify({
+                    birth_datetime: submitted.birthDatetime, is_male: submitted.isMale, year: result.targetYear,
+                    birth_order: submitted.birthOrder > 1 ? submitted.birthOrder : undefined, label: name.trim(),
+                  }));
+                  window.open("/report.html", "_blank");
+                }}
+                className="text-xs rounded-lg border border-gold/50 text-gold px-3 py-1.5 hover:bg-gold/10"
+              >
+                {tr("📄 生成報告（可存為 PDF）", "📄 Printable report (Chinese)")}
+              </button>
+            </div>
+          )}
           {isEn && (proseEn === "loading" || proseEn === "failed") && (
             <p className="text-xs opacity-60 px-1">
               {proseEn === "loading"

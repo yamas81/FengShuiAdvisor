@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>八字报告</title>
+  </head>
+  <body class="member">
+    <div class="bar">
+      <span>八字报告</span>
+      <span id="roleBtns" hidden><button id="bMember">会员版</button><button id="bAdmin" class="on">管理员版（显示术语）</button></span>
+      <button id="bPrint" disabled>打印 / 存为 PDF</button>
+      <span class="hint" id="status">正在计算…</span>
+    </div>
+    <div class="book" id="book"></div>
+    <script type="module" src="/src/report/main.ts"></script>
+  </body>
+</html>

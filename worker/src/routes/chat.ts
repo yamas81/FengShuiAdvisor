@@ -105,7 +105,8 @@ export async function handleChat(c: Context<{ Bindings: Bindings }>) {
     answer = await generateWithQwen(
       c,
       (facts ? SYSTEM_PROMPT + PERSON_RULES : SYSTEM_PROMPT) + (langOf(c) === "en" ? ENGLISH_ANSWER : ""),
-      `Question: ${question}\n\nRetrieved excerpts:\n${formatExcerpts(chunks)}${facts ? `\n\nPerson fact sheet (computed, final):\n${facts.join("\n")}` : ""}`
+      `Question: ${question}\n\nRetrieved excerpts:\n${formatExcerpts(chunks)}${facts ? `\n\nPerson fact sheet (computed, final):\n${facts.join("\n")}` : ""}`,
+      4000 // reasoning + a general answer + 【对你来说】; 1024 left answers empty or cut (owner 2026-12-29)
     );
     citations = chunks.map((c) => ({ course: c.course, program: c.program, locator: c.locator, content_kind: c.content_kind }));
   }

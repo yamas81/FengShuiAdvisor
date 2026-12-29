@@ -16,11 +16,11 @@ import { getYearPerson, getYearReading, listMembers, type FamilyMember, type Per
 const CARD = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 g-step";
 const GRID_AREAS = { gridTemplateAreas: '"nw n ne" "w center e" "sw s se"', gridTemplateColumns: "repeat(3, minmax(0, 1fr))" };
 const AREA: Record<string, string> = { 乾: "nw", 坎: "n", 艮: "ne", 兌: "w", 震: "e", 坤: "sw", 離: "s", 巽: "se" };
-const DIR: Record<string, string> = { 坎: "北", 艮: "東北", 震: "東", 巽: "東南", 離: "南", 坤: "西南", 兌: "西", 乾: "西北" };
+export const DIR: Record<string, string> = { 坎: "北", 艮: "東北", 震: "東", 巽: "東南", 離: "南", 坤: "西南", 兌: "西", 乾: "西北" };
 const BRANCH_PALACE: Record<string, string> = {
   子: "坎", 丑: "艮", 寅: "艮", 卯: "震", 辰: "巽", 巳: "巽", 午: "離", 未: "坤", 申: "坤", 酉: "兌", 戌: "乾", 亥: "乾",
 };
-const STAR_PLAIN: Record<number, string> = {
+export const STAR_PLAIN: Record<number, string> = {
   1: "贵人、名声", 2: "病符，注意健康", 3: "是非口舌", 4: "文昌、读书", 5: "五黄，最凶，容易有意外", 6: "事业、权力", 7: "破财、防盗", 8: "财运", 9: "喜庆、当旺（九运最旺）",
 };
 const STAR_PLAIN_EN: Record<number, string> = {
@@ -134,7 +134,7 @@ export default function YearOverview() {
 // 新排版 (owner 2026-12-26, preview Docs/previews/year_overview_layout_2026-12-26.html): related things together, in the
 // order ① 今年对你 → ② 方位（今年九宫 × 你的本命八宅）→ ③ 今年的太岁（一般资料）→ ④ 年景 → ⑤ AI.
 const GOOD_LABEL = ["生氣", "延年", "天醫", "伏位"]; // best first
-const LABEL_PLAIN: Record<string, string> = {
+export const LABEL_PLAIN: Record<string, string> = {
   生氣: "财运、事业、贵人", 延年: "人缘、感情、家庭和睦", 天醫: "健康、休养", 伏位: "平稳、自信",
   禍害: "口舌、拖延、小病", 六煞: "情绪、人际纠纷", 五鬼: "脾气、破财、小人是非", 絕命: "健康、破财、意外",
 };
@@ -150,11 +150,11 @@ const useOf = (l: string) => (isEn ? LABEL_USE_EN[l] : LABEL_USE[l]);
 const lab = (l: string) => (isEn ? MANSION_EN[l] ?? l : l);
 const D = (s: string) => (isEn ? dirEn(s) : s);
 const noNum = (x: string) => x.replace(/ \(\d\)$/, "");
-const LABEL_USE: Record<string, string> = {
+export const LABEL_USE: Record<string, string> = {
   生氣: "床头、书桌、办公桌朝这里", 延年: "夫妻睡房、谈感情和家事放这里", 天醫: "休息、养病的房间放这里", 伏位: "读书、静心可以用这里",
 };
 type View = "mine" | "star" | "both";
-const STAR_SHORT: Record<number, string> = { 1: "贵人", 2: "病符", 3: "是非", 4: "文昌", 5: "最凶", 6: "事业", 7: "破财", 8: "财运", 9: "喜庆" };
+export const STAR_SHORT: Record<number, string> = { 1: "贵人", 2: "病符", 3: "是非", 4: "文昌", 5: "最凶", 6: "事业", 7: "破财", 8: "财运", 9: "喜庆" };
 const STAR_CN = isEn
   ? ["", "1 White", "2 Black", "3 Jade", "4 Green", "5 Yellow", "6 White", "7 Red", "8 White", "9 Purple"]
   : ["", "一白", "二黑", "三碧", "四绿", "五黄", "六白", "七赤", "八白", "九紫"];

@@ -22,6 +22,7 @@ import {
   handleYearOverview,
 } from "./routes/tools";
 import { handleYearlyFortune } from "./routes/yearlyFortune";
+import { handleBaziReport, handleBaziReportAi } from "./routes/baziReport";
 import {
   handleListMembers,
   handleCreateMember,
@@ -72,6 +73,9 @@ app.post("/api/tools/bazi-comprehensive", requireAuth, requireFeature("bazi-comp
 app.post("/api/tools/bazi-prose-en", requireAuth, requireFeature("bazi-comprehensive"), handleBaziProseEnglish);
 app.post("/api/tools/day-pillar-en", requireAuth, requireFeature("bazi-comprehensive"), handleDayPillarEnglish);
 app.post("/api/tools/bazi-explain", requireAuth, requireFeature("bazi-comprehensive"), handleBaziExplain);
+// 八字报告 (owner 2026-12-29): printable report opened from 八字全解.
+app.post("/api/tools/bazi-report", requireAuth, requireFeature("bazi-comprehensive"), handleBaziReport);
+app.post("/api/tools/bazi-report-ai", requireAuth, requireFeature("bazi-comprehensive"), handleBaziReportAi);
 app.post("/api/tools/compatibility", requireAuth, requireFeature("compatibility"), handleCompatibility);
 app.post("/api/tools/fengshui", requireAuth, requireFeature("fengshui"), handleFengshuiTools);
 app.post("/api/tools/qimen", requireAuth, requireFeature("qimen"), handleQimenTools);

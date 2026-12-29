@@ -398,6 +398,8 @@ export async function getYearlyFortune(
     is_male: isMale,
     birth_order: birthOrder && birthOrder > 1 ? birthOrder : undefined,
     year,
+    // 八字全解 doesn't show the AI narrative; without this flag the page waited for it (owner 2026-12-29).
+    no_narrative: true,
   }) as Promise<YearlyFortuneResponse>;
 }
 
@@ -722,6 +724,16 @@ export interface BaziComprehensiveResponse {
     years: { year: number; age: number; ganzhi: string; vault: string; withLuck: boolean }[];
     luck: { ganzhi: string; startYear: number; fromYear: number; toYear: number; vault: string }[];
   };
+}
+
+// 八字报告 (owner 2026-12-29): 八字全解 「生成报告」 → report.html in a new tab (request passed via localStorage).
+export const REPORT_REQ_KEY = "zgc_report_req";
+export interface BaziReportRequest { birth_datetime: string; is_male: boolean; year: number; birth_order?: number }
+export async function getBaziReport(req: BaziReportRequest): Promise<unknown> {
+  return authedFetch("/api/tools/bazi-report", "POST", req);
+}
+export async function getBaziReportAi(part: "personality" | "summary", facts: string): Promise<{ sections: [string, string][] | null; error?: string }> {
+  return authedFetch("/api/tools/bazi-report-ai", "POST", { part, facts }) as Promise<{ sections: [string, string][] | null; error?: string }>;
 }
 
 export async function getBaziComprehensive(
