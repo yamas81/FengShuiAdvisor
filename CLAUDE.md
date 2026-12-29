@@ -117,6 +117,8 @@ every session.
   once already, after a deprecation on 2026-11-20 caused a 500 on 八字全解. If AI tabs
   break, check the model's page on developers.cloudflare.com first. AI narratives
   are deliberately non-fatal, so a model failure should blank only the narrative.
+  It is a reasoning model and the reasoning counts against `max_tokens`: 问答 needs 4000 (1024 gave empty or cut
+  answers, 2026-12-30); `generateWithQwen` retries an empty answer once with double the budget.
 - **Visual checks without a login:** the live portal needs the owner's login, so
   render the component's real markup with the built CSS in headless Chromium
   (`%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win64\chrome.exe --headless
