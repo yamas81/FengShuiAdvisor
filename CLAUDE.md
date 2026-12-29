@@ -271,6 +271,8 @@ every session.
   (fixed rules, owner: not AI) and a fact sheet from the existing calculators; `/api/chat` with `member_id` asks the model for a
   「【对你来说】」 section from those facts only (explains, never calculates). Default person = family member marked 「这是我」
   (`is_self`); threads store `member_id`. Portal `Chat.tsx`.
+- **健康 四柱 body parts (owner 2026-12-29):** 讲义 p.374 maps 年/月/日/時柱 to head-neck / chest / belly-lower back / lower body-legs.
+  Owner ruling (not in the 讲义): the pillar the 查询年份 流年 沖s or 刑s is marked red 「X年多留意這段身體」 (portal 八字全解 健康 tile and the report).
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;

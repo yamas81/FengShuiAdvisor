@@ -4340,14 +4340,47 @@ export default function BaziComprehensive() {
                 <p className="mt-1.5"><span className="opacity-60">{tr("情緒：", "Emotion: ")}</span>{result.health.fiveElementAdvice.emotion}　<span className="opacity-60">{tr("宜食：", "Good foods: ")}</span>{result.health.fiveElementAdvice.foods}</p>
                 <p className="mt-1"><span className="opacity-60">{tr("需留意：", "Watch: ")}</span>{result.health.fiveElementAdvice.ailments}</p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {result.health.pillarBodyRegions.map((p, i) => (
-                  <div key={i} className="rounded-lg border border-black/10 dark:border-white/10 p-2">
-                    <p className="text-[10px] opacity-60">{isEn ? PILLAR_EN[p.pillar] ?? p.pillar : `${p.pillar}柱`}</p>
-                    <p className="text-[11px] mt-0.5">{p.region}</p>
-                  </div>
-                ))}
-              </div>
+              {/* Owner 2026-12-29: 「what do these mean?」 — 讲义 p.374 maps the four pillars to the body from head to feet; say so in
+                  plain words and name each section on its box. Owner ruling 2026-12-29 (the 讲义 gives only the table): a pillar the
+                  流年 沖s or 刑s (yearAnalysis relations 「X支被沖/被刑」) is marked 「今年多留意」 for that body section. */}
+              {(() => {
+                const ty = luckCycles?.taiSuiByYear.find((t) => t.year === result.targetYear);
+                const hit = new Map<string, string[]>();
+                for (const r of ty?.analysis?.relations ?? []) {
+                  const m = r.match(/^(.)支被(沖|刑)/);
+                  if (m) hit.set(m[1], [...(hit.get(m[1]) ?? []), m[2]]);
+                }
+                const BODY_ZH: Record<string, string> = { 年: "頭頸", 月: "胸部", 日: "腰腹", 時: "下身・腿腳" };
+                const BODY_EN: Record<string, string> = { 年: "head & neck", 月: "chest", 日: "belly & lower back", 時: "lower body & legs" };
+                return (
+                  <>
+                    <p className="text-xs opacity-80 mb-2">
+                      {isEn
+                        ? <>Your four pillars map to your body from head to toe: the year pillar is your head and neck, the month pillar your chest, the day pillar your belly and lower back, and the hour pillar your lower body and legs. When a year clashes with or strains one of your pillars, take extra care of that part of your body that year.{ty && <> {hit.size ? <>In <b>{result.targetYear}</b>, the boxes marked in red are affected.</> : <>In <b>{result.targetYear}</b>, none of your pillars is affected.</>}</>}</>
+                        : <>四柱對應的身體部位：八字的四柱從上到下，對應身體從頭到腳的四段——年柱是頭頸，月柱是胸部，日柱是腰腹，時柱是下身和腿腳。哪一年沖到或刑到哪一柱，那一年就多留意那一段身體。{ty && <>{hit.size ? <><b>{result.targetYear}年</b>被沖、刑到的柱已標紅。</> : <><b>{result.targetYear}年</b>沒有沖、刑到你的四柱。</>}</>}</>}
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {result.health.pillarBodyRegions.map((p, i) => {
+                        const kinds = hit.get(p.pillar);
+                        return (
+                          <div key={i} className={`rounded-lg border p-2 ${kinds ? "border-seal/60 bg-seal/10" : "border-black/10 dark:border-white/10"}`}>
+                            <p className={`text-[10px] ${kinds ? "text-seal font-medium" : "opacity-60"}`}>
+                              {isEn ? PILLAR_EN[p.pillar] ?? p.pillar : `${p.pillar}柱`}{tr("・", " · ")}{isEn ? BODY_EN[p.pillar] : BODY_ZH[p.pillar]}
+                            </p>
+                            <p className="text-[11px] mt-0.5">{p.region}</p>
+                            {kinds && (
+                              <p className="text-[11px] mt-1 text-seal font-medium">
+                                {isEn ? `Take extra care in ${result.targetYear}` : `${result.targetYear}年多留意這段身體`}
+                                <span className="block text-[10px] opacity-70 font-normal">{tr("術語：", "Terms: ")}流年{ty!.stem}{ty!.yearBranch}{kinds.map((k) => `${k}${p.pillar}支`).join("、")}</span>
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
             </Tile>
             {result.health.injuryHits.length > 0 && (
               <Tile title={tr("受傷風險提示", "Injury caution")}>

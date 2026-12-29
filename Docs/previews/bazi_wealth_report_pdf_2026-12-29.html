@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诸葛测 · 八字报告 · PDF 版面预览 (2026-12-29)</title>
+<!--
+  PDF report layout preview (owner request 2026-12-29): an exportable 八字报告, laid out as A4 pages, to agree the
+  layout before building it. Data on the pages is computed by the real worker code (computeBaziComprehensive /
+  computeWealthAnalysis / calculateLuckCycles / personYear) for the chart named in the header. The tracked copy in
+  Docs/previews uses a made-up birth date (示例用户); never put a real person's data in a tracked copy.
+  Prose marked 「示例文案」 is placeholder wording written for this preview, not course text and not the teacher's report.
+  「会员版 / 管理员版」 toggles the separable 术语 lines (role-gating plan). 「打印 / 存为 PDF」 uses the browser's print.
+-->
+<style>
+  :root {
+    --paper: #fbf8f2; --ink: #1d1813; --muted: #7a6f62; --line: #e4dccd; --well: #f3ede2;
+    --seal: #a6392c; --jade: #4b6b57; --gold: #ad8a46; --goldSoft: #f4ead6;
+    --wood: #4f8a5b; --fire: #c0503a; --earth: #b08a4a; --metal: #7d848c; --water: #3f6f9e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #d9d3c9; color: var(--ink); font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+  .serif { font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
+
+  /* toolbar (screen only) */
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap;
+         padding: 10px; background: rgba(29,24,19,.92); color: #f3ead8; font-size: 13px; }
+  .bar button { border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; background: #3a3128; color: #f3ead8; }
+  .bar button.on { background: var(--gold); color: #1d1813; font-weight: 700; }
+  .bar .hint { opacity: .7; }
+
+  /* A4 pages */
+  .book { padding: 24px 0 60px; }
+  .page { width: 210mm; height: 297mm; margin: 0 auto 18px; background: var(--paper); position: relative; overflow: hidden;
+          box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 20mm 16mm 18mm; display: flex; flex-direction: column; }
+  .page > .hd { position: absolute; top: 8mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between;
+                font-size: 9pt; color: var(--muted); border-bottom: .3mm solid var(--line); padding-bottom: 2mm; }
+  .page > .hd b { color: var(--jade); font-weight: 700; letter-spacing: .05em; }
+  .page > .ft { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background: none; }
+    .bar, .pv-note { display: none !important; }
+    .book { padding: 0; }
+    .page { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  /* type */
+  h1, h2, h3 { margin: 0; }
+  .kicker { font-size: 10pt; letter-spacing: .25em; color: var(--gold); font-weight: 700; }
+  .title { font-size: 26pt; font-weight: 800; margin: 2mm 0 1mm; }
+  .title em { font-style: normal; color: var(--seal); }
+  .lead { font-size: 10.5pt; color: var(--muted); line-height: 1.7; margin: 0 0 5mm; }
+  p { font-size: 10.5pt; line-height: 1.75; margin: 0 0 3mm; }
+  .sec { font-size: 12.5pt; font-weight: 800; margin: 5mm 0 2.5mm; display: flex; align-items: center; gap: 2mm; }
+  .sec::before { content: ""; width: 1.2mm; height: 4.6mm; background: var(--seal); border-radius: 1mm; }
+  .terms { font-size: 8pt; color: var(--muted); border-top: .2mm dashed var(--line); padding-top: 1.2mm; margin-top: 2mm; }
+  .terms::before { content: "术语："; color: var(--gold); }
+  body.member .terms { display: none; }
+  .draft { display: inline-block; font-size: 7.5pt; color: var(--seal); border: .25mm dashed var(--seal); border-radius: 1mm; padding: 0 1.2mm; margin-left: 1.5mm; vertical-align: middle; font-weight: 400; }
+  .pv-note { font-size: 8pt; color: var(--seal); background: #fbeeea; border-radius: 1.5mm; padding: 1.5mm 2.5mm; margin-top: auto; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .card { background: #fff; border: .3mm solid var(--line); border-radius: 2.5mm; padding: 4mm; }
+  .card h3 { font-size: 11pt; margin-bottom: 2mm; }
+  .well { background: var(--well); border-radius: 2mm; padding: 3mm 4mm; }
+  .chip { display: inline-block; padding: .6mm 2.2mm; border-radius: 10mm; font-size: 9pt; background: var(--goldSoft); color: #6d5426; margin: 0 1mm 1mm 0; }
+  .chip.bad { background: #f6e1dd; color: var(--seal); }
+  .chip.good { background: #e2ece5; color: var(--jade); }
+  .big { font-size: 30pt; font-weight: 900; line-height: 1; }
+  .el-木 { color: var(--wood); } .el-火 { color: var(--fire); } .el-土 { color: var(--earth); } .el-金 { color: var(--metal); } .el-水 { color: var(--water); }
+  .bg-木 { background: var(--wood); } .bg-火 { background: var(--fire); } .bg-土 { background: var(--earth); } .bg-金 { background: var(--metal); } .bg-水 { background: var(--water); }
+
+  /* cover */
+  .cover { background: linear-gradient(160deg, #1f2a24 0%, #15110d 70%); color: #f3ead8; padding: 0; }
+  .cover .inner { padding: 34mm 22mm 20mm; display: flex; flex-direction: column; height: 100%; }
+  .cover .brand { font-size: 12pt; letter-spacing: .4em; color: var(--gold); }
+  .cover .t1 { font-size: 44pt; font-weight: 900; margin-top: 30mm; line-height: 1.15; }
+  .cover .t1 span { color: var(--gold); }
+  .cover .who { margin-top: 18mm; border-top: .3mm solid rgba(243,234,216,.25); padding-top: 6mm; font-size: 11pt; line-height: 2; }
+  .cover .who b { font-size: 20pt; display: block; margin-bottom: 2mm; }
+  .cover .pillars { display: flex; gap: 6mm; margin-top: 10mm; }
+  .cover .pillars div { text-align: center; font-size: 26pt; font-weight: 800; line-height: 1.15; }
+  .cover .pillars small { display: block; font-size: 8pt; opacity: .6; font-weight: 400; margin-bottom: 1mm; }
+  .cover .seal { position: absolute; right: 22mm; top: 34mm; width: 26mm; height: 26mm; border: .8mm solid var(--seal); color: var(--seal);
+                 border-radius: 2mm; display: grid; place-items: center; font-size: 15pt; font-weight: 900; line-height: 1.1; text-align: center; transform: rotate(-6deg); }
+  .cover .foot { margin-top: auto; font-size: 8.5pt; opacity: .55; line-height: 1.7; }
+
+  /* pillar table */
+  table.pz { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 9pt; text-align: center; background: #fff; border: .3mm solid var(--line); border-radius: 2.5mm; overflow: hidden; }
+  table.pz th, table.pz td { border-bottom: .2mm solid var(--line); padding: 1.4mm 1mm; }
+  table.pz tr:last-child td { border-bottom: 0; }
+  table.pz th { background: var(--well); font-weight: 700; color: var(--muted); }
+  table.pz td.rl { width: 16mm; background: var(--well); color: var(--muted); font-size: 8pt; }
+  table.pz .gz { font-size: 24pt; font-weight: 800; line-height: 1.05; }
+  table.pz .day { background: #fff8ea; }
+  .hid { display: flex; justify-content: center; gap: 1.6mm; }
+  .hid span { display: flex; flex-direction: column; font-size: 9pt; }
+  .hid small { font-size: 7pt; color: var(--muted); }
+
+  /* bars */
+  .bars .row { display: grid; grid-template-columns: 14mm 1fr 10mm; align-items: center; gap: 2mm; font-size: 9pt; margin-bottom: 1.4mm; }
+  .bars .track { height: 3mm; background: var(--well); border-radius: 2mm; overflow: hidden; }
+  .bars .fill { height: 100%; border-radius: 2mm; background: var(--gold); }
+
+  /* luck & grid */
+  .luck { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.6mm; }
+  .luck div { background: #fff; border: .3mm solid var(--line); border-radius: 2mm; text-align: center; padding: 2mm 0; font-size: 8pt; }
+  .luck div.now { border-color: var(--gold); background: #fff8ea; box-shadow: 0 0 0 .4mm var(--gold) inset; }
+  .luck b { display: block; font-size: 15pt; line-height: 1.15; margin: 1mm 0; }
+  .g60 { display: grid; grid-template-columns: repeat(15, 1fr); gap: .8mm; }
+  .g60 div { background: #fff; border-radius: 1mm; text-align: center; font-size: 8pt; padding: .8mm 0; line-height: 1.25; border: .2mm solid var(--line); }
+  .g60 i { font-style: normal; display: block; font-size: 6.5pt; color: var(--muted); }
+  .g60 .thin i { color: var(--seal); } .g60 .thin { border: .35mm solid var(--seal); }
+  .g60 .thick { border: .8mm solid var(--seal); background: #fbeeea; }
+  .g60 .now { background: #fff1cf; }
+
+  /* donut */
+  .donut { display: flex; align-items: center; gap: 4mm; }
+  .mini4 { display: grid; grid-template-columns: repeat(4, 1fr); border: .3mm solid var(--line); border-radius: 1.5mm; overflow: hidden; margin-top: 2mm; font-size: 8pt; text-align: center; }
+  .mini4 div { padding: 1mm 0; background: #fff; }
+  .mini4 div b { display: block; font-size: 13pt; }
+  .mini4 .hit { background: #fbeeea; color: var(--seal); }
+  .mini4 .lab { background: var(--well); color: var(--muted); font-size: 7pt; }
+  .io { display: grid; grid-template-columns: 1fr 1fr; font-size: 7.5pt; color: var(--muted); text-align: center; margin-top: .8mm; }
+
+  /* directions 3x3 */
+  .nine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6mm; }
+  .nine div { background: #fff; border: .3mm solid var(--line); border-radius: 2mm; text-align: center; padding: 3mm 1mm; min-height: 24mm; font-size: 8.5pt; }
+  .nine div b { display: block; font-size: 13pt; margin: 1mm 0; }
+  .nine .good { background: #e9f1eb; border-color: #b9d1c0; } .nine .good b { color: var(--jade); }
+  .nine .bad { background: #f8e9e5; border-color: #e7c1b9; } .nine .bad b { color: var(--seal); }
+  .nine .mid { background: var(--well); }
+  .act { display: inline-block; font-size: 7pt; color: #fff; background: var(--gold); border-radius: 1mm; padding: 0 1mm; }
+
+  .toc { counter-reset: t; list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 8mm; }
+  .toc li { font-size: 10.5pt; padding: 2mm 0; border-bottom: .2mm dashed var(--line); break-inside: avoid; display: flex; justify-content: space-between; }
+  .toc li span { color: var(--muted); }
+  /* detailed chart (portal 八字全解 look) */
+  .bz { display: grid; grid-template-columns: 1fr 9mm 1fr 9mm 1fr 9mm 1fr 7mm; grid-template-rows: auto 22mm 22mm auto auto auto; }
+  .bz.mini { grid-template-rows: auto 16mm 16mm; grid-template-columns: 1fr 9mm 1fr 9mm 1fr 9mm 1fr 0; }
+  .bz .c { background: #fff; border-left: .3mm solid var(--line); border-right: .3mm solid var(--line); text-align: center; position: relative; padding: 1.2mm 1mm;
+           display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 8pt; }
+  .bz .c.day { background: #fff8ea; }
+  .bz .c.h { background: #1f2a24; color: #f3ead8; border-radius: 2.5mm 2.5mm 0 0; border-color: #1f2a24; line-height: 1.4; padding: 1.8mm 1mm; }
+  .bz .c.h b { color: var(--gold); font-size: 10pt; } .bz .c.h small { opacity: .7; font-size: 7pt; }
+  .bz .c.g { border-top: .2mm solid var(--line); }
+  .bz .c.r { border-top: .2mm solid var(--line); }
+  .bz .c.last { border-bottom: .3mm solid var(--line); border-radius: 0 0 2.5mm 2.5mm; }
+  .bz .ch { font-size: 28pt; font-weight: 800; line-height: 1; }
+  .bz.mini .ch { font-size: 19pt; }
+  .bz em { font-style: normal; font-size: 7.5pt; position: absolute; right: 3mm; bottom: 1.8mm; }
+  .bz .bs { position: absolute; left: 1.2mm; top: 1.2mm; font-style: normal; font-size: 6.5pt; background: var(--goldSoft); color: #6d5426; border-radius: 1mm; padding: 0 1mm; }
+  .bz .sd { position: absolute; right: 1.2mm; top: 1.2mm; font-style: normal; font-size: 6.5pt; color: var(--muted); max-width: 10mm; line-height: 1.25; text-align: right; }
+  .bz .gap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1mm; }
+  .bz .side { writing-mode: vertical-rl; font-size: 7pt; color: var(--gold); letter-spacing: .2em; border-left: .3mm solid var(--gold); margin: 2mm 0 2mm 1.5mm; display: flex; align-items: center; justify-content: center; }
+  .bdg { display: inline-block; font-size: 7pt; line-height: 1.35; border-radius: 3mm; padding: .1mm 1.1mm; border: .25mm solid; white-space: nowrap; font-weight: 700; }
+  .bdg.he { background: #e2ece5; color: var(--jade); border-color: #a9c4b1; }
+  .bdg.sheng { background: #eef5f0; color: var(--jade); border-color: #c5d9cb; font-weight: 400; }
+  .bdg.ke { background: #f8e9e5; color: var(--seal); border-color: #e7c1b9; font-weight: 400; }
+  .bdg.bi { background: var(--goldSoft); color: #6d5426; border-color: #e2cfa5; font-weight: 400; }
+  .bdg.bad { background: #f6e1dd; color: var(--seal); border-color: #dca79c; }
+  .bdg.xing { background: #efe6f5; color: #7b4fa0; border-color: #cdb5df; }
+  .chip.xing { background: #efe6f5; color: #7b4fa0; }
+  .kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6mm; font-size: 9pt; }
+  .kv div { background: var(--well); border-radius: 1.5mm; padding: 1.4mm 2mm; } .kv span { color: var(--muted); font-size: 8pt; margin-right: 1.5mm; }
+
+  /* relation list */
+  .rl2 { display: grid; grid-template-columns: 14mm 1fr; gap: 2mm 3mm; align-items: start; font-size: 9.5pt; line-height: 1.6; }
+  .rl2 > .b { text-align: center; padding-top: .6mm; }
+
+  /* luck & year detail rows */
+  .yr { display: grid; grid-template-columns: 16mm 1fr; gap: 1.4mm 3mm; font-size: 9pt; line-height: 1.55; }
+  .yr > .k { color: var(--gold); font-weight: 700; }
+  .ok { color: var(--jade); } .ng { color: var(--seal); }
+  table.lt { width: 100%; border-collapse: collapse; font-size: 8.6pt; line-height: 1.45; }
+  table.lt td, table.lt th { border-bottom: .2mm solid var(--line); padding: 1.3mm 1.2mm; text-align: left; vertical-align: top; }
+  table.lt th { color: var(--muted); font-weight: 700; background: var(--well); }
+  table.lt tr.now td { background: #fff8ea; }
+  .luck div small { display: block; margin-top: .8mm; font-size: 7.5pt; }
+
+  /* year strip */
+  .ys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.6mm; }
+  .ys > div { background: #fff; border: .3mm solid var(--line); border-radius: 2mm; overflow: hidden; text-align: center; font-size: 7.5pt; }
+  .ys .yh { background: #1f2a24; color: var(--gold); padding: 1mm 0; font-weight: 700; }
+  .ys b { display: block; font-size: 15pt; line-height: 1.15; margin: 1mm 0; }
+  .ys .yf { border-top: .2mm solid var(--line); padding: 1mm 0; line-height: 1.4; }
+  .ys .hit { border-color: #e7c1b9; }
+  .ycard { background: #fff; border: .3mm solid var(--line); border-radius: 2.5mm; padding: 3mm 4mm; margin-bottom: 3mm; }
+  .ycard h3 { font-size: 10.5pt; margin-bottom: 1.6mm; }
+  .ex { font-size: 8.3pt; color: #4b4239; margin-top: .8mm; line-height: 1.5; }
+  .ex b { color: var(--ink); }
+
+  /* year direction grids */
+  .nine.sm div { min-height: 22mm; padding: 2mm 1mm; font-size: 8pt; }
+  .nine.sm div b { font-size: 12pt; margin: .5mm 0; }
+  .nine .best { background: #dcebe0; border-color: #8fb49a; } .nine .best b, .nine .ok b { color: var(--jade); }
+  .nine .ok { background: #f2f7f3; border-color: #c5d9cb; }
+  .nine .warn { background: #fbf1ee; border-color: #e7c1b9; } .nine .warn b, .nine .worst b { color: var(--seal); }
+  .nine .worst { background: #f5dcd6; border-color: #d99b8e; }
+  .nine .ctr { background: #fff6e2; border-color: #e2cfa5; } .nine .ctr b { color: var(--gold); }
+  .mk { display: inline-block; font-size: 6.5pt; padding: 0 .8mm; border-radius: .8mm; background: #f6e1dd; color: var(--seal); margin: .4mm .3mm 0; }
+  .mk.g { background: #e2ece5; color: var(--jade); }
+  .lst { border-radius: 2mm; padding: 2.5mm 4mm; font-size: 9pt; line-height: 1.6; margin-bottom: 2.5mm; }
+  .lst ul { margin: 1mm 0 0; padding-left: 5mm; }
+  .lst.g { background: #e9f1eb; } .lst.b { background: #f8e9e5; } .lst.n { background: var(--well); }
+  .radar text { font-size: 4.2px; }
+  .terms.il { display: inline; border: 0; padding: 0; margin: 0 0 0 1.5mm; font-size: 7.5pt; }
+  .ai { border: .3mm solid #e2cfa5; background: #fffaf0; border-radius: 2.5mm; padding: 3mm 4mm; }
+  .ai .aih { font-weight: 800; font-size: 10pt; color: #6d5426; }
+  .ai h4 { font-size: 9.3pt; color: var(--gold); margin: 2mm 0 .8mm; }
+  .ai p { font-size: 8.7pt; line-height: 1.6; margin: 0 0 1mm; }
+  .ai .ai1 { background: var(--well); border-radius: 1.5mm; padding: 2mm 3mm; font-size: 9pt; margin-top: 2mm; }
+  .ai .aif { font-size: 7.5pt; color: var(--muted); margin-top: 1.5mm; }
+  ul.adv { margin: 0; padding-left: 4.5mm; font-size: 8.7pt; line-height: 1.55; }
+  .vy { display: flex; gap: 2mm; margin-top: 2.5mm; flex-wrap: wrap; }
+  .vy div { border: .3mm solid var(--line); border-radius: 2mm; padding: 1.5mm 3.5mm; text-align: center; background: #fff; }
+  .vy div b { display: block; font-size: 11pt; } .vy div small { font-size: 7.5pt; color: var(--muted); }
+  .vy .past { opacity: .45; }
+  .nine.sm div { height: 25mm; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1mm; overflow: hidden; }
+  .nine.sm .mks { display: flex; gap: .6mm; height: 3.6mm; align-items: center; justify-content: center; white-space: nowrap; }
+  .nine.sm .mks .mk { margin: 0; }
+  .ys .yhid { display: flex; justify-content: center; gap: .8mm; border-top: .2mm solid var(--line); padding: .6mm 0; }
+  .ys .yhid span { display: flex; flex-direction: column; font-size: 7.5pt; line-height: 1.2; } .ys .yhid small { font-size: 6pt; color: var(--muted); }
+  .ys .vtag { position: absolute; right: .6mm; top: 8mm; font-size: 6pt; background: #ddd; color: #333; border-radius: .8mm; padding: 0 .6mm; }
+  .lg { display: grid; grid-template-columns: repeat(15, 1fr); border-top: .2mm solid var(--line); border-left: .2mm solid var(--line); background: #fff; }
+  .lg div { border-right: .2mm solid var(--line); border-bottom: .2mm solid var(--line); display: flex; flex-direction: column; align-items: center; padding: .3mm 0; font-size: 8.2pt; line-height: 1.15; }
+  .lg div.now { background: #fff1cf; }
+  .lg .age { position: relative; width: 4.8mm; height: 4.8mm; display: flex; align-items: center; justify-content: center; font-size: 6.8pt; color: #b5aa9b; }
+  .lg .age.mk { color: var(--ink); font-weight: 700; }
+  .lg .age svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .red { color: #c0392b; }
+  .lgl { display: flex; flex-wrap: wrap; gap: 1mm 4mm; font-size: 8pt; color: var(--muted); margin-top: 1.5mm; align-items: center; }
+  .lgl i { display: inline-block; width: 3.6mm; height: 3.6mm; vertical-align: -0.8mm; margin-right: .8mm; position: relative; }
+  .lgl i svg { width: 100%; height: 100%; }
+</style>
+</head>
+<body class="admin">
+<div class="bar">
+  <span>八字报告 · A4 版面预览</span>
+  <button id="bMember">会员版</button><button id="bAdmin" class="on">管理员版（显示术语）</button>
+  <button onclick="print()">打印 / 存为 PDF</button>
+  <span class="hint">红色虚线框 = 版面说明，导出时不会出现</span>
+</div>
+<div class="book" id="book"></div>
+<script>
+const DATA = {"label":"示例用户","male":true,"solar":"1986-11-08T14:10:00","lunar":"丙寅年 十月初七","zodiac":"虎","year":2027,"yearGz":"丁未","gzBirthYear":1986,"pillars":[{"pos":"时","stem":"乙","branch":"未","god":"正印","hidden":[{"s":"己","g":"伤官"},{"s":"丁","g":"劫财"},{"s":"乙","g":"正印"}],"stage":"衰","nayin":"沙中金","shensha":["金舆","天德贵人","天喜"]},{"pos":"日","stem":"丙","branch":"辰","god":"日主","hidden":[{"s":"戊","g":"食神"},{"s":"乙","g":"正印"},{"s":"癸","g":"正官"}],"stage":"冠带","nayin":"沙中土","shensha":["华盖","十灵"]},{"pos":"月","stem":"己","branch":"亥","god":"伤官","hidden":[{"s":"壬","g":"七杀"},{"s":"甲","g":"偏印"}],"stage":"绝","nayin":"平地木","shensha":["天乙贵人","亡神"]},{"pos":"年","stem":"丙","branch":"寅","god":"比肩","hidden":[{"s":"甲","g":"偏印"},{"s":"丙","g":"比肩"},{"s":"戊","g":"食神"}],"stage":"长生","nayin":"炉中火","shensha":["红艳","学堂","驿马"]}],"rel":["亥寅合木","亥寅破","未亥拱木（力量较弱）"],"extras":{"mingGong":"己亥","taiYuan":"庚寅","taiXi":"辛酉"},"yearVoid":["戌","亥"],"dayVoid":["子","丑"],"dms":{"score":5.4,"positionScore":3,"category":"身强","tiebreakUsed":false,"breakdown":[{"position":"年干","god":"比肩","counted":true},{"position":"月干","god":"伤官","counted":false},{"position":"时干","god":"正印","counted":true},{"position":"年支","god":"偏印","counted":true},{"position":"月支","god":"七杀","counted":false},{"position":"日支","god":"食神","counted":false},{"position":"时支","god":"伤官","counted":false}],"usefulGodsByStem":["正财","偏财","食神","伤官"],"usefulGodsByBranch":["正财","偏财","食神","伤官"],"usefulElementsByStem":["土","金"],"usefulElementsByBranch":["土","金"],"tiyao":{"dayStem":"丙","monthBranch":"亥","stems":["甲","戊","庚","壬"],"note":"月垣壬水秉令，水旺用甲木化之；身煞两旺，用戊制之；火旺用壬，木旺宜庚"},"heHua":[],"yinChangedByHeHua":{"stem":false,"branch":false},"specialPattern":null,"energies":{"wealth":{"element":"金","family":"财星"},"guiJiaKang":{"element":"土","family":"食伤"}}},"wuxing":[{"element":"火","score":2.4,"percent":30},{"element":"土","score":2.4,"percent":30},{"element":"木","score":2.3,"percent":29},{"element":"水","score":0.9,"percent":11},{"element":"金","score":0,"percent":0}],"tenGods":[["伤官",1.6],["七杀",1.4],["正印",1.4],["比肩",1.2],["偏印",1.2],["食神",0.8],["正官",0.2],["劫财",0.2],["偏财",0],["正财",0]],"pattern":{"name":"七杀格","resultGod":"七杀","method":"月支本气（未透干，取主气为格）"},"gua":{"n":"二黑","t":"坤"},"guiRen":["亥","酉"],"yiMa":"申","taoHua":"卯","wenChang":"申","luck":[{"gz":"庚子","god":"偏财","age":11,"startYear":1996,"stage":"胎","nayin":"壁上土"},{"gz":"辛丑","god":"正财","age":21,"startYear":2006,"stage":"养","nayin":"壁上土"},{"gz":"壬寅","god":"七杀","age":31,"startYear":2016,"stage":"长生","nayin":"金箔金"},{"gz":"癸卯","god":"正官","age":41,"startYear":2026,"stage":"沐浴","nayin":"金箔金"},{"gz":"甲辰","god":"偏印","age":51,"startYear":2036,"stage":"冠带","nayin":"覆灯火"},{"gz":"乙巳","god":"正印","age":61,"startYear":2046,"stage":"临官","nayin":"覆灯火"},{"gz":"丙午","god":"比肩","age":71,"startYear":2056,"stage":"帝旺","nayin":"天河水"},{"gz":"丁未","god":"劫财","age":81,"startYear":2066,"stage":"衰","nayin":"天河水"}],"grid":[{"a":1,"gz":"丙寅","m":"thin"},{"a":2,"gz":"丁卯","m":"thin"},{"a":3,"gz":"戊辰","m":""},{"a":4,"gz":"己巳","m":""},{"a":5,"gz":"庚午","m":""},{"a":6,"gz":"辛未","m":""},{"a":7,"gz":"壬申","m":""},{"a":8,"gz":"癸酉","m":""},{"a":9,"gz":"甲戌","m":""},{"a":10,"gz":"乙亥","m":"thin"},{"a":11,"gz":"丙子","m":""},{"a":12,"gz":"丁丑","m":""},{"a":13,"gz":"戊寅","m":""},{"a":14,"gz":"己卯","m":"thin"},{"a":15,"gz":"庚辰","m":""},{"a":16,"gz":"辛巳","m":""},{"a":17,"gz":"壬午","m":"cross"},{"a":18,"gz":"癸未","m":""},{"a":19,"gz":"甲申","m":""},{"a":20,"gz":"乙酉","m":""},{"a":21,"gz":"丙戌","m":""},{"a":22,"gz":"丁亥","m":"thick"},{"a":23,"gz":"戊子","m":""},{"a":24,"gz":"己丑","m":""},{"a":25,"gz":"庚寅","m":"thin"},{"a":26,"gz":"辛卯","m":"thin"},{"a":27,"gz":"壬辰","m":""},{"a":28,"gz":"癸巳","m":""},{"a":29,"gz":"甲午","m":""},{"a":30,"gz":"乙未","m":"thin"},{"a":31,"gz":"丙申","m":""},{"a":32,"gz":"丁酉","m":""},{"a":33,"gz":"戊戌","m":""},{"a":34,"gz":"己亥","m":"cross"},{"a":35,"gz":"庚子","m":""},{"a":36,"gz":"辛丑","m":""},{"a":37,"gz":"壬寅","m":"thick"},{"a":38,"gz":"癸卯","m":"thick"},{"a":39,"gz":"甲辰","m":""},{"a":40,"gz":"乙巳","m":"thick"},{"a":41,"gz":"丙午","m":"thick"},{"a":42,"gz":"丁未","m":""},{"a":43,"gz":"戊申","m":""},{"a":44,"gz":"己酉","m":""},{"a":45,"gz":"庚戌","m":""},{"a":46,"gz":"辛亥","m":"thick"},{"a":47,"gz":"壬子","m":"thick"},{"a":48,"gz":"癸丑","m":""},{"a":49,"gz":"甲寅","m":"thin"},{"a":50,"gz":"乙卯","m":""},{"a":51,"gz":"丙辰","m":""},{"a":52,"gz":"丁巳","m":""},{"a":53,"gz":"戊午","m":""},{"a":54,"gz":"己未","m":""},{"a":55,"gz":"庚申","m":""},{"a":56,"gz":"辛酉","m":""},{"a":57,"gz":"壬戌","m":""},{"a":58,"gz":"癸亥","m":"thin"},{"a":59,"gz":"甲子","m":""},{"a":60,"gz":"乙丑","m":""},{"a":61,"gz":"丙寅","m":"thick"},{"a":62,"gz":"丁卯","m":"thick"},{"a":63,"gz":"戊辰","m":""},{"a":64,"gz":"己巳","m":""},{"a":65,"gz":"庚午","m":""},{"a":66,"gz":"辛未","m":""},{"a":67,"gz":"壬申","m":"thick"},{"a":68,"gz":"癸酉","m":""},{"a":69,"gz":"甲戌","m":""},{"a":70,"gz":"乙亥","m":"thick"},{"a":71,"gz":"丙子","m":"thick"},{"a":72,"gz":"丁丑","m":""},{"a":73,"gz":"戊寅","m":""},{"a":74,"gz":"己卯","m":"thin"},{"a":75,"gz":"庚辰","m":""},{"a":76,"gz":"辛巳","m":""},{"a":77,"gz":"壬午","m":"thick"},{"a":78,"gz":"癸未","m":""},{"a":79,"gz":"甲申","m":""},{"a":80,"gz":"乙酉","m":"thin"},{"a":81,"gz":"丙戌","m":""},{"a":82,"gz":"丁亥","m":"thick"},{"a":83,"gz":"戊子","m":""},{"a":84,"gz":"己丑","m":""},{"a":85,"gz":"庚寅","m":"thin"},{"a":86,"gz":"辛卯","m":"thin"},{"a":87,"gz":"壬辰","m":""},{"a":88,"gz":"癸巳","m":""},{"a":89,"gz":"甲午","m":""},{"a":90,"gz":"乙未","m":"thin"}],"wealth":{"chart":{"lunarDateStr":"丙寅年 十月初七","zodiac":"虎","year":{"stem":"丙","branch":"寅","stemTenGod":"比肩","hiddenStems":[{"stem":"甲","tenGod":"偏印"},{"stem":"丙","tenGod":"比肩"},{"stem":"戊","tenGod":"食神"}]},"month":{"stem":"己","branch":"亥","stemTenGod":"伤官","hiddenStems":[{"stem":"壬","tenGod":"七杀"},{"stem":"甲","tenGod":"偏印"}]},"day":{"stem":"丙","branch":"辰","stemTenGod":"日主","hiddenStems":[{"stem":"戊","tenGod":"食神"},{"stem":"乙","tenGod":"正印"},{"stem":"癸","tenGod":"正官"}]},"hour":{"stem":"乙","branch":"未","stemTenGod":"正印","hiddenStems":[{"stem":"己","tenGod":"伤官"},{"stem":"丁","tenGod":"劫财"},{"stem":"乙","tenGod":"正印"}]}},"targetYear":2027,"yearGanzhi":"丁未","wealthVault":{"presentVaultBranches":[{"branch":"辰","element":"水","compass":"SE"},{"branch":"未","element":"木","compass":"SW"}],"majorVaultBranches":["丑"],"remedies":[{"branch":"丑","element":"金","compass":"NE","object":"金属聚宝盆／保险箱"}],"warnings":["财库不能堆满杂物：财库方位堆积杂物会影响财运，宜定期断舍离、保持整洁。","财库不能有缺角：将居家格局划分为九宫格，若财库所在的格子缺角超过一半面积，钱财不易留住；若八字本身也没有财库（辰戌丑未），情况更明显。","财库不要在厕所：若大财库方位正好落在厕所，宜保持该处清洁明亮，以降低负面影响。"],"fallbackStems":{"zhengCai":"辛","jieCai":"丁"},"compassHowTo":["找出家宅平面图的中心点。","站在中心点，打开手机的指南针。","让箭头指向你八字的「大财库」方位（例如财库在「丑」方，就把指南针转向「东北」的丑方）。","与平面图重叠，便可知道财库实际落在家中哪个位置。"]},"careerPalace":{"monthMainQiGod":"七杀","archetype":"大将军","valueFocus":"问题市场","traits":"勇敢、坚定、尽责、无私、决心、胆大","hiddenTalents":["执行策略","开市场","打头阵","坚持","影响他人","不畏艰险","做偏门"],"valueCreationMethod":"解决问题","businessType":"从商","businessTypeMeta":{"risk":"高风险","pattern":"如过山车般起伏","income":"收入起伏较大"}},"wealthDna":{"metaphor":"太阳","wealthElement":"金（辛正财／庚偏财）","label":"执行力是财富重点：须放低身段方能真正「开采」财富，执行力决定成败。"},"fearPursuit":{"monthMainQiGod":"七杀","hourMainQiGod":"伤官","entries":[{"god":"七杀","fear":"害怕事业不稳定、地位停滞不前、丢脸；（女）担心配偶的信任与安全感；（男）担心子女的福祉。","pursuit":"以建立事业为使命；（女）渴望伴侣同行人生；（男）追求完整幸福的家庭。"},{"god":"伤官","fear":"害怕一事无成、无法发挥自己的才华；（女）担心子女的福祉。","pursuit":"追求名声地位，以及在工作中展现创意与表达的机会。"}],"note":""},"benefactorResources":[{"pillar":"年","scenario":"B","resultGod":"比肩","benefactorType":"人脉贵人","starLabel":"比肩劫财星","description":"为我们带来人脉上的链接，通过转介绍的方式，带来优质的人脉，从而扩展我们的事业。"},{"pillar":"月","scenario":"C","resultGod":"七杀","benefactorType":"实体贵人","starLabel":"正官七杀星","description":"提供实体上的资源帮助，例如提供场地、工厂五金器材、机器等。"},{"pillar":"日","scenario":"C","resultGod":"食神","benefactorType":"智慧贵人","starLabel":"食神伤官星","description":"激发我们的潜能，启发我们的智慧，让我们开悟智慧的人。"},{"pillar":"时","scenario":"A","resultGod":"伤官","benefactorType":"智慧贵人","starLabel":"食神伤官星","description":"激发我们的潜能，启发我们的智慧，让我们开悟智慧的人。"}],"nobleFallback":[],"flowingYearAction":{"stemGod":"劫财","branchMainQiGod":"伤官","stem":{"negative":"破财、桃花","action":"扩展圈子"},"branch":{"negative":"官非、是非","action":"创新改革"}},"investmentTiming":{"signals":[{"palace":"资产宫","source":"大运","relation":"三合","detail":"您的「资产／置产运」与这段大运的能量汇聚增强，是比较适合置产或投资的时机。"},{"palace":"事业宫","source":"大运","relation":"三合","detail":"您的「事业运」与这段大运的能量汇聚增强，是比较适合拓展事业、谈合作的时机。"},{"palace":"事业宫","source":"流年","relation":"拱合","detail":"您的「事业运」与这一年（流年）的能量有「拱合」（想合而未成的潜在助力，力量较弱），可以留意相关机会，但不宜过度倚重。"}],"wealthElement":"金","assetRecommendation":{"element":"金","description":"股票期货与金融基金","examples":"古董、金条"}}},"vaultClash":{"vaults":[],"years":[],"luck":[]},"personYear":{"year":2027,"yearGz":"丁未","yearGod":"劫财","stemEl":"火","branchEl":"土","stemUseful":false,"branchUseful":true,"useful":["土","金"],"colours":["黄","白"],"hits":[],"guaName":"二黑坤命","goodDirs":[{"label":"延年","dir":"西北","star":1,"active":false},{"label":"天医","dir":"西","star":2,"active":false},{"label":"生气","dir":"东北","star":3,"active":true},{"label":"伏位","dir":"西南","star":6,"active":true}],"badDirs":[{"label":"六煞","dir":"南","star":4,"active":false},{"label":"祸害","dir":"东","star":7,"active":false},{"label":"五鬼","dir":"东南","star":8,"active":true},{"label":"绝命","dir":"北","star":5,"active":false}],"yingQi":{"stemEl":"火","branchEl":"木","labels":["生气","伏位","五鬼"]}},"personality":[{"type":"执行型","score":2.6,"gods":[{"god":"比肩","score":1.2},{"god":"七杀","score":1.4}]},{"type":"经营型","score":0.2,"gods":[{"god":"劫财","score":0.2},{"god":"偏财","score":0}]},{"type":"创作型","score":2.4,"gods":[{"god":"伤官","score":1.6},{"god":"食神","score":0.8}]},{"type":"智慧型","score":2.6,"gods":[{"god":"正印","score":1.4},{"god":"偏印","score":1.2}]},{"type":"管理型","score":0.2,"gods":[{"god":"正财","score":0},{"god":"正官","score":0.2}]}],"luckA":[{"gz":"庚子","startYear":1996,"hidden":[{"stem":"癸","tenGod":"正官"}],"a":{"stem":{"char":"庚","plainElement":"金","element":"金","tenGod":"偏财","originalTenGod":"偏财","hua":null,"favourable":true},"branch":{"char":"子","plainElement":"水","element":"水","tenGod":"正官","originalTenGod":"正官","hua":null,"favourable":false},"relations":["日支被合","时干被合","时支被害"],"liuQin":["夫妻被合","子女被害"],"groups":[],"shakes":false}},{"gz":"辛丑","startYear":2006,"hidden":[{"stem":"己","tenGod":"伤官"},{"stem":"癸","tenGod":"正官"},{"stem":"辛","tenGod":"正财"}],"a":{"stem":{"char":"辛","plainElement":"金","element":"水","tenGod":"正官","originalTenGod":"正财","hua":"与本命丙相合，化为水","favourable":false},"branch":{"char":"丑","plainElement":"土","element":"土","tenGod":"伤官","originalTenGod":"伤官","hua":null,"favourable":true},"relations":["年干被合","年支暗合","日干被合","时干被克","时支被冲","时支被刑"],"liuQin":["子女被克被冲被刑"],"groups":[],"shakes":false}},{"gz":"壬寅","startYear":2016,"hidden":[{"stem":"甲","tenGod":"偏印"},{"stem":"丙","tenGod":"比肩"},{"stem":"戊","tenGod":"食神"}],"a":{"stem":{"char":"壬","plainElement":"水","element":"水","tenGod":"七杀","originalTenGod":"七杀","hua":null,"favourable":false},"branch":{"char":"寅","plainElement":"木","element":"木","tenGod":"偏印","originalTenGod":"偏印","hua":null,"favourable":false},"relations":["年干被克","月支被合","日干被克"],"liuQin":["父母被合","兄弟被合","本命被克"],"groups":[],"shakes":false}},{"gz":"癸卯","startYear":2026,"hidden":[{"stem":"乙","tenGod":"正印"}],"a":{"stem":{"char":"癸","plainElement":"水","element":"水","tenGod":"正官","originalTenGod":"正官","hua":null,"favourable":false},"branch":{"char":"卯","plainElement":"木","element":"木","tenGod":"正印","originalTenGod":"正印","hua":null,"favourable":false},"relations":["月支被合","日支被害","时支被合"],"liuQin":["父母被合","兄弟被合","夫妻被害","子女被合"],"groups":["寅卯辰三会木局","亥卯未三合木局"],"shakes":false}},{"gz":"甲辰","startYear":2036,"hidden":[{"stem":"戊","tenGod":"食神"},{"stem":"乙","tenGod":"正印"},{"stem":"癸","tenGod":"正官"}],"a":{"stem":{"char":"甲","plainElement":"木","element":"土","tenGod":"食神","originalTenGod":"偏印","hua":"与本命己相合，化为土","favourable":true},"branch":{"char":"辰","plainElement":"土","element":"土","tenGod":"食神","originalTenGod":"食神","hua":null,"favourable":true},"relations":["月干被合","日支被刑"],"liuQin":["夫妻被刑"],"groups":[],"shakes":false}},{"gz":"乙巳","startYear":2046,"hidden":[{"stem":"丙","tenGod":"比肩"},{"stem":"戊","tenGod":"食神"},{"stem":"庚","tenGod":"偏财"}],"a":{"stem":{"char":"乙","plainElement":"木","element":"木","tenGod":"正印","originalTenGod":"正印","hua":null,"favourable":false},"branch":{"char":"巳","plainElement":"火","element":"火","tenGod":"比肩","originalTenGod":"比肩","hua":null,"favourable":false},"relations":["年支被刑","年支被害","月干被克","月支被冲"],"liuQin":["父母被克被冲","兄弟被克被冲"],"groups":[],"shakes":false}},{"gz":"丙午","startYear":2056,"hidden":[{"stem":"丁","tenGod":"劫财"},{"stem":"己","tenGod":"伤官"}],"a":{"stem":{"char":"丙","plainElement":"火","element":"火","tenGod":"比肩","originalTenGod":"比肩","hua":null,"favourable":false},"branch":{"char":"午","plainElement":"火","element":"火","tenGod":"劫财","originalTenGod":"劫财","hua":null,"favourable":false},"relations":["年支被合","月支暗合","时支被合"],"liuQin":["子女被合"],"groups":[],"shakes":false}},{"gz":"丁未","startYear":2066,"hidden":[{"stem":"己","tenGod":"伤官"},{"stem":"丁","tenGod":"劫财"},{"stem":"乙","tenGod":"正印"}],"a":{"stem":{"char":"丁","plainElement":"火","element":"火","tenGod":"劫财","originalTenGod":"劫财","hua":null,"favourable":false},"branch":{"char":"未","plainElement":"土","element":"土","tenGod":"伤官","originalTenGod":"伤官","hua":null,"favourable":true},"relations":[],"liuQin":[],"groups":[],"shakes":false}}],"years":[{"year":2027,"gz":"丁未","god":"劫财","hidden":[{"stem":"己","tenGod":"伤官"},{"stem":"丁","tenGod":"劫财"},{"stem":"乙","tenGod":"正印"}],"labels":[],"hits":[],"temple":[],"a":{"relations":[],"groups":["亥卯未三合木局"],"liuQin":[],"shensha":["金舆","天喜"],"health":[{"name":"印攻","detail":"身强遇印（木）年，忌神攻身"},{"name":"凶运","detail":"大运天干为忌神，流年天干地支亦皆忌神"},{"name":"破格","detail":"用神被日支辰被害、时支未被合"}],"bloodLight":[],"yearElements":{"stem":"火","branch":"木"}}},{"year":2028,"gz":"戊申","god":"食神","hidden":[{"stem":"庚","tenGod":"偏财"},{"stem":"壬","tenGod":"七杀"},{"stem":"戊","tenGod":"食神"}],"labels":["犯太岁（年柱 丙寅・社会/朋友）"],"hits":[{"level":"犯太岁","natalPillar":"年","natalGanzhi":"丙寅","kind":"反吟"}],"temple":["冲","刑"],"a":{"relations":["年支被冲","年支被刑","月支被害"],"groups":[],"liuQin":["父母被害","兄弟被害"],"shensha":["文昌","年血刃"],"health":[{"name":"破格","detail":"用神被日支辰被害、时支未被合"},{"name":"太岁","detail":"犯太岁之年"}],"bloodLight":["三刑","血刃"],"yearElements":{"stem":"土","branch":"金"}}},{"year":2029,"gz":"己酉","god":"伤官","hidden":[{"stem":"辛","tenGod":"正财"}],"labels":["犯太岁（年柱 丙寅・社会/朋友）"],"hits":[{"level":"犯太岁","natalPillar":"年","natalGanzhi":"丙寅","kind":"伏吟"}],"temple":[],"a":{"relations":["日支被合"],"groups":[],"liuQin":["夫妻被合"],"shensha":["天乙贵人","日桃花","太极贵人","龙德","元辰"],"health":[{"name":"破格","detail":"用神被日支辰被合、日支辰被害、时支未被合"},{"name":"太岁","detail":"犯太岁之年"}],"bloodLight":[],"yearElements":{"stem":"土","branch":"金"}}},{"year":2030,"gz":"庚戌","god":"偏财","hidden":[{"stem":"戊","tenGod":"食神"},{"stem":"辛","tenGod":"正财"},{"stem":"丁","tenGod":"劫财"}],"labels":["重太岁（日柱 丙辰・自己/配偶）"],"hits":[{"level":"重太岁","natalPillar":"日","natalGanzhi":"丙辰","kind":"反吟"}],"temple":[],"a":{"relations":["日支被冲","时干被合","时支被刑"],"groups":[],"liuQin":["夫妻被冲","子女被刑"],"shensha":[],"health":[{"name":"破格","detail":"用神被日支辰被冲、时支未被刑、时支未被破、日支辰被害、时支未被合"},{"name":"太岁","detail":"犯太岁之年"}],"bloodLight":["三刑"],"yearElements":{"stem":"金","branch":"火"}}},{"year":2031,"gz":"辛亥","god":"正财","hidden":[{"stem":"壬","tenGod":"七杀"},{"stem":"甲","tenGod":"偏印"}],"labels":[],"hits":[],"temple":["破"],"a":{"relations":["年干被合","年支被合","月支被刑","日干被合","时干被克"],"groups":["亥卯未三合木局"],"liuQin":["父母被刑","兄弟被刑","子女被克"],"shensha":["天乙贵人","亡神"],"health":[{"name":"印攻","detail":"身强遇印（木）年，忌神攻身"},{"name":"凶运","detail":"大运地支为忌神，流年天干地支亦皆忌神"},{"name":"摇动","detail":"流年同时冲克合刑害破本命四柱"},{"name":"破格","detail":"用神被日支辰被害、时支未被合"},{"name":"杀攻","detail":"月令绝，流年遇七杀"}],"bloodLight":["自刑","七杀"],"yearElements":{"stem":"水","branch":"木"}}},{"year":2032,"gz":"壬子","god":"七杀","hidden":[{"stem":"癸","tenGod":"正官"}],"labels":[],"hits":[],"temple":[],"a":{"relations":["年干被克","日干被克","日支被合","时支被害"],"groups":[],"liuQin":["本命被克","夫妻被合","子女被害"],"shensha":["飞刃","将星"],"health":[{"name":"凶运","detail":"大运地支为忌神，流年天干地支亦皆忌神"},{"name":"纳音","detail":"流年纳音桑柘木属木，为身强之忌（印）"},{"name":"破格","detail":"用神被日支辰被合、时支未被害、日支辰被害、时支未被合"},{"name":"官攻","detail":"月令绝，流年遇正官"},{"name":"杀攻","detail":"月令绝，流年遇七杀"}],"bloodLight":["七杀","飞刃"],"yearElements":{"stem":"水","branch":"水"}}},{"year":2033,"gz":"癸丑","god":"正官","hidden":[{"stem":"己","tenGod":"伤官"},{"stem":"癸","tenGod":"正官"},{"stem":"辛","tenGod":"正财"}],"labels":[],"hits":[],"temple":[],"a":{"relations":["年支暗合","时支被冲","时支被刑"],"groups":[],"liuQin":["子女被冲被刑"],"shensha":["红鸾"],"health":[{"name":"纳音","detail":"流年纳音桑柘木属木，为身强之忌（印）"},{"name":"破格","detail":"用神被日支辰被破、时支未被冲、时支未被刑、日支辰被害、时支未被合"},{"name":"官攻","detail":"月令绝，流年遇正官"}],"bloodLight":["三刑"],"yearElements":{"stem":"水","branch":"土"}}},{"year":2034,"gz":"甲寅","god":"偏印","hidden":[{"stem":"甲","tenGod":"偏印"},{"stem":"丙","tenGod":"比肩"},{"stem":"戊","tenGod":"食神"}],"labels":["犯太岁（年柱 丙寅・社会/朋友）","犯太岁（时柱 乙未・投资/子女/下属）"],"hits":[{"level":"犯太岁","natalPillar":"年","natalGanzhi":"丙寅","kind":"伏吟"},{"level":"犯太岁","natalPillar":"时","natalGanzhi":"乙未","kind":"反吟"}],"temple":["值"],"a":{"relations":["月干被合","月支被合"],"groups":["寅卯辰三会木局"],"liuQin":["父母被合","兄弟被合"],"shensha":["红艳","学堂","驿马"],"health":[{"name":"印攻","detail":"身强遇印（木）年，忌神攻身"},{"name":"破格","detail":"用神被月干己被合、日支辰被害、时支未被合"},{"name":"太岁","detail":"犯太岁之年"}],"bloodLight":[],"yearElements":{"stem":"土","branch":"木"}}}],"yo":{"year":2027,"yearGz":"丁未","animal":"羊","naYin":"天河水","liChun":"2027-02-04 09:46","liChunChart":{"year":"丁未","month":"壬寅","day":"甲寅","hour":"己巳"},"flyingStars":{"year":2027,"center":9,"centerName":"九紫","palaces":{"乾":{"number":1,"name":"一白"},"兌":{"number":2,"name":"二黑"},"艮":{"number":3,"name":"三碧"},"離":{"number":4,"name":"四绿"},"坎":{"number":5,"name":"五黄"},"坤":{"number":6,"name":"六白"},"震":{"number":7,"name":"七赤"},"巽":{"number":8,"name":"八白"}}},"goodStars":[{"number":9,"palace":"中宫","dir":"中宫"},{"number":1,"palace":"干","dir":"西北"},{"number":8,"palace":"巽","dir":"东南"},{"number":6,"palace":"坤","dir":"西南"}],"taiSui":{"branch":"未","dir":"西南"},"suiPo":{"branch":"丑","dir":"东北"},"sanSha":{"dir":"西","jie":"申","zai":"酉","sui":"戌"},"wuJiDuTian":{"wu":"申","jia":"庚","ji":"酉","dir":"西南、西"},"wuHuang":{"palace":"坎","dir":"北"},"erHei":{"palace":"兑","dir":"西"},"liShi":{"palace":"坤","dir":"西南"},"canShi":{"palace":"艮","dir":"东北"},"boShi":{"palace":"干","dir":"西北"},"zouShu":{"palace":"巽","dir":"东南"},"daLi":"南北","buLi":"西","yunQi":{"element":"木","excess":false,"ji":"委和之纪","strong":"金","siTian":"太阴湿土","zaiQuan":"太阳寒水"},"zhongTaiSui":[{"ganzhi":"丁未","years":[1967,2027]},{"ganzhi":"辛丑","years":[1961,2021]},{"ganzhi":"癸丑","years":[1973]}],"dates":[{"name":"春社","date":"2027-03-20","lunar":"二月十三","ganzhi":"戊戌"},{"name":"入霉","date":"2027-06-06","lunar":"五月初二","ganzhi":"丙辰"},{"name":"出霉","date":"2027-07-15","lunar":"六月十二","ganzhi":"乙未"},{"name":"初伏","date":"2027-07-20","lunar":"六月十七","ganzhi":"庚子"},{"name":"中伏","date":"2027-07-30","lunar":"六月廿七","ganzhi":"庚戌"},{"name":"末伏","date":"2027-08-09","lunar":"七月初八","ganzhi":"庚申"},{"name":"秋社","date":"2027-09-26","lunar":"八月廿六","ganzhi":"戊申"}],"almanac":["一龙治水","十牛耕田","六日得金"],"diMuJing":{"poem":["太岁丁未年，枯焦在秋后。","早禾稳稳收，晚禾丰吴越。","宜下黄龙苗，不益空心草。","桑叶前后贵，天虫见少丝。","春夏雨水调，秋来忧失稻。","是物稼穑高，丝绢何处讨。","民庶也须忧。"],"bu":["若遇逢羊岁，高低中半收，瘴烟防六畜。"]},"taiSuiName":"缪丙","suiDe":{"de":"壬","deDir":"北","he":"丁","heDir":"南"},"chunNiu":{"liChunDay":"甲寅","niu":{"size":"身高四尺（四时），身长八尺（八节），尾长一尺二寸（十二月）","head":"红","body":"黄","belly":"黑","hornEarTail":"青","shin":"青","hoof":"黑","tail":"牛尾右缴","mouth":"牛口合","rope":"笼头拘绳用麻绳，拘子用桑柘木","board":"踏板用县门右扇"},"mangShen":{"size":"身高三尺六寸五分（三百六十五日）","age":"童子像","clothes":"白衣红腰带","hair":"左髻在耳前，右髻在耳后","anEr":"罨耳用右手提","shoes":"行缠鞋袴俱全","place":"与牛并立于牛右边","whip":"鞭仗用柳枝，长二尺四寸（二十四节气），用麻结，五色醮染"}}},"relRaw":[{"pillars":"月年","type":"地支六合","detail":"亥寅合木","distance":1},{"pillars":"月年","type":"地支六破","detail":"亥寅破","distance":1},{"pillars":"时月","type":"地支拱合","detail":"未亥拱木（力量较弱）","distance":2}],"groups":[],"dpp":{"ganzhi":"丙辰","positiveImagery":"明亮的太阳在山脉之外辉映，散发至远在陆地上。","negativeImagery":"太阳落在一个锯齿状的贫瘠山脉上，它掩盖了陆地上的光线","classicalText":"丙辰日经天罗也，到此气息，有一番淹滞，人多混沌，主意游移，昼生要干支上众阳扶起，则不墬天罗，夜生要上干有食伤透露、下支有中子会合，则不触天罗，倘昼日阴喳夜梦惊醒，则不中和，便非好命，便恐不善终。昼喜发强刚毅，夜喜静息宁谧。","specialTitle":"火照龙潭日。临官，食神旺，正印。十灵日日德。","personality":"丙辰日主，多才多艺。吹拉弹唱都有天赋。吃喝穿戴，还都是很注重品味和形象。丙辰日属于简约派，生活当中又想着表现自己与众不同，又想着得到名誉和利益。就是装低调，却又想高调，但是高调吧，又怕人说是非哪种。人较温和，但行事常未表明即实行，因此招致不利的评语。聪明，富裕，善于交际。他们的仁慈将为他们在商业领域工作带来良好的声誉和成功。但是，他们有可能在中年享受更好的财富和繁荣。它们具有潜在的增长潜力，因此具有变得更富裕的能力。","positiveTraits":["良好的商业意识","创意","快速机智","迷人"],"negativeTraits":["专横的人","分心","要求苛刻","情绪化"],"loveOutlook":"总是有感情关系问题。已经不爱还会照顾","careerOutlook":"适合成为研究人员，科学家","financeOutlook":"认为钱是给人用的，赚得多用的更凶，在百货公司看中的装饰品，会毫不犹豫的买回家。不过这种情形反而对丙有利，如果勉强储蓄，致使自由自在的行动受阻，气势削弱，易生危险。","healthOutlook":"容易发胖。","celebrities":["史蒂夫·贾伯斯 Steve Jobs","莱奥纳多迪卡布里奥 Leonardo DiCaprio","戈尔巴乔夫 Mikhail Sergeyevich Gorbachev（1931年3月2日－，苏联政治家，诺贝尔和平奖获得者。1985年上台，出任苏联共产党中央委员会总书记，成为苏联最高领导人。1990至1991年间出任唯一一任的苏联总统，也是唯一一位在十月革命后出生的苏联领导人。）"],"voidBranches":["子","丑"]},"ai":{"personality":[["你的强项：想得到、做得到、讲得出","你的八字里，执行型、智慧型都是 2.6 分，创作型也有 2.4 分，三种力量几乎一样高——这在五行人格里不多见。\n执行型给你行动力和胆量：决定了就去做，遇到压力也撑得住。智慧型给你学习和分析的能力：做事前会先把道理想清楚，懂得找资料、问对的人。创作型给你表达和创意：点子多，也懂得把想法讲给别人听、做成看得见的东西。三者加在一起，你可以自己从「想」走到「做」再到「讲」，一个人就能把一件事推起来。"],["较弱的面：经营和管理","经营型和管理型都只有 0.2 分。这代表「谈生意、算价钱、盯帐目、定制度」不是你天生最有兴趣的事。你不是做不到，而是做这些会比较累，也容易拖着不做。"],["怎么补","把精力放在你最强的三样上：出点子、学专业、带头去做。谈判、记帐、流程这类事，交给细心、爱管事的伙伴，或者用简单的工具和固定的习惯（每月对一次帐）来补。"],["一句话总结","你是能想、能做、能讲的「全能开创型」，只要找到一个帮你管钱管流程的搭档，你的点子就能稳稳变成成绩。"]],"summary":[["你是怎样的人","你精力足、点子多，想到就想去做，也很会把想法讲给别人听。你学东西快，喜欢把道理弄清楚。要留意的是，一下子想做的事太多，容易分散力气；挑一两件最重要的先做完，效果会好很多。"],["你怎样比较容易赚到钱","你有能力自己开拓，自己经营、做专业服务都适合。钱来自你肯动手、肯执行：放下身段，一件一件把事做成，收入就会跟上。记帐、算成本这类事不是你的强项，找人帮忙或固定每月整理一次。"],["接下来几年","现在这十年（2026–2035 年）是需要稳一点的十年：工作和规矩带来的压力会比较大，按部就班、守住承诺最重要。2027 年要多照顾身体，作息规律、别过劳，重大决定多想一步。"],["家里可以怎么做","今年东北、西北、西南对你还算好用，床头、书桌可以朝这几边，但这几个方位今年都不要动土。北边和东边今年最要避开，少睡、少坐，不要放重要的东西。衣服和家里多用黄色、咖啡色和白色。"],["一句话送给你","专心把手上最重要的一件事做好，你的点子和执行力自然会替你开路。"]]},"health":{"riskFlags":["伤官太重","五行不均"],"healthyFlags":["日主偏强，体质基础较佳","印星近日主"],"pillarBodyRegions":[{"pillar":"年","region":"颈部、耳朵、眼睛、头部、头发、颅神经系统、面部、鼻子、牙齿和舌头"},{"pillar":"月","region":"胸、肺、臂、呼吸道、心脏、肝脏、胆囊、乳房"},{"pillar":"日","region":"腰、肠、胃、脐、膀胱、肾盂、泌尿系统、消化系统、肛门、女性生殖器"},{"pillar":"时","region":"女性生殖器、胯部、大腿、小腿、脚、踝骨、膝盖"}],"stemOrgans":[{"position":"年柱天干","stem":"丙","organ":"小肠、肩膀"},{"position":"月柱天干","stem":"己","organ":"脾、腹部"},{"position":"日柱天干","stem":"丙","organ":"小肠、肩膀"},{"position":"时柱天干","stem":"乙","organ":"颈部、肝脏"}],"branchOrgans":[{"position":"年柱地支","branch":"寅","organ":"手臂、四肢、胆囊、脉搏、体毛、颈后"},{"position":"月柱地支","branch":"亥","organ":"肾脏、头部、阴囊、精液、造血、干细胞"},{"position":"日柱地支","branch":"辰","organ":"背部、胸部、颈部、肩部、皮肤"},{"position":"时柱地支","branch":"未","organ":"脾、胸、胃、腹、口、唇、齿"}],"fiveElementAdvice":{"element":"火","organs":"心脏，小肠，舌头，臀部和肛门，喉咙，牙齿，血液，脸部，眼睛，肩膀","emotion":"开心／提不起劲","taste":"苦","foods":"红色食品，例如红豆，红枣，胡萝卜，红辣椒，番茄","color":"红色","ailments":"与心脏有关的疾病，心痛，口渴，眼睛发黄，腰部疼痛，精神疾病，喉咙肿胀，听力差"},"injuryHits":[{"condition":"伤官见官或七杀近日主","area":"下腹部、腰腹"}]},"lifeGrid":[{"age":1,"year":1986,"ganzhi":"丙寅","luckGanzhi":null,"stemUseful":false,"branchUseful":false,"mark":"thin","score":5,"items":["印攻","太岁"]},{"age":2,"year":1987,"ganzhi":"丁卯","luckGanzhi":null,"stemUseful":false,"branchUseful":false,"mark":"thin","score":5,"items":["印攻","太岁"]},{"age":3,"year":1988,"ganzhi":"戊辰","luckGanzhi":null,"stemUseful":true,"branchUseful":true,"mark":null,"score":4,"items":["纳音","太岁"]},{"age":4,"year":1989,"ganzhi":"己巳","luckGanzhi":null,"stemUseful":true,"branchUseful":false,"mark":null,"score":4,"items":["纳音","太岁"]},{"age":5,"year":1990,"ganzhi":"庚午","luckGanzhi":null,"stemUseful":true,"branchUseful":false,"mark":null,"score":0,"items":[]},{"age":6,"year":1991,"ganzhi":"辛未","luckGanzhi":null,"stemUseful":false,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":7,"year":1992,"ganzhi":"壬申","luckGanzhi":null,"stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["太岁","杀攻"]},{"age":8,"year":1993,"ganzhi":"癸酉","luckGanzhi":null,"stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["太岁","官攻"]},{"age":9,"year":1994,"ganzhi":"甲戌","luckGanzhi":null,"stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":10,"year":1995,"ganzhi":"乙亥","luckGanzhi":null,"stemUseful":false,"branchUseful":false,"mark":"thin","score":7,"items":["印攻","太岁","杀攻"]},{"age":11,"year":1996,"ganzhi":"丙子","luckGanzhi":"庚子","stemUseful":false,"branchUseful":false,"mark":null,"score":4,"items":["太岁","官攻"]},{"age":12,"year":1997,"ganzhi":"丁丑","luckGanzhi":"庚子","stemUseful":false,"branchUseful":false,"mark":null,"score":0,"items":[]},{"age":13,"year":1998,"ganzhi":"戊寅","luckGanzhi":"庚子","stemUseful":true,"branchUseful":false,"mark":null,"score":3,"items":["印攻"]},{"age":14,"year":1999,"ganzhi":"己卯","luckGanzhi":"庚子","stemUseful":true,"branchUseful":false,"mark":"thin","score":5,"items":["印攻","太岁"]},{"age":15,"year":2000,"ganzhi":"庚辰","luckGanzhi":"庚子","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["太岁"]},{"age":16,"year":2001,"ganzhi":"辛巳","luckGanzhi":"庚子","stemUseful":false,"branchUseful":false,"mark":null,"score":4,"items":["凶运","摇动"]},{"age":17,"year":2002,"ganzhi":"壬午","luckGanzhi":"庚子","stemUseful":false,"branchUseful":false,"mark":"cross","score":9,"items":["凶运","纳音","太岁","杀攻"]},{"age":18,"year":2003,"ganzhi":"癸未","luckGanzhi":"庚子","stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["纳音","官攻"]},{"age":19,"year":2004,"ganzhi":"甲申","luckGanzhi":"庚子","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["太岁"]},{"age":20,"year":2005,"ganzhi":"乙酉","luckGanzhi":"庚子","stemUseful":false,"branchUseful":true,"mark":null,"score":3,"items":["印攻"]},{"age":21,"year":2006,"ganzhi":"丙戌","luckGanzhi":"辛丑","stemUseful":false,"branchUseful":true,"mark":null,"score":0,"items":[]},{"age":22,"year":2007,"ganzhi":"丁亥","luckGanzhi":"辛丑","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["印攻","凶运","杀攻"]},{"age":23,"year":2008,"ganzhi":"戊子","luckGanzhi":"辛丑","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["官攻"]},{"age":24,"year":2009,"ganzhi":"己丑","luckGanzhi":"辛丑","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":25,"year":2010,"ganzhi":"庚寅","luckGanzhi":"辛丑","stemUseful":true,"branchUseful":false,"mark":"thin","score":5,"items":["印攻","纳音"]},{"age":26,"year":2011,"ganzhi":"辛卯","luckGanzhi":"辛丑","stemUseful":false,"branchUseful":false,"mark":"thin","score":6,"items":["印攻","摇动","纳音"]},{"age":27,"year":2012,"ganzhi":"壬辰","luckGanzhi":"辛丑","stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["太岁","杀攻"]},{"age":28,"year":2013,"ganzhi":"癸巳","luckGanzhi":"辛丑","stemUseful":false,"branchUseful":false,"mark":null,"score":4,"items":["太岁","官攻"]},{"age":29,"year":2014,"ganzhi":"甲午","luckGanzhi":"辛丑","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["太岁"]},{"age":30,"year":2015,"ganzhi":"乙未","luckGanzhi":"辛丑","stemUseful":false,"branchUseful":true,"mark":"thin","score":5,"items":["印攻","太岁"]},{"age":31,"year":2016,"ganzhi":"丙申","luckGanzhi":"壬寅","stemUseful":false,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":32,"year":2017,"ganzhi":"丁酉","luckGanzhi":"壬寅","stemUseful":false,"branchUseful":true,"mark":null,"score":0,"items":[]},{"age":33,"year":2018,"ganzhi":"戊戌","luckGanzhi":"壬寅","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["纳音"]},{"age":34,"year":2019,"ganzhi":"己亥","luckGanzhi":"壬寅","stemUseful":true,"branchUseful":false,"mark":"cross","score":9,"items":["印攻","纳音","太岁","杀攻"]},{"age":35,"year":2020,"ganzhi":"庚子","luckGanzhi":"壬寅","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["官攻"]},{"age":36,"year":2021,"ganzhi":"辛丑","luckGanzhi":"壬寅","stemUseful":false,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":37,"year":2022,"ganzhi":"壬寅","luckGanzhi":"壬寅","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["印攻","凶运","杀攻"]},{"age":38,"year":2023,"ganzhi":"癸卯","luckGanzhi":"壬寅","stemUseful":false,"branchUseful":false,"mark":"thick","score":7,"items":["印攻","凶运","太岁","官攻"]},{"age":39,"year":2024,"ganzhi":"甲辰","luckGanzhi":"壬寅","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":40,"year":2025,"ganzhi":"乙巳","luckGanzhi":"壬寅","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["印攻","凶运","太岁"]},{"age":41,"year":2026,"ganzhi":"丙午","luckGanzhi":"癸卯","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["凶运","太岁"]},{"age":42,"year":2027,"ganzhi":"丁未","luckGanzhi":"癸卯","stemUseful":false,"branchUseful":false,"mark":null,"score":3,"items":["印攻","凶运"]},{"age":43,"year":2028,"ganzhi":"戊申","luckGanzhi":"癸卯","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":44,"year":2029,"ganzhi":"己酉","luckGanzhi":"癸卯","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":45,"year":2030,"ganzhi":"庚戌","luckGanzhi":"癸卯","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["太岁"]},{"age":46,"year":2031,"ganzhi":"辛亥","luckGanzhi":"癸卯","stemUseful":false,"branchUseful":false,"mark":"thick","score":6,"items":["印攻","凶运","摇动","杀攻"]},{"age":47,"year":2032,"ganzhi":"壬子","luckGanzhi":"癸卯","stemUseful":false,"branchUseful":false,"mark":"thick","score":7,"items":["凶运","纳音","官攻","杀攻"]},{"age":48,"year":2033,"ganzhi":"癸丑","luckGanzhi":"癸卯","stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["纳音","官攻"]},{"age":49,"year":2034,"ganzhi":"甲寅","luckGanzhi":"癸卯","stemUseful":true,"branchUseful":false,"mark":"thin","score":5,"items":["印攻","太岁"]},{"age":50,"year":2035,"ganzhi":"乙卯","luckGanzhi":"癸卯","stemUseful":false,"branchUseful":false,"mark":null,"score":3,"items":["印攻","凶运"]},{"age":51,"year":2036,"ganzhi":"丙辰","luckGanzhi":"甲辰","stemUseful":false,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":52,"year":2037,"ganzhi":"丁巳","luckGanzhi":"甲辰","stemUseful":false,"branchUseful":false,"mark":null,"score":0,"items":[]},{"age":53,"year":2038,"ganzhi":"戊午","luckGanzhi":"甲辰","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["太岁"]},{"age":54,"year":2039,"ganzhi":"己未","luckGanzhi":"甲辰","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":55,"year":2040,"ganzhi":"庚申","luckGanzhi":"甲辰","stemUseful":true,"branchUseful":true,"mark":null,"score":4,"items":["纳音","太岁"]},{"age":56,"year":2041,"ganzhi":"辛酉","luckGanzhi":"甲辰","stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["纳音","太岁"]},{"age":57,"year":2042,"ganzhi":"壬戌","luckGanzhi":"甲辰","stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["太岁","杀攻"]},{"age":58,"year":2043,"ganzhi":"癸亥","luckGanzhi":"甲辰","stemUseful":false,"branchUseful":false,"mark":"thin","score":5,"items":["印攻","官攻","杀攻"]},{"age":59,"year":2044,"ganzhi":"甲子","luckGanzhi":"甲辰","stemUseful":true,"branchUseful":false,"mark":null,"score":4,"items":["太岁","官攻"]},{"age":60,"year":2045,"ganzhi":"乙丑","luckGanzhi":"甲辰","stemUseful":false,"branchUseful":true,"mark":null,"score":3,"items":["印攻"]},{"age":61,"year":2046,"ganzhi":"丙寅","luckGanzhi":"乙巳","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["印攻","凶运","太岁"]},{"age":62,"year":2047,"ganzhi":"丁卯","luckGanzhi":"乙巳","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["印攻","凶运","太岁"]},{"age":63,"year":2048,"ganzhi":"戊辰","luckGanzhi":"乙巳","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["纳音"]},{"age":64,"year":2049,"ganzhi":"己巳","luckGanzhi":"乙巳","stemUseful":true,"branchUseful":false,"mark":null,"score":4,"items":["纳音","太岁"]},{"age":65,"year":2050,"ganzhi":"庚午","luckGanzhi":"乙巳","stemUseful":true,"branchUseful":false,"mark":null,"score":0,"items":[]},{"age":66,"year":2051,"ganzhi":"辛未","luckGanzhi":"乙巳","stemUseful":false,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":67,"year":2052,"ganzhi":"壬申","luckGanzhi":"乙巳","stemUseful":false,"branchUseful":false,"mark":"thick","score":7,"items":["凶运","太岁","杀攻"]},{"age":68,"year":2053,"ganzhi":"癸酉","luckGanzhi":"乙巳","stemUseful":false,"branchUseful":true,"mark":null,"score":2,"items":["官攻"]},{"age":69,"year":2054,"ganzhi":"甲戌","luckGanzhi":"乙巳","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":70,"year":2055,"ganzhi":"乙亥","luckGanzhi":"乙巳","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["印攻","凶运","杀攻"]},{"age":71,"year":2056,"ganzhi":"丙子","luckGanzhi":"丙午","stemUseful":false,"branchUseful":false,"mark":"thick","score":7,"items":["凶运","太岁","官攻"]},{"age":72,"year":2057,"ganzhi":"丁丑","luckGanzhi":"丙午","stemUseful":false,"branchUseful":true,"mark":null,"score":0,"items":[]},{"age":73,"year":2058,"ganzhi":"戊寅","luckGanzhi":"丙午","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["太岁"]},{"age":74,"year":2059,"ganzhi":"己卯","luckGanzhi":"丙午","stemUseful":true,"branchUseful":false,"mark":"thin","score":5,"items":["印攻","太岁"]},{"age":75,"year":2060,"ganzhi":"庚辰","luckGanzhi":"丙午","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":76,"year":2061,"ganzhi":"辛巳","luckGanzhi":"丙午","stemUseful":false,"branchUseful":false,"mark":null,"score":4,"items":["凶运","摇动"]},{"age":77,"year":2062,"ganzhi":"壬午","luckGanzhi":"丙午","stemUseful":false,"branchUseful":false,"mark":"thick","score":7,"items":["凶运","纳音","杀攻"]},{"age":78,"year":2063,"ganzhi":"癸未","luckGanzhi":"丙午","stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["纳音","官攻"]},{"age":79,"year":2064,"ganzhi":"甲申","luckGanzhi":"丙午","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":80,"year":2065,"ganzhi":"乙酉","luckGanzhi":"丙午","stemUseful":false,"branchUseful":true,"mark":"thin","score":5,"items":["印攻","太岁"]},{"age":81,"year":2066,"ganzhi":"丙戌","luckGanzhi":"丁未","stemUseful":false,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":82,"year":2067,"ganzhi":"丁亥","luckGanzhi":"丁未","stemUseful":false,"branchUseful":false,"mark":"thick","score":5,"items":["印攻","凶运","杀攻"]},{"age":83,"year":2068,"ganzhi":"戊子","luckGanzhi":"丁未","stemUseful":true,"branchUseful":false,"mark":null,"score":4,"items":["太岁","官攻"]},{"age":84,"year":2069,"ganzhi":"己丑","luckGanzhi":"丁未","stemUseful":true,"branchUseful":true,"mark":null,"score":2,"items":["太岁"]},{"age":85,"year":2070,"ganzhi":"庚寅","luckGanzhi":"丁未","stemUseful":true,"branchUseful":false,"mark":"thin","score":7,"items":["印攻","纳音","太岁"]},{"age":86,"year":2071,"ganzhi":"辛卯","luckGanzhi":"丁未","stemUseful":false,"branchUseful":false,"mark":"thin","score":8,"items":["印攻","摇动","纳音","太岁"]},{"age":87,"year":2072,"ganzhi":"壬辰","luckGanzhi":"丁未","stemUseful":false,"branchUseful":true,"mark":null,"score":4,"items":["太岁","杀攻"]},{"age":88,"year":2073,"ganzhi":"癸巳","luckGanzhi":"丁未","stemUseful":false,"branchUseful":false,"mark":null,"score":4,"items":["太岁","官攻"]},{"age":89,"year":2074,"ganzhi":"甲午","luckGanzhi":"丁未","stemUseful":true,"branchUseful":false,"mark":null,"score":2,"items":["太岁"]},{"age":90,"year":2075,"ganzhi":"乙未","luckGanzhi":"丁未","stemUseful":false,"branchUseful":true,"mark":"thin","score":5,"items":["印攻","太岁"]}],"targetYear":2027};
+const M = {"LUCK_GOD_GOOD_ZH":{"比肩":"加强人脉——多交朋友、和同伴合作","劫财":"扩展圈子——认识新朋友、走出舒适圈","食神":"发挥才能——把专长表现出来，也懂得享受生活","伤官":"创新改革——敢于改变、尝试新做法","正官":"管理执行——按规矩做事、承担责任，利升职","七杀":"开创行动——主动出击、开创新局面","正财":"理财管理——稳定赚钱、好好管钱","偏财":"企划商机——留意商机与投资机会","正印":"进修学习——读书、考证照、充实自己","偏印":"研究专业——钻研专业、学一门独特技能"},"LUCK_GOD_BAD_ZH":{"比肩":"破财、遇到小人","劫财":"破财、桃花纠纷","食神":"沉迷享乐、提不起劲","伤官":"官非、口舌是非","正官":"压力大、小是非","七杀":"官非、意外","正财":"破财、损名声","偏财":"沉迷酒色、破大财","正印":"损名声、心情忧郁","偏印":"心情忧郁、变得孤僻"},"HEALTH_PLAIN_NAME_ZH":{"印攻":"能量过盛","泄身":"体力透支","凶运":"运势偏弱","摇动":"变动大","纳音":"流年不利","破格":"助力被破","太岁":"犯太岁","官攻":"压力大","杀攻":"冲击大","忌攻":"逆势之年"},"BLOOD_PLAIN_NAME_ZH":{"三刑":"碰撞手术","自刑":"自己受伤","七杀":"冲击意外","羊刃":"刀伤急躁","飞刃":"意外见血","血刃":"小伤见血"},"FAMILY_KIND_PLAIN_ZH":{"合":"互相牵绊较多（可能更亲近、合作，也可能被拖累）","冲":"容易有变动、分隔两地或争执","刑":"容易有摩擦、口角或纠纷","害":"容易暗中不和、互相误会","克":"对方较辛苦、压力大，要多关心"},"AREA_OF_POS_ZH":{"年":"社会、朋友","月":"事业、工作","日":"自己、配偶","时":"子女、下属、投资"},"AREA_KIND_PLAIN_ZH":{"合":"有牵连、合作或牵绊","冲":"有变动","刑":"有摩擦","害":"暗中不顺","克":"受压","暗合":"私下的往来"},"SHENSHA_YEAR_TONE":{"天乙贵人":"吉","文昌":"吉","禄神":"吉","学堂":"吉","金舆":"吉","将星":"吉","金匮":"吉","红鸾":"吉","天喜":"吉","太极贵人":"吉","学士":"吉","龙德":"吉","日血刃":"凶","丧门":"凶","羊刃":"凶","飞刃":"凶","流霞":"凶","劫煞":"凶","亡神":"凶","孤辰":"凶","寡宿":"凶","勾绞":"凶","年血刃":"凶","隔角":"凶","元辰":"凶","红艳":"中","华盖":"中","驿马":"中","日桃花":"中","年桃花":"中"},"YEAR_SHENSHA_PLAIN_ZH":{"天乙贵人":"天乙贵人：这年容易遇到贵人相助，遇到难题较易逢凶化吉。","文昌":"文昌：利读书、考试、写作与需要动脑的工作。","禄神":"禄神：工作与收入较稳定，衣食无忧。","学堂":"学堂：适合进修、学新东西，学习效果好。","金舆":"金舆：生活较舒适，有福气，也利感情与家庭。","将星":"将星：有表现、带领别人的机会，容易被看重。","金匮":"金匮：利理财、管钱，财务上较有收获。","红鸾":"红鸾：感情运旺，单身者容易有恋情，有伴者利婚事。","天喜":"天喜：容易有值得庆祝的喜事。","太极贵人":"太极贵人：有贵人与好运，利学术、研究与灵感。","羊刃":"羊刃：脾气较急、冲动，要注意刀伤、手术与意外。","飞刃":"飞刃：要注意意外、见血与破财，出入小心。","流霞":"流霞：注意口角、交通与血光；女性留意孕产安全。","劫煞":"劫煞：容易有是非或破财，钱财与人事都要谨慎。","亡神":"亡神：心事较多、容易想太多，处事要光明坦白。","孤辰":"孤辰：这年较容易感到孤单，多与家人朋友互动。","寡宿":"寡宿：这年较容易感到孤单，感情要多沟通。","勾绞":"勾绞：容易被是非、口舌或合约纠纷牵连，签约要小心。","年血刃":"血刃：容易有小伤、开刀或见血，注意安全。","隔角":"隔角：注意官非、纠纷，凡事守法守规矩。","元辰":"元辰：这年心情或运势容易起伏、不顺心，宜低调稳守。","学士":"学士：利读书、进修与考试，学习有成。","龙德":"龙德：这年凡事较平顺，遇到难题也较易逢凶化吉。","日血刃":"血刃：容易有小伤、开刀或见血，注意安全。","丧门":"丧门：尽量少去丧事、探病场合；凡事较易不顺或损财，宜谨慎。","红艳":"红艳：人缘与魅力提升，异性缘好，但感情上要守分寸。","华盖":"华盖：思考深入，适合进修、研究或艺术，但较容易感到孤单。","驿马":"驿马：这年多奔波、出差或搬迁，有变动也有机会。","日桃花":"桃花：人缘好、异性缘旺，社交机会多。","年桃花":"桃花：人缘好、异性缘旺，社交机会多。"},"YEAR_HEALTH_PLAIN_ZH":{"印攻":"你本身能量已经很足，这年又再「加料」，就像吃太饱一样，身体容易负荷过重。少熬夜、别过劳，多运动帮身体「消化」。","泄身":"你本身能量偏弱，这年又要大量付出，就像手机一直耗电，体力精神容易透支。记得多休息、量力而为。","凶运":"这几年的大环境（大运）和这一年本身都对你不太有利，像逆风骑车。健康要多照顾，重大决定宜保守。","摇动":"这年对你八字的各方面都有冲击，生活变动较多，心情与身体容易不稳，尽量保持作息规律。","纳音":"这年的整体气场和你不太合拍，身体容易小毛病多，要多留意健康。","破格":"平时最能帮你的那股力量，这年被打击、变弱了，助力少了，身体也较容易出状况。","太岁":"这年犯太岁，俗称「太岁当头」，健康与运势都容易起伏，凡事多留意、低调一点。","官攻":"这年工作、责任或规矩带来的压力较大，容易累，要懂得放松，照顾好身体。","杀攻":"这年外来的压力和冲击比较猛烈，容易累也容易出意外，健康与安全都要多注意。","忌攻":"你的命格走的是一个很鲜明的方向，这年来的力量刚好和它相反，像逆水行舟，身体和运势都容易失衡。凡事稳一点，照顾好健康。"},"YEAR_BLOOD_PLAIN_ZH":{"三刑":"这年容易有碰撞、跌伤或需要动手术之类的事，开车、运动、做粗重工作要小心。","自刑":"这年容易自己不小心弄伤自己，例如切到手、扭伤，做事放慢一点。","七杀":"这年冲击力较大，容易有突发的意外，出门、开车、运动都要多注意安全。","羊刃":"这年脾气较急、容易冲动，要注意刀伤、手术与意外，遇事先冷静。","飞刃":"这年容易有意外见血或破财，出入、驾驶要多小心。","血刃":"这年容易有小伤、见血之事，例如小割伤或小手术，注意安全即可。"},"TAI_SUI_PILLAR_NOTE_ZH":{"年":"容易与长上、上司起冲突，意见不合或不懂得忍让，同时需注意身体状况。","月":"心性会产生变化，想动、会主动做改变，以前不敢做的今年敢做；和平辈、兄弟之间易有冲突。","日":"未婚：会有人追（红鸾星动），配偶较易出现，内心也想创业。已婚：夫妻易起冲突、吵架或婚变。","时":"事业会有大的起伏（有人争取职位），和部属较易不合；和小孩较有冲突，但事业行动力佳。"},"RELATION_PLAIN_EXPLANATION_ZH":{"天干合":"两者互相吸引、合作愉快，容易一拍即合","天干遥合":"两者隔着一柱遥遥相合，有好感、有牵连，但距离远、不会合化，力量较弱","地支遥合":"两者隔着一柱遥遥相合，有好感、有牵连，但距离远、不会合化，力量较弱","地支六合":"两者互相扶持、关系和谐，是加分的组合","地支三合(半合)":"两者有一定的助力和默契，但不如六合那样完整","地支拱合":"两者有相合的意愿，但缺少居中的子午卯酉，属潜在、较弱的合，助力有限","地支暗合":"两者私下暗中相合，表面看不出来，多是暗地里的默契或往来","地支六冲":"两者容易起冲突、意见不合，或带来变动与不安","地支六害":"两者暗地里互相牵制、猜忌，容易有说不清的摩擦","地支六破":"两者容易让原本的计划或关系被打破、生变","地支三刑":"两者容易有纠纷、口角甚至官非，是比较耗损的组合","地支自刑":"容易自己为难自己，遇事优柔寡断、进退两难","地支子卯刑":"容易因言语不得体或不懂分寸而起摩擦"},"WHO_PLAIN_ZH":{"年干":"外面的社会、大环境","年支":"你的朋友和祖辈","月干":"你工作的公司、平台","月支":"你的同事、父母和兄弟姊妹","日干":"你自己","日支":"你的另一半（和你的内心）","时干":"你的下属和晚辈","时支":"你的子女和下属"},"VOID_PLAIN_ZH":"容易钱财留不住、运势不太顺、情绪起伏、得不到别人帮忙、常忘东忘西、容易做错决定","WUXING_RELATION_EXPLANATION_ZH":{"生":"一方滋养、助长另一方，带来支持与助力","克":"一方牵制、约束另一方，带来压力与磨合","比":"五行相同，能量相近，容易同气相求"},"ELEMENT_ADVICE_ZH":{"木":{"color":"绿色为主，也可用青色、碧绿色（室内装璜、穿衣、车子）","direction":"东方（住朝东、睡房在东方、睡房东方有窗、办公桌朝东）","numbers":"3 与 8","time":"上午三点至七点","season":"春天、清风徐来的天气；卯月、寅月、兔年、虎年","home":"木床有利健康","health":"神经系统、肝、胆","sport":"高尔夫球、公园散步、徒步树林等户外运动","work":"和木有关的工作"},"火":{"color":"红色为主，也可用紫色、赤色（室内装璜、穿衣、车子）","direction":"南方（住朝南、睡房在南方、睡房南方有窗、办公桌朝南）","numbers":"2 与 7","time":"上午九点至下午一点","season":"夏天、热天气；午月、巳月、马年、蛇年","home":"木床有利健康","health":"心脏系统、血液循环、眼睛","sport":"篮球、网球、排球、骑单车等户外运动","work":"和火有关的工作"},"土":{"color":"棕黄色为主，也可用黄色、棕色、咖啡色（室内装璜、穿衣、车子；带古玉很不错）","direction":"中间（睡房在房子中间、办公桌靠房子中间）","numbers":"0 与 5","time":"上午与下午二点、八点左右","season":"四季交接之时段；丑、辰、未、戌月，牛、龙、羊、狗年","home":"起居环境和气候不要太干或太湿","health":"消化系统、脾、肌肉","sport":"园艺、露营、走路；下棋或参加宗教活动","work":"和土有关的工作"},"金":{"color":"白色为主，也可用粉色（室内装璜、穿衣、车子）","direction":"西方（住朝西、睡房在西方、睡房西方有窗、办公桌朝西）","numbers":"4 与 9","time":"下午三点至七点","season":"秋天；申月、酉月、猴年、鸡年","home":"金属床有利健康","health":"呼吸系统、肺、肠","sport":"武术、击搏、兵器运动、健身房","work":"和金有关的工作"},"水":{"color":"黑色为主，也可用蓝色、玄色（深黑）（室内装璜、穿衣、车子；带珠宝也不错）","direction":"北方（住朝北、睡房在北方、睡房北方有窗、办公桌朝北）","numbers":"1 与 6","time":"晚上九点至上午一点","season":"冬天、冷天气；亥月、子月、猪年、鼠年","home":"金属床或水床有利健康","health":"肾脏系统","sport":"游泳、潜水、滑雪、钓鱼、溜冰","work":"和水有关的工作"}},"ELEMENT_INDUSTRIES_ZH":{"木":"农业、商品、教育、文化活动、时尚、木工艺品、家具、木材、房地产开发","火":"能源、石油和天然气、资讯科技与电讯、餐饮和招待、创业（Startups）、娱乐、媒体、医药、航空","土":"房地产、保险、托管服务、建筑、采矿、土地测量、耐用品、古董、建筑材料、信托基金","金":"汽车和制造业、法律、军工、金融、银行、首饰、硬件、金匠、西药、机械","水":"旅游、食品与饮料、快速消费品、物流运输、策略顾问、水上运动、新闻"},"ELEMENT_BORROW_ZH":{"木":["穿绿色、青色衣服，用绿色的钱包、手机壳、车子","家里用绿色系装潢，睡木床","睡房、办公桌放在东方或朝东","选用含 3、8 的号码（电话、车牌、门牌）"],"火":["穿红色、紫色衣服，用红色系的钱包、手机壳、车子","家里用红、紫色系装潢，睡木床","睡房、办公桌放在南方或朝南","选用含 2、7 的号码（电话、车牌、门牌）"],"土":["穿黄色、棕色、咖啡色衣服，用同色系的钱包、车子；可戴古玉","家里用黄、棕色系装潢，环境不要太干或太湿","睡房、办公桌靠房子中间","选用含 0、5 的号码（电话、车牌、门牌）"],"金":["穿白色、粉色衣服，用白色系的钱包、手机壳、车子","家里用白色系装潢，睡金属床","睡房、办公桌放在西方或朝西","选用含 4、9 的号码（电话、车牌、门牌）"],"水":["穿黑色、蓝色衣服，用黑、蓝色系的钱包、手机壳、车子；可戴珠宝","家里用黑、蓝色系装潢，睡金属床或水床","睡房、办公桌放在北方或朝北","选用含 1、6 的号码（电话、车牌、门牌）"]},"ELEMENT_COLOR_SHORT_ZH":{"木":"绿、青色","火":"红、紫色","土":"黄、棕、咖啡色","金":"白、粉色","水":"黑、蓝色"},"ELEMENT_DIRECTION_SHORT_ZH":{"木":"东","火":"南","土":"中","金":"西","水":"北"},"GRID_MARK_PLAIN_ZH":{"thin":{"label":"要留意","text":"这年有几项不利的因素同时出现，身体和精神比较容易累。作息规律、别过劳，就能平稳度过。"},"thick":{"label":"要特别小心","text":"这年本身不利，加上这十年的大运也不顺，压力会叠加。体检和休息都要做足，重大决定宜保守。"},"cross":{"label":"最需要保重","text":"这年犯太岁、气场不合、外来压力几样同时到齐，是一生中最需要保重的年份之一。提早安排体检，出入注意安全，凡事低调稳阵。"}},"LABEL_PLAIN":{"生气":"财运、事业、贵人","延年":"人缘、感情、家庭和睦","天医":"健康、休养","伏位":"平稳、自信","祸害":"口舌、拖延、小病","六煞":"情绪、人际纠纷","五鬼":"脾气、破财、小人是非","绝命":"健康、破财、意外"},"LABEL_USE":{"生气":"床头、书桌、办公桌朝这里","延年":"夫妻睡房、谈感情和家事放这里","天医":"休息、养病的房间放这里","伏位":"读书、静心可以用这里"},"STAR_SHORT":{"1":"贵人","2":"病符","3":"是非","4":"文昌","5":"最凶","6":"事业","7":"破财","8":"财运","9":"喜庆"},"STAR_PLAIN":{"1":"贵人、名声","2":"病符，注意健康","3":"是非口舌","4":"文昌、读书","5":"五黄，最凶，容易有意外","6":"事业、权力","7":"破财、防盗","8":"财运","9":"喜庆、当旺（九运最旺）"},"DIR":{"坎":"北","艮":"东北","震":"东","巽":"东南","离":"南","坤":"西南","兑":"西","干":"西北"}};
+const D = DATA;
+const EL = { 甲:"木",乙:"木",丙:"火",丁:"火",戊:"土",己:"土",庚:"金",辛:"金",壬:"水",癸:"水",
+  子:"水",丑:"土",寅:"木",卯:"木",辰:"土",巳:"火",午:"火",未:"土",申:"金",酉:"金",戌:"土",亥:"水" };
+const c = (ch) => `<span class="el-${EL[ch] || ""}">${ch}</span>`;
+const gz = (s) => [...s].map(c).join("");
+const P = Object.fromEntries(D.pillars.map((p) => [p.pos, p]));
+const dm = P["日"].stem, dmEl = EL[dm];
+const CTRL = { 木:"土", 火:"金", 土:"水", 金:"木", 水:"火" };
+const GEN = { 木:"火", 火:"土", 土:"金", 金:"水", 水:"木" };
+const caiEl = CTRL[dmEl];
+const LU = { 甲:"寅",乙:"卯",丙:"巳",丁:"午",戊:"巳",己:"午",庚:"申",辛:"酉",壬:"亥",癸:"子" };
+const MOUNTAINS = ["子","癸","丑","艮","寅","甲","卯","乙","辰","巽","巳","丙","午","丁","未","坤","申","庚","酉","辛","戌","乾","亥","壬"];
+const caiMts = MOUNTAINS.filter((m) => EL[m] === caiEl);
+const luMt = LU[dm];
+const ageNow = D.year - D.gzBirthYear + 1;
+const curLuck = [...D.luck].reverse().find((l) => l.startYear <= D.year);
+const useful = [...new Set([...(D.dms.usefulElementsByStem || []), ...(D.dms.usefulElementsByBranch || [])])];
+const sp = D.dms.specialPattern;
+const strengthPlain = sp ? sp.short.replace(/（.*/, "") + "（" + (sp.family === "专旺格" || /从强/.test(sp.short) ? "自身力量非常集中" : "顺势发挥") + "）" : (D.dms.category === "身强" ? "身强（自身力量足）" : "身弱（需要帮扶）");
+const ORDER = ["时", "日", "月", "年"];
+const SEP = "、";
+
+const pages = [];
+const toc = [];
+let pageNo = 0;
+const page = (body, opts = {}) => { pageNo++; if (opts.toc) toc.push([opts.toc, pageNo]);
+  pages.push(`<section class="page ${opts.cls || ""}">${opts.bare ? "" : `<div class="hd"><b>诸葛测 · 八字报告</b><span>${D.label} · ${D.male ? "男" : "女"} · ${D.year} 流年版</span></div>`}${body}${opts.bare ? "" : `<div class="ft"><span>仅供参考，不能替代专业意见</span><span>${pageNo}</span></div>`}</section>`); };
+const note = (t) => `<div class="pv-note">版面说明：${t}</div>`;
+const aiBox = (arr) => `<div class="ai">${(arr || []).map(([h, t]) => h === "一句话总结" ? `<div class="ai1"><b>一句话总结：</b>${t}</div>` : `<h4>${h}</h4>${t.split("\n").map((x) => `<p>${x}</p>`).join("")}`).join("")}<div class="aif">以上由 AI 根据已算出的结果改写成白话，仅供参考；结论以上面的计算为准。</div></div>`;
+const ADV = M.ELEMENT_ADVICE_ZH, INDU = M.ELEMENT_INDUSTRIES_ZH, CSH = M.ELEMENT_COLOR_SHORT_ZH, DSH = M.ELEMENT_DIRECTION_SHORT_ZH;
+
+
+/* ---------- shared plain-language helpers (same wording as the portal) ---------- */
+const WHO = (pos, lv) => M.WHO_PLAIN_ZH[pos + lv] || pos + lv;
+function plainFamily(liuQin) {
+  const by = new Map();
+  for (const item of liuQin) { const [who, ...kinds] = item.split("被"); const k = kinds.join("、"); by.set(k, [...(by.get(k) || []), who]); }
+  return [...by.entries()].map(([k, whos]) => ({ who: whos.join(SEP), text: k.split("、").map((x) => M.FAMILY_KIND_PLAIN_ZH[x] || x).join("；") }));
+}
+function plainAreas(relations) {
+  const by = new Map();
+  for (const r of relations) { const pos = r[0]; const kind = r.includes("暗合") ? "暗合" : r.slice(r.indexOf("被") + 1);
+    const area = M.AREA_OF_POS_ZH[pos], t = M.AREA_KIND_PLAIN_ZH[kind]; if (!area || !t) continue;
+    const l = by.get(area) || []; if (!l.includes(t)) l.push(t); by.set(area, l); }
+  return [...by.entries()].map(([area, t]) => ({ area, text: t.join(SEP) }));
+}
+const famRows = (lq) => { const f = plainFamily(lq); return f.length ? f.map((x) => `<div><b>${x.who}</b>：${x.text}</div>`).join("") : "家人关系没有特别的变动提醒。"; };
+const areaRows = (rel) => plainAreas(rel).map((x) => `<div><b>${x.area}</b>：${x.text}</div>`).join("");
+
+/* 1 cover */
+page(`<div class="inner">
+  <div class="brand">诸葛测</div>
+  <div class="t1 serif">八字<br><span>报告</span></div>
+  <div class="who"><b>${D.label}</b>
+    ${D.male ? "男" : "女"} · 公历 ${D.solar.replace("T", " ").slice(0, 16)} · 农历 ${D.lunar} · 属${D.zodiac}<br>
+    流年：${D.year} ${D.yearGz} · 今年 ${ageNow} 岁（虚岁）</div>
+  <div class="pillars">${["年","月","日","时"].map((k) => `<div><small>${k}柱</small>${c(P[k].stem)}<br>${c(P[k].branch)}</div>`).join("")}</div>
+  <div class="foot">报告编号 ZGC-${D.year}-0001 · 生成于 2026-12-29<br>本报告根据出生时间计算，内容仅供参考与自我了解，不构成投资、医疗或法律建议。</div>
+</div>`, { cls: "cover", bare: true });
+
+/* 2 contents (filled in at the end) */
+page(`<div class="kicker">CONTENTS</div><h1 class="title">目录</h1>
+<p class="lead">这份报告先告诉你「你是怎样的人」，再讲「你怎样赚钱、在哪里聚财」，然后是十年一换的大运、每一年的提醒和今年的方位，最后有一页 AI 白话总结。看不懂的词可以忽略，每一页都有白话解释。</p>
+<ol class="toc">%%TOC%%</ol>
+<div class="sec">怎样读这份报告</div>
+<div class="grid3">
+  <div class="card"><h3>八字</h3><p>出生的年、月、日、时，各用一个天干和一个地支表示，一共八个字。它是这份报告所有结论的起点。</p></div>
+  <div class="card"><h3>五行</h3><p>木、火、土、金、水五种能量。报告会看你的八字里哪种多、哪种少，多少决定了你的性格和需要补什么。</p></div>
+  <div class="card"><h3>对你有帮助的五行</h3><p>能让你的八字更平衡的五行。颜色、方位、行业建议都从这里来。</p></div>
+</div>
+${note("原报告用了 7 页做通用教学。这里压缩成 1 页白话说明。目录由程序按实际页数自动生成。")}`);
+
+/* 3 detailed chart */
+const HEAD = { 时: ["子女・晚辈・资产", "61–80岁・晚年运"], 日: ["自己・配偶", "41–60岁・中年运"], 月: ["父母・兄弟・事业", "21–40岁・青年运"], 年: ["祖辈・家族根基", "1–20岁・少年运"] };
+const SIDE = { 时: ["下属", "子女<br>下属"], 日: ["自己", "配偶"], 月: ["公司", "同事<br>父母<br>兄弟"], 年: ["社会", "朋友<br>祖辈"] };
+const STAGE_NOTE = { 时: "看事业・健康", 日: "看日主强弱", 月: "看月令", 年: "看健康" };
+const helps = (ch) => EL[ch] === dmEl || GEN[EL[ch]] === dmEl;
+const wxRel = (l, r) => { const a = EL[l], b = EL[r]; if (a === b) return { t: "比", d: "" }; if (GEN[a] === b) return { t: "生", d: "r" }; if (CTRL[a] === b) return { t: "克", d: "r" }; if (GEN[b] === a) return { t: "生", d: "l" }; return { t: "克", d: "l" }; };
+const REL_SHORT = (t) => { const s = t.replace(/^天干|^地支/, ""); return ({ 合: "合", 遥合: "遥合", 六合: "合", "三合(半合)": "半合", 拱合: "拱", 暗合: "暗合", 六冲: "冲", 六害: "害", 六破: "破", 三刑: "刑", 自刑: "刑", 子卯刑: "刑" })[s] || s; };
+const REL_CLS = (t) => /合/.test(t) ? "he" : /刑/.test(t) ? "xing" : "bad";
+const badge = (txt, cls) => `<span class="bdg ${cls}">${txt}</span>`;
+const chOf = (pos, lv) => lv === "干" ? P[pos].stem : P[pos].branch;
+const pairRels = (a, b, lv) => (D.relRaw || []).filter((r) => r.pillars === a + b && (lv === "干") === r.type.startsWith("天干"));
+const gapBadges = (a, b, lv) => { const rs = pairRels(a, b, lv); if (rs.length) return rs.map((r) => badge(REL_SHORT(r.type), REL_CLS(r.type))).join("");
+  const w = wxRel(chOf(a, lv), chOf(b, lv)); return badge((w.d === "l" ? "◁" : "") + w.t + (w.d === "r" ? "▷" : ""), w.t === "生" ? "sheng" : w.t === "克" ? "ke" : "bi"); };
+const chart = (full) => { let h = `<div class="bz${full ? "" : " mini"}">`;
+  ORDER.forEach((k, i) => { const p = P[k], col = i * 2 + 1, day = k === "日";
+    const cell = (row, cls, inner) => `<div class="c ${cls}${day ? " day" : ""}" style="grid-column:${col};grid-row:${row}">${inner}</div>`;
+    h += cell(1, "h", `<b>${k}柱・${day ? "日主" : p.god}</b>${full ? `<span>${HEAD[k][0]}</span><small>${HEAD[k][1]}</small>` : ""}`);
+    const big = (ch) => `${!(day && ch === p.stem) && helps(ch) ? `<i class="bs">帮身</i>` : ""}<span class="ch el-${EL[ch]}">${ch}</span><em class="el-${EL[ch]}">${EL[ch]}</em>`;
+    h += cell(2, "g", big(p.stem) + (full ? `<i class="sd">${SIDE[k][0]}</i>` : ""));
+    h += cell(3, "g" + (full ? "" : " last"), big(p.branch) + (full ? `<i class="sd">${SIDE[k][1]}</i>` : ""));
+    if (full) {
+      h += cell(4, "r", `<div class="hid">${p.hidden.map((x) => `<span>${c(x.s)}<small>${x.g}</small></span>`).join("")}</div>`);
+      h += cell(5, "r", `<span class="chip" style="margin:0">${p.stage}</span><small style="color:var(--muted);margin-top:.6mm">${STAGE_NOTE[k]}</small>`);
+      h += cell(6, "r last", `<div style="line-height:1.2">${p.shensha.map((s) => `<span class="mk${(M.SHENSHA_YEAR_TONE[s] || (s === "禄神" ? "吉" : "")) === "吉" ? " g" : ""}">${s}</span>`).join("")}</div>`);
+    } });
+  for (let i = 0; i < 3; i++) { const a = ORDER[i], b = ORDER[i + 1], col = i * 2 + 2;
+    h += `<div class="gap" style="grid-column:${col};grid-row:2">${gapBadges(a, b, "干")}</div><div class="gap" style="grid-column:${col};grid-row:3">${gapBadges(a, b, "支")}</div>`; }
+  if (full) h += `<div class="side" style="grid-column:8;grid-row:2">表现性格</div><div class="side" style="grid-column:8;grid-row:3">内在性格</div>`;
+  return h + "</div>"; };
+page(`<div class="kicker">CHART</div><h1 class="title">命盘总览</h1>
+<p class="lead">从右到左是年、月、日、时四柱。上面一行（天干）是你表现出来的样子，下面一行（地支）是你内在的性格。柱与柱之间的小标签，是两个字之间的关系，下一页用白话解释。</p>
+${chart(true)}
+<div class="kv" style="margin-top:4mm">
+  <div><span>日主</span>${c(dm)}${dmEl}</div><div><span>命宫</span>${gz(D.extras.mingGong)}</div><div><span>胎元</span>${gz(D.extras.taiYuan)}</div><div><span>胎息</span>${gz(D.extras.taiXi)}</div>
+  <div><span>年空亡</span>${D.yearVoid.join("")}</div><div><span>日空亡</span>${D.dayVoid.join("")}</div><div><span>命卦</span>${D.personYear.guaName}</div><div><span>调候</span>${(D.dms.tiyao && D.dms.tiyao.stems || []).join("")}</div>
+</div>
+<div class="card" style="margin-top:3mm"><h3>一句话看你</h3>
+  <p style="margin:0">你的日主是 <b>${c(dm)}${dmEl}</b>，${strengthPlain}。对你最有帮助的五行是 ${useful.map((e) => `<b class="el-${e}">${e}</b>`).join("、")}。命格是 <b>${D.pattern.name}</b>。</p>
+  <div class="terms">${D.dms.category}；日主分数 ${D.dms.score} 分；${sp ? sp.name + "，" : ""}天干用神 ${(D.dms.usefulElementsByStem || []).join("")}，地支用神 ${(D.dms.usefulElementsByBranch || []).join("")}；命格取法：${D.pattern.method}</div>
+</div>
+${note("与 portal「八字全解」同一画法：帮身标签、每个位置代表谁、柱间合/生/破/刑/害标签、藏干十神、十二长生、神煞（绿 = 吉星）。")}`, { toc: "命盘总览" });
+
+/* 4 relations */
+const good = [], watch = [];
+for (const r of D.relRaw || []) { const [a, b] = [...r.pillars]; const lv = r.type.startsWith("天干") ? "干" : "支";
+  (/合/.test(r.type) ? good : watch).push({ b: badge(REL_SHORT(r.type), REL_CLS(r.type)), dist: r.distance,
+    head: `<b>${WHO(a, lv)}</b> 与 <b>${WHO(b, lv)}</b> 之间`, text: M.RELATION_PLAIN_EXPLANATION_ZH[r.type] + (r.distance > 1 && !/遥合/.test(r.type) ? "（两个位置隔得远，影响较轻）" : ""),
+    term: `${a}${lv}${chOf(a, lv)} × ${b}${lv}${chOf(b, lv)}：${r.detail}` }); }
+for (let i = 0; i < 3; i++) for (const lv of ["干", "支"]) { const a = ORDER[i], b = ORDER[i + 1]; if (pairRels(a, b, lv).length) continue;
+  const w = wxRel(chOf(a, lv), chOf(b, lv)); const [g, t] = w.d === "l" ? [b, a] : [a, b];
+  const item = { b: badge((w.d === "l" ? "◁" : "") + w.t + (w.d === "r" ? "▷" : ""), w.t === "生" ? "sheng" : w.t === "克" ? "ke" : "bi"), dist: 1,
+    head: w.t === "比" ? `<b>${WHO(a, lv)}</b> 与 <b>${WHO(b, lv)}</b> 之间` : w.t === "生" ? `<b>${WHO(g, lv)}</b> 支持 <b>${WHO(t, lv)}</b>` : `<b>${WHO(g, lv)}</b> 管着 <b>${WHO(t, lv)}</b>`,
+    text: M.WUXING_RELATION_EXPLANATION_ZH[w.t], term: `${g}${lv}${chOf(g, lv)}${EL[chOf(g, lv)]}${w.t}${t}${lv}${chOf(t, lv)}${EL[chOf(t, lv)]}` };
+  (w.t === "克" ? watch : good).push(item); }
+const groupsTxt = (D.groups || []).map((g) => ({ b: badge(g.type.replace("局", ""), "he"), head: g.positions.map((p) => `<b>${WHO(p, "支")}</b>`).join("、"),
+  text: `这几个位置连成一组「${g.element}局」，${g.element}的力量明显变强。${useful.includes(g.element) ? `${g.element}正是对你有帮助的五行，是加分。` : `${g.element}不是对你最有帮助的五行，要靠用神来平衡。`}`, term: g.detail }));
+const relList = (arr) => arr.length ? `<div class="rl2">${arr.sort((x, y) => x.dist - y.dist).map((x) => `<div class="b">${x.b}</div><div>${x.head}：${x.text.replace(/。$/, "")}。 <span class="terms il">${x.term}</span></div>`).join("")}</div>` : `<p style="color:var(--muted)">没有。</p>`;
+page(`<div class="kicker">RELATIONSHIPS</div><h1 class="title">四柱之间的关系</h1>
+<p class="lead">八字里每个位置都代表你生命中的某些人（见页底小表）。两个字之间「合」就是互相吸引、合作；「生」是支持；「冲、刑、害、破」是摩擦和变动。上一页命盘里柱与柱之间的小标签，就是下面这些关系。</p>
+<div class="sec">互相帮助的组合</div>${relList([...good])}
+${groupsTxt.length ? `<div class="sec">连成一片的力量</div>${relList(groupsTxt.map((x) => ({ ...x, dist: 1 })))}` : ""}
+<div class="sec">要多留意的组合</div>${relList([...watch])}
+<div class="well" style="margin-top:auto;font-size:8.5pt;line-height:1.7"><b>每个位置代表谁：</b>${["年干","年支","月干","月支","日干","日支","时干","时支"].map((k) => `${k} = ${M.WHO_PLAIN_ZH[k]}`).join("；")}</div>
+${note("文字沿用 portal 八字全解里点标签时出现的白话（RELATION_PLAIN_EXPLANATION、WHO_PLAIN），保证报告和网页说法一致。")}`, { toc: "四柱之间的关系" });
+
+/* 5 wuxing */
+const maxW = Math.max(...D.wuxing.map((w) => w.score));
+const maxG = Math.max(...D.tenGods.map((t) => t[1])) || 1;
+page(`<div class="kicker">FIVE ELEMENTS</div><h1 class="title">五行与日主强弱</h1>
+<p class="lead">八个字里每种五行占多少分（共 8 分）。分数越高，那种能量在你身上越明显。</p>
+<div class="grid2">
+  <div class="card"><h3>五行分配</h3><div class="bars">${["木","火","土","金","水"].map((e) => { const w = D.wuxing.find((x) => x.element === e) || { score: 0, percent: 0 }; return `<div class="row"><b class="el-${e}">${e}</b><div class="track"><div class="fill bg-${e}" style="width:${w.score / maxW * 100}%"></div></div><span>${w.score}</span></div>`; }).join("")}</div>
+    <div class="well" style="margin-top:3mm;display:flex;align-items:center;gap:4mm"><span class="big el-${dmEl}">${D.dms.score}</span><span style="font-size:9.5pt">日主分数（满分 8）<br><b>${strengthPlain}</b></span></div>
+    <div class="terms">日主分数 = 日主五行 + 印星五行（含官杀生印加分）；4 分以上身强，6.5 以上从强。</div>
+  </div>
+  <div class="card"><h3>十神分数</h3><div class="bars">${D.tenGods.map(([g, s]) => `<div class="row"><span>${g}</span><div class="track"><div class="fill" style="width:${s / maxG * 100}%"></div></div><span>${s}</span></div>`).join("")}</div>
+    <p style="font-size:9pt;color:var(--muted);margin-top:2mm">分数最高的三项，就是「金钱观与创富方式」那一页的主角。</p></div>
+</div>
+`, { toc: "五行与日主强弱" });
+const ysT = D.dms.usefulElementsByStem || [], ybT = D.dms.usefulElementsByBranch || [];
+const avoidEls = sp ? sp.avoidElements : ["木", "火", "土", "金", "水"].filter((e) => !useful.includes(e));
+const advCard = (e) => `<div class="card" style="border-color:#b9d1c0;background:#f4f8f5;padding:3mm 4mm"><h3 class="ok">宜・喜${e}</h3><ul class="adv">
+  <li>颜色：${ADV[e].color}</li><li>方位：${ADV[e].direction}</li><li>幸运数字：${ADV[e].numbers}；吉时：${ADV[e].time}</li><li>较走运：${ADV[e].season}</li>
+  <li>居家：${ADV[e].home}</li><li>运动：${ADV[e].sport}</li><li>适合行业：${INDU[e]}</li><li>健康多注意：${ADV[e].health}</li></ul></div>`;
+page(`<div class="kicker">FAVORABLE ELEMENTS</div><h1 class="title">对你有帮助的五行</h1>
+<p class="lead">${ysT.join() === ybT.join() ? "天干、地支用神" : "用神"}：<b>${useful.join("＞")}</b>。这些是对你有帮助的五行，日常多用它们的颜色、方位、数字等，可以借外力补运。</p>
+${useful.length > 1 ? `<p><b style="color:var(--gold)">首选：${useful[0]}。</b>${sp ? `你的八字力量集中在一边，要顺着整盘最强的力量走，所以次序是${useful.join("＞")}。` : `次序按你出生的季节排出先后，越前面越优先。`}</p>` : ""}
+<div class="grid2" style="gap:3mm">${useful.map(advCard).join("")}</div>
+${avoidEls.length ? `<div class="card" style="margin-top:3mm;border-color:#e7c1b9;background:#fbf1ee;padding:3mm 4mm"><h3 class="ng">少用・对你帮助不大的五行（${avoidEls.join("、")}）</h3><ul class="adv">
+  <li>颜色：避免大面积使用${avoidEls.map((e) => CSH[e]).join("、")}（装潢、衣着、车子）</li><li>方位：睡房、办公桌朝向尽量不选${avoidEls.map((e) => DSH[e]).join("、")}方</li></ul></div>` : ""}
+<div class="terms">用神依讲义 p.49；排序依喜用提要 pp.76-80${sp ? "（从格依日主分数）" : ""}；建议依 pp.82-84；行业依 pp.147-148。</div>
+${note("与 portal 八字全解「用神」说明同一内容（宜・喜X 卡片 + 少用）。")}`, { toc: "对你有帮助的五行" });
+
+
+/* 6 personality */
+const PORDER = ["执行型", "经营型", "创作型", "智慧型", "管理型"];
+const PPLAIN = { 执行型: "行动派：独立、果断，说做就做。", 经营型: "看得见机会和生意：爱交朋友、有竞争心，懂得让钱流动起来。", 创作型: "有创意、会表达：点子多、有手艺，也懂得把它展现出来。",
+  智慧型: "爱思考、有学问：重学习，有见解，有专业知识。", 管理型: "有条理、负责任：能稳稳地管好人、规矩和钱。" };
+const PWORK = { 执行型: "适合要冲、要拍板、要自己扛结果的工作。", 经营型: "适合销售、生意、谈判和需要人脉的工作。", 创作型: "适合设计、内容、技术手艺和需要表现的工作。",
+  智慧型: "适合研究、教学、顾问和需要专业的工作。", 管理型: "适合管理团队、财务、制度和需要稳定的工作。" };
+const pers = PORDER.map((t) => (D.personality || []).find((x) => x.type === t) || { type: t, score: 0, gods: [] });
+const ptop = [...pers].sort((a, b) => b.score - a.score).slice(0, 2);
+const S = Math.max(3, Math.ceil(Math.max(...pers.map((x) => x.score))));
+const pt = (i, v) => { const a = (-90 + i * 72) * Math.PI / 180, r = 34 * v / S; return [50 + r * Math.cos(a), 52 + r * Math.sin(a)]; };
+const radar = `<svg class="radar" viewBox="0 0 100 100" style="width:88mm;height:88mm">
+  ${[...Array(S)].map((_, k) => `<polygon points="${PORDER.map((_, i) => pt(i, k + 1).join(",")).join(" ")}" fill="none" stroke="#e4dccd" stroke-width=".3" ${k + 1 < S ? 'stroke-dasharray="1 1"' : ""}/>`).join("")}
+  ${PORDER.map((_, i) => `<line x1="50" y1="52" x2="${pt(i, S)[0]}" y2="${pt(i, S)[1]}" stroke="#e4dccd" stroke-width=".3"/>`).join("")}
+  <polygon points="${pers.map((x, i) => pt(i, x.score).join(",")).join(" ")}" fill="rgba(173,138,70,.35)" stroke="#ad8a46" stroke-width=".7"/>
+  ${pers.map((x, i) => `<circle cx="${pt(i, x.score)[0]}" cy="${pt(i, x.score)[1]}" r="${ptop.includes(x) ? 1.6 : 1}" fill="#ad8a46"/>`).join("")}
+  ${pers.map((x, i) => { const [lx, ly] = pt(i, S * 1.28); return `<text x="${lx}" y="${ly}" text-anchor="middle" font-weight="${ptop.includes(x) ? 800 : 500}" fill="${ptop.includes(x) ? "#a6392c" : "#1d1813"}">${x.type}</text><text x="${lx}" y="${ly + 4.4}" text-anchor="middle" fill="#7a6f62">${x.score}</text>`; }).join("")}
+</svg>`;
+page(`<div class="kicker">PERSONALITY TYPES</div><h1 class="title">五行人格</h1>
+<p class="lead">把你八字里的十种性格力量分成五种类型（共 8 分）。分数高的类型，就是你做事最自然、最拿手的方式。你最突出的是 <b style="color:var(--seal)">${ptop.map((x) => `「${x.type}」`).join("和")}</b>。</p>
+<div style="display:grid;grid-template-columns:70mm 1fr;gap:4mm;align-items:center">
+  <div style="text-align:center">${radar.replace("width:88mm;height:88mm", "width:70mm;height:70mm")}</div>
+  <div>${pers.map((x) => `<div style="display:grid;grid-template-columns:15mm 22mm 1fr;gap:2mm;align-items:center;padding:1.2mm 0;border-bottom:.2mm dashed var(--line);font-size:8.6pt;line-height:1.45">
+    <b${ptop.includes(x) ? ' style="color:var(--seal)"' : ""}>${x.type}</b>
+    <div class="bars" style="margin:0"><div class="row" style="grid-template-columns:1fr 7mm;margin:0"><div class="track"><div class="fill" style="width:${x.score / 8 * 100}%"></div></div><span>${x.score}</span></div></div>
+    <div>${PPLAIN[x.type]}<span class="terms il">${x.gods.map((g) => `${g.god} ${g.score}`).join("+")}</span></div></div>`).join("")}</div>
+</div>
+<div style="margin-top:3mm">${aiBox(D.ai && D.ai.personality)}</div>
+<div class="terms">执行型 = 比肩+七杀，经营型 = 劫财+偏财，创作型 = 伤官+食神，智慧型 = 正印+偏印，管理型 = 正财+正官；日干不计，月支 ×2，不论合化。</div>`, { toc: "五行人格" });
+
+
+/* 7 day master */
+const STEM_IMG = { 甲:"参天大树", 乙:"花草藤蔓", 丙:"太阳", 丁:"烛火灯光", 戊:"高山城墙", 己:"田园沃土", 庚:"刀剑矿石", 辛:"珠宝钻石", 壬:"江河大海", 癸:"雨露泉水" };
+const dp = D.dpp || {};
+const celeb = (dp.celebrities || []).map((x) => x.replace(/（.*$/, "").replace(/\s+[A-Za-z].*$/, "")).join("、");
+page(`<div class="kicker">CORE ELEMENT</div><h1 class="title">你的日主：<em>${dm}${dmEl}</em></h1>
+<div style="display:flex;gap:5mm;align-items:stretch">
+  <div style="flex:0 0 40mm;border-radius:3mm;background:linear-gradient(150deg,#efe3c8,#d9c39a);display:grid;place-items:center;text-align:center;padding:3mm 0">
+    <div><div class="big serif el-${dmEl}" style="font-size:52pt">${dm}</div><div style="font-size:10pt;margin-top:1mm">像${STEM_IMG[dm]}</div></div></div>
+  <div style="flex:1;display:flex;flex-direction:column;gap:2.5mm">
+    <div><b style="font-size:13pt;color:var(--gold)">${gz(P["日"].stem + P["日"].branch)} 日柱</b> <span style="font-size:9pt;color:var(--muted)">${dp.specialTitle || ""}</span></div>
+    <div class="grid2" style="gap:3mm;flex:1">
+      <div class="card" style="border-color:#b9d1c0;background:#f4f8f5;padding:3mm"><b class="ok" style="font-size:9pt">正面意象</b><p style="margin:1mm 0 0;font-size:9.5pt;font-weight:700">${dp.positiveImagery || ""}</p></div>
+      <div class="card" style="border-color:#e7c1b9;background:#fbf1ee;padding:3mm"><b class="ng" style="font-size:9pt">负面意象</b><p style="margin:1mm 0 0;font-size:9.5pt;font-weight:700">${dp.negativeImagery || ""}</p></div>
+    </div>
+  </div>
+</div>
+<p style="font-size:9.3pt;line-height:1.7;margin-top:3.5mm">${dp.personality || ""}</p>
+<div class="grid2" style="gap:4mm">
+  <div><b class="ok" style="font-size:9pt">正面特质</b><div style="margin-top:1mm">${(dp.positiveTraits || []).map((t) => `<span class="chip good">${t}</span>`).join("")}</div></div>
+  <div><b class="ng" style="font-size:9pt">负面特质</b><div style="margin-top:1mm">${(dp.negativeTraits || []).map((t) => `<span class="chip bad">${t}</span>`).join("")}</div></div>
+</div>
+<div class="grid2" style="gap:2.5mm 5mm;margin-top:2.5mm;font-size:9.2pt;line-height:1.6">
+  ${[["爱情观", dp.loveOutlook], ["事业观", dp.careerOutlook], ["财务观", dp.financeOutlook], ["健康观", dp.healthOutlook]].map(([k, v]) => `<div style="border-top:.2mm solid var(--line);padding-top:1.5mm"><span style="color:var(--muted);font-size:8.5pt">${k}</span><br><b>${v || "－"}</b></div>`).join("")}
+</div>
+${celeb ? `<p style="font-size:9pt;margin-top:2.5mm;color:var(--muted)">同日柱的名人：<span style="color:var(--ink)">${celeb}</span></p>` : ""}
+<div class="terms">日柱直断：dayPillarProfiles（${dp.ganzhi || ""}）；十天干意象：21天创造财富 讲义 bzday4。</div>
+${note("内容与 portal 八字全解「日柱直断」相同。英文版标题用 Core Element（不用 Day Master）。")}`, { toc: "你的日主" });
+
+
+/* 8 money style */
+const caiStems = ({ 木:["甲","乙"], 火:["丙","丁"], 土:["戊","己"], 金:["庚","辛"], 水:["壬","癸"] })[caiEl];
+const yang = ["甲","丙","戊","庚","壬"].includes(dm);
+const zheng = caiStems.find((s) => ["甲","丙","戊","庚","壬"].includes(s) !== yang);
+const pian = caiStems.find((s) => s !== zheng);
+const en = D.dms.energies || {};
+page(`<div class="kicker">MONEY</div><h1 class="title">你的赚钱模式</h1>
+<div style="display:flex;gap:4mm;align-items:stretch;margin-bottom:4mm">
+  <div class="card" style="flex:1;text-align:center"><div class="big el-${caiEl}">${zheng}</div><b>正财</b><p style="font-size:9pt;margin:1mm 0 0">稳定的收入：薪水、长期生意</p></div>
+  <div class="card" style="flex:1;text-align:center"><div class="big el-${caiEl}">${pian}</div><b>偏财</b><p style="font-size:9pt;margin:1mm 0 0">机会财：投资、副业、奖金</p></div>
+  <div class="card" style="flex:2"><h3>一句话</h3><p>${dm}${dmEl}的财是<b class="el-${caiEl}">${caiEl}</b>（${dmEl}克${caiEl}）。${D.wealth.wealthDna.label}</p></div>
+</div>
+${(() => { const w = en.wealth, g = en.guiJiaKang; if (!w) return "";
+  const el = w.element, ok = useful.includes(el);
+  const intro = w.family === "比劫" ? `你的财富能量是「${el}」——和你同一种五行的力量（朋友、伙伴、同行）。你的八字适合和合作伙伴、朋友、同行一起赚钱，借团队和人脉的力量，而不是一个人硬拼。`
+    : `你的财富能量是「${el}」——就是你的财星。你本身有力量去开拓，自己经营、理财、做生意都适合，把力气用在能赚钱的事上最顺。`;
+  const box = ok ? `<div class="lst g" style="margin:2mm 0"><b class="ok">宜：${el}也是你的用神，可放心借${el}的能量招财</b><div style="margin-top:1mm">怎样「借${el}」：</div><ul>${(M.ELEMENT_BORROW_ZH[el] || []).map((t) => `<li>${t}</li>`).join("")}<li>吉时：${ADV[el].time}，重要的事可安排在这段时间</li></ul><div style="margin-top:1mm">用${el}赚钱：适合行业：${INDU[el]}</div></div>`
+    : `<div class="lst b" style="margin:2mm 0"><b class="ng">注意：${el}不是你的用神</b><ul><li>不宜刻意大量使用${CSH[el]}、${DSH[el]}方来「催财」</li><li>先补用神（${useful.join("、")}），自身底气够了才驾驭得住财</li></ul></div>`;
+  const gp = g ? (g.family === "印星" ? `你的贵家康能量是「${g.element}」——生你、支持你的力量。你的贵人、家庭和健康，主要来自长辈、老师、学习和身边愿意支持你的人：多和他们保持往来、多学习充电，身心和家庭都会更稳。`
+    : `你的贵家康能量是「${g.element}」——你发挥出来的才华和付出。你的贵人、家庭和健康，来自多表达、多分享、多照顾别人：把能力用出去，人缘和身心都会更好。`) : "";
+  return `<div class="card" style="padding:3mm 4mm"><h3>财富能量：<span class="el-${el}">${el}</span></h3><p style="font-size:9.3pt;margin:0">${intro}</p>${box}
+    <p style="font-size:9pt;color:#4b4239;margin:0">你的财星（钱本身）：${D.wealth.wealthDna.wealthElement}。正财是稳定收入、守得住的财；偏财是投资、副业、机会财。财富能量讲「怎样去求财」，财星讲「钱本身」，两者不一定相同。</p>
+    <div class="terms">财富能量＝${w.family}。依用神取向：身强（或从弱）取财星，身弱（或从强）取比劫。</div></div>
+  ${g ? `<div class="card" style="padding:3mm 4mm;margin-top:3mm"><h3>贵家康能量（贵人・家庭・健康）：<span class="el-${g.element}">${g.element}</span></h3><p style="font-size:9.3pt;margin:0">${gp}</p><p style="font-size:9.3pt;margin:1mm 0 0">生活中可以多借${g.element}的能量：${CSH[g.element]}，多往${DSH[g.element]}方。</p>
+    <div class="terms">贵家康＝${g.family}。依用神取向：身强（或从弱）取食伤，身弱（或从强）取印星。</div></div>` : ""}`; })()}
+<div class="terms">财星 = 日主所克；财富能量/贵家康能量依 chartEnergies（老师 2027 报告）。</div>`, { toc: "你的赚钱模式" });
+
+/* 9 cai wei + lu wei */
+const R = 40, cx = 50, cy = 50;
+const compass = (hi, hiColor) => `<svg viewBox="0 0 100 100" style="width:50mm;height:50mm">
+  <circle cx="50" cy="50" r="48" fill="#fff" stroke="#e4dccd" stroke-width=".6"/><circle cx="50" cy="50" r="30" fill="#fbf8f2" stroke="#e4dccd" stroke-width=".4"/>
+  ${MOUNTAINS.map((m, i) => { const a = (i * 15 - 90) * Math.PI / 180, a1 = ((i - .5) * 15 - 90) * Math.PI / 180; const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+    const on = hi.includes(m);
+    return `<line x1="${cx + 30 * Math.cos(a1)}" y1="${cy + 30 * Math.sin(a1)}" x2="${cx + 48 * Math.cos(a1)}" y2="${cy + 48 * Math.sin(a1)}" stroke="#e4dccd" stroke-width=".4"/>
+    ${on ? `<circle cx="${x}" cy="${y}" r="5.2" fill="${hiColor}"/>` : ""}<text x="${x}" y="${y + 2}" font-size="5.4" text-anchor="middle" fill="${on ? "#fff" : "#1d1813"}" font-weight="${on ? 700 : 400}">${m}</text>`; }).join("")}
+  <text x="50" y="27" font-size="4.6" text-anchor="middle" fill="#7a6f62">北</text><text x="50" y="77" font-size="4.6" text-anchor="middle" fill="#7a6f62">南</text>
+  <text x="76" y="51.5" font-size="4.6" text-anchor="middle" fill="#7a6f62">东</text><text x="24" y="51.5" font-size="4.6" text-anchor="middle" fill="#7a6f62">西</text>
+  <circle cx="50" cy="50" r="1.6" fill="#a6392c"/></svg>`;
+page(`<div class="kicker">AT HOME</div><h1 class="title">财位与禄位</h1>
+<p class="lead">两者选一个布置就好，不分身强身弱。找到房子的中心点，再按指南针找到下面圈出的方位，在那里放保险箱或聚宝盆。</p>
+<div class="grid2">
+  <div class="card" style="text-align:center"><h3>本命财位 · 引动财运</h3>${compass(caiMts, "#ad8a46")}
+    <div>${caiMts.map((m) => `<span class="chip">${m}</span>`).join("")}</div>
+    <p style="font-size:9pt;margin-top:2mm">有助事业与收入：头脑更清楚，判断更准。</p></div>
+  <div class="card" style="text-align:center"><h3>本命禄位 · 引动福气</h3>${compass([luMt], "#4b6b57")}
+    <div><span class="chip good">${luMt}</span></div>
+    <p style="font-size:9pt;margin-top:2mm">「禄」不只是钱，也包括福气和安稳。</p></div>
+</div>
+<div class="sec">怎样在家里找到它</div>
+<div class="grid3">
+  <div class="well"><b>① 量宅向</b><p style="font-size:9pt;margin:1mm 0 0">有地房产站在屋外面向房子量；公寓面向阳台或最大的窗量。</p></div>
+  <div class="well"><b>② 找中心</b><p style="font-size:9pt;margin:1mm 0 0">平面图画成长方形，两条对角线的交点就是中心。</p></div>
+  <div class="well"><b>③ 叠上罗盘</b><p style="font-size:9pt;margin:1mm 0 0">把上面的 24 山图按度数转好，叠在平面图上。</p></div>
+</div>
+<div class="terms">财位 = 日主之财（${caiEl}）所属的 24 山干支；禄位 = ${dm}禄在${luMt}。土为财时（日主属木）取哪几山，待确认。</div>
+<div class="grid2" style="margin-top:3mm;gap:4mm">
+  <div class="card" style="padding:3mm 4mm"><h3>适合的投资类型</h3><p style="margin:0">比较适合你的资产类型是 <b style="color:var(--gold)">${D.wealth.investmentTiming.assetRecommendation.description}</b>（例如${D.wealth.investmentTiming.assetRecommendation.examples}），因为这和你命里财星的五行「${D.wealth.investmentTiming.wealthElement}」相符。</p></div>
+  <div class="card" style="padding:3mm 4mm"><h3>恐惧／追求</h3>${D.wealth.fearPursuit.entries.map((e) => `<div style="font-size:9pt;line-height:1.55;margin-bottom:1.5mm"><b style="color:var(--gold)">${e.god}</b><br>怕：${e.fear}<br>求：${e.pursuit}</div>`).join("")}</div>
+</div>
+${note("新功能：portal 目前没有「本命财位 / 禄位」，课程资料里也还没找到规则表。土为财时取哪几山待老板确认。")}`, { toc: "财位与禄位" });
+
+/* 10 gui ren */
+const ANIMAL = { 子:"鼠",丑:"牛",寅:"虎",卯:"兔",辰:"龙",巳:"蛇",午:"马",未:"羊",申:"猴",酉:"鸡",戌:"狗",亥:"猪" };
+const branches = D.pillars.map((p) => p.branch);
+const haveGui = D.guiRen.filter((b) => branches.includes(b));
+page(`<div class="kicker">HELPERS</div><h1 class="title">贵人在哪里</h1>
+<div class="grid2">
+  <div class="card"><h3>你的天乙贵人</h3>
+    <div style="display:flex;gap:4mm;margin:2mm 0 3mm">${D.guiRen.map((b) => `<div class="well" style="flex:1;text-align:center"><div class="big">${c(b)}</div>属${ANIMAL[b]}</div>`).join("")}</div>
+    <p>遇到困难时最容易出手帮你的人。${haveGui.length ? `你的八字里已经有 ${haveGui.map(c).join("、")}，是带着贵人出生的。` : "你的八字里没有，但家人、同事、合伙人的八字里有，他们就能成为你的贵人。"}</p>
+    <div class="terms">天乙贵人以日干${dm}查：${D.guiRen.join("、")}。</div></div>
+  <div class="card"><h3>其他助力</h3>
+    <p><span class="chip">文昌 ${c(D.wenChang)}</span> 学习、考试、写作的助力。</p>
+    <p><span class="chip">驿马 ${c(D.yiMa)}</span> 走动、出差、换环境带来的机会。</p>
+    <p><span class="chip">桃花 ${c(D.taoHua)}</span> 人缘与人脉。</p>
+    <div class="terms">以年支/日支查神煞（老师「八字分析」软件规则）。</div></div>
+</div>
+<div class="sec">你命里的贵人类型</div>
+<div class="grid2">${(D.wealth.benefactorResources || []).map((b) => `<div class="card"><h3>${b.benefactorType}</h3><p>${b.description}</p><div class="terms">${b.pillar}柱 · ${b.starLabel}</div></div>`).join("") || `<div class="well">（无）</div>`}</div>`, { toc: "贵人在哪里" });
+
+/* 11 three stars */
+const groups = [
+  { name: "财库星", set: "辰戌丑未", meaning: "守财、稳定、能存钱", inner: "适合把钱投资在自己身上：房产、家族生意。", outer: "可以在外地或海外发展、投资。", both: "本地外地都能发展，也可以两边投资。" },
+  { name: "驿马星", set: "寅申巳亥", meaning: "走动、奔波、开拓", inner: "家乡马：先在家乡起步，再往外延伸。", outer: "外乡马：先在外地起步，再回家乡发展。", both: "从外地或家乡起步都理想。" },
+  { name: "桃花星", set: "子午卯酉", meaning: "人缘、人脉、魅力", inner: "内桃花：对夫妻感情有帮助，家庭和谐。", outer: "外桃花：在外人缘好，人脉就是钱脉。", both: "家庭和外面的人际关系都好。" },
+];
+const donut = (pct) => `<svg viewBox="0 0 42 42" style="width:24mm;height:24mm"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#efe7d8" stroke-width="5"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="#ad8a46" stroke-width="5" stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="25"/><text x="21" y="24" font-size="9" text-anchor="middle" font-weight="800" fill="#1d1813">${pct}%</text></svg>`;
+page(`<div class="kicker">WEALTH STARS</div><h1 class="title">三颗财富星</h1>
+<p class="lead">看你的四个地支里，各有几个属于这三组。每有一个算 25%，75% 以上算多。日柱、时柱算「内」，年柱、月柱算「外」。</p>
+${groups.map((g) => { const hits = D.pillars.filter((p) => g.set.includes(p.branch)); const pct = hits.length * 25;
+  const inn = hits.some((p) => p.pos === "日" || p.pos === "时"), out = hits.some((p) => p.pos === "年" || p.pos === "月");
+  const verdict = !hits.length ? "你的八字里没有这颗星，可以借助大运、流年或身边的人。" : inn && out ? g.both : inn ? g.inner : g.outer;
+  return `<div class="card" style="margin-bottom:3.5mm;display:grid;grid-template-columns:26mm 1fr 58mm;gap:4mm;align-items:center">
+    ${donut(pct)}
+    <div><h3>${g.name} <span style="font-weight:400;color:var(--muted);font-size:9pt">（${g.set}：${g.meaning}）</span></h3>
+      <p style="margin:0">${verdict}</p><div class="terms">命中：${hits.map((p) => p.pos + "支" + p.branch).join("、") || "无"}</div></div>
+    <div><div class="mini4">${["时","日","月","年"].map((k) => `<div class="${g.set.includes(P[k].branch) ? "hit" : ""}"><b>${P[k].branch}</b></div>`).join("")}</div><div class="io"><span>内</span><span>外</span></div></div>
+  </div>`; }).join("")}
+${note("portal 目前只有「财库」与地支性格，百分比和内外判断是新功能。")}`, { toc: "三颗财富星" });
+
+/* 12 career */
+const mEl = EL[P["月"].branch];
+const IND = { 木:"教育、出版、园艺、医药、服装、家具", 火:"餐饮、能源、电子、传媒、美容、演艺", 土:"房地产、建筑、农业、仓储、管理、中介", 金:"金融、机械、汽车、五金、法律、科技硬件", 水:"物流、贸易、旅游、水产、咨询、互联网" };
+const cp = D.wealth.careerPalace;
+page(`<div class="kicker">CAREER</div><h1 class="title">适合的行业</h1>
+<p class="lead">两种看法：一种看你出生的月份（月令），一种看对你有帮助的五行。已经在做的行业做得好，就不必换，只要发挥长处。</p>
+<div class="grid2">
+  <div class="card"><h3>按出生月份（月令）：<span class="el-${mEl}">${mEl}</span></h3><p>${IND[mEl]}<span class="draft">示例行业表</span></p><div class="terms">月令择业法：月支 ${P["月"].branch} 属${mEl}</div></div>
+  <div class="card"><h3>按对你有帮助的五行</h3>${useful.map((e) => `<p><b class="el-${e}">${e}</b>：${INDU[e]}</p>`).join("")}<div class="terms">用神择业法</div></div>
+</div>
+<div class="sec">你的事业原型：${cp.archetype}</div>
+<div class="grid2">
+  <div class="card"><p><b>看重：</b>${cp.valueFocus}</p><p><b>特质：</b>${cp.traits}</p><p><b>创造价值的方式：</b>${cp.valueCreationMethod}</p></div>
+  <div class="card"><p><b>隐藏才能：</b></p><div>${(cp.hiddenTalents || []).map((t) => `<span class="chip">${t}</span>`).join("")}</div>
+    <p style="margin-top:2mm"><b>适合：</b>${cp.businessType}（${cp.businessTypeMeta.risk}，${cp.businessTypeMeta.income}）</p></div>
+</div>
+<div class="terms">事业宫：月支本气十神 ${cp.monthMainQiGod}（财富八字）。</div>
+${note("「月令择业」行业表是占位：portal 没有这张表，课程资料里也还没找到，需要老板指出讲义出处。")}`, { toc: "适合的行业" });
+
+/* 13 ten gods money */
+const TG_TXT = {
+  比肩: ["自主、讲义气，先花再说", "展销会、销售、人力资源、组织活动"], 劫财: ["敢拼敢冲，花钱也快", "业务开拓、合伙生意、竞争型行业"],
+  食神: ["享受生活，钱要花得开心", "餐饮、设计、文化、写作"], 伤官: ["聪明有主见，愿为想法投资", "品牌、营销、演讲、创意"],
+  偏财: ["眼光好，敢抓机会", "投资、贸易、中介、销售"], 正财: ["务实谨慎，积少成多", "财务、管理、稳定经营"],
+  七杀: ["果断，敢承担风险", "开拓市场、解决难题、执行"], 正官: ["守规矩，赚得稳最重要", "商业培训、管理团队、法律咨询、公关"],
+  偏印: ["独特想法，重兴趣多于钱", "研究、技术、玄学、专业服务"], 正印: ["重内涵，精神满足多于物质", "教学、品牌、策略、研究、辅导、文字工作"],
+};
+const top3 = D.tenGods.slice(0, 3);
+page(`<div class="kicker">MONEY MINDSET</div><h1 class="title">你的金钱观与创富方式</h1>
+<p class="lead">你八字里分数最高的三种「性格力量」，决定你怎样看待钱、怎样赚钱。</p>
+${top3.map(([g, s], i) => `<div class="card" style="margin-bottom:4mm;display:grid;grid-template-columns:30mm 1fr;gap:5mm">
+  <div style="text-align:center;border-right:.3mm solid var(--line)"><div style="font-size:8pt;color:var(--muted)">第 ${i + 1} 名</div><div class="serif" style="font-size:26pt;font-weight:900;color:var(--gold)">${g}</div><div style="font-size:9pt">${s} 分</div></div>
+  <div><p><b>金钱观：</b>${TG_TXT[g][0]}。<span class="draft">示例文案</span></p><p><b>适合的创富领域：</b>${TG_TXT[g][1]}</p><p style="color:var(--jade)"><b>建议：</b>（一句白话建议）</p></div>
+</div>`).join("")}
+<div class="terms">十神分数：日干不计，月支 ×2，地支按藏干分配（共 8 分），不论合化（五行人格同法）。</div>`, { toc: "金钱观与创富方式" });
+
+/* health */
+const H = D.health || {}, LG = D.lifeGrid || [];
+const BODY_SHORT = { 年: "头颈", 月: "胸部", 日: "腰腹", 时: "下身・腿脚" };
+const GM = M.GRID_MARK_PLAIN_ZH;
+const bodyHit = new Map(); for (const r of ((D.years || [])[0] || { a: { relations: [] } }).a.relations) { const m = r.match(/^(.)支被(冲|刑)/); if (m) bodyHit.set(m[1], [...(bodyHit.get(m[1]) || []), m[2]]); }
+const upG = LG.filter((g) => g.mark && g.year >= D.year && g.year < D.year + 10);
+const markSvg = (m) => m === "cross" ? `<svg viewBox="0 0 20 20"><path d="M4 4 L16 16 M16 4 L4 16" stroke="#c0392b" stroke-width="2.6" stroke-linecap="round"/></svg>`
+  : `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.2" fill="none" stroke="#c0392b" stroke-width="${m === "thick" ? 3.2 : 1.3}"/></svg>`;
+const lgRows = []; for (let i = 0; i < LG.length; i += 15) lgRows.push(LG.slice(i, i + 15));
+page(`<div class="kicker">HEALTH</div><h1 class="title">健康</h1>
+<div class="grid2" style="gap:3mm">
+  ${(H.riskFlags || []).length ? `<div class="lst b" style="margin:0"><b class="ng">需留意</b><div style="font-size:10pt;font-weight:700;margin-top:1mm">${H.riskFlags.join("、")}</div></div>` : ""}
+  ${(H.healthyFlags || []).length ? `<div class="lst g" style="margin:0"><b class="ok">体质基础较佳</b><div style="font-size:10pt;font-weight:700;margin-top:1mm">${H.healthyFlags.join("、")}</div></div>` : ""}
+</div>
+${H.fiveElementAdvice ? `<div class="card" style="margin-top:3mm;padding:3mm 4mm;border-color:#e2cfa5;background:#fffaf0"><h3>日主五行养生（${H.fiveElementAdvice.element}）</h3>
+  <p style="font-size:9pt;margin:0"><span style="color:var(--muted)">情绪：</span>${H.fiveElementAdvice.emotion}　<span style="color:var(--muted)">宜食：</span>${H.fiveElementAdvice.foods}</p>
+  <p style="font-size:9pt;margin:1mm 0 0"><span style="color:var(--muted)">需留意：</span>${H.fiveElementAdvice.ailments}</p></div>` : ""}
+<div class="sec">四柱对应的身体部位</div>
+<p style="font-size:9pt;color:#4b4239;margin:0 0 2mm">八字的四柱从上到下，对应身体从头到脚的四段：年柱是头颈，月柱是胸部，日柱是腰腹，时柱是下身和腿脚。哪一年冲到或刑到哪一柱，那一年就多留意那一段身体。${bodyHit.size ? `<b>${D.year}年</b>被冲、刑到的柱已标红。` : `<b>${D.year}年</b>没有冲、刑到你的四柱。`}</p>
+<div class="kv" style="grid-template-columns:repeat(4,1fr)">${(H.pillarBodyRegions || []).map((p) => { const k = bodyHit.get(p.pillar); return `<div style="font-size:8.3pt;line-height:1.5;${k ? "background:#f6e1dd;outline:.3mm solid #d99b8e" : ""}"><b style="color:${k ? "var(--seal)" : "var(--gold)"};font-size:8.8pt">${p.pillar}柱・${BODY_SHORT[p.pillar] || ""}</b><br>${p.region}${k ? `<div class="ng" style="font-weight:700;margin-top:.8mm">${D.year}年多留意这段身体</div><div class="terms il" style="margin:0">流年${D.years[0].gz}${k.map((x) => x + p.pillar + "支").join("、")}</div>` : ""}</div>`; }).join("")}</div>
+<div class="terms">讲义：终极班 p.374（四柱与身体）、p.373（健康七大凶局）；冲／刑到的柱标红＝老板裁定（2026-12-29）；养生：日主五行。</div>
+<div class="sec">一生健康关口（六十甲子）</div>
+<p style="font-size:9.3pt;margin:0 0 2mm">${upG.length ? `未来十年要多照顾身体的年份：${upG.map((g) => `<b class="${g.mark === "thin" ? "" : "ng"}">${g.year}年</b>（${GM[g.mark].label}）`).join("、")}` : "未来十年没有特别需要提防的健康关口。"}</p>
+<div class="lg">${lgRows.map((row) => [...row].reverse().map((g) => `<div class="${g.year === D.year ? "now" : ""}"><span class="age${g.mark ? " mk" : ""}">${g.age}${g.mark ? markSvg(g.mark) : ""}</span><span class="${g.stemUseful ? "red" : ""}">${g.ganzhi[0]}</span><span class="${g.branchUseful ? "red" : ""}">${g.ganzhi[1]}</span></div>`).join("")).join("")}</div>
+<div class="lgl"><span>数字＝虚岁（由右至左）</span><span><b class="red">红字</b>＝对你有利的五行</span>${["thin", "thick", "cross"].map((m) => `<span><i>${markSvg(m)}</i>${GM[m].label}</span>`).join("")}<span><i style="background:#fff1cf;border-radius:1mm"></i>今年</span></div>
+<div style="font-size:8pt;line-height:1.45;margin-top:1.5mm;color:#4b4239">${["thin", "thick", "cross"].map((m) => `<div><b>${GM[m].label}：</b>${GM[m].text}</div>`).join("")}<div style="color:var(--muted)">这是健康与压力的提醒，帮你提早安排休息和体检，并不是预测寿命。</div></div>
+<div class="terms">标记规则由老师六十甲子图拟合（本站）；健康关 = 七大凶局 pp.301-318。</div>`, { toc: "健康" });
+
+/* 14 luck cycles with plain explanations */
+const LA = D.luckA || [];
+const halfShort = (h) => h.favourable ? `<b class="ok">顺</b> ${h.tenGod}运：${(M.LUCK_GOD_GOOD_ZH[h.tenGod] || "").split("——")[0]}` : `<b class="ng">慎</b> ${h.tenGod}运：小心${M.LUCK_GOD_BAD_ZH[h.tenGod] || ""}`;
+const halfLong = (h) => (h.favourable ? `这五年<b class="ok">对你有利</b>，走「${h.tenGod}运」，适合${M.LUCK_GOD_GOOD_ZH[h.tenGod] || ""}。`
+  : `这五年<b class="ng">对你较不利</b>，走「${h.tenGod}运」：仍可${M.LUCK_GOD_GOOD_ZH[h.tenGod] || ""}，但要小心${M.LUCK_GOD_BAD_ZH[h.tenGod] || ""}，凡事宜稳。`)
+  + (h.hua ? `<span style="display:block;color:var(--muted)">（${h.char}${h.hua}，所以按「${h.tenGod}」来看。）</span>` : "");
+const curI = D.luck.indexOf(curLuck);
+const luckDetail = (i) => { const L = D.luck[i], A = LA[i] && LA[i].a; if (!A) return ""; const y0 = L.startYear; const areas = areaRows(A.relations);
+  return `<div class="ycard" style="background:#fffaf0;border-color:#e2cfa5"><h3>${gz(L.gz)} 大运・${y0}–${y0 + 9}年（${L.age}–${L.age + 9}岁）这十年怎么走</h3><div class="yr">
+    <span class="k">前5年</span><div><span style="color:var(--muted)">${y0}–${y0 + 4}年・${A.stem.char}　</span>${halfLong(A.stem)}</div>
+    <span class="k">后5年</span><div><span style="color:var(--muted)">${y0 + 5}–${y0 + 9}年・${A.branch.char}　</span>${halfLong(A.branch)}</div>
+    ${D.dayVoid.includes(L.gz[1]) ? `<span class="k">空亡</span><div>这步大运的地支「${L.gz[1]}」正好落在你的空亡，尤其后5年${M.VOID_PLAIN_ZH}。</div>` : ""}
+    <span class="k">家人</span><div>${famRows(A.liuQin)}</div>
+    ${areas ? `<span class="k">生活范围</span><div>${areas}</div>` : ""}
+    ${A.groups.length || A.shakes ? `<span class="k">特别提醒</span><div>${A.groups.map((g) => { const el = (g.match(/[三会合]+(.)局/) || [])[1] || ""; return `<div>${g.includes("不成") ? `差一点组成${el}局，但力量不足，影响不大。` : `这十年和你的八字组成「${el}局」，${el}的力量明显变强。`}</div>`; }).join("")}${A.shakes ? "<div>这十年对你八字的各方面都有冲击，生活变动较多，健康要多留意。</div>" : ""}</div>` : ""}
+  </div><div class="terms">前5年 ${A.stem.char}（${A.stem.originalTenGod}${A.stem.hua ? "→" + A.stem.tenGod : ""}・${A.stem.favourable ? "喜用" : "忌"}）、后5年 ${A.branch.char}（${A.branch.originalTenGod}${A.branch.hua ? "→" + A.branch.tenGod : ""}・${A.branch.favourable ? "喜用" : "忌"}）${[...A.liuQin, ...A.relations, ...A.groups].length ? "、" + [...A.liuQin, ...A.relations, ...A.groups].join("、") : ""}</div></div>`; };
+page(`<div class="kicker">LUCK CYCLES</div><h1 class="title">大运：人生的十年季节</h1>
+<p class="lead">大运每 10 年换一次。每步大运的上面一个字管前 5 年，下面一个字管后 5 年。「顺」= 这五年对你有利，「慎」= 这五年要稳一点。金框是你现在走的大运。</p>
+<div class="luck">${D.luck.map((l, i) => { const A = LA[i] && LA[i].a; return `<div class="${l === curLuck ? "now" : ""}">${l.age}–${l.age + 9}岁<b>${gz(l.gz)}</b>${l.god}<br><span style="color:var(--muted)">${l.startYear}年起</span>${A ? `<small>前<b style="display:inline;font-size:8pt" class="${A.stem.favourable ? "ok" : "ng"}">${A.stem.favourable ? "顺" : "慎"}</b>・后<b style="display:inline;font-size:8pt" class="${A.branch.favourable ? "ok" : "ng"}">${A.branch.favourable ? "顺" : "慎"}</b></small>` : ""}</div>`; }).join("")}</div>
+<table class="lt" style="margin-top:4mm"><tr><th style="width:27mm">大运</th><th>前 5 年</th><th>后 5 年</th></tr>
+${D.luck.map((l, i) => { const A = LA[i] && LA[i].a; return A ? `<tr class="${l === curLuck ? "now" : ""}"><td><b>${gz(l.gz)}</b> ${l.age}–${l.age + 9}岁<br><span style="color:var(--muted)">${l.startYear}–${l.startYear + 9}</span></td><td>${halfShort(A.stem)}</td><td>${halfShort(A.branch)}</td></tr>` : ""; }).join("")}
+</table>
+<div class="sec">你现在这步大运</div>
+${curI >= 0 ? luckDetail(curI) : ""}
+<div class="terms">起运按立春年计虚岁；大运天干管前五年、地支管后五年（讲义 p.252）；十神运好坏用语：21天创造财富 bzday20 p.12。</div>
+${note("与 portal 点大运格子后出现的说明同一套白话。表格给每步大运一行摘要，下面只展开「现在这步」；如要每步都展开，会多 2 页。")}`, { toc: "大运：人生的十年季节" });
+
+/* 15–16 years and tai sui */
+const TSO = ["严重太岁", "重太岁", "犯太岁"];
+const tsLevel = (labels) => { const lv = labels.map((l) => l.split("（")[0].trim()); return TSO.find((o) => lv.includes(o)) || lv[0] || null; };
+const isVoidY = (y) => D.dayVoid.includes(y.gz[1]);
+const yN = (y) => y.a.health.length + y.a.bloodLight.length + (isVoidY(y) ? 1 : 0);
+const tone = (n) => M.SHENSHA_YEAR_TONE[n] || "中";
+const yChips = (y) => ({
+  h: y.a.health.map((h) => `<span class="chip bad">${M.HEALTH_PLAIN_NAME_ZH[h.name] || h.name}</span>`).join(""),
+  b: y.a.bloodLight.map((b) => `<span class="chip xing">${M.BLOOD_PLAIN_NAME_ZH[b] || b}</span>`).join(""),
+  s: y.a.shensha.map((n) => `<span class="chip ${tone(n) === "吉" ? "good" : tone(n) === "凶" ? "bad" : ""}">${n}</span>`).join("") });
+const taiSuiRows = (y) => y.labels.length ? y.labels.map((l, i) => { const hit = y.hits[i]; const area = ((l.match(/・([^）]*)）/) || [])[1] || "").replace(/\//g, "、");
+  return `<div><b class="ng">${l.split("（")[0]}</b>${area ? `：这年要多留意<b>${area}</b>方面` : ""}${hit ? `<div style="color:#4b4239">${M.TAI_SUI_PILLAR_NOTE_ZH[hit.natalPillar] || ""}</div>` : ""}</div>`; }).join("")
+  : "这年没有犯太岁。";
+const yearMini = (y) => { const ch = yChips(y); const lv = tsLevel(y.labels); const fam = plainFamily(y.a.liuQin); const ar = plainAreas(y.a.relations);
+  const area = y.labels.length ? ((y.labels[0].match(/・([^）]*)）/) || [])[1] || "").replace(/\//g, "、") : "";
+  return `<div class="ycard"><h3>${y.year}年（${gz(y.gz)}）・${y.god} <span style="font-weight:400;font-size:8.5pt;color:${lv ? "var(--seal)" : "var(--muted)"}">${lv || "无太岁"}</span></h3><div class="yr">
+    <span class="k">太岁</span><div>${lv ? `<b class="ng">${lv}</b>：多留意<b>${area}</b>方面` : "这年没有犯太岁。"}</div>
+    <span class="k">提醒</span><div>${ch.h + ch.b || "身体和安全都较平稳。"}${isVoidY(y) ? `<span class="chip">空亡</span>` : ""}</div>
+    <span class="k">家人</span><div>${fam.length ? fam.map((f) => `<b>${f.who}</b>：${f.text}`).join("<br>") : "没有特别的变动。"}</div>
+    ${ar.length ? `<span class="k">生活范围</span><div>${ar.map((x) => `<b>${x.area}</b>：${x.text}`).join("；")}</div>` : ""}
+    ${y.a.shensha.length ? `<span class="k">这年的星</span><div>${ch.s}</div>` : ""}
+  </div><div class="terms">${[...y.a.health.map((h) => h.name), ...y.a.bloodLight, ...y.a.liuQin, ...y.a.relations, ...y.a.groups].join("、") || "－"}</div></div>`; };
+const yearCard = (y, full) => { const ch = yChips(y); const areas = areaRows(y.a.relations); const lv = tsLevel(y.labels);
+  const goodN = y.a.shensha.filter((n) => tone(n) === "吉").length;
+  const ex = (names, map, label) => full && names.length ? `<div class="ex">${[...new Set(names)].map((n) => `<b>${label(n)}</b>：${map[n] || ""}`).join("<br>")}</div>` : "";
+  return `<div class="ycard"><h3>${y.year}年（${gz(y.gz)}）${full ? "这一年要注意什么" : ""} <span style="font-weight:400;font-size:8.5pt;color:${lv ? "var(--seal)" : "var(--muted)"}">${lv || "无太岁"}</span></h3><div class="yr">
+    <span class="k">太岁</span><div>${taiSuiRows(y)}${y.temple && y.temple.length ? `<div style="color:var(--muted);font-size:8pt">以生肖来看：${y.temple.join("・")}太岁。</div>` : ""}</div>
+    <span class="k">身体</span><div>${y.a.health.length ? `有 <b>${y.a.health.length}</b> 个健康提醒，这年要多照顾身体、避免过劳。<br>${ch.h}` : "没有特别的健康提醒。"}${ex(y.a.health.map((h) => h.name), M.YEAR_HEALTH_PLAIN_ZH, (n) => M.HEALTH_PLAIN_NAME_ZH[n] || n)}</div>
+    <span class="k">安全</span><div>${y.a.bloodLight.length ? `有 <b>${y.a.bloodLight.length}</b> 个见血／意外提醒，开车、运动、动刀（手术）都要多小心：<br>${ch.b}` : "没有特别的意外或见血提醒。"}${ex(y.a.bloodLight, M.YEAR_BLOOD_PLAIN_ZH, (n) => M.BLOOD_PLAIN_NAME_ZH[n] || n)}</div>
+    ${isVoidY(y) ? `<span class="k">空亡</span><div>这一年的地支「${y.gz[1]}」正好落在你的空亡：这年${M.VOID_PLAIN_ZH}。</div>` : ""}
+    <span class="k">家人</span><div>${famRows(y.a.liuQin)}</div>
+    ${areas ? `<span class="k">生活范围</span><div>${areas}</div>` : ""}
+    ${y.a.shensha.length ? `<span class="k">这年的星</span><div>${goodN ? (goodN === y.a.shensha.length ? "有吉星帮忙。" : "有部分吉星帮忙。") + "<br>" : ""}${ch.s}${full ? `<div class="ex">${y.a.shensha.map((n) => M.YEAR_SHENSHA_PLAIN_ZH[n] || n).join("<br>")}</div>` : ""}</div>` : ""}
+  </div><div class="terms">${[...y.a.health.map((h) => h.name), ...y.a.bloodLight, ...y.a.liuQin, ...y.a.relations, ...y.a.groups].join("、") || "－"}；流年十神 ${y.god}</div></div>`; };
+const Y = D.years || [];
+page(`<div class="kicker">THE YEAR AHEAD</div><h1 class="title">流年与太岁</h1>
+<p class="lead">每一年都有自己的能量。「犯太岁」是这一年和你的八字相冲，健康和运势容易起伏，轻重是：严重太岁 ＞ 重太岁 ＞ 犯太岁。下面先看 8 年一览，再详细说明今年。</p>
+<div class="ys">${Y.map((y) => { const lv = tsLevel(y.labels), n = yN(y); return `<div class="${lv ? "hit" : ""}" style="position:relative"><div class="yh">${y.year}・${y.god}</div><b>${gz(y.gz[0])}<br>${gz(y.gz[1])}</b>
+  <div class="yhid">${y.hidden.map((h) => `<span>${c(h.stem)}<small>${h.tenGod}</small></span>`).join("")}</div>
+  ${isVoidY(y) ? `<span class="vtag">空亡</span>` : ""}
+  <div class="yf"><span class="${lv ? "ng" : ""}" style="${lv ? "" : "color:var(--muted)"}">${lv || "无太岁"}</span><br><span style="color:var(--gold)">${n ? n + "项提醒" : "较平稳"}</span></div></div>`; }).join("")}</div>
+<div class="sec">${Y[0].year} 年详细说明</div>
+${yearCard(Y[0], true)}
+${note("8 年一览与 portal「流年太岁」同一画法；PDF 只展开今年一年的说明。")}`, { toc: "流年与太岁" });
+
+
+
+/* 18 this year for you */
+const py = D.personYear;
+page(`<div class="kicker">YEAR AHEAD · FOR YOU</div><h1 class="title">${D.year} ${D.yearGz} 对你来说</h1>
+<div class="grid2">
+  <div class="card"><h3>今年的能量</h3><p>流年天干 ${c(D.yearGz[0])}（${py.stemEl}）${py.stemUseful ? "<b class='ok'>对你有帮助</b>" : "<b class='ng'>要多留意</b>"}，地支 ${c(D.yearGz[1])}（${py.branchEl}）${py.branchUseful ? "<b class='ok'>对你有帮助</b>" : "<b class='ng'>要多留意</b>"}。</p>
+    <p>今年你走 <b>${curLuck ? gz(curLuck.gz) : "-"}</b> 大运（${curLuck ? curLuck.age + "–" + (curLuck.age + 9) : ""} 岁）。</p>
+    <div class="terms">流年十神：${py.yearGod}</div></div>
+  <div class="card"><h3>幸运颜色</h3><div>${(py.colours || []).map((x) => `<span class="chip">${x}</span>`).join("")}</div>
+    <h3 style="margin-top:3mm">今年要特别留意</h3><div>${(py.hits || []).map((h) => `<span class="chip bad">${typeof h === "string" ? h : (h.kind || h.level) + "（" + (h.level && h.kind ? h.level + "・" : "") + h.pillar + "柱：" + h.area + "）"}</span>`).join("") || "<span class='chip good'>没有冲太岁等大问题</span>"}</div></div>
+</div>
+<div class="sec">大财库冲年</div>
+${(() => { const vc = D.vaultClash; if (!vc.vaults.length) return `<div class="well"><p style="margin:0">你的八字里没有大财库，不用特别等「冲开财库」的年份。</p></div>`;
+  const cb = [...new Set(vc.vaults.map((v) => v.clashBranch))].join("、");
+  return `<div class="card"><p style="margin:0">你的八字有大财库。遇到<b class="ng">${cb}</b>年，财库会被「冲开」，是比较容易动用、累积财富的年份；如果大运也同时冲开（★），力量更大。</p>
+  <div class="vy">${vc.years.filter((y) => y.year >= D.year - 12).slice(0, 6).map((y) => `<div class="${y.year < D.year ? "past" : ""}"><b>${y.year}${y.withLuck ? " ★" : ""}</b><small>${y.ganzhi}・${y.age}岁</small></div>`).join("")}</div>
+  ${vc.luck.length ? `<p style="margin:2mm 0 0"><b>大运冲开：</b>${vc.luck.map((l) => `${l.ganzhi}运（${l.fromYear}–${l.toYear}）`).join("、")}</p>` : ""}
+  <div class="terms">大财库 ${vc.vaults.map((v) => `${v.branch}（${v.pillars.join("")}柱）`).join("、")}；${cb}冲库。大运地支管后五年。小财库有财，不需要冲。</div></div>`; })()}
+
+${note("流年页沿用 portal「流年总览 → 对我来说」的数据；年份跟 YearPicker 一样可选今年/明年。")}`, { toc: `${D.year} 对你来说` });
+
+/* 19 directions (本命) */
+const all = [...py.goodDirs.map((d) => ({ ...d, good: 1 })), ...py.badDirs.map((d) => ({ ...d, good: 0 }))];
+const at = (dir) => all.find((d) => d.dir === dir);
+const cell = (dir) => { const d = at(dir); return `<div class="${d.good ? "good" : "bad"}">${dir}<b>${d.label}</b>${d.active ? `<span class="act">今年引动</span>` : ""}</div>`; };
+const DESC = { 生气:"最吉：活力、竞争力、财气", 延年:"大吉：人缘、婚姻、升职", 天医:"中吉：健康、减压、贵人", 伏位:"小吉：稳定、冷静、安心",
+  祸害:"小凶：琐事多、易疲劳", 六煞:"中凶：心情低落、易犯错", 五鬼:"大凶：冲动、口舌、破财", 绝命:"最凶：情绪低落、意外" };
+page(`<div class="kicker">PROFILE TYPE · DIRECTIONS</div><h1 class="title">命卦：四吉方与四凶方</h1>
+<p class="lead">你是 <b>${py.guaName}</b>。这是一生不变的方位：床头、书桌、大门尽量朝吉方，凶方放储物或少用的东西。</p>
+<div style="display:grid;grid-template-columns:96mm 1fr;gap:6mm;align-items:start">
+  <div class="nine">${cell("西北")}${cell("北")}${cell("东北")}${cell("西")}<div class="mid">中宫<b>${py.guaName.slice(0, 2)}</b></div>${cell("东")}${cell("西南")}${cell("南")}${cell("东南")}</div>
+  <div>${["生气","延年","天医","伏位"].map((k) => `<p style="margin-bottom:1.6mm"><span class="chip good">${k}</span>${DESC[k]}</p>`).join("")}
+    <div style="height:2mm"></div>${["祸害","六煞","五鬼","绝命"].map((k) => `<p style="margin-bottom:1.6mm"><span class="chip bad">${k}</span>${DESC[k]}</p>`).join("")}</div>
+</div>
+<p style="font-size:9pt;color:var(--muted);margin-top:3mm">「今年引动」= ${D.year} 年这个方位的力量会被带起来：吉方更值得用，凶方更要避开。下一页把今年的飞星叠上来，看今年每个方位实际好不好用。</p>
+<div class="terms">八宅命卦；应期：流年天干或地支（三合局）五行与该星相同即引动（老师 Momentum 2025-09）。</div>`, { toc: "命卦：四吉方与四凶方" });
+
+/* 20 this year's flying stars + combined */
+const yo = D.yo, fs = yo.flyingStars;
+const PN = (p) => ({ 干: "乾", 兑: "兌", 离: "離" })[p] || p;
+const PAL = ["乾", "坎", "艮", "兌", "中宮", "震", "坤", "離", "巽"];
+const PDIR = { 乾: "西北", 坎: "北", 艮: "东北", 兌: "西", 震: "东", 坤: "西南", 離: "南", 巽: "东南" };
+const BRANCH_PALACE = { 子: "坎", 丑: "艮", 寅: "艮", 卯: "震", 辰: "巽", 巳: "巽", 午: "離", 未: "坤", 申: "坤", 酉: "兌", 戌: "乾", 亥: "乾" };
+const GOOD_STAR = new Set([1, 4, 6, 8, 9]);
+const GOOD_LABEL = ["生气", "延年", "天医", "伏位"];
+const STAR_CN = ["", "一白", "二黑", "三碧", "四绿", "五黄", "六白", "七赤", "八白", "九紫"];
+const marks = {}; const addM = (p, label, bad = true) => (marks[p] = marks[p] || []).push({ label, bad });
+addM(BRANCH_PALACE[yo.taiSui.branch], "太岁"); addM(BRANCH_PALACE[yo.suiPo.branch], "岁破");
+addM(BRANCH_PALACE[yo.sanSha.jie], "劫煞"); addM(BRANCH_PALACE[yo.sanSha.zai], "灾煞"); addM(BRANCH_PALACE[yo.sanSha.sui], "岁煞");
+if (yo.wuHuang.palace !== "中宫") addM(PN(yo.wuHuang.palace), "五黄");
+addM(BRANCH_PALACE[yo.wuJiDuTian.wu], "戊都天"); addM(BRANCH_PALACE[yo.wuJiDuTian.ji], "己都天");
+addM(PN(yo.liShi.palace), "力士"); addM(PN(yo.canShi.palace), "蚕室"); addM(PN(yo.boShi.palace), "博士", false); addM(PN(yo.zouShu.palace), "奏书", false);
+const badCount = (p) => (marks[p] || []).filter((x) => x.bad).length;
+const starOf = (p) => p === "中宮" ? fs.center : fs.palaces[p].number;
+const mineOf = (p) => all.find((d) => d.dir === PDIR[p]);
+const verdictOf = (label, star, bad) => { const gs = GOOD_STAR.has(star);
+  if (GOOD_LABEL.includes(label)) { if (gs) return bad ? { tone: "ok", text: "可用，别动土" } : { tone: "best", text: "★ 好用" };
+    if (star === 5 || star === 2) return { tone: "warn", text: "可住，别动土" }; return { tone: "ok", text: star === 7 ? "可用，防破财" : "可用，防口舌" }; }
+  if (!gs || bad >= 2) return { tone: "worst", text: "最要避开" }; return { tone: "warn", text: bad ? "一般，少动土" : "一般，少用" }; };
+const vOf = (p) => { const m = mineOf(p); return verdictOf(m.label, starOf(p), badCount(p)); };
+const dirsP = PAL.filter((p) => p !== "中宮");
+const bestList = dirsP.filter((p) => vOf(p).tone === "best").sort((a, b) => GOOD_LABEL.indexOf(mineOf(a).label) - GOOD_LABEL.indexOf(mineOf(b).label));
+const badList = dirsP.filter((p) => ["worst", "warn"].includes(vOf(p).tone)).sort((a, b) => (vOf(a).tone === "worst" ? 0 : 1) - (vOf(b).tone === "worst" ? 0 : 1));
+const why = (p) => { const m = mineOf(p); const ms = (marks[p] || []).filter((x) => x.bad).map((x) => x.label); return `你的${m.label}${m.active ? "（今年被引动）" : ""}・今年${STAR_CN[starOf(p)]}${ms.length ? "・" + ms.join("、") : ""}`; };
+const avoid = dirsP.filter((p) => badCount(p) > 0).sort((a, b) => badCount(b) - badCount(a));
+const start = yo.goodStars.filter((g) => PN(g.palace) !== "中宮" && g.palace !== "中宫" && badCount(PN(g.palace)) === 0);
+const fsCell = (p) => { const n = starOf(p), ctr = p === "中宮", ms = marks[p] || [];
+  return `<div class="${ctr ? "ctr" : badCount(p) >= 2 ? "worst" : badCount(p) === 1 ? "warn" : "ok"}"><span>${ctr ? "中宫" : PDIR[p]}</span><b style="color:${ctr ? "var(--gold)" : GOOD_STAR.has(n) ? "var(--jade)" : "var(--seal)"}">${n}</b><span>${STAR_CN[n]}・${M.STAR_SHORT[n]}</span><span class="mks">${ms.slice(0, 2).map((x) => `<span class="mk${x.bad ? "" : " g"}">${x.label}</span>`).join("")}${ms.length > 2 ? `<span style="font-size:6.5pt;color:var(--muted)">+${ms.length - 2}</span>` : ""}</span></div>`; };
+const bothCell = (p) => { const n = starOf(p);
+  if (p === "中宮") return `<div class="ctr"><span>中宫</span><b>${n}</b><span>${n === 9 ? "九运最旺" : STAR_CN[n]}</span></div>`;
+  const m = mineOf(p), v = vOf(p);
+  return `<div class="${v.tone}"><span>${PDIR[p]}</span><span style="white-space:nowrap"><span class="${GOOD_LABEL.includes(m.label) ? "ok" : "ng"}">${m.label}</span> ＋ <span class="${GOOD_STAR.has(n) ? "ok" : "ng"}">${n}${STAR_CN[n].slice(1)}</span></span><b style="font-size:10pt">${p === bestList[0] ? "★ 最好用" : v.text}</b><span class="mks">${m.active ? `<span class="act">今年引动</span>` : ""}</span></div>`; };
+page(`<div class="kicker">${D.year} · THIS YEAR'S STARS</div><h1 class="title">${D.year} 年的方位：流年飞星 × 你的命卦</h1>
+<p class="lead">每年九颗星换一次位置（中宫是${fs.centerName}）。左边是今年每个方位飞到的星（绿 = 吉星，红 = 要小心）；右边把它和你一生不变的八宅方位合起来，直接告诉你今年每个方位好不好用。</p>
+<div class="grid2" style="gap:5mm">
+  <div><div style="font-weight:800;font-size:10.5pt;margin-bottom:1.6mm">① 今年飞星（每个人都一样）</div><div class="nine sm">${PAL.map(fsCell).join("")}</div></div>
+  <div><div style="font-weight:800;font-size:10.5pt;margin-bottom:1.6mm">② 合起来（只看你）</div><div class="nine sm">${PAL.map(bothCell).join("")}</div></div>
+</div>
+<div style="margin-top:4mm">
+${bestList.length ? `<div class="lst g"><b class="ok">今年对你最好用</b><ul>${bestList.map((p) => `<li>${PDIR[p]}：${why(p)} → ${M.LABEL_USE[mineOf(p).label] || ""}。</li>`).join("")}</ul></div>` : ""}
+${badList.length ? `<div class="lst b"><b class="ng">今年对你要小心</b><ul>${badList.map((p) => `<li>${PDIR[p]}：${why(p)} → ${vOf(p).tone === "worst" ? "少睡、少坐，不要放重要的东西。" : vOf(p).text.replace("，", "；") + "。"}</li>`).join("")}</ul></div>` : ""}
+<div class="lst n"><b>装修、动土（每个人都一样）</b><div><span class="ng">不要从这些方位开始敲：</span>${avoid.map((p) => `${PDIR[p]}（${(marks[p] || []).filter((x) => x.bad).map((x) => x.label).join("、")}）`).join("；")}。
+  ${avoid.some((p) => badCount(p) >= 2) ? `凶的叠在一起最要小心：${avoid.filter((p) => badCount(p) >= 2).map((p) => PDIR[p]).join("、")}，家里有老人家更要注意。` : ""}</div>
+  ${start.length ? `<div><span class="ok">可以从这里开始：</span>${start.map((g) => `${g.dir}（${g.number}号星）`).join("、")}。</div>` : ""}
+  <div style="font-size:8pt;color:var(--muted)">不是整个方位都不能动，而是不要从那里开始敲；只用水催财不受影响。</div></div>
+</div>
+<div class="terms">${fs.centerName}入中・太岁${yo.taiSui.branch}・岁破${yo.suiPo.branch}・三煞${yo.sanSha.jie}${yo.sanSha.zai}${yo.sanSha.sui}・戊己都天${yo.wuJiDuTian.wu}${yo.wuJiDuTian.jia}${yo.wuJiDuTian.ji}・力士${yo.liShi.dir}・蚕室${yo.canShi.dir}・博士${yo.boShi.dir}・奏书${yo.zouShu.dir}・格子评语＝八宅吉凶 × 飞星吉凶 × 神煞（本站综合）</div>
+${note("与 portal「流年总览 → 方位」同一规则（verdictOf）：网页用按钮切换「本命 / 今年飞星 / 合起来」，PDF 不能点，所以本命放上一页，这一页并排放「今年飞星」和「合起来」。")}`, { toc: `${D.year} 年的方位` });
+
+/* 21 AI summary */
+page(`<div class="kicker">SUMMARY</div><h1 class="title">写给你的白话总结</h1>
+<p class="lead">整份报告最重要的几件事，这一页用最简单的话再说一遍，方便你记住，也方便和家人分享。</p>
+<div class="card" style="display:flex;flex-direction:column;gap:2.5mm">${(D.ai && D.ai.summary || []).map(([h, t]) => `<div><h3>${h}</h3><p style="margin:0">${t}</p></div>`).join("")}</div>
+${note("AI 总结规则：① 只用本报告已算出的结果，不新增结论；② 完全不出现术语（不说十神、用神、身强、太岁、八宅、飞星等，只说意思）；③ 本页不加「术语」行，会员版和管理员版一样；④ 导出时生成一次并存下来，同一份报告重印不会变。本页文字是预览示例，正式版由 AI 生成。")}`, { toc: "写给你的白话总结" });
+
+/* 22 end */
+page(`<div class="kicker">NOTES</div><h1 class="title">说明与免责</h1>
+<p>本报告由诸葛测根据你提供的出生日期与时间自动计算。出生时间不准确（特别是时辰）会影响结果。</p>
+<p>八字与风水是传统文化的参考工具，不能预测确定的未来，也不能代替医疗、法律、财务等专业意见。所有投资决定请咨询相关专业人士。</p>
+<p>报告中的「对你有帮助的五行」「颜色」「方位」是根据传统规则推算的建议，请按自身情况灵活使用。</p>
+<div class="sec">报告资料</div>
+<div class="well" style="font-size:9.5pt;line-height:1.9">姓名：${D.label}<br>性别：${D.male ? "男" : "女"}<br>公历：${D.solar.replace("T", " ").slice(0, 16)}<br>流年版本：${D.year} ${D.yearGz}<br>生成：诸葛测 portal · 2026-12-29</div>
+<div style="margin-top:auto;text-align:center;color:var(--muted);font-size:9pt"><div class="serif" style="font-size:20pt;color:var(--gold);font-weight:900">诸葛测</div>认识自己，顺势而为</div>`, { toc: "说明与免责" });
+
+document.getElementById("book").innerHTML = pages.join("").replace("%%TOC%%", toc.map(([t, n], i) => `<li>${i + 1}. ${t}<span>${n}</span></li>`).join(""));
+const setRole = (r) => { document.body.className = r; document.getElementById("bMember").classList.toggle("on", r === "member"); document.getElementById("bAdmin").classList.toggle("on", r === "admin"); };
+document.getElementById("bMember").onclick = () => setRole("member");
+document.getElementById("bAdmin").onclick = () => setRole("admin");
+if (location.hash === "#member") setRole("member");
+</script>
+</body>
+</html>

@@ -153,15 +153,18 @@ export function buildIcs(year: number, days: CalendarDay[], useful: string[] = [
   return lines.join("\r\n") + "\r\n";
 }
 
+// Same layout as the .ics description (owner 2026-12-29: 「same format as the calendar」): element in brackets,
+// ★ on a 用神 colour that is also one of today's three elements, footer 「★与您命格重叠为首选」 under the directions.
 function DayColours({ d, useful }: { d: CalendarDay; useful: string[] }) {
   const rows: [string, string][] = [["大吉", d.colours.best], ["次吉", d.colours.second], ["小吉", d.colours.third]];
+  const dayEls = rows.map(([, el]) => el);
   return (
     <div className="grid sm:grid-cols-2 gap-3 text-sm">
       <div className="border border-black/10 dark:border-white/10 rounded-lg p-3">
-        <p className="text-xs opacity-60 mb-1">今日颜色</p>
+        <p className="text-xs opacity-60 mb-1">今日五行颜色</p>
         {rows.map(([k, el]) => (
           <p key={k}>
-            <span className="text-xs opacity-60 mr-1.5">{k}</span>
+            <span className="text-xs opacity-60 mr-1.5">{k} ({el})</span>
             <Swatch el={el} />
             {COLOUR_WORDS[el]}
           </p>
@@ -173,8 +176,10 @@ function DayColours({ d, useful }: { d: CalendarDay; useful: string[] }) {
           <p className="text-xs opacity-60 mb-1">你的用神颜色（每天都适用）</p>
           {useful.map((el) => (
             <p key={el}>
+              <span className="text-xs opacity-60 mr-1.5">({el})</span>
               <Swatch el={el} />
               {COLOUR_WORDS[el]}
+              {dayEls.includes(el) && <span className="text-gold" title="也是今天的颜色"> ★</span>}
             </p>
           ))}
           <p className="text-[10px] opacity-50 mt-1.5">对你本人最有帮助的颜色。重要场合两者都可以搭配，以用神颜色为主。</p>
@@ -231,6 +236,10 @@ export function DayDetail({ d, useful, goodDirs = [], head }: { d: CalendarDay; 
           </div>
         ))}
       </div>
+      {(useful.some((e) => [d.colours.best, d.colours.second, d.colours.third].includes(e)) ||
+        [d.directions.xi, d.directions.cai, d.directions.gui].some((x) => isMyDir(x, goodDirs))) && (
+        <p className="text-xs"><span className="text-gold">★</span>与您命格重叠为首选</p>
+      )}
       <p className="text-[11px] opacity-50">
         术语：{d.yearGz}年 {d.monthGz}月 {d.dayGz}日・{d.jianChu}日・{d.xiu}宿・值神{d.tianShen}・日干为你的{d.shiShen}・今日颜色＝日支{d.dayGz[1]}属{d.colours.second}，{GEN_BY[d.colours.best]}生{d.colours.best}{useful.length > 0 && `・用神${useful.join("")}`}
       </p>
