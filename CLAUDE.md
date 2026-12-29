@@ -276,6 +276,9 @@ every session.
 - **八字报告 (owner 2026-12-29/30):** 八字全解 「生成报告」 → `portal/report.html` (`src/report/`), data from `/api/tools/bazi-report`, AI boxes
   from `/api/tools/bazi-report-ai` (plain facts in, no 十神 names, cached in D1 `translations` lang `zh-report`). Browser print-to-PDF; email later.
   Layout = `Docs/previews/bazi_wealth_report_pdf_2026-12-29.html`. A new map used by the report must be exported from its component.
+- **本命財位 / 祿位 (owner ruling 2026-12-30, teacher's 2022 report; the 讲义 has no table):** 財位 = the 24 山 of the 日主's 財
+  element (辛 → 寅甲卯乙), 祿位 = the 日干's 祿; pick one, regardless of 身強身弱. Not the 大財庫 (where money is kept): show both.
+  One source: `calculateWealthVault` `caiWei` / `luWei` (portal 財庫 tile + report). 甲乙 (財 = 土) = 辰戌丑未 for now, still open.
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;

@@ -26,8 +26,13 @@ export function renderReport(D, M, O) {
   const caiEl = CTRL[dmEl];
   const LU = { 甲:"寅",乙:"卯",丙:"巳",丁:"午",戊:"巳",己:"午",庚:"申",辛:"酉",壬:"亥",癸:"子" };
   const MOUNTAINS = ["子","癸","丑","艮","寅","甲","卯","乙","辰","巽","巳","丙","午","丁","未","坤","申","庚","酉","辛","戌","乾","亥","壬"];
-  const caiMts = MOUNTAINS.filter((m) => EL[m] === caiEl);
-  const luMt = LU[dm];
+  // 本命财位 / 禄位 come from the worker (wealthVault.caiWei / luWei, teacher's rule, owner 2026-12-30), the same
+  // values the portal's 财库 tile shows.
+  const WV = D.wealth.wealthVault;
+  const DIRZ = { N: "北", NE: "东北", E: "东", SE: "东南", S: "南", SW: "西南", W: "西", NW: "西北" };
+  const caiMts = WV.caiWei.mountains.map((m) => m.mountain);
+  const caiDirs = [...new Set(WV.caiWei.mountains.map((m) => DIRZ[m.compass]))].join("、");
+  const luMt = WV.luWei.mountain;
   const ageNow = D.year - D.gzBirthYear + 1;
   const curLuck = [...D.luck].reverse().find((l) => l.startYear <= D.year);
   const useful = [...new Set([...(D.dms.usefulElementsByStem || []), ...(D.dms.usefulElementsByBranch || [])])];
@@ -268,7 +273,7 @@ export function renderReport(D, M, O) {
   
   /* 9 cai wei + lu wei */
   const R = 40, cx = 50, cy = 50;
-  const compass = (hi, hiColor) => `<svg viewBox="0 0 100 100" style="width:50mm;height:50mm">
+  const compass = (hi, hiColor) => `<svg viewBox="0 0 100 100" style="width:44mm;height:44mm">
     <circle cx="50" cy="50" r="48" fill="#fff" stroke="#e4dccd" stroke-width=".6"/><circle cx="50" cy="50" r="30" fill="#fbf8f2" stroke="#e4dccd" stroke-width=".4"/>
     ${MOUNTAINS.map((m, i) => { const a = (i * 15 - 90) * Math.PI / 180, a1 = ((i - .5) * 15 - 90) * Math.PI / 180; const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
       const on = hi.includes(m);
@@ -278,14 +283,18 @@ export function renderReport(D, M, O) {
     <text x="76" y="51.5" font-size="4.6" text-anchor="middle" fill="#7a6f62">东</text><text x="24" y="51.5" font-size="4.6" text-anchor="middle" fill="#7a6f62">西</text>
     <circle cx="50" cy="50" r="1.6" fill="#a6392c"/></svg>`;
   page(`<div class="kicker">AT HOME</div><h1 class="title">财位与禄位</h1>
-  <p class="lead">两者选一个布置就好，不分身强身弱。找到房子的中心点，再按指南针找到下面圈出的方位，在那里放保险箱或聚宝盆。</p>
+  <p class="lead">财位和禄位选一个布置就好，不分身强身弱。找到房子的中心点，再按指南针找到下面圈出的方位，在那里放保险箱或聚宝盆。</p>
   <div class="grid2">
     <div class="card" style="text-align:center"><h3>本命财位 · 引动财运</h3>${compass(caiMts, "#ad8a46")}
-      <div>${caiMts.map((m) => `<span class="chip">${m}</span>`).join("")}</div>
+      <div>${caiMts.map((m) => `<span class="chip">${m}</span>`).join("")}</div><div style="font-size:9pt;font-weight:700;color:var(--gold)">${caiDirs}</div>
       <p style="font-size:9pt;margin-top:2mm">有助事业与收入：头脑更清楚，判断更准。</p></div>
     <div class="card" style="text-align:center"><h3>本命禄位 · 引动福气</h3>${compass([luMt], "#4b6b57")}
-      <div><span class="chip good">${luMt}</span></div>
+      <div><span class="chip good">${luMt}</span></div><div style="font-size:9pt;font-weight:700;color:var(--jade)">${DIRZ[WV.luWei.compass]}</div>
       <p style="font-size:9pt;margin-top:2mm">「禄」不只是钱，也包括福气和安稳。</p></div>
+  </div>
+  <div class="card" style="margin-top:3mm;padding:2.5mm 4mm;display:grid;grid-template-columns:1fr auto;gap:4mm;align-items:center">
+    <div><h3 style="margin:0">大财库：帮你守住钱</h3><p style="font-size:9pt;margin:1mm 0 0">财位帮钱进来，财库帮钱留得住，两处都可以布置。财库的地方要保持整洁，不要堆杂物。</p></div>
+    <div style="text-align:right">${WV.remedies.map((r) => `<div style="font-size:9.5pt"><b style="color:var(--gold)">${r.branch}・${DIRZ[r.compass]}</b>　${r.object}</div>`).join("")}</div>
   </div>
   <div class="sec">怎样在家里找到它</div>
   <div class="grid3">
@@ -293,7 +302,7 @@ export function renderReport(D, M, O) {
     <div class="well"><b>② 找中心</b><p style="font-size:9pt;margin:1mm 0 0">平面图画成长方形，两条对角线的交点就是中心。</p></div>
     <div class="well"><b>③ 叠上罗盘</b><p style="font-size:9pt;margin:1mm 0 0">把上面的 24 山图按度数转好，叠在平面图上。</p></div>
   </div>
-  <div class="terms">财位 = 日主之财（${caiEl}）所属的 24 山干支；禄位 = ${dm}禄在${luMt}。土为财时（日主属木）取哪几山，待确认。</div>
+  <div class="terms">财位 = 日主之财（${WV.caiWei.element}）所属的 24 山（老师报告的规则，老板裁定 2026-12-30）；禄位 = ${dm}禄在${luMt}；大财库 = ${WV.majorVaultBranches.join("")}。土为财时（日主属木）暂取辰戌丑未，待确认。</div>
   <div class="grid2" style="margin-top:3mm;gap:4mm">
     <div class="card" style="padding:3mm 4mm"><h3>适合的投资类型</h3><p style="margin:0">比较适合你的资产类型是 <b style="color:var(--gold)">${D.wealth.investmentTiming.assetRecommendation.description}</b>（例如${D.wealth.investmentTiming.assetRecommendation.examples}），因为这和你命里财星的五行「${D.wealth.investmentTiming.wealthElement}」相符。</p></div>
     <div class="card" style="padding:3mm 4mm"><h3>恐惧／追求</h3>${D.wealth.fearPursuit.entries.map((e) => `<div style="font-size:9pt;line-height:1.55;margin-bottom:1.5mm"><b style="color:var(--gold)">${e.god}</b><br>怕：${e.fear}<br>求：${e.pursuit}</div>`).join("")}</div>

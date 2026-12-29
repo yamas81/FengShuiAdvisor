@@ -407,6 +407,9 @@ export async function getYearlyFortune(
 // per-framework sourcing notes and what was deliberately left out (scoring-engine-dependent
 // frameworks whose base weight table isn't in the source material).
 export interface WealthVaultResult {
+  /** 本命財位 / 祿位 (teacher's 2022 report rule, owner 2026-12-30). */
+  caiWei: { element: string; mountains: { mountain: string; compass: string }[] };
+  luWei: { mountain: string; compass: string };
   presentVaultBranches: { branch: string; element: string; compass: string }[];
   majorVaultBranches: string[];
   remedies: { branch: string; element: string; compass: string; object: string }[];

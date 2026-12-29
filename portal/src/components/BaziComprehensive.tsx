@@ -320,6 +320,9 @@ function shenshaFor(shensha: ShenshaHit[], pillarLabel: string): ShenshaHit[] {
 const DIRECTION_LABELS: Record<string, string> = {
   N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北",
 };
+const EN_DIRECTION: Record<string, string> = {
+  N: "North", NE: "Northeast", E: "East", SE: "Southeast", S: "South", SW: "Southwest", W: "West", NW: "Northwest",
+};
 // Unicode Yijing trigram glyphs (U+2630-U+2637) for the 個人資料 一白星命／坎卦 badge — real
 // broken/solid line symbols for each trigram, not a decorative placeholder icon. Keyed by the
 // same display characters as worker's GUA_TRIGRAM_DISPLAY (乾坤震巽坎離艮兌).
@@ -4206,6 +4209,37 @@ export default function BaziComprehensive() {
                     </div>
                   </div>
                 </div>
+                {/* 本命財位 / 祿位 (owner 2026-12-30, teacher's 2022 report rule; also on the 八字报告 「财位与禄位」 page):
+                    財位 brings money in, the 財庫 above keeps it — both can be set up; 財位 or 祿位, one is enough. */}
+                {(() => {
+                  const cw = wealth.wealthVault.caiWei, lw = wealth.wealthVault.luWei;
+                  const dirOf = (c: string) => (isEn ? EN_DIRECTION[c] : DIRECTION_LABELS[c]);
+                  const cwDirs = [...new Set(cw.mountains.map((m) => dirOf(m.compass)))].join(tr("、", " / "));
+                  const cwMts = cw.mountains.map((m) => m.mountain).join("");
+                  return (
+                    <div className="mt-4 border-t border-black/5 dark:border-white/5 pt-3">
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        <div className="border border-gold/40 bg-gold/5 rounded-lg p-2.5">
+                          <p className="text-xs opacity-60">{tr("本命財位・幫你賺進來", "Your money corner: brings money in")}</p>
+                          <p className="text-sm font-medium text-gold">{cwDirs}（{cwMts}）</p>
+                          <p className="text-[11px] opacity-70">{tr("有助事業和收入，可放保險箱或聚寶盆。", "Helps your career and income. A good place for a safe or a money bowl.")}</p>
+                        </div>
+                        <div className="border border-jade/40 bg-jade/5 rounded-lg p-2.5">
+                          <p className="text-xs opacity-60">{tr("本命祿位・引動福氣", "Your blessing corner")}</p>
+                          <p className="text-sm font-medium text-jade dark:text-jadeDark">{dirOf(lw.compass)}（{lw.mountain}）</p>
+                          <p className="text-[11px] opacity-70">{tr("「祿」不只是錢，也包括福氣和安穩。", "Not only money: also good fortune and a settled life.")}</p>
+                        </div>
+                      </div>
+                      <p className="text-[11px] opacity-70 mt-2">
+                        {tr("財位幫錢進來，上面的財庫幫錢留得住，兩處都可以佈置。財位和祿位選其中一邊就好，不分身強身弱。",
+                          "The money corner helps money come in; the vault above helps you keep it. You can set up both. Between the money corner and the blessing corner, one is enough.")}
+                      </p>
+                      <p className="text-[10px] opacity-50 mt-1">
+                        {tr("術語：", "Terms: ")}{tr(`財位＝日主之財（${cw.element}）所屬的24山；祿位＝${result.chart.day.stem}祿在${lw.mountain}（老師報告的規則）`, `money corner = the 24-mountain sectors of your wealth element (${elName(cw.element)}); blessing corner = ${lw.mountain}`)}
+                      </p>
+                    </div>
+                  );
+                })()}
                 <div className="space-y-1 mt-4">
                   {wealth.wealthVault.warnings.map((w, i) => (
                     <p key={i} className="text-[11px] opacity-60">⚠ {w}</p>

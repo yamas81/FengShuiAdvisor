@@ -69,7 +69,27 @@ const VAULT_COMPASS_HOWTO = [
   "與平面圖重疊，便可知道財庫實際落在家中哪個位置。",
 ];
 
+// 本命財位 / 本命祿位 (owner ruling 2026-12-30: 「use teacher's rule」, from the teacher's 2022 八字與財富報告書; the 讲义
+// has no table). 財位 = the 24 山 of the 日主's 財 element (辛 → 甲乙寅卯, as the teacher circled for 樣本A); 祿位 = the
+// 日干's 祿 branch (辛 → 酉). The teacher: pick 財位 OR 祿位, not both; 身強身弱 doesn't matter. Different from the
+// 大財庫 above: 財位 helps money come in (career, income), the 財庫 helps keep it. 甲乙 (財 = 土): the four 辰戌丑未 for
+// now, since the 24 山 have no single earth group (戊己 sit in the centre); still open, to confirm with the owner.
+const MOUNTAIN_DIRECTION: Record<string, string> = {
+  壬: "N", 子: "N", 癸: "N", 丑: "NE", 艮: "NE", 寅: "NE", 甲: "E", 卯: "E", 乙: "E", 辰: "SE", 巽: "SE", 巳: "SE",
+  丙: "S", 午: "S", 丁: "S", 未: "SW", 坤: "SW", 申: "SW", 庚: "W", 酉: "W", 辛: "W", 戌: "NW", 乾: "NW", 亥: "NW",
+};
+const CAI_WEI_MOUNTAINS: Record<string, string[]> = {
+  木: ["寅", "甲", "卯", "乙"], 火: ["巳", "丙", "午", "丁"], 金: ["申", "庚", "酉", "辛"], 水: ["亥", "壬", "子", "癸"],
+  土: ["辰", "戌", "丑", "未"],
+};
+const LU_BRANCH: Record<string, string> = { 甲: "寅", 乙: "卯", 丙: "巳", 丁: "午", 戊: "巳", 己: "午", 庚: "申", 辛: "酉", 壬: "亥", 癸: "子" };
+const CONTROLS: Record<string, string> = { 木: "土", 火: "金", 土: "水", 金: "木", 水: "火" };
+
 export interface WealthVaultResult {
+  /** 本命財位 (teacher's rule, owner 2026-12-30): mountains of the 財 element, each with its compass direction. */
+  caiWei: { element: string; mountains: { mountain: string; compass: string }[] };
+  /** 本命祿位: the 日干's 祿 branch. */
+  luWei: { mountain: string; compass: string };
   presentVaultBranches: { branch: string; element: string; compass: string }[]; // which of 辰戌丑未 appear in the natal chart
   majorVaultBranches: string[]; // day-stem-derived 大財庫 (甲乙 day masters get all four — see comment above)
   remedies: { branch: string; element: string; compass: string; object: string }[];
@@ -95,7 +115,11 @@ export function calculateWealthVault(chart: BaziChartResult): WealthVaultResult 
   });
   const zhengCai = STEMS.find((s) => tenGod(dayStem, s) === "正財")!;
   const jieCai = STEMS.find((s) => tenGod(dayStem, s) === "劫財")!;
+  const caiEl = CONTROLS[STEM_ELEMENT[dayStem]];
+  const lu = LU_BRANCH[dayStem];
   return {
+    caiWei: { element: caiEl, mountains: CAI_WEI_MOUNTAINS[caiEl].map((m) => ({ mountain: m, compass: MOUNTAIN_DIRECTION[m] })) },
+    luWei: { mountain: lu, compass: MOUNTAIN_DIRECTION[lu] },
     presentVaultBranches,
     majorVaultBranches,
     remedies,
