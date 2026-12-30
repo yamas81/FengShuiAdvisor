@@ -31,7 +31,17 @@
     .bar, .pv-note, .ai-wait { display: none !important; }
     .book { padding: 0; }
     .page { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
+    .page:last-child { page-break-after: auto; break-after: auto; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    /* iPad / iPhone (html.ios, set by main.ts): iOS ignores @page margin 0. It keeps ~14 mm side margins plus its own
+       URL / page-number footer and shrinks the 210 mm page to ~182 mm, leaving room for ~286 mm of page height, so every
+       297 mm page spilled onto a second sheet (22 → 44, owner 2026-12-30). Same 259 mm text area, less of our own margin. */
+    html.ios .page { height: 282mm; padding-top: 13mm; padding-bottom: 10mm; }
+    html.ios .page:not(.cover) { background: #fff; }
+    html.ios .page > .hd { top: 1mm; }
+    html.ios .page > .ft { bottom: 1mm; }
+    html.ios .page.cover { padding: 0; }
   }
 
   /* type */
@@ -217,9 +227,9 @@
   .ys .yhid span { display: flex; flex-direction: column; font-size: 7.5pt; line-height: 1.2; } .ys .yhid small { font-size: 6pt; color: var(--muted); }
   .ys .vtag { position: absolute; right: .6mm; top: 8mm; font-size: 6pt; background: #ddd; color: #333; border-radius: .8mm; padding: 0 .6mm; }
   .lg { display: grid; grid-template-columns: repeat(15, 1fr); border-top: .2mm solid var(--line); border-left: .2mm solid var(--line); background: #fff; }
-  .lg div { border-right: .2mm solid var(--line); border-bottom: .2mm solid var(--line); display: flex; flex-direction: column; align-items: center; padding: .3mm 0; font-size: 8.2pt; line-height: 1.15; }
+  .lg div { border-right: .2mm solid var(--line); border-bottom: .2mm solid var(--line); display: flex; flex-direction: column; align-items: center; padding: .1mm 0; font-size: 8.2pt; line-height: 1.05; }
   .lg div.now { background: #fff1cf; }
-  .lg .age { position: relative; width: 4.8mm; height: 4.8mm; display: flex; align-items: center; justify-content: center; font-size: 6.8pt; color: #b5aa9b; }
+  .lg .age { position: relative; width: 4.2mm; height: 4.2mm; display: flex; align-items: center; justify-content: center; font-size: 6.8pt; color: #b5aa9b; }
   .lg .age.mk { color: var(--ink); font-weight: 700; }
   .lg .age svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .red { color: #c0392b; }

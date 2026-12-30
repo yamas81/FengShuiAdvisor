@@ -29,6 +29,10 @@ function toZh(v: unknown, keys: boolean): unknown {
 const $ = (id: string) => document.getElementById(id)!;
 const status = (t: string) => { $("status").textContent = t; };
 
+/** iPadOS Safari calls itself a Mac, so touch points tell them apart. Every iOS browser prints through the same iOS sheet. */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+document.documentElement.classList.toggle("ios", isIOS);
+
 function setRole(role: "admin" | "member") {
   document.body.className = role;
   $("bMember").classList.toggle("on", role === "member");
@@ -47,6 +51,10 @@ function printReport() {
     if (!opened) status("打印窗口没有打开？如果是从主屏幕图标打开的：请改用 Safari 打开 fs.stsys.co，登录后重新生成报告。已在浏览器里：从菜单选「打印」（iPad／iPhone：分享 → 打印）。");
   }, 1500);
 }
+
+const DONE = isIOS
+  ? "已完成。点「打印」后，纸张选 A4；要存 PDF，就点打印窗口右上角的分享图标。"
+  : "已完成，可以打印或存为 PDF（打印时选「A4」、边距「无」、勾选「背景图形」）。";
 
 async function main() {
   const raw = localStorage.getItem(REPORT_REQ_KEY);
@@ -89,7 +97,7 @@ async function main() {
     fill("personality", "ai-personality", aiPersonalityHtml),
     fill("summary", "ai-summary", aiSummaryHtml),
   ]);
-  status(ok.every(Boolean) ? "已完成，可以打印或存为 PDF（打印时选「A4」、边距「无」、勾选「背景图形」）。" : "部分 AI 段落没有生成，其余内容可以打印。");
+  status(ok.every(Boolean) ? DONE : "部分 AI 段落没有生成，其余内容可以打印。");
 }
 
 main().catch((e) => status(e instanceof Error ? e.message : "报告生成失败"));
