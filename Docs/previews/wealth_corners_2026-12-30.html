@@ -1,0 +1,224 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width'><title>财位、禄位与大财库 预览</title><style>:root { --paper: #fbf8f2; --ink: #1d1813; --muted: #7a6f62; --line: #e4dccd; --well: #f3ede2; --seal: #a6392c; --jade: #4b6b57; --gold: #ad8a46; --goldSoft: #f4ead6; --wood: #4f8a5b; --fire: #c0503a; --earth: #b08a4a; --metal: #7d848c; --water: #3f6f9e; }
+* { box-sizing: border-box; }
+html, body { margin: 0px; }
+body { background: rgb(217, 211, 201); color: var(--ink); font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+.serif { font-family: "Songti SC", "Noto Serif SC", SimSun, serif; }
+.bar { position: sticky; top: 0px; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 10px; background: rgba(29, 24, 19, 0.92); color: rgb(243, 234, 216); font-size: 13px; }
+.bar button { border: 0px; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; background: rgb(58, 49, 40); color: rgb(243, 234, 216); }
+.bar button.on { background: var(--gold); color: rgb(29, 24, 19); font-weight: 700; }
+.bar button:disabled { opacity: 0.4; cursor: not-allowed; }
+.bar .hint { opacity: 0.7; }
+.book { padding: 24px 0px 60px; }
+.page { width: 210mm; height: 297mm; margin: 0px auto 18px; background: var(--paper); position: relative; overflow: hidden; box-shadow: rgba(0, 0, 0, 0.18) 0px 6px 24px; padding: 20mm 16mm 18mm; display: flex; flex-direction: column; }
+.page > .hd { position: absolute; top: 8mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; font-size: 9pt; color: var(--muted); border-bottom: .3mm solid var(--line); padding-bottom: 2mm; }
+.page > .hd b { color: var(--jade); font-weight: 700; letter-spacing: 0.05em; }
+.page > .ft { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
+@media print {
+  @page { size: a4; margin: 0px; }
+  body { background: none; }
+  .bar, .pv-note, .ai-wait { display: none !important; }
+  .book { padding: 0px; }
+  .page { margin: 0px; box-shadow: none; break-after: page; }
+  * { -webkit-print-color-adjust: exact; }
+}
+h1, h2, h3 { margin: 0px; }
+.kicker { font-size: 10pt; letter-spacing: 0.25em; color: var(--gold); font-weight: 700; }
+.title { font-size: 26pt; font-weight: 800; margin: 2mm 0px 1mm; }
+.title em { font-style: normal; color: var(--seal); }
+.lead { font-size: 10.5pt; color: var(--muted); line-height: 1.7; margin: 0px 0px 5mm; }
+p { font-size: 10.5pt; line-height: 1.75; margin: 0px 0px 3mm; }
+.sec { font-size: 12.5pt; font-weight: 800; margin: 5mm 0px 2.5mm; display: flex; align-items: center; gap: 2mm; }
+.sec::before { content: ""; width: 1.2mm; height: 4.6mm; background: var(--seal); border-radius: 1mm; }
+.terms { font-size: 8pt; color: var(--muted); border-top: .2mm dashed var(--line); padding-top: 1.2mm; margin-top: 2mm; }
+.terms::before { content: "术语："; color: var(--gold); }
+body.member .terms { display: none; }
+.draft { display: inline-block; font-size: 7.5pt; color: var(--seal); border: .25mm dashed var(--seal); border-radius: 1mm; padding: 0px 1.2mm; margin-left: 1.5mm; vertical-align: middle; font-weight: 400; }
+.pv-note { font-size: 8pt; color: var(--seal); background: rgb(251, 238, 234); border-radius: 1.5mm; padding: 1.5mm 2.5mm; margin-top: auto; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+.card { background: rgb(255, 255, 255); border: .3mm solid var(--line); border-radius: 2.5mm; padding: 4mm; }
+.card h3 { font-size: 11pt; margin-bottom: 2mm; }
+.well { background: var(--well); border-radius: 2mm; padding: 3mm 4mm; }
+.chip { display: inline-block; padding: 0.6mm 2.2mm; border-radius: 10mm; font-size: 9pt; background: var(--goldSoft); color: rgb(109, 84, 38); margin: 0px 1mm 1mm 0px; }
+.chip.bad { background: rgb(246, 225, 221); color: var(--seal); }
+.chip.good { background: rgb(226, 236, 229); color: var(--jade); }
+.big { font-size: 30pt; font-weight: 900; line-height: 1; }
+.el-木 { color: var(--wood); }
+.el-火 { color: var(--fire); }
+.el-土 { color: var(--earth); }
+.el-金 { color: var(--metal); }
+.el-水 { color: var(--water); }
+.bg-木 { background: var(--wood); }
+.bg-火 { background: var(--fire); }
+.bg-土 { background: var(--earth); }
+.bg-金 { background: var(--metal); }
+.bg-水 { background: var(--water); }
+.cover { background: linear-gradient(160deg, rgb(31, 42, 36), rgb(21, 17, 13) 70%); color: rgb(243, 234, 216); padding: 0px; }
+.cover .inner { padding: 34mm 22mm 20mm; display: flex; flex-direction: column; height: 100%; }
+.cover .brand { font-size: 12pt; letter-spacing: 0.4em; color: var(--gold); }
+.cover .t1 { font-size: 44pt; font-weight: 900; margin-top: 30mm; line-height: 1.15; }
+.cover .t1 span { color: var(--gold); }
+.cover .who { margin-top: 18mm; border-top: 0.3mm solid rgba(243, 234, 216, 0.25); padding-top: 6mm; font-size: 11pt; line-height: 2; }
+.cover .who b { font-size: 20pt; display: block; margin-bottom: 2mm; }
+.cover .pillars { display: flex; gap: 6mm; margin-top: 10mm; }
+.cover .pillars div { text-align: center; font-size: 26pt; font-weight: 800; line-height: 1.15; }
+.cover .pillars small { display: block; font-size: 8pt; opacity: 0.6; font-weight: 400; margin-bottom: 1mm; }
+.cover .seal { position: absolute; right: 22mm; top: 34mm; width: 26mm; height: 26mm; border: .8mm solid var(--seal); color: var(--seal); border-radius: 2mm; display: grid; place-items: center; font-size: 15pt; font-weight: 900; line-height: 1.1; text-align: center; transform: rotate(-6deg); }
+.cover .foot { margin-top: auto; font-size: 8.5pt; opacity: 0.55; line-height: 1.7; }
+table.pz { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0px; font-size: 9pt; text-align: center; background: rgb(255, 255, 255); border: .3mm solid var(--line); border-radius: 2.5mm; overflow: hidden; }
+table.pz th, table.pz td { border-bottom: .2mm solid var(--line); padding: 1.4mm 1mm; }
+table.pz tr:last-child td { border-bottom: 0px; }
+table.pz th { background: var(--well); font-weight: 700; color: var(--muted); }
+table.pz td.rl { width: 16mm; background: var(--well); color: var(--muted); font-size: 8pt; }
+table.pz .gz { font-size: 24pt; font-weight: 800; line-height: 1.05; }
+table.pz .day { background: rgb(255, 248, 234); }
+.hid { display: flex; justify-content: center; gap: 1.6mm; }
+.hid span { display: flex; flex-direction: column; font-size: 9pt; }
+.hid small { font-size: 7pt; color: var(--muted); }
+.bars .row { display: grid; grid-template-columns: 14mm 1fr 10mm; align-items: center; gap: 2mm; font-size: 9pt; margin-bottom: 1.4mm; }
+.bars .track { height: 3mm; background: var(--well); border-radius: 2mm; overflow: hidden; }
+.bars .fill { height: 100%; border-radius: 2mm; background: var(--gold); }
+.luck { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.6mm; }
+.luck div { background: rgb(255, 255, 255); border: .3mm solid var(--line); border-radius: 2mm; text-align: center; padding: 2mm 0px; font-size: 8pt; }
+.luck div.now { border-color: var(--gold); background: rgb(255, 248, 234); box-shadow: 0 0 0 .4mm var(--gold) inset; }
+.luck b { display: block; font-size: 15pt; line-height: 1.15; margin: 1mm 0px; }
+.g60 { display: grid; grid-template-columns: repeat(15, 1fr); gap: 0.8mm; }
+.g60 div { background: rgb(255, 255, 255); border-radius: 1mm; text-align: center; font-size: 8pt; padding: 0.8mm 0px; line-height: 1.25; border: .2mm solid var(--line); }
+.g60 i { font-style: normal; display: block; font-size: 6.5pt; color: var(--muted); }
+.g60 .thin i { color: var(--seal); }
+.g60 .thin { border: .35mm solid var(--seal); }
+.g60 .thick { border: .8mm solid var(--seal); background: rgb(251, 238, 234); }
+.g60 .now { background: rgb(255, 241, 207); }
+.donut { display: flex; align-items: center; gap: 4mm; }
+.mini4 { display: grid; grid-template-columns: repeat(4, 1fr); border: .3mm solid var(--line); border-radius: 1.5mm; overflow: hidden; margin-top: 2mm; font-size: 8pt; text-align: center; }
+.mini4 div { padding: 1mm 0px; background: rgb(255, 255, 255); }
+.mini4 div b { display: block; font-size: 13pt; }
+.mini4 .hit { background: rgb(251, 238, 234); color: var(--seal); }
+.mini4 .lab { background: var(--well); color: var(--muted); font-size: 7pt; }
+.io { display: grid; grid-template-columns: 1fr 1fr; font-size: 7.5pt; color: var(--muted); text-align: center; margin-top: 0.8mm; }
+.nine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6mm; }
+.nine div { background: rgb(255, 255, 255); border: .3mm solid var(--line); border-radius: 2mm; text-align: center; padding: 3mm 1mm; min-height: 24mm; font-size: 8.5pt; }
+.nine div b { display: block; font-size: 13pt; margin: 1mm 0px; }
+.nine .good { background: rgb(233, 241, 235); border-color: rgb(185, 209, 192); }
+.nine .good b { color: var(--jade); }
+.nine .bad { background: rgb(248, 233, 229); border-color: rgb(231, 193, 185); }
+.nine .bad b { color: var(--seal); }
+.nine .mid { background: var(--well); }
+.act { display: inline-block; font-size: 7pt; color: rgb(255, 255, 255); background: var(--gold); border-radius: 1mm; padding: 0px 1mm; }
+.toc { counter-reset: t 0; list-style: none; padding: 0px; margin: 0px; columns: 2; column-gap: 8mm; }
+.toc li { font-size: 10.5pt; padding: 2mm 0px; border-bottom: .2mm dashed var(--line); break-inside: avoid; display: flex; justify-content: space-between; }
+.toc li span { color: var(--muted); }
+.bz { display: grid; grid-template-columns: 1fr 9mm 1fr 9mm 1fr 9mm 1fr 7mm; grid-template-rows: auto 22mm 22mm auto auto auto; }
+.bz.mini { grid-template-rows: auto 16mm 16mm; grid-template-columns: 1fr 9mm 1fr 9mm 1fr 9mm 1fr 0px; }
+.bz .c { background: rgb(255, 255, 255); border-left: .3mm solid var(--line); border-right: .3mm solid var(--line); text-align: center; position: relative; padding: 1.2mm 1mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 8pt; }
+.bz .c.day { background: rgb(255, 248, 234); }
+.bz .c.h { background: rgb(31, 42, 36); color: rgb(243, 234, 216); border-radius: 2.5mm 2.5mm 0px 0px; border-color: rgb(31, 42, 36); line-height: 1.4; padding: 1.8mm 1mm; }
+.bz .c.h b { color: var(--gold); font-size: 10pt; }
+.bz .c.h small { opacity: 0.7; font-size: 7pt; }
+.bz .c.g, .bz .c.r { border-top: .2mm solid var(--line); }
+.bz .c.last { border-bottom: .3mm solid var(--line); border-radius: 0px 0px 2.5mm 2.5mm; }
+.bz .ch { font-size: 28pt; font-weight: 800; line-height: 1; }
+.bz.mini .ch { font-size: 19pt; }
+.bz em { font-style: normal; font-size: 7.5pt; position: absolute; right: 3mm; bottom: 1.8mm; }
+.bz .bs { position: absolute; left: 1.2mm; top: 1.2mm; font-style: normal; font-size: 6.5pt; background: var(--goldSoft); color: rgb(109, 84, 38); border-radius: 1mm; padding: 0px 1mm; }
+.bz .sd { position: absolute; right: 1.2mm; top: 1.2mm; font-style: normal; font-size: 6.5pt; color: var(--muted); max-width: 10mm; line-height: 1.25; text-align: right; }
+.bz .gap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1mm; }
+.bz .side { writing-mode: vertical-rl; font-size: 7pt; color: var(--gold); letter-spacing: 0.2em; border-left: .3mm solid var(--gold); margin: 2mm 0px 2mm 1.5mm; display: flex; align-items: center; justify-content: center; }
+.bdg { display: inline-block; font-size: 7pt; line-height: 1.35; border-radius: 3mm; padding: 0.1mm 1.1mm; border: 0.25mm solid; white-space: nowrap; font-weight: 700; }
+.bdg.he { background: rgb(226, 236, 229); color: var(--jade); border-color: rgb(169, 196, 177); }
+.bdg.sheng { background: rgb(238, 245, 240); color: var(--jade); border-color: rgb(197, 217, 203); font-weight: 400; }
+.bdg.ke { background: rgb(248, 233, 229); color: var(--seal); border-color: rgb(231, 193, 185); font-weight: 400; }
+.bdg.bi { background: var(--goldSoft); color: rgb(109, 84, 38); border-color: rgb(226, 207, 165); font-weight: 400; }
+.bdg.bad { background: rgb(246, 225, 221); color: var(--seal); border-color: rgb(220, 167, 156); }
+.bdg.xing { background: rgb(239, 230, 245); color: rgb(123, 79, 160); border-color: rgb(205, 181, 223); }
+.chip.xing { background: rgb(239, 230, 245); color: rgb(123, 79, 160); }
+.kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6mm; font-size: 9pt; }
+.kv div { background: var(--well); border-radius: 1.5mm; padding: 1.4mm 2mm; }
+.kv span { color: var(--muted); font-size: 8pt; margin-right: 1.5mm; }
+.rl2 { display: grid; grid-template-columns: 14mm 1fr; gap: 2mm 3mm; align-items: start; font-size: 9.5pt; line-height: 1.6; }
+.rl2 > .b { text-align: center; padding-top: 0.6mm; }
+.yr { display: grid; grid-template-columns: 16mm 1fr; gap: 1.4mm 3mm; font-size: 9pt; line-height: 1.55; }
+.yr > .k { color: var(--gold); font-weight: 700; }
+.ok { color: var(--jade); }
+.ng { color: var(--seal); }
+table.lt { width: 100%; border-collapse: collapse; font-size: 8.6pt; line-height: 1.45; }
+table.lt td, table.lt th { border-bottom: .2mm solid var(--line); padding: 1.3mm 1.2mm; text-align: left; vertical-align: top; }
+table.lt th { color: var(--muted); font-weight: 700; background: var(--well); }
+table.lt tr.now td { background: rgb(255, 248, 234); }
+.luck div small { display: block; margin-top: 0.8mm; font-size: 7.5pt; }
+.ys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.6mm; }
+.ys > div { background: rgb(255, 255, 255); border: .3mm solid var(--line); border-radius: 2mm; overflow: hidden; text-align: center; font-size: 7.5pt; }
+.ys .yh { background: rgb(31, 42, 36); color: var(--gold); padding: 1mm 0px; font-weight: 700; }
+.ys b { display: block; font-size: 15pt; line-height: 1.15; margin: 1mm 0px; }
+.ys .yf { border-top: .2mm solid var(--line); padding: 1mm 0px; line-height: 1.4; }
+.ys .hit { border-color: rgb(231, 193, 185); }
+.ycard { background: rgb(255, 255, 255); border: .3mm solid var(--line); border-radius: 2.5mm; padding: 3mm 4mm; margin-bottom: 3mm; }
+.ycard h3 { font-size: 10.5pt; margin-bottom: 1.6mm; }
+.ex { font-size: 8.3pt; color: rgb(75, 66, 57); margin-top: 0.8mm; line-height: 1.5; }
+.ex b { color: var(--ink); }
+.nine.sm div { min-height: 22mm; padding: 2mm 1mm; font-size: 8pt; }
+.nine.sm div b { font-size: 12pt; margin: 0.5mm 0px; }
+.nine .best { background: rgb(220, 235, 224); border-color: rgb(143, 180, 154); }
+.nine .best b, .nine .ok b { color: var(--jade); }
+.nine .ok { background: rgb(242, 247, 243); border-color: rgb(197, 217, 203); }
+.nine .warn { background: rgb(251, 241, 238); border-color: rgb(231, 193, 185); }
+.nine .warn b, .nine .worst b { color: var(--seal); }
+.nine .worst { background: rgb(245, 220, 214); border-color: rgb(217, 155, 142); }
+.nine .ctr { background: rgb(255, 246, 226); border-color: rgb(226, 207, 165); }
+.nine .ctr b { color: var(--gold); }
+.mk { display: inline-block; font-size: 6.5pt; padding: 0px 0.8mm; border-radius: 0.8mm; background: rgb(246, 225, 221); color: var(--seal); margin: 0.4mm 0.3mm 0px; }
+.mk.g { background: rgb(226, 236, 229); color: var(--jade); }
+.lst { border-radius: 2mm; padding: 2.5mm 4mm; font-size: 9pt; line-height: 1.6; margin-bottom: 2.5mm; }
+.lst ul { margin: 1mm 0px 0px; padding-left: 5mm; }
+.lst.g { background: rgb(233, 241, 235); }
+.lst.b { background: rgb(248, 233, 229); }
+.lst.n { background: var(--well); }
+.radar text { font-size: 4.2px; }
+.terms.il { display: inline; border: 0px; padding: 0px; margin: 0px 0px 0px 1.5mm; font-size: 7.5pt; }
+.ai { border: 0.3mm solid rgb(226, 207, 165); background: rgb(255, 250, 240); border-radius: 2.5mm; padding: 3mm 4mm; }
+.ai .aih { font-weight: 800; font-size: 10pt; color: rgb(109, 84, 38); }
+.ai h4 { font-size: 9.3pt; color: var(--gold); margin: 2mm 0px 0.8mm; }
+.ai p { font-size: 8.7pt; line-height: 1.6; margin: 0px 0px 1mm; }
+.ai .ai1 { background: var(--well); border-radius: 1.5mm; padding: 2mm 3mm; font-size: 9pt; margin-top: 2mm; }
+.ai .aif { font-size: 7.5pt; color: var(--muted); margin-top: 1.5mm; }
+ul.adv { margin: 0px; padding-left: 4.5mm; font-size: 8.7pt; line-height: 1.55; }
+.vy { display: flex; gap: 2mm; margin-top: 2.5mm; flex-wrap: wrap; }
+.vy div { border: .3mm solid var(--line); border-radius: 2mm; padding: 1.5mm 3.5mm; text-align: center; background: rgb(255, 255, 255); }
+.vy div b { display: block; font-size: 11pt; }
+.vy div small { font-size: 7.5pt; color: var(--muted); }
+.vy .past { opacity: 0.45; }
+.nine.sm div { height: 25mm; min-height: 0px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1mm; overflow: hidden; }
+.nine.sm .mks { display: flex; gap: 0.6mm; height: 3.6mm; align-items: center; justify-content: center; white-space: nowrap; }
+.nine.sm .mks .mk { margin: 0px; }
+.ys .yhid { display: flex; justify-content: center; gap: 0.8mm; border-top: .2mm solid var(--line); padding: 0.6mm 0px; }
+.ys .yhid span { display: flex; flex-direction: column; font-size: 7.5pt; line-height: 1.2; }
+.ys .yhid small { font-size: 6pt; color: var(--muted); }
+.ys .vtag { position: absolute; right: 0.6mm; top: 8mm; font-size: 6pt; background: rgb(221, 221, 221); color: rgb(51, 51, 51); border-radius: 0.8mm; padding: 0px 0.6mm; }
+.lg { display: grid; grid-template-columns: repeat(15, 1fr); border-top: .2mm solid var(--line); border-left: .2mm solid var(--line); background: rgb(255, 255, 255); }
+.lg div { border-right: .2mm solid var(--line); border-bottom: .2mm solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 0.3mm 0px; font-size: 8.2pt; line-height: 1.15; }
+.lg div.now { background: rgb(255, 241, 207); }
+.lg .age { position: relative; width: 4.8mm; height: 4.8mm; display: flex; align-items: center; justify-content: center; font-size: 6.8pt; color: rgb(181, 170, 155); }
+.lg .age.mk { color: var(--ink); font-weight: 700; }
+.lg .age svg { position: absolute; inset: 0px; width: 100%; height: 100%; }
+.red { color: rgb(192, 57, 43); }
+.lgl { display: flex; flex-wrap: wrap; gap: 1mm 4mm; font-size: 8pt; color: var(--muted); margin-top: 1.5mm; align-items: center; }
+.lgl i { display: inline-block; width: 3.6mm; height: 3.6mm; vertical-align: -0.8mm; margin-right: 0.8mm; position: relative; }
+.lgl i svg { width: 100%; height: 100%; }
+.ai-wait { color: var(--muted); font-size: 9pt; }
+.err { color: var(--seal); }</style><body style='background:#fbf8f2;padding:8mm;max-width:195mm;margin:auto'><h1 class=title>财位、禄位与大财库</h1><p class=lead>预览（虚构命盘）：报告与 portal 八字全解 使用同一组罗盘。</p><div class="grid3" style="gap:3mm">
+    <div class="card corner" style="text-align:center;padding:3mm"><h3>本命财位 · 帮钱进来</h3><div style="width:44mm;margin:0 auto 1.5mm"><svg viewBox="0 0 100 100" style="width:100%;height:auto;display:block"><circle cx="50" cy="50" r="48" fill="var(--ring-bg,#fff)" stroke="var(--ring-line,#e4dccd)" stroke-width=".6"></circle><circle cx="50" cy="50" r="30" fill="var(--ring-core,#fbf8f2)" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></circle><line x1="46.08" y1="20.26" x2="43.73" y2="2.41" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="50.00" y="13.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">子</text><line x1="53.92" y1="20.26" x2="56.27" y2="2.41" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="60.09" y="14.33" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">癸</text><line x1="61.48" y1="22.28" x2="68.37" y2="5.65" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="69.50" y="18.23" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丑</text><line x1="68.26" y1="26.20" x2="79.22" y2="11.92" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="77.58" y="24.42" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">艮</text><line x1="73.80" y1="31.74" x2="88.08" y2="20.78" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><circle cx="83.77" cy="30.50" r="5.2" fill="#ad8a46"></circle><text x="83.77" y="32.50" font-size="5.4" text-anchor="middle" fill="#fff" font-weight="700">寅</text><line x1="77.72" y1="38.52" x2="94.35" y2="31.63" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><circle cx="87.67" cy="39.91" r="5.2" fill="#ad8a46"></circle><text x="87.67" y="41.91" font-size="5.4" text-anchor="middle" fill="#fff" font-weight="700">甲</text><line x1="79.74" y1="46.08" x2="97.59" y2="43.73" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><circle cx="89.00" cy="50.00" r="5.2" fill="#ad8a46"></circle><text x="89.00" y="52.00" font-size="5.4" text-anchor="middle" fill="#fff" font-weight="700">卯</text><line x1="79.74" y1="53.92" x2="97.59" y2="56.27" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><circle cx="87.67" cy="60.09" r="5.2" fill="#ad8a46"></circle><text x="87.67" y="62.09" font-size="5.4" text-anchor="middle" fill="#fff" font-weight="700">乙</text><line x1="77.72" y1="61.48" x2="94.35" y2="68.37" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="83.77" y="71.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">辰</text><line x1="73.80" y1="68.26" x2="88.08" y2="79.22" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="77.58" y="79.58" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">巽</text><line x1="68.26" y1="73.80" x2="79.22" y2="88.08" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="69.50" y="85.77" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">巳</text><line x1="61.48" y1="77.72" x2="68.37" y2="94.35" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="60.09" y="89.67" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丙</text><line x1="53.92" y1="79.74" x2="56.27" y2="97.59" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="50.00" y="91.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">午</text><line x1="46.08" y1="79.74" x2="43.73" y2="97.59" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="39.91" y="89.67" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丁</text><line x1="38.52" y1="77.72" x2="31.63" y2="94.35" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="30.50" y="85.77" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">未</text><line x1="31.74" y1="73.80" x2="20.78" y2="88.08" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="22.42" y="79.58" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">坤</text><line x1="26.20" y1="68.26" x2="11.92" y2="79.22" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="16.23" y="71.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">申</text><line x1="22.28" y1="61.48" x2="5.65" y2="68.37" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="12.33" y="62.09" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">庚</text><line x1="20.26" y1="53.92" x2="2.41" y2="56.27" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="11.00" y="52.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">酉</text><line x1="20.26" y1="46.08" x2="2.41" y2="43.73" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="12.33" y="41.91" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">辛</text><line x1="22.28" y1="38.52" x2="5.65" y2="31.63" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="16.23" y="32.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">戌</text><line x1="26.20" y1="31.74" x2="11.92" y2="20.78" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="22.42" y="24.42" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">乾</text><line x1="31.74" y1="26.20" x2="20.78" y2="11.92" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="30.50" y="18.23" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">亥</text><line x1="38.52" y1="22.28" x2="31.63" y2="5.65" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="39.91" y="14.33" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">壬</text><text x="50" y="27" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">北</text><text x="50" y="77" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">南</text><text x="76" y="51.5" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">东</text><text x="24" y="51.5" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">西</text><circle cx="50" cy="50" r="1.6" fill="#a6392c"></circle></svg></div>
+      <div><span class="chip ">寅</span><span class="chip ">甲</span><span class="chip ">卯</span><span class="chip ">乙</span></div>
+      <div style="font-size:11pt;font-weight:700;color:var(--gold)">东北、东</div><div style="font-size:8.5pt;color:var(--muted)">52.5°–112.5°</div>
+      <p style="font-size:9pt;line-height:1.55;margin:1.5mm 0 0"><b>摆放：</b>保险箱或聚宝盆</p>
+      <p style="font-size:9pt;line-height:1.55;margin:1mm 0 0">有助事业与收入：头脑更清楚，判断更准。</p></div>
+    <div class="card corner" style="text-align:center;padding:3mm"><h3>本命禄位 · 引动福气</h3><div style="width:44mm;margin:0 auto 1.5mm"><svg viewBox="0 0 100 100" style="width:100%;height:auto;display:block"><circle cx="50" cy="50" r="48" fill="var(--ring-bg,#fff)" stroke="var(--ring-line,#e4dccd)" stroke-width=".6"></circle><circle cx="50" cy="50" r="30" fill="var(--ring-core,#fbf8f2)" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></circle><line x1="46.08" y1="20.26" x2="43.73" y2="2.41" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="50.00" y="13.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">子</text><line x1="53.92" y1="20.26" x2="56.27" y2="2.41" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="60.09" y="14.33" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">癸</text><line x1="61.48" y1="22.28" x2="68.37" y2="5.65" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="69.50" y="18.23" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丑</text><line x1="68.26" y1="26.20" x2="79.22" y2="11.92" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="77.58" y="24.42" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">艮</text><line x1="73.80" y1="31.74" x2="88.08" y2="20.78" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="83.77" y="32.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">寅</text><line x1="77.72" y1="38.52" x2="94.35" y2="31.63" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="87.67" y="41.91" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">甲</text><line x1="79.74" y1="46.08" x2="97.59" y2="43.73" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="89.00" y="52.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">卯</text><line x1="79.74" y1="53.92" x2="97.59" y2="56.27" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="87.67" y="62.09" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">乙</text><line x1="77.72" y1="61.48" x2="94.35" y2="68.37" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="83.77" y="71.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">辰</text><line x1="73.80" y1="68.26" x2="88.08" y2="79.22" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="77.58" y="79.58" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">巽</text><line x1="68.26" y1="73.80" x2="79.22" y2="88.08" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="69.50" y="85.77" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">巳</text><line x1="61.48" y1="77.72" x2="68.37" y2="94.35" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="60.09" y="89.67" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丙</text><line x1="53.92" y1="79.74" x2="56.27" y2="97.59" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="50.00" y="91.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">午</text><line x1="46.08" y1="79.74" x2="43.73" y2="97.59" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="39.91" y="89.67" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丁</text><line x1="38.52" y1="77.72" x2="31.63" y2="94.35" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="30.50" y="85.77" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">未</text><line x1="31.74" y1="73.80" x2="20.78" y2="88.08" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="22.42" y="79.58" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">坤</text><line x1="26.20" y1="68.26" x2="11.92" y2="79.22" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="16.23" y="71.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">申</text><line x1="22.28" y1="61.48" x2="5.65" y2="68.37" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="12.33" y="62.09" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">庚</text><line x1="20.26" y1="53.92" x2="2.41" y2="56.27" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><circle cx="11.00" cy="50.00" r="5.2" fill="#4b6b57"></circle><text x="11.00" y="52.00" font-size="5.4" text-anchor="middle" fill="#fff" font-weight="700">酉</text><line x1="20.26" y1="46.08" x2="2.41" y2="43.73" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="12.33" y="41.91" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">辛</text><line x1="22.28" y1="38.52" x2="5.65" y2="31.63" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="16.23" y="32.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">戌</text><line x1="26.20" y1="31.74" x2="11.92" y2="20.78" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="22.42" y="24.42" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">乾</text><line x1="31.74" y1="26.20" x2="20.78" y2="11.92" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="30.50" y="18.23" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">亥</text><line x1="38.52" y1="22.28" x2="31.63" y2="5.65" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="39.91" y="14.33" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">壬</text><text x="50" y="27" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">北</text><text x="50" y="77" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">南</text><text x="76" y="51.5" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">东</text><text x="24" y="51.5" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">西</text><circle cx="50" cy="50" r="1.6" fill="#a6392c"></circle></svg></div>
+      <div><span class="chip good">酉</span></div>
+      <div style="font-size:11pt;font-weight:700;color:var(--jade)">西</div><div style="font-size:8.5pt;color:var(--muted)">262.5°–277.5°</div>
+      <p style="font-size:9pt;line-height:1.55;margin:1.5mm 0 0"><b>摆放：</b>保险箱或聚宝盆</p>
+      <p style="font-size:9pt;line-height:1.55;margin:1mm 0 0">「禄」不只是钱，也包括福气和安稳。</p></div>
+    <div class="card corner" style="text-align:center;padding:3mm"><h3>大财库 · 守住钱</h3><div style="width:44mm;margin:0 auto 1.5mm"><svg viewBox="0 0 100 100" style="width:100%;height:auto;display:block"><circle cx="50" cy="50" r="48" fill="var(--ring-bg,#fff)" stroke="var(--ring-line,#e4dccd)" stroke-width=".6"></circle><circle cx="50" cy="50" r="30" fill="var(--ring-core,#fbf8f2)" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></circle><line x1="46.08" y1="20.26" x2="43.73" y2="2.41" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="50.00" y="13.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">子</text><line x1="53.92" y1="20.26" x2="56.27" y2="2.41" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="60.09" y="14.33" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">癸</text><line x1="61.48" y1="22.28" x2="68.37" y2="5.65" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="69.50" y="18.23" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丑</text><line x1="68.26" y1="26.20" x2="79.22" y2="11.92" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="77.58" y="24.42" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">艮</text><line x1="73.80" y1="31.74" x2="88.08" y2="20.78" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="83.77" y="32.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">寅</text><line x1="77.72" y1="38.52" x2="94.35" y2="31.63" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="87.67" y="41.91" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">甲</text><line x1="79.74" y1="46.08" x2="97.59" y2="43.73" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="89.00" y="52.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">卯</text><line x1="79.74" y1="53.92" x2="97.59" y2="56.27" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="87.67" y="62.09" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">乙</text><line x1="77.72" y1="61.48" x2="94.35" y2="68.37" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="83.77" y="71.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">辰</text><line x1="73.80" y1="68.26" x2="88.08" y2="79.22" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="77.58" y="79.58" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">巽</text><line x1="68.26" y1="73.80" x2="79.22" y2="88.08" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="69.50" y="85.77" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">巳</text><line x1="61.48" y1="77.72" x2="68.37" y2="94.35" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="60.09" y="89.67" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丙</text><line x1="53.92" y1="79.74" x2="56.27" y2="97.59" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="50.00" y="91.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">午</text><line x1="46.08" y1="79.74" x2="43.73" y2="97.59" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="39.91" y="89.67" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">丁</text><line x1="38.52" y1="77.72" x2="31.63" y2="94.35" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><circle cx="30.50" cy="83.77" r="5.2" fill="#a6392c"></circle><text x="30.50" y="85.77" font-size="5.4" text-anchor="middle" fill="#fff" font-weight="700">未</text><line x1="31.74" y1="73.80" x2="20.78" y2="88.08" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="22.42" y="79.58" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">坤</text><line x1="26.20" y1="68.26" x2="11.92" y2="79.22" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="16.23" y="71.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">申</text><line x1="22.28" y1="61.48" x2="5.65" y2="68.37" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="12.33" y="62.09" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">庚</text><line x1="20.26" y1="53.92" x2="2.41" y2="56.27" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="11.00" y="52.00" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">酉</text><line x1="20.26" y1="46.08" x2="2.41" y2="43.73" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="12.33" y="41.91" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">辛</text><line x1="22.28" y1="38.52" x2="5.65" y2="31.63" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="16.23" y="32.50" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">戌</text><line x1="26.20" y1="31.74" x2="11.92" y2="20.78" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="22.42" y="24.42" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">乾</text><line x1="31.74" y1="26.20" x2="20.78" y2="11.92" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="30.50" y="18.23" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">亥</text><line x1="38.52" y1="22.28" x2="31.63" y2="5.65" stroke="var(--ring-line,#e4dccd)" stroke-width=".4"></line><text x="39.91" y="14.33" font-size="5.4" text-anchor="middle" fill="var(--ring-ink,#1d1813)" font-weight="400">壬</text><text x="50" y="27" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">北</text><text x="50" y="77" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">南</text><text x="76" y="51.5" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">东</text><text x="24" y="51.5" font-size="4.6" text-anchor="middle" fill="var(--ring-muted,#7a6f62)">西</text><circle cx="50" cy="50" r="1.6" fill="#a6392c"></circle></svg></div>
+      <div><span class="chip bad">未</span></div>
+      <div style="font-size:11pt;font-weight:700;color:var(--seal)">西南</div><div style="font-size:8.5pt;color:var(--muted)">202.5°–217.5°</div>
+      <p style="font-size:9pt;line-height:1.55;margin:1.5mm 0 0"><b>摆放：</b>木质聚宝盆或盆栽植物</p>
+      <p style="font-size:9pt;line-height:1.55;margin:1mm 0 0">保持整洁，不要堆杂物。</p></div>
+  </div></body></html>

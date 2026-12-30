@@ -1,4 +1,5 @@
 import YearPicker from "./YearPicker";
+import { cornersIntro, wealthCorners } from "../lib/wealthCorners";
 import { BirthOrderPicker, birthOrderTag } from "./BirthOrderPicker";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -320,9 +321,6 @@ function shenshaFor(shensha: ShenshaHit[], pillarLabel: string): ShenshaHit[] {
 const DIRECTION_LABELS: Record<string, string> = {
   N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北",
 };
-const EN_DIRECTION: Record<string, string> = {
-  N: "North", NE: "Northeast", E: "East", SE: "Southeast", S: "South", SW: "Southwest", W: "West", NW: "Northwest",
-};
 // Unicode Yijing trigram glyphs (U+2630-U+2637) for the 個人資料 一白星命／坎卦 badge — real
 // broken/solid line symbols for each trigram, not a decorative placeholder icon. Keyed by the
 // same display characters as worker's GUA_TRIGRAM_DISPLAY (乾坤震巽坎離艮兌).
@@ -378,14 +376,10 @@ function annotateBranches(value: string): string {
     .join(SEP);
 }
 
-// 財富八字 (merged in 2026-07-17, owner: "把财富八字也并列到八字全解") — lookup tables and the
-// VaultCompass SVG ported over verbatim from the former standalone WealthBazi.tsx. Reuses this
-// file's existing DIRECTION_LABELS rather than redeclaring an identical copy.
-const VAULT_OBJECT_ICON: Record<string, string> = {
-  "金屬聚寶盆／保險箱": "🏺",
-  鹽晶燈: "🧂",
-  "木質聚寶盆／盆栽植物": "🪴",
-};
+// 財富八字 (merged in 2026-07-17, owner: "把财富八字也并列到八字全解") — lookup tables ported from the former
+// standalone WealthBazi.tsx. The 24 山 rings are drawn by lib/wealthCorners.ts.
+const CORNER_BOX = { cai: "border-gold/40 bg-gold/5", lu: "border-jade/40 bg-jade/5", ku: "border-seal/30 bg-seal/5" } as const;
+const CORNER_TEXT = { cai: "text-gold", lu: "text-jade dark:text-jadeDark", ku: "text-seal" } as const;
 const NOBLE_TYPE_PLAIN_ZH: Record<string, string> = {
   天乙貴人: "命理中最重要的貴人星之一：遇到困難時，比較容易得到他人及時伸出援手，幫您化解危機、逢凶化吉。",
   太極貴人: "象徵智慧與貴人運：比較容易得到有智慧、有能力的人指點提拔，也代表您本身具備解決問題的悟性與直覺。",
@@ -443,97 +437,6 @@ const TEN_GOD_SUCCESS_EXAMPLE_EN: Record<string, string> = {
   劫財: "a good social life, strong drive, earning money, good career moves, things going well",
 };
 const TEN_GOD_SUCCESS_EXAMPLE: Record<string, string> = pick(TEN_GOD_SUCCESS_EXAMPLE_ZH, TEN_GOD_SUCCESS_EXAMPLE_EN);
-const MOUNTAIN_ORDER = ["子", "癸", "丑", "艮", "寅", "甲", "卯", "乙", "辰", "巽", "巳", "丙", "午", "丁", "未", "坤", "申", "庚", "酉", "辛", "戌", "乾", "亥", "壬"];
-const BRANCH_MOUNTAINS = new Set(["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]);
-
-function polarPoint(cx: number, cy: number, r: number, angleDeg: number) {
-  const rad = (angleDeg * Math.PI) / 180;
-  return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
-}
-
-function wedgePath(cx: number, cy: number, r0: number, r1: number, startAngle: number, endAngle: number) {
-  const p0 = polarPoint(cx, cy, r1, startAngle);
-  const p1 = polarPoint(cx, cy, r1, endAngle);
-  const p2 = polarPoint(cx, cy, r0, endAngle);
-  const p3 = polarPoint(cx, cy, r0, startAngle);
-  return `M ${p0.x} ${p0.y} A ${r1} ${r1} 0 0 1 ${p1.x} ${p1.y} L ${p2.x} ${p2.y} A ${r0} ${r0} 0 0 0 ${p3.x} ${p3.y} Z`;
-}
-
-function VaultCompass({
-  majorVaultBranches,
-  presentVaultBranches,
-}: {
-  majorVaultBranches: { branch: string }[];
-  presentVaultBranches: { branch: string }[];
-}) {
-  const majorBranches = new Set(majorVaultBranches.map((v) => v.branch));
-  const presentBranches = new Set(presentVaultBranches.map((v) => v.branch));
-  const cx = 150;
-  const cy = 150;
-  const r0 = 78;
-  const r1 = 138;
-
-  return simplify(
-    <svg viewBox="0 0 300 300" className="max-w-[280px] mx-auto w-full">
-      {MOUNTAIN_ORDER.map((m, i) => {
-        const startAngle = i * 15 - 7.5;
-        const endAngle = i * 15 + 7.5;
-        const midAngle = i * 15;
-        const isMajor = majorBranches.has(m);
-        const isPresent = presentBranches.has(m);
-        const isBranch = BRANCH_MOUNTAINS.has(m);
-        const fillClass = isMajor ? "fill-gold" : isPresent ? "fill-jade dark:fill-jadeDark" : "fill-current";
-        const fillOpacity = isMajor ? 0.35 : isPresent ? 0.18 : isBranch ? 0.04 : 0.02;
-        const labelPos = polarPoint(cx, cy, (r0 + r1) / 2, midAngle);
-        return (
-          <g key={m}>
-            <path
-              d={wedgePath(cx, cy, r0, r1, startAngle, endAngle)}
-              className={fillClass}
-              fillOpacity={fillOpacity}
-              stroke="currentColor"
-              strokeOpacity={0.15}
-              strokeWidth={1}
-            />
-            <text
-              x={labelPos.x}
-              y={labelPos.y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize={isMajor || isPresent ? 13 : 11}
-              fontWeight={isMajor ? 700 : isPresent ? 600 : 400}
-              className={isMajor ? "fill-gold" : isPresent ? "fill-jade dark:fill-jadeDark" : "fill-current opacity-60"}
-            >
-              {m}
-            </text>
-          </g>
-        );
-      })}
-      {/* Cardinal direction labels outside the ring */}
-      {([
-        ["北", 0],
-        ["東", 90],
-        ["南", 180],
-        ["西", 270],
-      ] as const).map(([label, angle]) => {
-        const p = polarPoint(cx, cy, r1 + 18, angle);
-        return (
-          <text key={label} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" fontSize={12} className="fill-current opacity-50">
-            {isEn ? ({ 北: "N", 東: "E", 南: "S", 西: "W" } as Record<string, string>)[label] : label}
-          </text>
-        );
-      })}
-      <circle cx={cx} cy={cy} r={r0 - 6} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={1} />
-      <text x={cx} y={cy - 8} textAnchor="middle" fontSize={12} className="fill-gold font-medium">
-        {tr("財庫", "Wealth")}
-      </text>
-      <text x={cx} y={cy + 10} textAnchor="middle" fontSize={12} className="fill-gold font-medium">
-        {tr("方位", "vault")}
-      </text>
-    </svg>
-  );
-}
-
 function CountedTag() {
   return (
     <span className="absolute top-1 left-1 sm:left-2 text-[9px] font-bold text-gold bg-gold/10 rounded-full px-1 leading-tight">
@@ -4179,67 +4082,32 @@ export default function BaziComprehensive() {
                   {wealth.careerPalace.businessType}{tr("特質：", ": ")}{wealth.careerPalace.businessTypeMeta.risk}{SEP}{wealth.careerPalace.businessTypeMeta.pattern}{SEP}{wealth.careerPalace.businessTypeMeta.income}{tr("（僅供參考，並非定局）", " (a tendency, not a fixed fate)")}
                 </p>
               </Tile>
-              <Tile title={tr("財庫／大財庫", "Wealth vaults")} wide>
-                <div className="grid sm:grid-cols-[200px_1fr] gap-5 items-start">
-                  <VaultCompass
-                    majorVaultBranches={wealth.wealthVault.remedies}
-                    presentVaultBranches={wealth.wealthVault.presentVaultBranches}
-                  />
-                  <div>
-                    <div className="text-sm mb-1">
-                      <span className="opacity-60">{tr("本命財庫（辰戌丑未）：", "Vaults in your chart: ")}</span>
-                      {wealth.wealthVault.presentVaultBranches.length
-                        ? wealth.wealthVault.presentVaultBranches
-                            .map((v) => (isEn ? `${v.branch} (${elName(v.element)} vault · ${v.compass})` : `${v.branch}(${v.element}的財庫・${DIRECTION_LABELS[v.compass]})`))
-                            .join(tr("、", ", "))
-                        : tr("無", "none")}
+              <Tile title={tr("財位、祿位與大財庫", "Money corner, blessing corner & wealth vault")} wide>
+                {/* 財位 / 祿位 / 大財庫: the same three cards as the 八字报告 page (lib/wealthCorners.ts, owner 2026-12-30). */}
+                <p className="text-sm opacity-80 mb-3">{cornersIntro(isEn)}</p>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {wealthCorners(wealth.wealthVault, isEn).map((c) => (
+                    <div key={c.key} className={`rounded-lg border p-3 text-center ${CORNER_BOX[c.key]}`}>
+                      <p className="text-sm font-semibold mb-2">{c.title}</p>
+                      <div className="wealth-ring max-w-[210px] mx-auto mb-2" dangerouslySetInnerHTML={{ __html: c.svg }} />
+                      <p className={`text-base font-bold ${CORNER_TEXT[c.key]}`}>{c.directions}</p>
+                      <p className="text-[11px] opacity-60">{c.mountains.join(" ")} · {c.degrees}</p>
+                      <p className="text-xs mt-2"><b>{tr("擺放：", "Place: ")}</b>{c.place.map((x) => (x.at ? x.at + tr("：", ": ") : "") + x.object).join(tr("；", "; "))}</p>
+                      <p className="text-[11px] opacity-70 mt-1">{c.note}</p>
                     </div>
-                    <div className="text-sm mb-3">
-                      <span className="opacity-60">{tr("大財庫方位：", "Big vault directions: ")}</span>
-                      {wealth.wealthVault.remedies.map((r) => (isEn ? `${r.branch} (${r.compass})` : `${r.branch}(${DIRECTION_LABELS[r.compass]})`)).join(tr("、", ", "))}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {wealth.wealthVault.remedies.map((r, i) => (
-                        <div key={i} className="border border-gold/40 bg-gold/5 rounded-lg p-2.5 text-center">
-                          <div className="text-2xl">{VAULT_OBJECT_ICON[r.object] ?? "✨"}</div>
-                          <p className="text-xs font-medium text-gold mt-1">{isEn ? `${r.branch} (${elName(r.element)} vault)` : `${r.branch}（${r.element}的財庫）`}</p>
-                          <p className="text-[11px] opacity-70">{wx(r.object)}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  ))}
                 </div>
-                {/* 本命財位 / 祿位 (owner 2026-12-30, teacher's 2022 report rule; also on the 八字报告 「财位与禄位」 page):
-                    財位 brings money in, the 財庫 above keeps it — both can be set up; 財位 or 祿位, one is enough. */}
-                {(() => {
-                  const cw = wealth.wealthVault.caiWei, lw = wealth.wealthVault.luWei;
-                  const dirOf = (c: string) => (isEn ? EN_DIRECTION[c] : DIRECTION_LABELS[c]);
-                  const cwDirs = [...new Set(cw.mountains.map((m) => dirOf(m.compass)))].join(tr("、", " / "));
-                  const cwMts = cw.mountains.map((m) => m.mountain).join("");
-                  return (
-                    <div className="mt-4 border-t border-black/5 dark:border-white/5 pt-3">
-                      <div className="grid sm:grid-cols-2 gap-2">
-                        <div className="border border-gold/40 bg-gold/5 rounded-lg p-2.5">
-                          <p className="text-xs opacity-60">{tr("本命財位・幫你賺進來", "Your money corner: brings money in")}</p>
-                          <p className="text-sm font-medium text-gold">{cwDirs}（{cwMts}）</p>
-                          <p className="text-[11px] opacity-70">{tr("有助事業和收入，可放保險箱或聚寶盆。", "Helps your career and income. A good place for a safe or a money bowl.")}</p>
-                        </div>
-                        <div className="border border-jade/40 bg-jade/5 rounded-lg p-2.5">
-                          <p className="text-xs opacity-60">{tr("本命祿位・引動福氣", "Your blessing corner")}</p>
-                          <p className="text-sm font-medium text-jade dark:text-jadeDark">{dirOf(lw.compass)}（{lw.mountain}）</p>
-                          <p className="text-[11px] opacity-70">{tr("「祿」不只是錢，也包括福氣和安穩。", "Not only money: also good fortune and a settled life.")}</p>
-                        </div>
-                      </div>
-                      <p className="text-[11px] opacity-70 mt-2">
-                        {tr("財位幫錢進來，上面的財庫幫錢留得住，兩處都可以佈置。財位和祿位選其中一邊就好，不分身強身弱。",
-                          "The money corner helps money come in; the vault above helps you keep it. You can set up both. Between the money corner and the blessing corner, one is enough.")}
-                      </p>
-                      <p className="text-[10px] opacity-50 mt-1">
-                        {tr("術語：", "Terms: ")}{tr(`財位＝日主之財（${cw.element}）所屬的24山；祿位＝${result.chart.day.stem}祿在${lw.mountain}（老師報告的規則）`, `money corner = the 24-mountain sectors of your wealth element (${elName(cw.element)}); blessing corner = ${lw.mountain}`)}
-                      </p>
-                    </div>
-                  );
-                })()}
+                <div className="text-sm mt-3">
+                  <span className="opacity-60">{tr("您八字裡的財庫（辰戌丑未）：", "Vaults in your chart: ")}</span>
+                  {wealth.wealthVault.presentVaultBranches.length
+                    ? wealth.wealthVault.presentVaultBranches
+                        .map((v) => (isEn ? `${v.branch} (${elName(v.element)} vault · ${v.compass})` : `${v.branch}(${v.element}的財庫・${DIRECTION_LABELS[v.compass]})`))
+                        .join(tr("、", ", "))
+                    : tr("無", "none")}
+                </div>
+                <p className="text-[10px] opacity-50 mt-1">
+                  {tr("術語：", "Terms: ")}{tr(`財位＝日主之財（${wealth.wealthVault.caiWei.element}）所屬的24山；祿位＝${result.chart.day.stem}祿在${wealth.wealthVault.luWei.mountain}（老師報告的規則）；大財庫＝${wealth.wealthVault.majorVaultBranches.join("")}`, `money corner = the 24-mountain sectors of your wealth element (${elName(wealth.wealthVault.caiWei.element)}); blessing corner = ${wealth.wealthVault.luWei.mountain}; vault = ${wealth.wealthVault.majorVaultBranches.join("")}`)}
+                </p>
                 <div className="space-y-1 mt-4">
                   {wealth.wealthVault.warnings.map((w, i) => (
                     <p key={i} className="text-[11px] opacity-60">⚠ {w}</p>

@@ -38,6 +38,12 @@ input[type="time"]::-webkit-date-and-time-value {
   text-align: left;
 }
 
+/* 24 山 rings (lib/wealthCorners.ts): neutral colours for dark themes; the light defaults are in the SVG. */
+.dark .wealth-ring {
+  --ring-bg: rgba(255, 255, 255, 0.04); --ring-core: rgba(255, 255, 255, 0.03); --ring-line: rgba(255, 255, 255, 0.18);
+  --ring-ink: #ece4d6; --ring-muted: #a89f90;
+}
+
 /* ===================================================================================================
    新版 墨绿 look (owner 2026-12-20; preview Docs/previews/theme_dark_green_2026-12-20.html).
    Active only with html.theme-green (set together with .dark by lib/theme.ts); the classic theme is

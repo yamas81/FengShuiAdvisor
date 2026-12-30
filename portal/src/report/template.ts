@@ -2,6 +2,8 @@
 // kept as plain string templates so the printed report matches the preview. D = /api/tools/bazi-report (Simplified),
 // M = the portal's plain-language maps (Simplified), O = { generated, label }.
 // Owner rulings in it: no 月令择业 card until the 讲义 table is found; 健康 page marks the pillar the 流年 冲/刑s.
+import { cornersIntro, wealthCorners } from "../lib/wealthCorners";
+
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** 五行人格 AI box: [[heading, text], …], last heading 一句话总结. */
@@ -25,13 +27,10 @@ export function renderReport(D, M, O) {
   const GEN = { 木:"火", 火:"土", 土:"金", 金:"水", 水:"木" };
   const caiEl = CTRL[dmEl];
   const LU = { 甲:"寅",乙:"卯",丙:"巳",丁:"午",戊:"巳",己:"午",庚:"申",辛:"酉",壬:"亥",癸:"子" };
-  const MOUNTAINS = ["子","癸","丑","艮","寅","甲","卯","乙","辰","巽","巳","丙","午","丁","未","坤","申","庚","酉","辛","戌","乾","亥","壬"];
   // 本命财位 / 禄位 come from the worker (wealthVault.caiWei / luWei, teacher's rule, owner 2026-12-30), the same
   // values the portal's 财库 tile shows.
   const WV = D.wealth.wealthVault;
   const DIRZ = { N: "北", NE: "东北", E: "东", SE: "东南", S: "南", SW: "西南", W: "西", NW: "西北" };
-  const caiMts = WV.caiWei.mountains.map((m) => m.mountain);
-  const caiDirs = [...new Set(WV.caiWei.mountains.map((m) => DIRZ[m.compass]))].join("、");
   const luMt = WV.luWei.mountain;
   const ageNow = D.year - D.gzBirthYear + 1;
   const curLuck = [...D.luck].reverse().find((l) => l.startYear <= D.year);
@@ -272,29 +271,17 @@ export function renderReport(D, M, O) {
   <div class="terms">财星 = 日主所克；财富能量/贵家康能量依 chartEnergies（老师 2027 报告）。</div>`, { toc: "你的赚钱模式" });
   
   /* 9 cai wei + lu wei */
-  const R = 40, cx = 50, cy = 50;
-  const compass = (hi, hiColor) => `<svg viewBox="0 0 100 100" style="width:44mm;height:44mm">
-    <circle cx="50" cy="50" r="48" fill="#fff" stroke="#e4dccd" stroke-width=".6"/><circle cx="50" cy="50" r="30" fill="#fbf8f2" stroke="#e4dccd" stroke-width=".4"/>
-    ${MOUNTAINS.map((m, i) => { const a = (i * 15 - 90) * Math.PI / 180, a1 = ((i - .5) * 15 - 90) * Math.PI / 180; const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
-      const on = hi.includes(m);
-      return `<line x1="${cx + 30 * Math.cos(a1)}" y1="${cy + 30 * Math.sin(a1)}" x2="${cx + 48 * Math.cos(a1)}" y2="${cy + 48 * Math.sin(a1)}" stroke="#e4dccd" stroke-width=".4"/>
-      ${on ? `<circle cx="${x}" cy="${y}" r="5.2" fill="${hiColor}"/>` : ""}<text x="${x}" y="${y + 2}" font-size="5.4" text-anchor="middle" fill="${on ? "#fff" : "#1d1813"}" font-weight="${on ? 700 : 400}">${m}</text>`; }).join("")}
-    <text x="50" y="27" font-size="4.6" text-anchor="middle" fill="#7a6f62">北</text><text x="50" y="77" font-size="4.6" text-anchor="middle" fill="#7a6f62">南</text>
-    <text x="76" y="51.5" font-size="4.6" text-anchor="middle" fill="#7a6f62">东</text><text x="24" y="51.5" font-size="4.6" text-anchor="middle" fill="#7a6f62">西</text>
-    <circle cx="50" cy="50" r="1.6" fill="#a6392c"/></svg>`;
-  page(`<div class="kicker">AT HOME</div><h1 class="title">财位与禄位</h1>
-  <p class="lead">财位和禄位选一个布置就好，不分身强身弱。找到房子的中心点，再按指南针找到下面圈出的方位，在那里放保险箱或聚宝盆。</p>
-  <div class="grid2">
-    <div class="card" style="text-align:center"><h3>本命财位 · 引动财运</h3>${compass(caiMts, "#ad8a46")}
-      <div>${caiMts.map((m) => `<span class="chip">${m}</span>`).join("")}</div><div style="font-size:9pt;font-weight:700;color:var(--gold)">${caiDirs}</div>
-      <p style="font-size:9pt;margin-top:2mm">有助事业与收入：头脑更清楚，判断更准。</p></div>
-    <div class="card" style="text-align:center"><h3>本命禄位 · 引动福气</h3>${compass([luMt], "#4b6b57")}
-      <div><span class="chip good">${luMt}</span></div><div style="font-size:9pt;font-weight:700;color:var(--jade)">${DIRZ[WV.luWei.compass]}</div>
-      <p style="font-size:9pt;margin-top:2mm">「禄」不只是钱，也包括福气和安稳。</p></div>
-  </div>
-  <div class="card" style="margin-top:3mm;padding:2.5mm 4mm;display:grid;grid-template-columns:1fr auto;gap:4mm;align-items:center">
-    <div><h3 style="margin:0">大财库：帮你守住钱</h3><p style="font-size:9pt;margin:1mm 0 0">财位帮钱进来，财库帮钱留得住，两处都可以布置。财库的地方要保持整洁，不要堆杂物。</p></div>
-    <div style="text-align:right">${WV.remedies.map((r) => `<div style="font-size:9.5pt"><b style="color:var(--gold)">${r.branch}・${DIRZ[r.compass]}</b>　${r.object}</div>`).join("")}</div>
+  // Same three cards as the portal's 财库 tile: lib/wealthCorners.ts (owner 2026-12-30).
+  const corners = wealthCorners(WV);
+  const COL = { cai: "var(--gold)", lu: "var(--jade)", ku: "var(--seal)" };
+  page(`<div class="kicker">AT HOME</div><h1 class="title">财位、禄位与大财库</h1>
+  <p class="lead">${cornersIntro()}</p>
+  <div class="grid3" style="gap:3mm">${corners.map((c) => `
+    <div class="card corner" style="text-align:center;padding:3mm"><h3>${c.title}</h3><div style="width:44mm;margin:0 auto 1.5mm">${c.svg}</div>
+      <div>${c.mountains.map((m) => `<span class="chip ${c.key === "lu" ? "good" : c.key === "ku" ? "bad" : ""}">${m}</span>`).join("")}</div>
+      <div style="font-size:11pt;font-weight:700;color:${COL[c.key]}">${c.directions}</div><div style="font-size:8.5pt;color:var(--muted)">${c.degrees}</div>
+      <p style="font-size:9pt;line-height:1.55;margin:1.5mm 0 0"><b>摆放：</b>${c.place.map((x) => (x.at ? `${x.at}：` : "") + x.object).join("；")}</p>
+      <p style="font-size:9pt;line-height:1.55;margin:1mm 0 0">${c.note}</p></div>`).join("")}
   </div>
   <div class="sec">怎样在家里找到它</div>
   <div class="grid3">
@@ -307,7 +294,7 @@ export function renderReport(D, M, O) {
     <div class="card" style="padding:3mm 4mm"><h3>适合的投资类型</h3><p style="margin:0">比较适合你的资产类型是 <b style="color:var(--gold)">${D.wealth.investmentTiming.assetRecommendation.description}</b>（例如${D.wealth.investmentTiming.assetRecommendation.examples}），因为这和你命里财星的五行「${D.wealth.investmentTiming.wealthElement}」相符。</p></div>
     <div class="card" style="padding:3mm 4mm"><h3>恐惧／追求</h3>${D.wealth.fearPursuit.entries.map((e) => `<div style="font-size:9pt;line-height:1.55;margin-bottom:1.5mm"><b style="color:var(--gold)">${e.god}</b><br>怕：${e.fear}<br>求：${e.pursuit}</div>`).join("")}</div>
   </div>
-  ${note("新功能：portal 目前没有「本命财位 / 禄位」，课程资料里也还没找到规则表。土为财时取哪几山待老板确认。")}`, { toc: "财位与禄位" });
+`, { toc: "财位、禄位与大财库" });
   
   /* 10 gui ren */
   const ANIMAL = { 子:"鼠",丑:"牛",寅:"虎",卯:"兔",辰:"龙",巳:"蛇",午:"马",未:"羊",申:"猴",酉:"鸡",戌:"狗",亥:"猪" };

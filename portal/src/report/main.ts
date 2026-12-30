@@ -44,7 +44,7 @@ function printReport() {
   try { window.print(); } catch { /* the hint below covers it */ }
   setTimeout(() => {
     window.removeEventListener("beforeprint", mark);
-    if (!opened) status("打印窗口没有打开？请用 Safari 或 Chrome 打开本页，再从浏览器菜单选「打印」（iPad／iPhone：分享 → 打印，再分享存为 PDF）。");
+    if (!opened) status("打印窗口没有打开？如果是从主屏幕图标打开的：请改用 Safari 打开 fs.stsys.co，登录后重新生成报告。已在浏览器里：从菜单选「打印」（iPad／iPhone：分享 → 打印）。");
   }, 1500);
 }
 
