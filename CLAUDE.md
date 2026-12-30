@@ -107,7 +107,11 @@ every session.
   Browser `wrangler login` times out here, so deploy with the API token stored as the Codespaces secret
   `FS_STSYS_CLOUDFLARE_IPAD_VSCODE` (expires 2027-12-16): `export CLOUDFLARE_API_TOKEN="$FS_STSYS_CLOUDFLARE_IPAD_VSCODE"` (if the
   shell lacks it, read it from `/workspaces/.codespaces/shared/user-secrets-envs.json`; never print it). The branch is `main` here.
-  fs.stsys.co shows the codespace a bot check, so verify a portal deploy on https://fengshui-advisor-portal.pages.dev.
+  fs.stsys.co shows the codespace a bot check, so verify a portal deploy on https://fengshui-advisor-portal.pages.dev
+  (it can serve the old version for a minute or so: compare every live file with `dist` until they match).
+  **Run `git fetch` and pull before reading or answering anything:** the owner also works from Windows, and on 2026-12-30 the
+  codespace copy was 25 commits behind. For visual checks here, run Playwright Chromium against the built `dist` with `/api/**` mocked
+  from the worker's own handlers and a made-up birth date; WebKit does not start (missing system libraries).
 - **If wrangler fails with "Failed to fetch auth token: 400",** the OAuth login has
   expired. The owner must run `npx wrangler login`, since it's interactive.
 - **Git:** remote `origin` = GitHub `yamas81/FengShuiAdvisor`. Work on local `master`,
@@ -278,6 +282,11 @@ every session.
 - **八字报告 (owner 2026-12-29/30):** 八字全解 「生成报告」 → `portal/report.html` (`src/report/`), data from `/api/tools/bazi-report`, AI boxes
   from `/api/tools/bazi-report-ai` (plain facts in, no 十神 names, cached in D1 `translations` lang `zh-report`). Browser print-to-PDF; email later.
   Layout = `Docs/previews/bazi_wealth_report_pdf_2026-12-29.html`. A new map used by the report must be exported from its component.
+  **Printing (owner uses iPad Safari; confirmed 2026-12-30, portal v1.0.133):** iOS ignores `@page margin: 0`, adds its own margins, URL and page
+  numbers and shrinks the page, so `main.ts` sets `html.ios` and `report.css` prints 282 mm pages (a 297 mm page spills onto a second sheet).
+  Always 22 sheets: after any report change, check the sheet count and that no text reaches the footer, for desktop and for iOS (Chromium
+  `page.pdf`: drop the `@page` rule, A4, scale .865, margins 14.3 / 14.1 / 34.7 / 14.1 mm), with a 甲 or 乙 日主 chart too (longest content).
+  Lay out with grid, never CSS `columns` (iOS Safari did not restore them after printing). `print()` did nothing in the home-screen web app.
 - **本命財位 / 祿位 (owner ruling 2026-12-30, teacher's 2022 report; the 讲义 has no table):** 財位 = the 24 山 of the 日主's 財
   element (辛 → 寅甲卯乙), 祿位 = the 日干's 祿; pick one, regardless of 身強身弱. Not the 大財庫 (where money is kept): show both.
   One source: `calculateWealthVault` `caiWei` / `luWei` (portal 財庫 tile + report). The three compass cards (財位 / 祿位 / 大財庫) are
