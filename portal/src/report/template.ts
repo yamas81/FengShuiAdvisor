@@ -81,7 +81,7 @@ export function renderReport(D, M, O) {
   /* 2 contents (filled in at the end) */
   page(`<div class="kicker">CONTENTS</div><h1 class="title">目录</h1>
   <p class="lead">这份报告先告诉你「你是怎样的人」，再讲「你怎样赚钱、在哪里聚财」，然后是十年一换的大运、每一年的提醒和今年的方位，最后有一页 AI 白话总结。看不懂的词可以忽略，每一页都有白话解释。</p>
-  <ol class="toc">%%TOC%%</ol>
+  <ol class="toc" style="--rows:%%ROWS%%">%%TOC%%</ol>
   <div class="sec">怎样读这份报告</div>
   <div class="grid3">
     <div class="card"><h3>八字</h3><p>出生的年、月、日、时，各用一个天干和一个地支表示，一共八个字。它是这份报告所有结论的起点。</p></div>
@@ -575,7 +575,7 @@ export function renderReport(D, M, O) {
   <div class="well" style="font-size:9.5pt;line-height:1.9">姓名：${D.label}<br>性别：${D.male ? "男" : "女"}<br>公历：${D.solar.replace("T", " ").slice(0, 16)}<br>流年版本：${D.year} ${D.yearGz}<br>生成：诸葛测 · ${O.generated}</div>
   <div style="margin-top:auto;text-align:center;color:var(--muted);font-size:9pt"><div class="serif" style="font-size:20pt;color:var(--gold);font-weight:900">诸葛测</div>认识自己，顺势而为</div>`, { toc: "说明与免责" });
   
-  const html = pages.join("").replace("%%TOC%%", toc.map(([t, n], i) => `<li>${i + 1}. ${t}<span>${n}</span></li>`).join(""));
+  const html = pages.join("").replace("%%ROWS%%", String(Math.ceil(toc.length / 2))).replace("%%TOC%%", toc.map(([t, n], i) => `<li>${i + 1}. ${t}<span>${n}</span></li>`).join(""));
   return { html, facts: reportFacts() };
 
   // Facts for the two AI boxes: only what the pages above already say, in plain words (no 十神 names).

@@ -123,7 +123,10 @@
   .nine .mid { background: var(--well); }
   .act { display: inline-block; font-size: 7pt; color: #fff; background: var(--gold); border-radius: 1mm; padding: 0 1mm; }
 
-  .toc { counter-reset: t; list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 8mm; }
+  /* A grid, not CSS columns: iPad Safari kept the columns at full page width after printing, so the right one was cut off
+     (owner 2026-12-30). --rows is set by template.ts; items fill the left column first. */
+  .toc { counter-reset: t; list-style: none; padding: 0; margin: 0; display: grid; grid-auto-flow: column;
+         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--rows, 10), auto); column-gap: 8mm; }
   .toc li { font-size: 10.5pt; padding: 2mm 0; border-bottom: .2mm dashed var(--line); break-inside: avoid; display: flex; justify-content: space-between; }
   .toc li span { color: var(--muted); }
   /* detailed chart (portal 八字全解 look) */
