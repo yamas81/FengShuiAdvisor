@@ -4084,7 +4084,7 @@ export default function BaziComprehensive() {
               </Tile>
               <Tile title={tr("財位、祿位與大財庫", "Money corner, blessing corner & wealth vault")} wide>
                 {/* 財位 / 祿位 / 大財庫: the same three cards as the 八字报告 page (lib/wealthCorners.ts, owner 2026-12-30). */}
-                <p className="text-sm opacity-80 mb-3">{cornersIntro(isEn)}</p>
+                <p className="text-sm opacity-80 mb-3">{cornersIntro(wealth.wealthVault, isEn)}</p>
                 <div className="grid sm:grid-cols-3 gap-3">
                   {wealthCorners(wealth.wealthVault, isEn).map((c) => (
                     <div key={c.key} className={`rounded-lg border p-3 text-center ${CORNER_BOX[c.key]}`}>

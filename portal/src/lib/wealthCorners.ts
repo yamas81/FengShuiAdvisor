@@ -63,13 +63,26 @@ export interface WealthCorner {
 
 export const CORNER_COLOUR = { cai: "#ad8a46", lu: "#4b6b57", ku: "#a6392c" } as const;
 
-export function cornersIntro(en = false): string {
-  return en
-    ? "The money corner helps money come in and the vault helps you keep it, so you can set up both. Between the money corner and the blessing corner, one is enough."
-    : "财位帮钱进来，大财库帮钱留得住，两处都可以布置。财位和禄位选其中一个就好，不分身强身弱。";
+type CornerData = Pick<WealthVaultResult, "caiWei" | "luWei" | "remedies" | "presentVaultBranches" | "majorVaultBranches">;
+
+/** The 大財庫 branches already in the natal chart. Something is placed at the vault only when there is none (owner OK
+ *  2026-12-30, from the course's 辅导班 Q&A; the 讲义 only says those without one can add it this way). */
+function ownVaults(wv: CornerData): string[] {
+  return wv.presentVaultBranches.map((v) => v.branch).filter((b) => wv.majorVaultBranches.includes(b));
 }
 
-export function wealthCorners(wv: Pick<WealthVaultResult, "caiWei" | "luWei" | "remedies">, en = false): WealthCorner[] {
+export function cornersIntro(wv: CornerData, en = false): string {
+  if (ownVaults(wv).length) {
+    return en
+      ? "Your chart already has its own wealth vault, so you only need to set up one place: the money corner or the blessing corner."
+      : "你八字里已经有大财库，所以只要布置一处：财位或禄位，选其中一个就好，不分身强身弱。";
+  }
+  return en
+    ? "Your chart has no wealth vault of its own, so it helps to add one at home to keep the money you earn. Also set up either the money corner or the blessing corner; one of the two is enough."
+    : "你八字里没有大财库，建议在家里的大财库方位补一个，帮你把钱留住。另外，财位和禄位选其中一个布置就好，不分身强身弱。";
+}
+
+export function wealthCorners(wv: CornerData, en = false): WealthCorner[] {
   const dir = (c: string) => (en ? DIR_EN : DIR_ZH)[c] ?? c;
   const sep = en ? " / " : "、";
   const make = (key: WealthCorner["key"], title: string, ms: { mountain: string; compass: string }[], place: WealthCorner["place"], note: string): WealthCorner => {
@@ -87,14 +100,22 @@ export function wealthCorners(wv: Pick<WealthVaultResult, "caiWei" | "luWei" | "
     const object = VAULT_OBJECT[r.element]?.[en ? 1 : 0] ?? r.object;
     byObject.set(object, [...(byObject.get(object) ?? []), r.branch]);
   }
+  const own = ownVaults(wv);
+  // 甲乙 日主: the money corner and the vault are the same four directions, so one object covers both.
+  const same = wv.remedies.every((r) => wv.caiWei.mountains.some((m) => m.mountain === r.branch));
+  const sameNote = same ? (en ? " These are the same directions as your money corner, so one object is enough for both." : "这几个方位和财位相同，两处合起来放一个就够。") : "";
   const safe = en ? "a safe or a money bowl" : "保险箱或聚宝盆";
   return [
     make("cai", en ? "Money corner: brings money in" : "本命财位 · 帮钱进来", wv.caiWei.mountains, [{ at: "", object: safe }],
-      en ? "Helps your career and income: a clearer head and better judgement." : "有助事业与收入：头脑更清楚，判断更准。"),
+      en ? "Helps your career and income: a clearer head and better judgement. This is not a spot for water features." : "有助事业与收入：头脑更清楚，判断更准。这里不是摆水的位置。"),
     make("lu", en ? "Blessing corner: good fortune" : "本命禄位 · 引动福气", [wv.luWei], [{ at: "", object: safe }],
       en ? "Not only money: also good fortune and a settled life." : "「禄」不只是钱，也包括福气和安稳。"),
     make("ku", en ? "Wealth vault: keeps money" : "大财库 · 守住钱", wv.remedies.map((r) => ({ mountain: r.branch, compass: r.compass })),
-      [...byObject].map(([o, b]) => ({ at: byObject.size > 1 ? b.join(en ? ", " : "、") : "", object: o })),
-      en ? "Keep this spot tidy, with no clutter." : "保持整洁，不要堆杂物。"),
+      own.length
+        ? [{ at: "", object: en ? "nothing needed" : "不用再摆" }]
+        : [...byObject].map(([o, b]) => ({ at: byObject.size > 1 ? b.join(en ? ", " : "、") : "", object: o })),
+      own.length
+        ? (en ? `Your chart already has one (${own.join(", ")}). ${same ? sameNote.trim() : "Just keep this spot tidy, with no clutter."}` : `你八字里已经有了（${own.join("、")}）${same ? `。${sameNote}` : "，这里保持整洁、不堆杂物就好。"}`)
+        : (en ? "Your chart has none, so add one here. Keep the spot tidy, with no clutter." : "你八字里没有，建议在这里补。保持整洁，不要堆杂物。") + sameNote),
   ];
 }

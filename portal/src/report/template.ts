@@ -275,7 +275,7 @@ export function renderReport(D, M, O) {
   const corners = wealthCorners(WV);
   const COL = { cai: "var(--gold)", lu: "var(--jade)", ku: "var(--seal)" };
   page(`<div class="kicker">AT HOME</div><h1 class="title">财位、禄位与大财库</h1>
-  <p class="lead">${cornersIntro()}</p>
+  <p class="lead">${cornersIntro(WV)}</p>
   <div class="grid3" style="gap:3mm">${corners.map((c) => `
     <div class="card corner" style="text-align:center;padding:3mm"><h3>${c.title}</h3><div style="width:44mm;margin:0 auto 1.5mm">${c.svg}</div>
       <div>${c.mountains.map((m) => `<span class="chip ${c.key === "lu" ? "good" : c.key === "ku" ? "bad" : ""}">${m}</span>`).join("")}</div>
@@ -417,8 +417,8 @@ export function renderReport(D, M, O) {
   page(`<div class="kicker">LUCK CYCLES</div><h1 class="title">大运：人生的十年季节</h1>
   <p class="lead">大运每 10 年换一次。每步大运的上面一个字管前 5 年，下面一个字管后 5 年。「顺」= 这五年对你有利，「慎」= 这五年要稳一点。金框是你现在走的大运。</p>
   <div class="luck">${D.luck.map((l, i) => { const A = LA[i] && LA[i].a; return `<div class="${l === curLuck ? "now" : ""}">${l.age}–${l.age + 9}岁<b>${gz(l.gz)}</b>${l.god}<br><span style="color:var(--muted)">${l.startYear}年起</span>${A ? `<small>前<b style="display:inline;font-size:8pt" class="${A.stem.favourable ? "ok" : "ng"}">${A.stem.favourable ? "顺" : "慎"}</b>・后<b style="display:inline;font-size:8pt" class="${A.branch.favourable ? "ok" : "ng"}">${A.branch.favourable ? "顺" : "慎"}</b></small>` : ""}</div>`; }).join("")}</div>
-  <table class="lt" style="margin-top:4mm"><tr><th style="width:27mm">大运</th><th>前 5 年</th><th>后 5 年</th></tr>
-  ${D.luck.map((l, i) => { const A = LA[i] && LA[i].a; return A ? `<tr class="${l === curLuck ? "now" : ""}"><td><b>${gz(l.gz)}</b> ${l.age}–${l.age + 9}岁<br><span style="color:var(--muted)">${l.startYear}–${l.startYear + 9}</span></td><td>${halfShort(A.stem)}</td><td>${halfShort(A.branch)}</td></tr>` : ""; }).join("")}
+  <table class="lt" style="margin-top:4mm"><tr><th style="width:50mm">大运</th><th>前 5 年</th><th>后 5 年</th></tr>
+  ${D.luck.map((l, i) => { const A = LA[i] && LA[i].a; return A ? `<tr class="${l === curLuck ? "now" : ""}"><td style="white-space:nowrap"><b>${gz(l.gz)}</b> ${l.age}–${l.age + 9}岁 <span style="color:var(--muted)">${l.startYear}–${l.startYear + 9}</span></td><td>${halfShort(A.stem)}</td><td>${halfShort(A.branch)}</td></tr>` : ""; }).join("")}
   </table>
   <div class="sec">你现在这步大运</div>
   ${curI >= 0 ? luckDetail(curI) : ""}

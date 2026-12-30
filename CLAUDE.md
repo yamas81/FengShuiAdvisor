@@ -291,6 +291,8 @@ every session.
   element (辛 → 寅甲卯乙), 祿位 = the 日干's 祿; pick one, regardless of 身強身弱. Not the 大財庫 (where money is kept): show both.
   One source: `calculateWealthVault` `caiWei` / `luWei` (portal 財庫 tile + report). The three compass cards (財位 / 祿位 / 大財庫) are
   drawn by `portal/src/lib/wealthCorners.ts` for both, so they stay identical (owner 2026-12-30). 甲乙 (財 = 土) = 辰戌丑未 for now, still open.
+  **大財庫 placement (owner OK 2026-12-30, course 辅导班 Q&A):** place something at the 大財庫 only if the natal chart has none (`ownVaults`);
+  otherwise the 財位 (or 祿位) alone is enough. The money corner takes a safe or 聚寶盆, never water: water goes by the house's 飛星 (向星).
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
