@@ -35,6 +35,19 @@ function setRole(role: "admin" | "member") {
   $("bAdmin").classList.toggle("on", role === "admin");
 }
 
+/** Some browsers ignore print() without any error (home-screen apps, in-app browsers), so the button looked dead
+ *  (owner 2026-12-30). If no print event follows the click, say how to print from the browser's own menu. */
+function printReport() {
+  let opened = false;
+  const mark = () => { opened = true; };
+  window.addEventListener("beforeprint", mark, { once: true });
+  try { window.print(); } catch { /* the hint below covers it */ }
+  setTimeout(() => {
+    window.removeEventListener("beforeprint", mark);
+    if (!opened) status("打印窗口没有打开？请用 Safari 或 Chrome 打开本页，再从浏览器菜单选「打印」（iPad／iPhone：分享 → 打印，再分享存为 PDF）。");
+  }, 1500);
+}
+
 async function main() {
   const raw = localStorage.getItem(REPORT_REQ_KEY);
   if (!raw) { status("请回到「八字全解」，点「生成报告」再打开。"); return; }
@@ -46,7 +59,7 @@ async function main() {
     $("bAdmin").onclick = () => setRole("admin");
     setRole("admin");
   }
-  $("bPrint").onclick = () => print();
+  $("bPrint").onclick = printReport;
 
   const data = toZh(await getBaziReport(req), false);
   const maps: Record<string, unknown> = {};
