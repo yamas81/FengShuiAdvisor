@@ -274,12 +274,13 @@ export default function QimenTools() {
   }
 
   const reading = data?.reading ?? null;
-  const natal = birth ? data?.natal ?? null : null;
+  // owner 2027-01-01 「年命其实confuse」: a 命盤 already shows the person as 「命」, so no 年命 there
+  const natal = birth && !data?.chart?.ming ? data?.natal ?? null : null;
   const natalPalace = natal && data?.chart ? data.chart.palaces[natal.palace - 1] : null;
   // before a topic is picked, still frame the asker's 年命 on the chart
   // memoised: QimenChartView re-measures on every new roles array (a fresh [] each render looped, v1.0.136)
   const chartRoles = useMemo<QimenRole[] | undefined>(() => reading?.roles
-    ?? (natal ? [{ key: "person", zh: "年命（你本人）", en: "You (birth-year stem)", palace: natal.palace, symbol: natal.stem }] : undefined),
+    ?? (natal ? [{ key: "person", zh: "问事的你（年命）", en: "You in this question", palace: natal.palace, symbol: natal.stem }] : undefined),
   [reading, natal]);
   const verdictTone = reading ? (reading.verdict.score >= 2 ? "good" : reading.verdict.score >= 0 ? "mid" : "bad") : "mid";
 
@@ -308,7 +309,7 @@ export default function QimenTools() {
       {origin && (
         <div className="mt-3 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#2e7d32]/10 border border-[#2e7d32]/30 text-sm">
           <span>{query.ming
-            ? tr("你正在看命盘（出生那一刻的盘）：「命」那一宫代表这个人；每宫左下角是它管的年龄段；空亡、驿马按出生的日柱看。命盘的「命」看出生的日干（和老师的命盘一样），问事时用的「年命」看出生年，两个不一定在同一宫。", "You're looking at a birth chart: the 'You' palace is this person; the bottom-left of each palace is the age band it covers.")
+            ? tr("你正在看命盘（出生那一刻的盘）：「命」那一宫代表这个人；每宫左下角是它管的年龄段；空亡、驿马按出生的日柱看。「命」那一宫就是命宫：用出生那天的日干在盘上找（和老师的命盘一样）。", "You're looking at a birth chart: the 'You' palace is this person; the bottom-left of each palace is the age band it covers.")
             : tr(`你正在看「出击」推荐的时辰：${whenLabel(query.datetime ?? datetime)}。`, `You're looking at a suggested hour: ${whenLabel(query.datetime ?? datetime)}.`)}</span>
           <button type="button" onClick={() => { const o = origin; setOrigin(null); setDatetime(o); load({ datetime: o }); }}
             className="px-3 py-1 rounded-lg bg-[#2e7d32] text-white text-xs font-medium">{tr(`← 回到原来的盘（${o2(origin)}）`, `← Back to my chart (${o2(origin)})`)}</button>
@@ -341,7 +342,7 @@ export default function QimenTools() {
                       ? tr(`年命：${natal.yearGz}年生，甲不上盘，藏在「${natal.stem}」→ 在${natalPalace.name}宫（${natalPalace.dir}）`, `Birth-year stem: born in a ${natal.yearGz} year; Jia hides under ${natal.stem} → ${natalPalace.dir} palace`)
                       : tr(`年命：${natal.yearGz}年生，看「${natal.stem}」→ 在${natalPalace.name}宫（${natalPalace.dir}）`, `Birth-year stem: born in a ${natal.yearGz} year, stem ${natal.stem} → ${natalPalace.dir} palace`)}
                   </button>
-                  <p className="text-[11px] opacity-70 mt-0.5">{tr("图上框出「年命」的那一宫就是这个人。同一个盘，换一个人，年命就换一个宫。", "The framed 'You' palace on the chart is this person. Same chart, another person: another palace.")}</p>
+                  <p className="text-[11px] opacity-70 mt-0.5">{tr("这是「问事的盘」（按现在这个时间排），框出来的那一宫代表问事的你，用出生年的天干来找，叫年命。你一生的「命宫」要看命盘（用出生时间排的另一个盘），按下面的按钮就能看到。", "This chart is for the moment of asking; the framed palace stands for you in this question (found by your birth-year stem). Your lifelong palace is on your birth chart: press the button below.")}</p>
                   <button type="button" onClick={() => { const d = birth!.slice(0, 16); setOrigin(origin ?? datetime); setMode("hour"); setDatetime(d); load({ datetime: d, mode: "hour", ming: true, keepOrigin: true }); }}
                     className="mt-1.5 text-xs px-2.5 py-1 rounded-lg border border-[#7b3a6c]/40 dark:border-[#d99ac8]/40">{tr("排这个人的命盘（用出生时间起时盘）", "Chart this person's birth moment")}</button>
                 </div>
