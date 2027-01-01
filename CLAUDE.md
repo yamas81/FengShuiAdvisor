@@ -344,7 +344,7 @@ every session.
   ✅ / ⚠️ / ❌ / ❓ per 布局 for THIS home (金龍 spots + rooms, 城門 usable, 正零神 vs 宅盘 5, 三元納氣 by the marked doors, 龍門 / 五鬼 by two
   questions about the outside stored as `overlay.env` {lm, wg} on the house row). 五鬼 巨門水 flowing away = ❌ (講義 p.3 只許來不許去);
   龍門 water from 天劫 = ❌. Plus 「放水最好的位置」: palaces several 布局 want water in, minus 正神 / 宅盘 5 / 三元納氣 得運 / 巨門水流走
-  (本站综合, labelled).
+  (本站综合, labelled). 城门 / 金龙 rows check the marked 门窗 (owner 2027-01-01 「庚山没有窗户呀」): a usable line with no opening says so; 城门 ✅ only if a door/window is on a usable line, ⚠️ if only water is possible, ❌ if no opening and no water allowed (正神 or 宅盘 5), ❓ if no openings are marked yet.
 - **居家外局 (owner 2027-01-01, preview `Docs/previews/home_exterior_layout_2027-01-01.html`):** second tab on 我的房子 (「户型 · 宅盘」 /
   「居家外局」, localStorage `zgc_house_view`). `worker/src/lib/exterior.ts` = the catalogue (四獸 options per side, 20 combinations, 7 groups /
   86 outside items; 一眼斷頂級巒頭學 pp.52-77, 88-162, 164-203; remedies from 風水小貼士合集 居家外局), served by `/api/tools/exterior-catalog`;

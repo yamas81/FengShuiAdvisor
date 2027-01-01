@@ -821,8 +821,8 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
       const use = d.spots.filter((s) => s.ok), lines: [string, string][] = [];
       for (const s of use) {
         const bed = roomsIn(s.palace).filter((t) => BED.includes(t)).length > 0, wc = roomsIn(s.palace).includes("toilet"), o = opOn(s.mountain);
-        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}。`,
-          `${s.mountain} line (${pal(s.palace)?.dir}) is usable${o ? "; your " + opWord(o)[1] + " is already on it" : ""}${bed ? "; keep water out of the bedroom" : ""}.`]);
+        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ops.length ? "；你家这条线上现在没有门窗，要用就在这个方向放活水" : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}。`,
+          `${s.mountain} line (${pal(s.palace)?.dir}) is usable${o ? "; your " + opWord(o)[1] + " is already on it" : ops.length ? "; no door or window there yet, so place living water in that direction" : ""}${bed ? "; keep water out of the bedroom" : ""}.`]);
       }
       for (const s of d.spots.filter((x) => !x.ok)) lines.push([`${s.mountain}山不能用：${s.noteZh}`, `${s.mountain} can't be used: ${s.noteEn}`]);
       rows.push({ key: "dragon", title: ["九运金龙", "Golden dragon"], fit: use.length ? "ok" : "no", layer: "dragon", lines });
@@ -831,11 +831,24 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
   // 城门诀
   {
     const g = reading.chengMen.gates.filter((x) => x.ok);
-    const lines: [string, string][] = g.length
-      ? g.map((x) => { const o = opOn(x.mountain); return [`${x.name}宫城门可以用：在${x.mountain}山（${x.deg}°）开门、开窗或放水${o ? `；你家的${opWord(o)[0]}已经在这条线上` : ""}${x.palace === z.zheng ? "；这里也是正神，只用门窗，不放水" : ""}${x.houseFive ? "；宅盘有五黄，不放水" : ""}${x.yearFive ? "；今年五黄到，明年立春后再动工" : ""}。`,
-          `The ${pal(x.palace)?.dir} gate works: a door, window or water on the ${x.mountain} line${o ? " (you already have one)" : ""}.`] as [string, string]; })
+    // 门窗 marked on the plan decide whether a usable gate is actually in use (owner 2027-01-01: 「庚山没有窗户呀」)
+    const st = g.map((x) => { const o = opOn(x.mountain); const noWater = x.palace === z.zheng || x.houseFive; return { x, o, noWater, state: o ? "has" : !ops.length ? "unk" : noWater ? "none" : "water" }; });
+    const lines: [string, string][] = st.length
+      ? st.map(({ x, o, state }) => [
+          `${x.name}宫城门在${x.mountain}山（${x.deg}°）这条线可以用` + (
+            state === "has" ? `：你家的${opWord(o!)[0]}已经在这条线上，已经收到了` :
+            state === "unk" ? `：在这条线开门、开窗或放水（先在户型图上标出门窗，才知道你家这条线上有没有）` :
+            state === "none" ? `，但你家这条线上现在没有门窗，这里又不宜放水，所以暂时用不上（以后装修可考虑在这条线开窗）` :
+            `，但你家这条线上现在没有门窗：要用就在这个方向放水，或以后装修时在这条线开窗`) +
+          `${o && x.palace === z.zheng ? "；这里也是正神，只用门窗，不放水" : ""}${o && x.houseFive ? "；宅盘有五黄，不放水" : ""}${x.yearFive ? "；今年五黄到，明年立春后再动工" : ""}。`,
+          `The ${pal(x.palace)?.dir} gate works on the ${x.mountain} line (${x.deg}°)` + (
+            state === "has" ? `: you already have a ${opWord(o!)[1]} there.` :
+            state === "unk" ? `: mark your doors and windows on the plan to see whether you have one there.` :
+            state === "none" ? `, but you have no door or window there and water doesn't suit that spot, so it can't be used for now.` :
+            `, but you have no door or window there: place water in that direction, or add a window there when you renovate.`)] as [string, string])
       : [["这一运两边的城门都不旺：这间房子不用做城门诀，照宅盘布局就好。", "Neither gate is active this period: skip it for this home."]];
-    rows.push({ key: "gate", title: ["城门诀", "City gate"], fit: g.length ? "ok" : "no", layer: "gate", lines });
+    const gateFit: Fit = !st.length ? "no" : st.some((t) => t.state === "has") ? "ok" : st.some((t) => t.state === "unk") ? "ask" : st.some((t) => t.state === "water") ? "part" : "no";
+    rows.push({ key: "gate", title: ["城门诀", "City gate"], fit: gateFit, layer: "gate", lines });
   }
   // 正零神
   {
