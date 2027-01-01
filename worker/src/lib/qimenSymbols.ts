@@ -55,6 +55,7 @@ export const QIMEN_SYMBOLS: Record<string, QimenSymbol> = {
   馬: S("平", "驿马：动、奔走、传递消息，主变动。", "Travel Horse: movement, travel and news; change is coming.", "預測 p.207"),
   入墓: S("凶", "入墓：被困、没运气、施展不开。", "Tomb: stuck, out of luck, can't get going.", "預測 p.216"),
   擊刑: S("凶", "击刑：受损、受罚、劳累、脾气暴躁，事情不顺。", "Punishment: damage, penalties, exhaustion and short tempers; things go wrong.", "預測 p.218"),
+  宮數: S("平", "宫数：这一宫的数字（局数入中宫顺飞）。可以用来联想问测事件里的数目，例如问卖房，这件事落在数字 2 的宫，价位就往 2 字头去想。", "Palace number: a number you can read into the question, e.g. selling a house whose palace shows 2 suggests a price starting with 2.", "老師課堂（owner 回憶）"),
   門迫: S("凶", "门迫：门克宫。吉门被迫吉不成，凶门被迫凶更凶。", "Door under pressure: the door clashes with its palace. A good door loses its luck; a bad door gets worse.", "預測 p.145"),
 
   // 格局 (高级奇門策略 pp.185-225; paraphrased)

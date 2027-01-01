@@ -23,6 +23,11 @@ export const EL_CLASS: Record<string, string> = {
 };
 export const el = (s: string) => EL_CLASS[EL_OF[s]] ?? "";
 const GRID = [[4, 9, 2], [3, 5, 7], [8, 1, 6]];
+/** 宮數 as the teacher's software prints it: the 局數 enters the centre and flies forward (both 陽遁 and 陰遁; matched his
+ *  陽二局 and 陰七局 charts). Owner 2027-01-01: the teacher uses it to picture a number for the question, e.g. a house sale
+ *  whose palace shows 2 → a price starting with 2 (owner's recollection of the lecture; no handout page yet). */
+const FLY_PATH = [5, 6, 7, 8, 9, 1, 2, 3, 4];
+export const palaceNumber = (ju: number, n: number) => ((ju - 1 + FLY_PATH.indexOf(n)) % 9) + 1;
 const POS: Record<number, [number, number]> = {}; // palace → [col,row]
 GRID.forEach((r, y) => r.forEach((n, x) => (POS[n] = [x, y])));
 
@@ -72,7 +77,7 @@ function Palace({ p, chart, roles, onTap, active }: {
           <Sym k={p.earth} onTap={tapSym} className={"text-2xl font-bold px-1 " + el(p.earth)}>{p.earth}</Sym>
           <span className="text-[10px] opacity-50 mt-1">{tr("天禽随天芮", "Qin star travels with Rui")}</span>
         </div>
-        <span className="absolute right-2 bottom-1 text-[10px] opacity-40">5</span>
+        <Sym k="宮數" onTap={tapSym} className="absolute right-1.5 bottom-0.5 text-[11px] opacity-60 px-0.5">{palaceNumber(chart.ju.ju, 5)}</Sym>
         {roleChips}
       </div>
     );
@@ -114,7 +119,7 @@ function Palace({ p, chart, roles, onTap, active }: {
           })}
         </div>
       )}
-      <span className="absolute right-2 bottom-1 text-[10px] opacity-40">{p.n}</span>
+      <Sym k="宮數" onTap={tapSym} className="absolute right-1.5 bottom-0.5 text-[11px] opacity-60 px-0.5">{palaceNumber(chart.ju.ju, p.n)}</Sym>
       {(isFu || isShi) && <span className="absolute right-5 bottom-1 text-[10px] text-[#c9922e]">{[isFu && tr("值符", "Chief"), isShi && tr("值使", "Envoy")].filter(Boolean).join("·")}</span>}
       {roleChips}
     </div>

@@ -7,8 +7,8 @@
 //  - 替卦 / 兼盤 (p.239, 替星訣): 子癸甲申 → 1, 坤壬乙卯未 → 2, 戌乾亥辰巽巳 → 6, 艮丙辛酉丑 → 7, 寅午庚丁 → 9. The
 //    mountain found as above is replaced by its 替星, which enters the centre and keeps the 下卦 direction.
 //    A 5 is never replaced. Checked: all 16 九運 兼盤 on handout p.249 match.
-//    When to use it (how many degrees off centre) is not stated in the text found so far: the portal shows 下卦 by default and
-//    offers the 兼盤 when the facing is within 3° of a mountain boundary (common practice; ask the owner for the course's figure).
+//    When to use it (owner ruling 2027-01-01; the course text found gives no figure): the common 九六分法, i.e. 下卦 while the
+//    facing is within 4.5° of the mountain's centre line, 替卦 from 4.5° to 7.5° off centre (the outer 3° on either side).
 // The 24 山 are the standard compass (子 = 0°, each 15°).
 
 export const MOUNTAINS_24 = ["子", "癸", "丑", "艮", "寅", "甲", "卯", "乙", "辰", "巽", "巳", "丙", "午", "丁", "未", "坤", "申", "庚", "酉", "辛", "戌", "乾", "亥", "壬"] as const;
@@ -56,6 +56,9 @@ export function mountainOf(deg: number): { mountain: Mountain; offset: number } 
 }
 
 /** The period (運) by year of completion / move-in: 上元 1864-1923 (1-3), 中元 1924-1983 (4-6), 下元 1984-2043 (7-9), 20 years each. */
+/** 替卦 when the bearing is more than 4.5° off its mountain's centre (owner ruling 2027-01-01, 九六分法). */
+export const needsTiGua = (deg: number) => Math.abs(mountainOf(deg).offset) > 4.5;
+
 export function periodOfYear(year: number): number {
   return mod9(Math.floor((year - 1864) / 20) + 1);
 }
