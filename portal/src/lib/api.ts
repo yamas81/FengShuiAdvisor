@@ -1116,7 +1116,21 @@ export interface HouseSeat { t: SeatType; x: number; y: number; ops: string[] }
 export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3; /** 4 house corners TL TR BR BL in % (newer) */ pts?: number[][]; openings?: HouseOpening[]; rooms?: HouseRoom[]; seats?: HouseSeat[];
   /** 屋外 answers for the 布局总览 (house-level, kept on the first floor's overlay): lm = palace the outside water/road comes from, wg = road/water on the 巨門 line */
   env?: HouseEnv }
-export interface HouseEnv { lm?: number | "none" | "unk"; wg?: "in" | "out" | "none" | "unk" }
+export interface HouseEnv { lm?: number | "none" | "unk"; wg?: "in" | "out" | "none" | "unk";
+  /** 居家外局 (worker lib/exterior.ts): the 四獸 options ticked per side, checklist item keys, 缺角 palaces */
+  beasts?: Partial<Record<ExtSide, string[]>>; ext?: string[]; que?: number[] }
+// 居家外局 catalogue (owner 2027-01-01; worker lib/exterior.ts serves it, own words with page refs)
+export type ExtSide = "back" | "left" | "right" | "front";
+export type ExtTone = "good" | "warn" | "bad" | "info";
+export interface ExtBeastOpt { key: string; zh: string; en: string; tone: ExtTone; x?: string; effZh: string; effEn: string; fixZh?: string; fixEn?: string; ref: string }
+export interface ExtBeastSide { side: ExtSide; zh: string; en: string; whoZh: string; whoEn: string; likeZh: string; likeEn: string; opts: ExtBeastOpt[] }
+export interface ExtCombo { key: string; zh: string; en: string; tone: ExtTone; need: Partial<Record<ExtSide, string[]>>; effZh: string; effEn: string; fixZh?: string; fixEn?: string; ref: string }
+export interface ExtItem { key: string; zh: string; en: string; tone: ExtTone; effZh: string; effEn: string; fixZh?: string; fixEn?: string; ref: string; dirs?: boolean }
+export interface ExtGroup { key: string; zh: string; en: string; items: ExtItem[] }
+export interface ExteriorCatalog { sides: ExtBeastSide[]; combos: ExtCombo[]; groups: ExtGroup[] }
+export async function getExteriorCatalog(): Promise<ExteriorCatalog> {
+  return authedFetch("/api/tools/exterior-catalog", "GET") as Promise<ExteriorCatalog>;
+}
 export interface House {
   id: number; name: string; faceDeg: number; moveInYear: number | null; period: number | null; ti: boolean | null;
   residentIds: number[]; hasPlan: boolean; overlay: HouseOverlay | null; updatedAt: string;

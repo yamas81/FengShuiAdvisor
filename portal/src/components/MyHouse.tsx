@@ -8,6 +8,7 @@ import {
   type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOpening, type HouseOverlay, type HouseRoom, type HouseSeat, type RoomType, type SeatType, type HouseReading, type HouseResident, type LayoutPick,
 } from "../lib/api";
 import MonthlyLayoutCard from "./MonthlyLayoutCard";
+import HouseExterior from "./HouseExterior";
 import { simplify } from "../lib/simplify";
 import { ChatText, nextSuggestions } from "../lib/chatText";
 import { tr } from "../lib/i18n";
@@ -1049,6 +1050,9 @@ export default function MyHouse() {
   useEffect(() => { localStorage.setItem("zgc_plan_split", split); }, [split]);
   const [mark, setMark] = useState<LayoutPick | null>(null);
   const [who, setWho] = useState(0);
+  // owner 2027-01-01: two tabs, 「户型 · 宅盘」 and 「居家外局」 (kept per browser)
+  const [view, setView] = useState<"plan" | "ext">(() => (localStorage.getItem("zgc_house_view") === "ext" ? "ext" : "plan"));
+  useEffect(() => { localStorage.setItem("zgc_house_view", view); }, [view]);
   const stageRef = useRef<HTMLDivElement>(null);
   const [year, setYear] = useState(currentLiuNianYear());
   const [busy, setBusy] = useState(false);
@@ -1204,8 +1208,16 @@ export default function MyHouse() {
         </div>
       </div>
       {error && <p className="text-xs text-seal mt-3">{error}</p>}
+      {house && !editing && (
+        <div className="flex gap-1.5 mt-3">
+          {([["plan", "户型 · 宅盘", "Floor plan & chart"], ["ext", "居家外局", "Outside the home"]] as const).map(([k, zh, en]) => (
+            <button key={k} type="button" onClick={() => setView(k)} className={"text-sm px-4 py-1.5 rounded-full border font-semibold " + (view === k ? "bg-[#2e6b4f] text-white border-[#2e6b4f]" : "bg-white dark:bg-panel border-black/15 dark:border-white/20")}>{tr(zh, en)}</button>
+          ))}
+        </div>
+      )}
+      {house && !editing && view === "ext" && <HouseExterior reading={reading} env={env} setEnv={setEnv} />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 mt-4">
+      <div className={(house && !editing && view === "ext" ? "hidden " : "grid ") + "grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 mt-4"}>
         <div className="space-y-4">
         <div className={card}>
           {reading ? (
@@ -1457,7 +1469,7 @@ export default function MyHouse() {
           )}
         </div>
       </div>
-      <div className="mt-4">
+      <div className={"mt-4" + (house && !editing && view === "ext" ? " hidden" : "")}>
         <MonthlyLayoutCard reading={reading} marked={mark} onMark={(p) => { setMark(p); if (p) stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
       </div>
     </div>,

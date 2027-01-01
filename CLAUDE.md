@@ -345,6 +345,12 @@ every session.
   questions about the outside stored as `overlay.env` {lm, wg} on the house row). 五鬼 巨門水 flowing away = ❌ (講義 p.3 只許來不許去);
   龍門 water from 天劫 = ❌. Plus 「放水最好的位置」: palaces several 布局 want water in, minus 正神 / 宅盘 5 / 三元納氣 得運 / 巨門水流走
   (本站综合, labelled).
+- **居家外局 (owner 2027-01-01, preview `Docs/previews/home_exterior_layout_2027-01-01.html`):** second tab on 我的房子 (「户型 · 宅盘」 /
+  「居家外局」, localStorage `zgc_house_view`). `worker/src/lib/exterior.ts` = the catalogue (四獸 options per side, 20 combinations, 7 groups /
+  86 outside items; 一眼斷頂級巒頭學 pp.52-77, 88-162, 164-203; remedies from 風水小貼士合集 居家外局), served by `/api/tools/exterior-catalog`;
+  portal `HouseExterior.tsx` (① 四獸 picker, ② checklist, ③ summary). Left/right = standing inside, facing out through the door (青龍 left).
+  Answers in the house overlay `env` (`beasts`, `ext`, `que` = 缺角 palaces); `exteriorFacts` feeds 问 AI. Texts are own words, harsh
+  predictions softened, a fix only where the course gives one; member text never says 课程/老师 (sources go in the 術語 line).
 - **房间标签 + 立极点 (owner 2027-01-01):** `overlay.rooms` {t, x, y} (主人房/卧室/孩子房/客厅/饭厅/厨房/厕所/书房) and `overlay.seats`
   {t, x, y, ops} (床头/书桌/沙发主位/灶台/神台; `ops` = ids of the openings of its room, picked on the plan). A room's palace follows the
   current 分宫 switch (九宫格 = the cell it sits in, inverse bilinear; 八卦扇形 = bearing from the 太極). `roomChecks` in `MyHouse.tsx`

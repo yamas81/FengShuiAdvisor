@@ -2,7 +2,7 @@ import { handleYearReading, handleYearPerson } from "./routes/yearReading";
 import { handleBaziExplain } from "./routes/baziExplain";
 import { Hono } from "hono";
 import type { Bindings } from "./types";
-import { handleListHouses, handleCreateHouse, handleUpdateHouse, handleDeleteHouse, handleUploadPlan, handleGetPlan, handleHouseChart, handleCreateLevel, handleUpdateLevel, handleDeleteLevel, handleUploadLevelPlan, handleGetLevelPlan, handleMonthlyLayout, handleHouseChat } from "./routes/houses";
+import { handleListHouses, handleCreateHouse, handleUpdateHouse, handleDeleteHouse, handleUploadPlan, handleGetPlan, handleHouseChart, handleCreateLevel, handleUpdateLevel, handleDeleteLevel, handleUploadLevelPlan, handleGetLevelPlan, handleMonthlyLayout, handleExteriorCatalog, handleHouseChat } from "./routes/houses";
 import { handleChat, handleChatHome, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin, handleMe } from "./routes/auth";
 import { handleListUsers, handleUpdateUser, handleDeleteUser, handleCreateUser, handleResetPassword } from "./routes/admin";
@@ -83,6 +83,7 @@ app.post("/api/tools/fengshui", requireAuth, requireFeature("fengshui"), handleF
 // 风水第1期 「我的房子」 (owner 2027-01-01): houses in D1, floor plans in R2, 玄空飛星 宅盤 reading.
 app.post("/api/tools/house-chat", requireAuth, requireFeature("fengshui"), handleHouseChat);
 app.post("/api/tools/monthly-layout", requireAuth, requireFeature("fengshui"), handleMonthlyLayout);
+app.get("/api/tools/exterior-catalog", requireAuth, requireFeature("fengshui"), handleExteriorCatalog);
 app.get("/api/houses", requireAuth, requireFeature("fengshui"), handleListHouses);
 app.post("/api/houses", requireAuth, requireFeature("fengshui"), handleCreateHouse);
 app.patch("/api/houses/:id", requireAuth, requireFeature("fengshui"), handleUpdateHouse);
