@@ -304,7 +304,8 @@ every session.
   that produces it, a 五黃 or failing 2/3/5/7 is drained by the element it produces; "avoid" = the element that works against that; a 催 that
   would feed a star being calmed in the same palace is dropped. Special-pair advice pp.140-152 (`PAIR_ADVICE`). Matches the owner's 2026 sheet.
   Floors (owner 2027-01-01; homework 「楼上一张，楼下一张」): the house row is the first floor (`level_name`), extra floors in D1 `house_levels`
-  (max 4 floors, own plan + overlay, same 宅盤). Storage control: a replaced plan overwrites the same R2 key, plans are shrunk in the browser
+  (max 4 floors, own plan + overlay, same 宅盤). The plan keeps its proportions; the overlay's `pts` = the 4 house corners (TL TR BR BL, %),
+  the 九宫 is drawn bilinearly inside them and the 太極 / 24山 centre is where the diagonals cross (owner 2027-01-01). Storage control: a replaced plan overwrites the same R2 key, plans are shrunk in the browser
   (≤1800 px WebP), max 5 houses per member.
 - **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
   `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023

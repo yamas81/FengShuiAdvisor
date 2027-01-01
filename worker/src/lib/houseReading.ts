@@ -147,7 +147,9 @@ export function houseReading(h: HouseInput) {
     const pd = calculatePersonalDirections(new Date(r.birthDatetime), r.isMale);
     const good = ["生氣", "天醫", "延年", "伏位"], bad = ["絕命", "五鬼", "六煞", "禍害"];
     const by: Record<number, string> = {};
-    for (const [dir, label] of Object.entries(pd.directions)) by[dirPalace(dir)] = label;
+    // personalDirections keys are compass codes (N, NE …); map them to palaces (bug before 2027-01-01: every label fell into 中)
+    const CODE: Record<string, string> = { N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北" };
+    for (const [dir, label] of Object.entries(pd.directions)) by[dirPalace(CODE[dir] ?? dir)] = label;
     return { name: r.name, gua: pd.gua, good: Object.keys(by).map(Number).filter((n) => good.includes(by[n])), bad: Object.keys(by).map(Number).filter((n) => bad.includes(by[n])), labels: by };
   });
 

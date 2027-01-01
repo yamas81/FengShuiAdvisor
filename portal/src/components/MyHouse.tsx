@@ -44,110 +44,146 @@ const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border borde
 
 type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean };
 
-function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, layers, selected, onSelect }: {
+type Pt = [number, number];
+/** the 4 house corners (screen order TL, TR, BR, BL, in % of the square stage); older overlays only have a rectangle */
+const cornersOf = (o: HouseOverlay): Pt[] => (o.pts && o.pts.length === 4 ? (o.pts as Pt[]) : [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.h], [o.x, o.y + o.h]]);
+
+// owner 2027-01-01: 「the floor plan is not square but rectangle. We need to define the 4 angle points, and center point to join」.
+// The plan keeps its own proportions; the member drags the 4 corners of the house outline onto it, the 九宫 is drawn inside that
+// four-sided shape (each side cut in thirds), and the 太極 is where the two diagonals cross (the 24山 centre).
+function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect }: {
   reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
-  adjusting: boolean; layers: Layers; selected: number | null; onSelect: (n: number) => void;
+  adjusting: boolean; autoFit: boolean; onFitted: () => void; layers: Layers; selected: number | null; onSelect: (n: number) => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ mode: "move" | "resize"; sx: number; sy: number; o: HouseOverlay } | null>(null);
+  const drag = useRef<{ mode: "move" | number; sx: number; sy: number; c: Pt[] } | null>(null);
   const kFace = COMPASS.indexOf(TRI_OF[reading.face]);
   const place: Record<number, [number, number]> = { 5: [1, 1] };
   COMPASS.forEach((p, k) => (place[p] = CELLS[(SIDE_CELL[overlay.side] + k - kFace + 16) % 8]));
   const byN = Object.fromEntries(reading.palaces.map((p) => [p.n, p]));
+  const C = cornersOf(overlay);
+  const bil = (u: number, v: number): Pt => [
+    C[0][0] * (1 - u) * (1 - v) + C[1][0] * u * (1 - v) + C[2][0] * u * v + C[3][0] * (1 - u) * v,
+    C[0][1] * (1 - u) * (1 - v) + C[1][1] * u * (1 - v) + C[2][1] * u * v + C[3][1] * (1 - u) * v,
+  ];
+  // 太極 = crossing of the diagonals TL-BR and TR-BL
+  const tj = ((): Pt => {
+    const [a, b, c, d] = C;
+    const r = [c[0] - a[0], c[1] - a[1]], s2 = [d[0] - b[0], d[1] - b[1]];
+    const den = r[0] * s2[1] - r[1] * s2[0];
+    if (Math.abs(den) < 1e-6) return bil(0.5, 0.5);
+    const t = ((b[0] - a[0]) * s2[1] - (b[1] - a[1]) * s2[0]) / den;
+    return [a[0] + t * r[0], a[1] + t * r[1]];
+  })();
 
-  function down(e: React.PointerEvent, mode: "move" | "resize") {
+  function down(e: React.PointerEvent, mode: "move" | number) {
     if (!adjusting) return;
     e.preventDefault(); e.stopPropagation();
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { mode, sx: e.clientX, sy: e.clientY, o: overlay };
+    (e.target as Element).setPointerCapture(e.pointerId);
+    drag.current = { mode, sx: e.clientX, sy: e.clientY, c: C.map((p) => [...p] as Pt) };
   }
   function move(e: React.PointerEvent) {
     const d = drag.current, box = boxRef.current?.getBoundingClientRect();
     if (!d || !box) return;
     const dx = ((e.clientX - d.sx) / box.width) * 100, dy = ((e.clientY - d.sy) / box.height) * 100;
-    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-    if (d.mode === "move") setOverlay({ ...d.o, x: clamp(d.o.x + dx, -20, 100 - d.o.w + 20), y: clamp(d.o.y + dy, -20, 100 - d.o.h + 20) });
-    else setOverlay({ ...d.o, w: clamp(d.o.w + dx, 15, 140), h: clamp(d.o.h + dy, 15, 140) });
+    const cl = (v: number) => Math.min(110, Math.max(-10, v));
+    const pts = d.c.map((p, i) => (d.mode === "move" || d.mode === i ? [cl(p[0] + dx), cl(p[1] + dy)] : p)) as Pt[];
+    setOverlay({ ...overlay, pts });
   }
   const up = () => (drag.current = null);
+  // a new plan: put the corners on the picture's own edges (its proportions inside the square stage)
+  function onImg(e: React.SyntheticEvent<HTMLImageElement>) {
+    if (!autoFit) return;
+    const im = e.currentTarget, k = im.naturalWidth / im.naturalHeight;
+    const w = k >= 1 ? 100 : 100 * k, h = k >= 1 ? 100 / k : 100, x = (100 - w) / 2, y = (100 - h) / 2;
+    setOverlay({ ...overlay, pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] });
+    onFitted();
+  }
 
-  // 24 山 ring and lines, centred on the grid's centre (the house's 太極): the facing bearing points at the door side
+  // 24 山 ring and lines, centred on the 太極: the facing bearing points at the door side
   const sideAngle = [180, 270, 0, 90][overlay.side];
-  const cx = overlay.x + overlay.w / 2, cy = overlay.y + overlay.h / 2;
+  const [cx, cy] = tj;
   const rad = (deg: number) => ((deg - reading.faceDeg + sideAngle) * Math.PI) / 180;
-  const ray = (deg: number, r: number): [number, number] => [cx + r * Math.sin(rad(deg)), cy - r * Math.cos(rad(deg))];
-  // owner 2027-01-01: 「show 24山的虚线」: 24 dashed borders between mountains (every 15°, at ±7.5° of each mountain's
-  // centre), heavier on the 8 trigram borders (22.5° + 45°k), plus the measured 坐向 line in gold
-  const lines = layers.lines && (
-    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-      {MT.map((_, i) => {
-        const deg = i * 15 + 7.5, [x0, y0] = ray(deg, 7), [x, y] = ray(deg, 150), gua = (i + 2) % 3 === 0;
-        return <line key={i} x1={x0} y1={y0} x2={x} y2={y} vectorEffect="non-scaling-stroke"
-          className={gua ? "stroke-[#6b4f0c] dark:stroke-[#e0c070]" : "stroke-black/60 dark:stroke-white/60"} strokeWidth={gua ? 1.6 : 1.1} strokeDasharray={gua ? "6 4" : "3 4"} />;
-      })}
-      {[0, 180].map((d) => { const [x0, y0] = ray(reading.faceDeg + d, 7), [x1, y1] = ray(reading.faceDeg + d, 150);
-        return <line key={d} x1={x0} y1={y0} x2={x1} y2={y1} vectorEffect="non-scaling-stroke" className="stroke-[#a9781a] dark:stroke-[#c9a24a]" strokeWidth={2.2} />; })}
-    </svg>
-  );
+  const ray = (deg: number, r: number): Pt => [cx + r * Math.sin(rad(deg)), cy - r * Math.cos(rad(deg))];
+  const poly = (ps: Pt[]) => ps.map((p) => p.join(",")).join(" ");
+  const cellPts = (c: number, r: number): Pt[] => [bil(c / 3, r / 3), bil((c + 1) / 3, r / 3), bil((c + 1) / 3, (r + 1) / 3), bil(c / 3, (r + 1) / 3)];
   const ring = layers.ring && MT.map((m, i) => {
     const [lx, ly] = ray(i * 15, 47);
     const isF = m === reading.face, isS = m === reading.sit;
     return (
-      <span key={m} className={"absolute -translate-x-1/2 -translate-y-1/2 text-[11px] [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.8)] " + (isF ? "font-bold text-[#8a6d1f] dark:text-[#f0c75e]" : isS ? "font-bold text-[#2e6b4f] dark:text-[#a5d6a7]" : "font-semibold text-ink/80 dark:text-paper/90")}
+      <span key={m} className={"absolute -translate-x-1/2 -translate-y-1/2 text-[11px] pointer-events-none [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.8)] " + (isF ? "font-bold text-[#8a6d1f] dark:text-[#f0c75e]" : isS ? "font-bold text-[#2e6b4f] dark:text-[#a5d6a7]" : "font-semibold text-ink/80 dark:text-paper/90")}
         style={{ left: `${lx}%`, top: `${ly}%` }}>{m}</span>
     );
   });
+  const at = ([x, y]: Pt): React.CSSProperties => ({ left: `${x}%`, top: `${y}%` });
 
   return simplify(
     <div ref={boxRef} className="relative w-full aspect-square rounded-xl overflow-hidden bg-paper dark:bg-ink select-none touch-none"
       onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {planUrl && <img src={planUrl} alt={tr("户型图", "Floor plan")} onLoad={onImg} className="absolute inset-0 w-full h-full object-contain pointer-events-none dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />}
       {!planUrl && <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
-      {lines}
+      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {layers.lines && (<g className="pointer-events-none">
+          {MT.map((_, i) => {
+            const deg = i * 15 + 7.5, [x0, y0] = ray(deg, 7), [x, y] = ray(deg, 150), gua = (i + 2) % 3 === 0;
+            return <line key={i} x1={x0} y1={y0} x2={x} y2={y} vectorEffect="non-scaling-stroke"
+              className={gua ? "stroke-[#6b4f0c] dark:stroke-[#e0c070]" : "stroke-black/60 dark:stroke-white/60"} strokeWidth={gua ? 1.6 : 1.1} strokeDasharray={gua ? "6 4" : "3 4"} />;
+          })}
+          {[0, 180].map((d) => { const [x0, y0] = ray(reading.faceDeg + d, 7), [x1, y1] = ray(reading.faceDeg + d, 150);
+            return <line key={d} x1={x0} y1={y0} x2={x1} y2={y1} vectorEffect="non-scaling-stroke" className="stroke-[#a9781a] dark:stroke-[#c9a24a]" strokeWidth={2.2} />; })}
+        </g>)}
+        {Object.entries(place).map(([n, [c, r]]) => {
+          const p = byN[Number(n)];
+          const fill = p.tone === "good" ? "rgba(46,125,50,.13)" : p.tone === "bad" ? "rgba(198,40,40,.13)" : "rgba(255,255,255,.03)";
+          return <polygon key={n} points={poly(cellPts(c, r))} vectorEffect="non-scaling-stroke" fill={fill}
+            className={"stroke-[#7a5c12] dark:stroke-[#e0c070] " + (adjusting ? "cursor-move" : "cursor-pointer")} strokeWidth={selected === p.n ? 3 : 1.5} strokeDasharray={selected === p.n ? undefined : "4 3"}
+            onPointerDown={(e) => down(e, "move")} onClick={() => !adjusting && onSelect(p.n)} />;
+        })}
+        {adjusting && (<g className="pointer-events-none">
+          <line x1={C[0][0]} y1={C[0][1]} x2={C[2][0]} y2={C[2][1]} vectorEffect="non-scaling-stroke" className="stroke-[#c9a24a]" strokeWidth={1} />
+          <line x1={C[1][0]} y1={C[1][1]} x2={C[3][0]} y2={C[3][1]} vectorEffect="non-scaling-stroke" className="stroke-[#c9a24a]" strokeWidth={1} />
+        </g>)}
+      </svg>
       {ring}
-      <div className={"absolute " + (adjusting ? "cursor-move ring-2 ring-[#c9a24a]" : "")} style={{ left: `${overlay.x}%`, top: `${overlay.y}%`, width: `${overlay.w}%`, height: `${overlay.h}%` }}
-        onPointerDown={(e) => down(e, "move")}>
-        {/* owner 2027-01-01: 「the floor plan should be within the 9宫格」: the plan fills the grid box, so moving or resizing the
-            grid moves the plan with it; the house's outer walls sit on the grid's edges */}
-        {planUrl && <img src={planUrl} alt={tr("户型图", "Floor plan")} className="absolute inset-0 w-full h-full object-fill pointer-events-none dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />}
-        <div className="relative grid grid-cols-3 grid-rows-3 w-full h-full">
-          {Object.entries(place).map(([n, [cx, cy]]) => {
-            const p = byN[Number(n)];
-            const tint = p.tone === "good" ? "bg-[#2e7d32]/12" : p.tone === "bad" ? "bg-[#c62828]/12" : "bg-white/5";
-            return (
-              <button key={n} type="button" onClick={() => !adjusting && onSelect(p.n)} style={{ gridColumn: cx + 1, gridRow: cy + 1 }}
-                className={"relative border-[1.5px] border-dashed border-[#7a5c12] dark:border-[#e0c070] " + tint + (selected === p.n ? " outline outline-[3px] outline-[#c9a24a] z-10" : "")}>
-                <span className="absolute left-1 top-0.5 text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1">{p.name}{p.dir === "中" ? "" : " " + p.dir}</span>
-                {layers.sha && p.yearMarks.length > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex flex-col items-end gap-0.5">{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white">{m}</span>)}</span>
-                )}
-                {(layers.stars || (layers.fix && p.remedies.length > 0)) && (
-                  <span className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    {layers.stars && (<>
-                    <span className="flex gap-1.5 sm:gap-3 text-xl sm:text-3xl font-extrabold leading-none [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.7)]">
-                      <span className={STRONG(p.mountainStrength) || EL_CLS[STAR_EL[p.mountain]]}>{p.mountain}</span>
-                      <span className={STRONG(p.waterStrength) || EL_CLS[STAR_EL[p.water]]}>{p.water}</span>
-                    </span>
-                    <span className="text-[10px] sm:text-xs text-ink/80 mt-0.5 bg-white/90 dark:text-paper dark:bg-black/75 rounded px-1">{p.run}</span>
-                    </>)}
-                    {layers.fix && p.remedies.length > 0 && (
-                      <span className="flex flex-wrap justify-center gap-0.5 mt-0.5 max-w-full px-0.5">
-                        {p.remedies.map((r, i) => (
-                          <span key={i} className={"text-[9px] sm:text-[10px] leading-tight px-1 rounded font-semibold whitespace-nowrap text-white " + (r.action === "催" ? "bg-[#2e7d32]" : "bg-[#b3261e]")}>
-                            {tr(`${r.action}${r.star} 用${r.element}`, `${r.action === "催" ? "boost" : "calm"} ${r.star}: ${r.element}`)}
-                          </span>
-                        ))}
+      {Object.entries(place).map(([n, [c, r]]) => {
+        const p = byN[Number(n)];
+        return (
+          <div key={n} className="pointer-events-none">
+            <span className="absolute text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1 whitespace-nowrap" style={at(bil(c / 3 + 0.015, r / 3 + 0.015))}>{p.name}{p.dir === "中" ? "" : " " + p.dir}</span>
+            {layers.sha && p.yearMarks.length > 0 && (
+              <span className="absolute -translate-x-full flex flex-col items-end gap-0.5" style={at(bil((c + 1) / 3 - 0.01, r / 3 + 0.015))}>{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white whitespace-nowrap">{m}</span>)}</span>
+            )}
+            {(layers.stars || (layers.fix && p.remedies.length > 0)) && (
+              <span className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={at(bil((c + 0.5) / 3, (r + 0.5) / 3))}>
+                {layers.stars && (<>
+                  <span className="flex gap-1.5 sm:gap-3 text-xl sm:text-3xl font-extrabold leading-none [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.7)]">
+                    <span className={STRONG(p.mountainStrength) || EL_CLS[STAR_EL[p.mountain]]}>{p.mountain}</span>
+                    <span className={STRONG(p.waterStrength) || EL_CLS[STAR_EL[p.water]]}>{p.water}</span>
+                  </span>
+                  <span className="text-[10px] sm:text-xs text-ink/80 mt-0.5 bg-white/90 dark:text-paper dark:bg-black/75 rounded px-1">{p.run}</span>
+                </>)}
+                {layers.fix && p.remedies.length > 0 && (
+                  <span className="flex flex-wrap justify-center gap-0.5 mt-0.5 w-max" style={{ maxWidth: `${(Math.hypot(bil((c + 1) / 3, (r + 0.5) / 3)[0] - bil(c / 3, (r + 0.5) / 3)[0], bil((c + 1) / 3, (r + 0.5) / 3)[1] - bil(c / 3, (r + 0.5) / 3)[1]) / 100) * (boxRef.current?.clientWidth ?? 600) - 6}px` }}>
+                    {p.remedies.map((rm, i) => (
+                      <span key={i} className={"text-[9px] sm:text-[10px] leading-tight px-1 rounded font-semibold whitespace-nowrap text-white " + (rm.action === "催" ? "bg-[#2e7d32]" : "bg-[#b3261e]")}>
+                        {tr(`${rm.action}${rm.star} 用${rm.element}`, `${rm.action === "催" ? "boost" : "calm"} ${rm.star}: ${rm.element}`)}
                       </span>
-                    )}
+                    ))}
                   </span>
                 )}
-                {layers.year && <span className="absolute right-1 bottom-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#6b2d5c] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center">{p.year}</span>}
-                {layers.people && p.goodFor.length > 0 && <span className="absolute left-1 bottom-1 text-[9px] sm:text-[10px] text-[#00695c] dark:text-[#80cbc4] font-semibold bg-white/95 dark:bg-black/80 rounded px-1">★ {p.goodFor.join("、")}</span>}
-              </button>
-            );
-          })}
-        </div>
-        {adjusting && <span onPointerDown={(e) => down(e, "resize")} className="absolute -right-2 -bottom-2 w-5 h-5 rounded-full bg-[#c9a24a] border-2 border-white cursor-nwse-resize" />}
-      </div>
+              </span>
+            )}
+            {layers.year && <span className="absolute -translate-x-full -translate-y-full w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#6b2d5c] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center" style={at(bil((c + 1) / 3 - 0.01, (r + 1) / 3 - 0.01))}>{p.year}</span>}
+            {layers.people && p.goodFor.length > 0 && <span className="absolute -translate-y-full text-[9px] sm:text-[10px] text-[#00695c] dark:text-[#80cbc4] font-semibold bg-white/95 dark:bg-black/80 rounded px-1 whitespace-nowrap" style={at(bil(c / 3 + 0.015, (r + 1) / 3 - 0.01))}>★ {p.goodFor.join("、")}</span>}
+          </div>
+        );
+      })}
+      {adjusting && (<>
+        <span className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#c9a24a] ring-2 ring-white pointer-events-none" style={at(tj)} title={tr("太极（两条对角线的交点）", "Centre (where the diagonals cross)")} />
+        {C.map((p, i) => (
+          <span key={i} onPointerDown={(e) => down(e, i)} className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#c9a24a] border-2 border-white shadow cursor-grab flex items-center justify-center text-[10px] font-bold text-white" style={at(p)}>{i + 1}</span>
+        ))}
+      </>)}
     </div>,
   );
 }
@@ -165,6 +201,7 @@ export default function MyHouse() {
   useEffect(() => { localStorage.setItem("zgc_plan_fade", String(fade)); }, [fade]);
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
+  const [autoFit, setAutoFit] = useState(false);
   const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false });
   const [selected, setSelected] = useState<number | null>(null);
   const [year, setYear] = useState(currentLiuNianYear());
@@ -225,6 +262,7 @@ export default function MyHouse() {
     setBusy(true); setError(null);
     try {
       await uploadHousePlan(house.id, f, levelId || undefined);
+      setAutoFit(true); // the corners start on the new picture's edges
       if (levelId) putLevel(house.id, { ...(await updateHouseLevel(house.id, levelId, { overlay })), hasPlan: true });
       else putHouse({ ...(await updateHouse(house.id, { overlay })), hasPlan: true });
       setAdjusting(true);
@@ -310,7 +348,7 @@ export default function MyHouse() {
                   <span className="basis-full text-[11px] opacity-50">{tr("每一层用同一个宅盘（同一个坐向），各放自己的户型图。", "Every floor uses the same chart (same facing), each with its own floor plan.")}</span>
                 </div>
               )}
-              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} layers={layers} selected={selected} onSelect={setSelected} />
+              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} />
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
@@ -340,7 +378,7 @@ export default function MyHouse() {
                 </div>
               )}
               <p className="text-[11px] opacity-60 mt-2">
-                {adjusting ? tr("户型图已放进九宫里：拖动可移动，拖右下角的圆点调整大小（长宽可以不同），再选大门在图的哪一边。图片四周如有空白，先裁到房子外墙再上传，九宫才会贴着外墙。", "The plan now fills the grid: drag to move, drag the corner dot to resize (width and height separately), then choose the door side. If the image has margins, crop it to the outer walls before uploading.")
+                {adjusting ? tr("把 4 个圆点（1 左上、2 右上、3 右下、4 左下）各拖到房子外墙的 4 个角；两条对角线的交点就是太极（中心）。在九宫里面拖动可整体移动。最后选大门在图的哪一边。", "Drag the 4 dots (1 top-left, 2 top-right, 3 bottom-right, 4 bottom-left) onto the 4 outer corners of the house; where the diagonals cross is the centre. Drag inside the grid to move it all. Then choose the door side.")
                   : tr("每宫大字：左＝山星（人丁、健康），右＝向星（钱财），下面小字＝运星。绿色＝当旺，红色＝要化解。点一宫看白话说明。", "Big numbers: left = people & health star, right = money star; small = period star. Green = strong now, red = needs a remedy. Tap a palace for a plain explanation.")}
               </p>
               <p className="text-[11px] opacity-50 mt-0.5">{tr(`術語：${reading.period}运 ${reading.sit}山${reading.face}向（${reading.faceDeg}°，偏中线 ${reading.offset}°，${reading.ti ? "替卦" : "下卦"}）；山星${reading.mountainFlight}飞、向星${reading.waterFlight}飞；讲义 pp.89-95, 239。`, `Terms: ${reading.period}运 ${reading.sit}山${reading.face}向（${reading.faceDeg}°，${reading.ti ? "替卦" : "下卦"}）。`)}</p>

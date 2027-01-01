@@ -1106,7 +1106,7 @@ export async function getAnnualFlyingStars(year: number): Promise<AnnualFlyingSt
 }
 
 // 风水第1期 「我的房子」 (owner 2027-01-01) — worker routes/houses.ts, lib/houseReading.ts.
-export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3 }
+export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3; /** 4 house corners TL TR BR BL in % (newer) */ pts?: number[][] }
 export interface House {
   id: number; name: string; faceDeg: number; moveInYear: number | null; period: number | null; ti: boolean | null;
   residentIds: number[]; hasPlan: boolean; overlay: HouseOverlay | null; updatedAt: string;
