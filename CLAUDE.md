@@ -317,7 +317,9 @@ every session.
   问测者 box): 空亡 and 驛馬 by the DAY pillar, 「命」 = the 日干's 天盤 palace (甲 → 遁干), ages 1~10 at the 年支 palace then clockwise
   坎→艮→震→巽→離→坤→兌→乾, 10 years each. Decoded from the 16 teacher 命盤 PDFs: every palace matches (`data/private/teacher_qimen/mingcheck.ts`).
   The 問事 年命 (asker's birth-year stem, 甲 → 遁干, by 立春) is a different thing: `natalOf()`, returned as `natal`, framed on the chart
-  as soon as a person is chosen. The teacher's 「命盤 vs 流年盤」 reads the 命 palace on the 流年 年盤 (= our 年盤; 2027 checked 9/9).
+  as soon as a person is chosen. The teacher's 「命盤 vs 流年盤」 reads the 命 palace on the 流年 年盤 (= our 年盤; 2027 checked 9/9): built as `qimenYear()` in
+  `personContext.ts` (`personYear().qimen`, also in the AI personal facts), card 「奇门：命盘 vs 流年盘」 in 流年總覽 (owner 2027-01-01;
+  a private sample reproduces the teacher's 2027 report).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
   `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`
