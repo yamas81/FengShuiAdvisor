@@ -27,12 +27,13 @@ export default defineConfig(({ command }) => ({
     __APP_VERSION__: JSON.stringify(nextVersion(command)),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
-  // Two pages: the app, and the printable 八字报告 (owner 2026-12-29).
+  // Three pages: the app, the printable 八字报告 (owner 2026-12-29) and the 风水报告 (owner 2027-01-02).
   build: {
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         report: fileURLToPath(new URL("./report.html", import.meta.url)),
+        houseReport: fileURLToPath(new URL("./house-report.html", import.meta.url)),
       },
     },
   },

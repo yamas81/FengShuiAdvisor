@@ -5,7 +5,8 @@ import type { Context } from "hono";
 import type { Bindings } from "../types";
 import type { AuthedUser } from "../lib/authMiddleware";
 import { houseReading, type HouseReading } from "../lib/houseReading";
-import { generateWithQwen } from "../lib/ragGenerate";
+import { CHAT_MODEL, generateWithQwen } from "../lib/ragGenerate";
+import { sha, parseSections } from "./baziReport";
 import { langOf, L, ENGLISH_ANSWER } from "../lib/lang";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { monthlyLayout, layoutAt, type MonthlyLayout } from "../lib/monthlyLayout";
@@ -283,4 +284,54 @@ export async function handleMonthlyLayout(c: Context<{ Bindings: Bindings }>) {
   const year = body.year ?? now.getFullYear(), month = body.month ?? now.getMonth() + 1;
   if (!Number.isInteger(year) || year < 1925 || year > 2099 || !Number.isInteger(month) || month < 1 || month > 12) return c.json({ error: "year 1925-2099, month 1-12" }, 400);
   return c.json(monthlyLayout(year, month));
+}
+
+// ── 风水报告 AI boxes (owner 2027-01-02 「加 AI 白话框」) ──
+// Same rule as 问 AI: the chart is recomputed here and the model gets only computed facts; it explains, never calculates.
+// `extra` = the portal's 布局总览 / 房间检查 verdicts (computed in the browser from the plan marks), capped. Cached in D1
+// `translations` (lang zh-house-report) by the facts' hash, so a reprint shows the same text.
+const HR_RULES = `必須遵守：
+1. 只能用下面「房子事實」裡的內容，不可更改、增加或質疑任何結論，不可自己排盤、推算飛星，不可引用其他流派。
+2. 不要提到「軟件」「系統」「程式」「計算」「講義」「課程」「老師」或書名頁碼。直接對讀者說「你家……」「你……」。
+3. 化解只能用事實裡寫的方法。不給醫療、投資、法律的確定建議；語氣溫和、正面、實在，吉凶說法要溫和。
+4. 少用術語：山星說「人丁健康星」，向星說「錢財星」，五黃說「病氣、災氣」；方位用東南西北。
+5. 只回覆一個 JSON 物件，不要 markdown 圍欄，不要其他文字。使用繁體中文。`;
+const HR_PROMPTS = {
+  overview: `你替一份家居風水報告寫第 2 頁的「白話解讀」，讀者不懂風水。
+${HR_RULES}
+格式：{"sections":[["這個家的底子","…"],["最好的位置","…"],["要先處理的","…"],["一句話","…"]]}，小標題照抄，每段 2 至 4 句，最後一段一句話，全文約 250 至 400 字。`,
+  summary: `你替一份家居風水報告寫最後的「寫給你的白話總結」，讀者不懂風水。
+${HR_RULES}
+格式：{"sections":[["這個家適合怎麼住","…"],["錢財","…"],["健康和家人","…"],["今年要留意的","…"],["一句話送給你","…"]]}，小標題照抄，每段 2 至 4 句，最後一段一句話。`,
+} as const;
+
+export async function handleHouseReportAi(c: C) {
+  const b = await c.req.json<{ house_id?: number; year?: number; part?: string; extra?: string }>().catch(() => ({}) as { house_id?: number; year?: number; part?: string; extra?: string });
+  if (!b.house_id || !b.part || !(b.part in HR_PROMPTS)) return c.json({ error: "house_id and part (overview | summary) are required" }, 400);
+  const part = b.part as keyof typeof HR_PROMPTS;
+  const year = b.year ?? currentLiuNianYear();
+  const r = await readingFor(c, { house_id: b.house_id, year });
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  const now = new Date();
+  const extra = typeof b.extra === "string" ? b.extra.slice(0, 3000) : "";
+  const facts = houseFacts(r.name, r.reading, year, monthlyLayout(now.getFullYear(), now.getMonth() + 1), r.env) + (extra ? `\n布局總覽與房間檢查（根據戶型圖上的標記）：\n${extra}` : "");
+  const key = `house-report:${part}:v1:${await sha(facts)}`;
+  try {
+    const row = await c.env.DB.prepare("SELECT body FROM translations WHERE key = ? AND lang = 'zh-house-report'").bind(key).first<{ body: string }>();
+    if (row) return c.json({ sections: JSON.parse(row.body), cached: true });
+  } catch { /* table missing → generate without caching */ }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const sections = parseSections(await generateWithQwen(c, HR_PROMPTS[part], `房子事實（系統計算）：\n${facts}`, 3000));
+      if (!sections) continue;
+      try {
+        await c.env.DB.prepare("INSERT OR REPLACE INTO translations (key, lang, body, model) VALUES (?, 'zh-house-report', ?, ?)")
+          .bind(key, JSON.stringify(sections), CHAT_MODEL).run();
+      } catch { /* cache write is best effort */ }
+      return c.json({ sections, cached: false });
+    } catch (e) {
+      console.error("house-report-ai failed", e);
+    }
+  }
+  return c.json({ sections: null, error: "AI 暫時無法生成這一段，請稍後重新打開報告。" });
 }

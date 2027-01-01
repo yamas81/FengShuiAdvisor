@@ -102,12 +102,12 @@ ${RULES}
 type Part = keyof typeof PROMPTS;
 const FACTS_MAX = 6000;
 
-async function sha(text: string): Promise<string> {
+export async function sha(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function parseSections(raw: string): [string, string][] | null {
+export function parseSections(raw: string): [string, string][] | null {
   const s = raw.replace(/<think>[\s\S]*?<\/think>/g, "");
   const a = s.indexOf("{"), b = s.lastIndexOf("}");
   if (a < 0 || b <= a) return null;

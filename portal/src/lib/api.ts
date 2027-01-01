@@ -1236,6 +1236,10 @@ export interface MonthlyLayout { year: number; month: number; picks: LayoutPick[
 export async function houseChat(houseId: number, year: number, messages: { role: "user" | "assistant"; content: string }[]): Promise<{ text: string }> {
   return authedFetch("/api/tools/house-chat", "POST", { house_id: houseId, year, messages }) as Promise<{ text: string }>;
 }
+/** 风水报告 AI boxes (owner 2027-01-02): the worker recomputes the house facts; `extra` = the 布局总览 / 房间检查 verdicts. */
+export async function getHouseReportAi(houseId: number, year: number, part: "overview" | "summary", extra: string): Promise<{ sections: [string, string][] | null; error?: string }> {
+  return authedFetch("/api/tools/house-report-ai", "POST", { house_id: houseId, year, part, extra }) as Promise<{ sections: [string, string][] | null; error?: string }>;
+}
 export async function getMonthlyLayout(year: number, month: number): Promise<MonthlyLayout> {
   return authedFetch("/api/tools/monthly-layout", "POST", { year, month }) as Promise<MonthlyLayout>;
 }

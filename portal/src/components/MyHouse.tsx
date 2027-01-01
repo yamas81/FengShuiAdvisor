@@ -23,14 +23,14 @@ const COMPASS = [1, 8, 3, 4, 9, 2, 7, 6];
 const CELLS: [number, number][] = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
 const SIDE_CELL = [5, 7, 1, 3]; // facing side: bottom, left, top, right
 const SIDE_LABEL: [string, string][] = [["下", "bottom"], ["左", "left"], ["上", "top"], ["右", "right"]];
-const DEFAULT_OVERLAY: HouseOverlay = { x: 10, y: 10, w: 80, h: 80, side: 0 };
+export const DEFAULT_OVERLAY: HouseOverlay = { x: 10, y: 10, w: 80, h: 80, side: 0 };
 const STAR_EL: Record<number, string> = { 1: "water", 2: "earth", 3: "wood", 4: "wood", 5: "earth", 6: "metal", 7: "metal", 8: "earth", 9: "fire" };
 const EL_CLS: Record<string, string> = {
   wood: "text-[#2e7d32] dark:text-[#81c784]", fire: "text-[#c62828] dark:text-[#ef9a9a]", earth: "text-[#8d6e3f] dark:text-[#d7b77f]",
   metal: "text-[#a87a05] dark:text-[#f0c75e]", water: "text-[#1565c0] dark:text-[#90caf9]",
 };
 const STRONG = (s: string) => (s === "旺" ? "text-[#2e7d32] dark:text-[#81c784]" : s === "生" ? "text-[#558b2f] dark:text-[#aed581]" : s === "五黃" ? "text-seal" : "");
-const PATTERN_PLAIN: Record<string, [string, string]> = {
+export const PATTERN_PLAIN: Record<string, [string, string]> = {
   旺山旺向: ["最好的格局：旺的山星在屋后（坐）、旺的向星在门前（向），人丁和钱财都好。", "The best layout: the strong people star sits at the back and the strong money star at the front."],
   上山下水: ["旺星的位置颠倒了：钱财和人丁都比较容易不顺，要靠屋外的山和水来补救。", "The strong stars are the wrong way round: money and people luck need help from the outside landscape."],
   雙星到向: ["两颗旺星都在门前：利钱财；门前宜开阔见水，也宜有高楼或山来补人丁。", "Both strong stars at the front: good for money; open space in front helps, and something tall there supports people luck."],
@@ -53,7 +53,7 @@ const LM_SHORT: Record<string, string> = { 先天水: "先天水", 後天水: "�
 /** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
 const BAD_YEAR = new Set([2, 3, 5, 7]);
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean; naqi: boolean; longmen: boolean; wugui: boolean; marks: boolean };
+export type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean; naqi: boolean; longmen: boolean; wugui: boolean; marks: boolean };
 /** right-column panels (owner 2027-01-01 「the right panel would only show when user click on the left hand option … collapse after unclick」) */
 type Panel = "fit" | "rooms" | "palace" | "dragon" | "gate" | "naqi" | "longmen" | "wugui" | "wealth";
 const DETAIL: Panel[] = ["dragon", "gate", "naqi", "longmen", "wugui", "wealth"];
@@ -98,22 +98,22 @@ function taijiOf(C: Pt[]): Pt {
 }
 const SIDE_ANGLE = [180, 270, 0, 90];
 /** 三元納氣 of a door/window (owner 2027-01-01): its compass bearing from the 太極, the trigram (45° each) and whether it is 得運 */
-function openingInfo(reading: HouseReading, overlay: HouseOverlay, o: HouseOpening) {
+export function openingInfo(reading: HouseReading, overlay: HouseOverlay, o: HouseOpening) {
   const [cx, cy] = taijiOf(cornersOf(overlay));
   const screen = (Math.atan2(o.x - cx, -(o.y - cy)) * 180) / Math.PI;
   const deg = (((screen + reading.faceDeg - SIDE_ANGLE[overlay.side]) % 360) + 360) % 360;
   const palace = Number(Object.entries(PAL_DEG).reduce((b, [n, d]) => { const x = Math.abs(((deg - d + 540) % 360) - 180); return x < b[1] ? [n, x] as [string, number] : b; }, ["1", 999] as [string, number])[0]);
   return { deg: Math.round(deg), palace, good: reading.naQi.good.includes(palace), mountain: MT[Math.round(deg / 15) % 24] };
 }
-type Split = "grid" | "fan";
+export type Split = "grid" | "fan";
 
 // ── 房间标签 + 立極點 (owner 2027-01-01 「先做房间标签和自动检查，立极点」) ───────────────────────────────────────────────
-const ROOM_LABEL: Record<RoomType, [string, string, string]> = {
+export const ROOM_LABEL: Record<RoomType, [string, string, string]> = {
   living: ["🛋", "客厅", "Living room"], master: ["🛏", "主人房", "Main bedroom"], bedroom: ["🛏", "卧室", "Bedroom"], kids: ["🧸", "小孩房", "Kids' room"],
   kitchen: ["🍳", "厨房", "Kitchen"], toilet: ["🚽", "厕所", "Toilet"], study: ["📚", "书房", "Study"], altar: ["🙏", "神台", "Altar"],
   dining: ["🍽", "饭厅", "Dining"], store: ["📦", "储藏室", "Storeroom"],
 };
-const SEAT_LABEL: Record<SeatType, [string, string, string]> = {
+export const SEAT_LABEL: Record<SeatType, [string, string, string]> = {
   bed: ["🛏", "床头（心口）", "Bed (heart)"], desk: ["🪑", "书桌", "Desk"], sofa: ["🛋", "沙发主位", "Main sofa seat"], stove: ["🔥", "灶头", "Stove"], altar: ["🙏", "神像", "Altar statue"],
 };
 const newId = () => Math.random().toString(36).slice(2, 8);
@@ -137,7 +137,7 @@ function gridPalace(reading: HouseReading, overlay: HouseOverlay, x: number, y: 
   return k >= 0 ? COMPASS[k] : null;
 }
 /** palace of a spot on the plan, the same way the plan is split: 九宮格 by its cell; 八卦扇形 by compass bearing (中宮 near the 太極) */
-function spotInfo(reading: HouseReading, overlay: HouseOverlay, x: number, y: number, split: Split = "fan") {
+export function spotInfo(reading: HouseReading, overlay: HouseOverlay, x: number, y: number, split: Split = "fan") {
   if (split === "grid") { const g = gridPalace(reading, overlay, x, y); if (g) return { ...openingInfo(reading, overlay, { k: "door", out: true, x, y }), palace: g }; }
   const C = cornersOf(overlay), [cx, cy] = taijiOf(C);
   const D = C.reduce((a, p) => a + Math.hypot(p[0] - cx, p[1] - cy), 0) / 4;
@@ -145,7 +145,7 @@ function spotInfo(reading: HouseReading, overlay: HouseOverlay, x: number, y: nu
   return Math.hypot(x - cx, y - cy) < D * 0.2 ? { ...inf, palace: 5 } : inf;
 }
 /** bearing of a door/window seen from a 立極 point (bed, desk…), for the room's own 三元納氣 */
-function seatView(reading: HouseReading, overlay: HouseOverlay, s: HouseSeat, o: HouseOpening) {
+export function seatView(reading: HouseReading, overlay: HouseOverlay, s: HouseSeat, o: HouseOpening) {
   const screen = (Math.atan2(o.x - s.x, -(o.y - s.y)) * 180) / Math.PI;
   const deg = (((screen + reading.faceDeg - SIDE_ANGLE[overlay.side]) % 360) + 360) % 360;
   const palace = Number(Object.entries(PAL_DEG).reduce((b, [n, d]) => { const x = Math.abs(((deg - d + 540) % 360) - 180); return x < b[1] ? [n, x] as [string, number] : b; }, ["1", 999] as [string, number])[0]);
@@ -155,7 +155,7 @@ function seatView(reading: HouseReading, overlay: HouseOverlay, s: HouseSeat, o:
  *  from the seat, a door on the RIGHT (開虎門) leaves the left (青龍) wall longer = 龍過堂 (good); a door on the LEFT = 虎過堂.
  *  A living room goes by its outer door when it has one (p.226: 一切俱以外氣為主). Needs the seat's facing (`f`). */
 type GuoTang = "龙" | "虎" | "front" | "back";
-function seatGuoTang(s: HouseSeat, all: HouseOpening[]): { kind: GuoTang; o: HouseOpening }[] {
+export function seatGuoTang(s: HouseSeat, all: HouseOpening[]): { kind: GuoTang; o: HouseOpening }[] {
   if (s.f === undefined) return [];
   const doors = all.filter((o) => o.k === "door" && o.id && s.ops.includes(o.id));
   const use = s.t === "sofa" && doors.some((o) => o.out) ? doors.filter((o) => o.out) : doors;
@@ -164,7 +164,7 @@ function seatGuoTang(s: HouseSeat, all: HouseOpening[]): { kind: GuoTang; o: Hou
     return { o, kind: Math.abs(r) <= 20 ? "front" : Math.abs(r) >= 160 ? "back" : r > 0 ? "龙" : "虎" };
   });
 }
-const GT_TEXT: Record<SeatType, { 龙: [string, string]; 虎: [string, string] }> = {
+export const GT_TEXT: Record<SeatType, { 龙: [string, string]; 虎: [string, string] }> = {
   bed: { 龙: ["龙过堂：精神好，夫妻感情融洽，贵人多。", "Door on your right, so the left wall is the longer one (good): you rest well, the couple get along and helpers come."],
     虎: ["虎过堂：女方比较强势，夫妻容易起争执，家里钱财较耗；虎边（右边）若有落地窗门，可以常开来平衡。", "Door on your left (less good): the wife tends to lead and arguments come easier, money drains a little; a glass door on the right side, kept open, balances it."] },
   sofa: { 龙: ["龙过堂：男主人有担当，长幼有序，家人相处融洽。", "Door on your right (good): the man of the house takes charge, old and young respect each other, the family gets along."],
@@ -176,15 +176,15 @@ const GT_TEXT: Record<SeatType, { 龙: [string, string]; 虎: [string, string] }
   altar: { 龙: ["龙过堂：男主人心思稳定，出外贵人旺。", "Door on the altar's right (good): the man of the house is steady and meets helpers outside."],
     虎: ["虎过堂：家中女人较强势，也比较容易生病。", "Door on the altar's left (less good): the women lead at home and fall ill more easily."] },
 };
-const GT_OTHER: Record<"front" | "back", [string, string]> = {
+export const GT_OTHER: Record<"front" | "back", [string, string]> = {
   front: ["门在正前方：两边墙差不多长，看不出龙虎过堂。", "The door is straight ahead: both sides are about equal."],
   back: ["门在背后：背后没有靠，坐着、睡着都不安稳（书桌、床头都宜背后有靠）。", "The door is behind you: no backing, hard to settle (a desk or bedhead should have a wall behind)."],
 };
-type Check ={ tone: "good" | "warn" | "bad" | "info"; zh: string; en: string };
+export type Check ={ tone: "good" | "warn" | "bad" | "info"; zh: string; en: string };
 const BED: RoomType[] = ["master", "bedroom", "kids"];
 const has = (p: { mountain: number; water: number }, a: number, b: number) => (p.mountain === a && p.water === b) || (p.mountain === b && p.water === a);
 /** What the course rules already computed say about one room (own words; sources in the 術語 line of each card). */
-function roomChecks(reading: HouseReading, room: HouseRoom, palace: number): Check[] {
+export function roomChecks(reading: HouseReading, room: HouseRoom, palace: number): Check[] {
   const p = reading.palaces.find((q) => q.n === palace);
   if (!p) return [];
   const out: Check[] = [];
@@ -241,7 +241,15 @@ const PAL_OF_MT: Record<string, number> = Object.fromEntries(MT.map((m, i) => [m
 type Place = { kind: "door" | "window" } | { kind: "room"; t: RoomType } | { kind: "seat"; t: SeatType } | null;
 type Sel = { kind: "op" | "room" | "seat"; i: number } | null;
 
-function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who, placing, sel, setSel, linking, onCommit, locked }: {
+/** palace → [col, row] of the 3×3 grid, the same way PlanStage lays it over the plan (向 palace on the door side) */
+export function gridPlaceOf(reading: HouseReading, overlay: HouseOverlay): Record<number, [number, number]> {
+  const kFace = COMPASS.indexOf(TRI_OF[reading.face]);
+  const place: Record<number, [number, number]> = { 5: [1, 1] };
+  COMPASS.forEach((p, k) => (place[p] = CELLS[(SIDE_CELL[overlay.side] + k - kFace + 16) % 8]));
+  return place;
+}
+
+export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who, placing, sel, setSel, linking, onCommit, locked }: {
   reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
   adjusting: boolean; autoFit: boolean; onFitted: () => void; layers: Layers; selected: number | null; onSelect: (n: number) => void;
   split: Split; mark: LayoutPick | null; who: number;
@@ -877,21 +885,24 @@ function DragonCard({ reading, onShow, shown }: { reading: HouseReading; onShow:
 // 五鬼運財 講義 p.3 (巨門水 只許來不許去: water leaving there takes the money away), p.6 (陽宅 needs the street's approach);
 // 龍門八局 頂級理氣 pp.18-25 (來 palaces vs 天劫 = water out); 城門 理氣班 pp.176-183; 金龍 Day 2 PM-2 (not in a bedroom, no water on 5);
 // 正零神 九運創富 pp.127-129 (正神 no water); 三元納氣 頂級理氣 pp.4-17 (得運 side: open, no water). The water-spot ranking is 本站综合.
-type Fit = "ok" | "part" | "no" | "ask";
-const FIT_ICON: Record<Fit, string> = { ok: "✅", part: "⚠️", no: "❌", ask: "❓" };
+export type Fit = "ok" | "part" | "no" | "ask";
+export const FIT_ICON: Record<Fit, string> = { ok: "✅", part: "⚠️", no: "❌", ask: "❓" };
 const FIT_CLS: Record<Fit, string> = {
   ok: "border-[#2e7d32]/40 bg-[#2e7d32]/8", part: "border-[#c9a24a]/50 bg-[#c9a24a]/10",
   no: "border-black/10 dark:border-white/10 bg-paper dark:bg-ink opacity-80", ask: "border-[#1565c0]/40 bg-[#1565c0]/8",
 };
-const FIT_WORD: Record<Fit, [string, string]> = { ok: ["适合", "Fits"], part: ["部分适合", "Partly"], no: ["这家用不上", "Not for this home"], ask: ["要先回答", "Answer first"] };
-interface FitRow { key: string; title: [string, string]; fit: Fit; lines: [string, string][]; layer?: keyof Layers }
+export const FIT_WORD: Record<Fit, [string, string]> = { ok: ["适合", "Fits"], part: ["部分适合", "Partly"], no: ["这家用不上", "Not for this home"], ask: ["要先回答", "Answer first"] };
+export interface FitRow { key: string; title: [string, string]; fit: Fit; lines: [string, string][]; layer?: keyof Layers }
 
-function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: HouseReading; overlay: HouseOverlay; split: Split; env: HouseEnv; setEnv: (e: HouseEnv) => void; onShow: (l: keyof Layers) => void }) {
+/** 布局总览 rows for one home (also used by the 风水报告, so the report says exactly what the page says). */
+export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: Split, env: HouseEnv) {
   const pal = (n: number) => reading.palaces.find((p) => p.n === n);
   const pname = (n: number) => `${pal(n)?.name ?? PALACE_ZH[n]} ${pal(n)?.dir ?? ""}`.trim();
   const five = (n: number) => { const p = pal(n); return !!p && (p.mountain === 5 || p.water === 5); };
   /** a strong 山星 wants 山 (solid), not water: water there hurts health and family (山星下水; the 宅盘 remedy says 不要放水 too) */
-  const mtStrong = (n: number) => { const p = pal(n); return !!p && n !== 5 && (p.mountainStrength === "旺" || p.mountainStrength === "生"); };
+  // …except when the 向星 there is strong too (双星): then the course wants water AND a 山 there (理氣班 pp.104-105)
+  const strong = (s?: string) => s === "旺" || s === "生";
+  const mtStrong = (n: number) => { const p = pal(n); return !!p && n !== 5 && strong(p.mountainStrength) && !strong(p.waterStrength); };
   const rooms = (overlay.rooms ?? []).map((r) => ({ r, palace: spotInfo(reading, overlay, r.x, r.y, split).palace }));
   const roomsIn = (n: number) => rooms.filter((x) => x.palace === n).map((x) => x.r.t);
   const ops = (overlay.openings ?? []).map((o) => ({ o, ...openingInfo(reading, overlay, o) }));
@@ -1054,7 +1065,11 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
     .map((n) => ({ n, pro: want[n], con: against[n] ?? [], bed: roomsIn(n).some((t) => BED.includes(t)) }))
     .sort((a, b) => (b.pro.length - b.con.length * 2) - (a.pro.length - a.con.length * 2));
   const best = spots.filter((x) => !x.con.length);
+  return { rows, WHY, spots, best, pname };
+}
 
+function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: HouseReading; overlay: HouseOverlay; split: Split; env: HouseEnv; setEnv: (e: HouseEnv) => void; onShow: (l: keyof Layers) => void }) {
+  const { rows, WHY, spots, best, pname } = computeFit(reading, overlay, split, env);
   const sel = "bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1 text-sm";
   return simplify(<FitList rows={rows} WHY={WHY} sel={sel} reading={reading} env={env} setEnv={setEnv} onShow={onShow} pname={pname} spots={spots} best={best} />);
 }
@@ -1478,6 +1493,13 @@ export default function MyHouse() {
               <div className="flex flex-wrap gap-2 items-center justify-between mb-3">
                 <span className="text-xs opacity-70">{tr("流年", "Year")}</span>
                 <YearPicker value={year} onPick={(y) => setYear(Number(y))} />
+                {/* 风水报告 (owner 2027-01-02): printable A4 report in a new tab; only the house id and year go in the URL */}
+                {house && (
+                  <button type="button" onClick={() => window.open(`/house-report.html?house=${house.id}&year=${year}`, "_blank")}
+                    className="ml-auto text-xs rounded-lg border border-gold/50 text-gold px-3 py-1.5 hover:bg-gold/10">
+                    {tr("📄 生成报告（可存为 PDF）", "📄 Printable report (Chinese)")}
+                  </button>
+                )}
               </div>
               {house && (
                 <div className="flex flex-wrap items-center gap-1.5 mb-2 text-xs">

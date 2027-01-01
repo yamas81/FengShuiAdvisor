@@ -200,6 +200,13 @@ export function houseReading(h: HouseInput) {
     const remedies: Remedy[] = [];
     for (const r of raw) {
       const same = remedies.find((x) => x.star === r.star && x.action === r.action);
+      // 向星 and 山星 both strong here (双星到向 / 到坐): the 向星 wants water, the 山星 wants 山, so one merged 「见水」 line
+      // would contradict 「山星不放水」. The course wants both: water and a 山 in that direction (理氣班 pp.104-105).
+      if (same && same.action === "催" && new Set([same.role, r.role]).size === 2 && [same.role, r.role].every((x) => x === "向星" || x === "山星")) {
+        same.role = "向星"; // stays long-term
+        same.zh = `向星、山星都是${r.star}（${strengthOf(r.star, now) === "旺" ? "当旺" : "快旺"}）：钱财和人丁都旺在这一方，要「有水也有山」——近处见水（流动的水景、鱼缸，或常开门窗、多走动），远一点要有高而实的东西靠着（高柜、实墙，屋外的高楼也算）。只见水是旺财不旺丁，只见山是旺丁不旺财。`;
+        continue;
+      }
       if (same) { same.zh = same.zh.replace(same.role, `${same.role}、${r.role}`); continue; }
       remedies.push({ ...r });
     }
@@ -244,12 +251,17 @@ export function houseReading(h: HouseInput) {
     const yearTips = [yearStar[p.n] ? pairKey(p.water, yearStar[p.n]) : "", yearStar[p.n] ? pairKey(p.mountain, yearStar[p.n]) : ""]
       .filter((k, i, a) => k && k !== longKey && a.indexOf(k) === i && PAIR_ADVICE[k])
       .map((k) => `年星${yearStar[p.n]}碰上${k === pairKey(p.water, yearStar[p.n]) ? `向星${p.water}` : `山星${p.mountain}`}，今年组成「${PAIR_ADVICE[k].replace(/：/, "」：")}`);
+    // page refs belong in the 術語 line, not in member text (membership plan): 「…（p.141）」 → text + terms
+    const REF = /（(p\.\d+)）/;
+    const tipRefs = [...pairTips, ...yearTips].map((t) => t.match(REF)?.[1]).filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
+    const noRef = (t: string) => t.replace(REF, "");
+    const shuang = remedies.some((r) => r.zh.startsWith("向星、山星都是"));
     return {
       n: p.n, name: PALACE_NAME[p.n], dir: PALACE_DIR[p.n], run: p.run, mountain: p.mountain, water: p.water, year: yearStar[p.n],
       mountainStrength: ms, waterStrength: ws, tone, lines, yearLines, yearMarks: y, goodFor: res,
       // a remedy for the 年星 only is for this year; one that also covers a 山星/向星 (merged) stays long-term
-      remedies: remedies.map((r) => ({ ...r, scope: (r.role === "年星" ? "year" : "long") as "year" | "long" })), pairTips, yearTips, yearPutAway,
-      terms: `山星${p.mountain}（${ms}）向星${p.water}（${ws}）運星${p.run}；流年${yearStar[p.n]}；講義 pp.219-238`,
+      remedies: remedies.map((r) => ({ ...r, scope: (r.role === "年星" ? "year" : "long") as "year" | "long" })), pairTips: pairTips.map(noRef), yearTips: yearTips.map(noRef), yearPutAway,
+      terms: `山星${p.mountain}（${ms}）向星${p.water}（${ws}）運星${p.run}；流年${yearStar[p.n]}；講義 pp.219-238${tipRefs.length ? "；星組 " + tipRefs.join("、") : ""}${shuang ? "；雙星 pp.104-105" : ""}`,
     };
   });
 

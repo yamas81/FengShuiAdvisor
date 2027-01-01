@@ -393,6 +393,12 @@ every session.
   「龙门八局」 / 「五鬼运财」 + cards + 问 AI facts. The recording's 「庫池放癸」 for a 午向 home differs from the book (坎 → 坤); the book is used.
 - **財位・祿位・大財庫 in 我的房子 (owner 2027-01-01):** each resident's `wealth` (house reading; `calculateWealthVault` with the member's
   birth order, same rules as the 八字 財庫 tile) drawn on the 24 山 (layer 「财位・财库」, a picker per resident) + `WealthCard`; 问 AI facts too.
+- **风水报告 (owner 2027-01-02):** 我的房子 「📄 生成报告」 → `portal/house-report.html` (`src/houseReport/`), layout = `Docs/previews/fengshui_house_report_pdf_2027-01-02.html`.
+  Reuses the 我的房子 logic (exports from `MyHouse.tsx`: `computeFit`, `roomChecks`, `PlanStage`, `gridPlaceOf`, …); never re-implement a rule in the report.
+  AI boxes (总览 + 白话总结) from `/api/tools/house-report-ai` (`handleHouseReportAi` in `routes/houses.ts`: `houseFacts` + the portal's verdicts as `extra`;
+  explains, never calculates; cached in D1 `translations` lang `zh-house-report`). Same print rules as the 八字报告 (iOS 282 mm); check the sheet
+  count desktop + iOS and a two-floor house after any change (harness `C:\dev\fs-portal-build\hxr`, `#ios` / `#two`).
+  双星到向 (理氣班 pp.104-105): a palace where 向星 and 山星 are both 旺/生 gets one 「有水也有山」 line (water near, something tall and solid further off).
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,
   portal `MonthlyLayoutCard.tsx` under 我的房子 (📍 marks the palace on the plan). A short 奇門 布局 (about 2 weeks, set up inside the
   時辰, local time). Decoded rule (4/4 teacher samples: 2024-06-28 巳, 2025-01-19 午, 2025-01-22 辰, 2025-02-22 未): direction = the 時盤
