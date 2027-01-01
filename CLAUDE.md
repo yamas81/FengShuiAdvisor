@@ -358,7 +358,12 @@ every session.
   時辰, local time). Decoded rule (4/4 teacher samples: 2024-06-28 巳, 2025-01-19 午, 2025-01-22 辰, 2025-02-22 未): direction = the 時盤
   palace with 吉門 (開/生/休) + 天盤奇 (丙 in all four), skipping 空亡/入墓/擊刑/門迫 and 五不遇時; objects = the 奇門符號 handout objects
   of its 九星 / 八神 / 天盤干 (own words; 九天 = 飛機 講義 p.96; 勾陳 = hook, the teacher's choice). Day ranking is 本站综合 (his method is
-  not public): top 2 days ≥4 days apart; picks include his 2024-06-28, 2025-01-19 and 2025-07-08. How-to tips = Momentum Q&A in own words.
+  not public): top 2 days ≥4 days apart. How-to tips = Momentum Q&A in own words.
+  **Round 2 (owner 2027-01-01, 5 more 2026 samples, 「完全和老师的 not match」):** given the teacher's date + 時辰 the rule is 9/9 (direction,
+  objects, purpose); also skip 宮迫, any 時辰 incl. 亥/子 (子 = 00:00-00:59), objects as he chose them (九地 地球儀, 太陰 羽毛, 天任 大象,
+  丁 蠟燭, 丙 鹽晶燈). His DAY choice is not decodable (150-200 candidates a month; 日盤/月盤/通書/weekday don't separate them;
+  `data/private/teacher_qimen/monthly7.ts`), so the card has 「老师给了日子？」 (`layoutAt`, request `{date, branch}`) and labels our own
+  dates as not his.
 - **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
   `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023
   pp.346-372); 定局 by 置閏法 (the teacher: 「我们用的系统叫置闰法」, 預測班 Day 1). 冬至/夏至 上元 符頭 = 9 days before to 5 days

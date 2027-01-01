@@ -8,7 +8,7 @@ import { houseReading, type HouseReading } from "../lib/houseReading";
 import { generateWithQwen } from "../lib/ragGenerate";
 import { langOf, L, ENGLISH_ANSWER } from "../lib/lang";
 import { currentLiuNianYear } from "../lib/liuNian";
-import { monthlyLayout, type MonthlyLayout } from "../lib/monthlyLayout";
+import { monthlyLayout, layoutAt, type MonthlyLayout } from "../lib/monthlyLayout";
 import { memberBirthOrder } from "../lib/baziChart";
 
 type C = Context<{ Bindings: Bindings }>;
@@ -260,7 +260,12 @@ export async function handleHouseChat(c: C) {
 
 // 每月好日子布局 (owner 2027-01-01): the month's best 奇門 布局 dates (lib/monthlyLayout.ts). year/month default to today.
 export async function handleMonthlyLayout(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ year?: number; month?: number }>().catch(() => ({}) as { year?: number; month?: number });
+  const body = await c.req.json<{ year?: number; month?: number; date?: string; branch?: number }>().catch(() => ({}) as { year?: number; month?: number; date?: string; branch?: number });
+  // the teacher's own date + 時辰 (owner 2027-01-01: his day choice can't be reproduced, so members type it in)
+  if (body.date !== undefined) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date) || !Number.isInteger(body.branch) || body.branch! < 0 || body.branch! > 11) return c.json({ error: "date YYYY-MM-DD, branch 0-11" }, 400);
+    return c.json({ at: layoutAt(body.date, body.branch!) });
+  }
   const now = new Date();
   const year = body.year ?? now.getFullYear(), month = body.month ?? now.getMonth() + 1;
   if (!Number.isInteger(year) || year < 1925 || year > 2099 || !Number.isInteger(month) || month < 1 || month > 12) return c.json({ error: "year 1925-2099, month 1-12" }, 400);

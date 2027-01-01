@@ -1222,6 +1222,10 @@ export async function houseChat(houseId: number, year: number, messages: { role:
 export async function getMonthlyLayout(year: number, month: number): Promise<MonthlyLayout> {
   return authedFetch("/api/tools/monthly-layout", "POST", { year, month }) as Promise<MonthlyLayout>;
 }
+/** the teacher's own date + 時辰 (branch 0 子 … 11 亥): that hour's 布局 direction and objects */
+export async function getLayoutAt(date: string, branch: number): Promise<{ at: LayoutPick | null }> {
+  return authedFetch("/api/tools/monthly-layout", "POST", { date, branch }) as Promise<{ at: LayoutPick | null }>;
+}
 export async function getHouseChart(q: { house_id?: number; face_deg?: number; move_in_year?: number; period?: number; ti?: boolean | null; year?: number; resident_ids?: number[] }): Promise<HouseReading> {
   return authedFetch("/api/tools/house-chart", "POST", q) as Promise<HouseReading>;
 }

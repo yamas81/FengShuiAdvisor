@@ -2,7 +2,7 @@
 // date + 時辰, a direction of the home, three objects (any two). Numbers come from the worker (lib/monthlyLayout.ts); the
 // how-to rules are the teacher's Momentum Q&A answers in our own words. Shown under 「我的房子」 and marked on the floor plan.
 import { useEffect, useState } from "react";
-import { getMonthlyLayout, type HouseReading, type LayoutPick, type MonthlyLayout } from "../lib/api";
+import { getLayoutAt, getMonthlyLayout, type HouseReading, type LayoutPick, type MonthlyLayout } from "../lib/api";
 import { simplify } from "../lib/simplify";
 import { tr } from "../lib/i18n";
 
@@ -11,6 +11,9 @@ const WD_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DIR_EN: Record<string, string> = { 北: "North", 東北: "North-east", 東: "East", 東南: "South-east", 南: "South", 西南: "South-west", 西: "West", 西北: "North-west" };
 const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
 const pad = (n: number) => String(n).padStart(2, "0");
+/** a 時辰's clock range: 子 = the day's own 00:00-00:59 (owner ruling), the rest two hours */
+const span = (h: number) => (h === 0 ? "00:00–00:59" : `${pad(h)}:00–${pad(h + 1)}:59`);
+const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 function Stars({ n }: { n: number }) {
@@ -38,11 +41,11 @@ function PickCard({ p, reading, marked, onMark, canMark }: { p: LayoutPick; read
           <b className="text-lg">{tr(`${m}月${d}日`, `${WD_EN[p.weekday]} ${d}/${m}`)}</b>
           <span className="ml-1.5 text-sm opacity-70">{tr(`星期${WD_ZH[p.weekday]}`, "")}</span>
           {past && <span className="ml-1.5 text-[10px] px-1.5 rounded-full border border-current opacity-70">{tr("已过", "past")}</span>}
-          <span className="block text-sm"><b className="text-[#2e6b4f] dark:text-[#a5d6a7]">{pad(p.hour)}:00–{pad(p.hour + 1)}:59</b> <span className="opacity-70">{tr(`${p.branch}时`, "")}</span></span>
+          <span className="block text-sm"><b className="text-[#2e6b4f] dark:text-[#a5d6a7]">{span(p.hour)}</b> <span className="opacity-70">{tr(`${p.branch}时`, "")}</span></span>
         </div>
         <div className="text-right">
           <span className="inline-block text-base font-bold px-2.5 py-0.5 rounded-lg bg-[#c9a24a] text-white">{tr(p.dir, DIR_EN[p.dir] ?? p.dir)}</span>
-          <span className="block text-xs mt-0.5"><Stars n={p.stars} /></span>
+          {p.stars > 0 && <span className="block text-xs mt-0.5"><Stars n={p.stars} /></span>}
         </div>
       </div>
       <p className="text-sm mt-2">{tr(p.purposeZh, p.purposeEn)}</p>
@@ -64,6 +67,36 @@ function PickCard({ p, reading, marked, onMark, canMark }: { p: LayoutPick; read
         ) : <span />}
       </div>
       <p className="text-[10px] opacity-40 mt-1.5">{tr("術語：", "Terms: ")}{p.terms}</p>
+    </div>,
+  );
+}
+
+/** 「老师给的日子」: the member types the teacher's date + 時辰; the direction and objects follow the decoded rule (9/9) */
+function TeacherDate({ reading, isMarked, toggle }: { reading: HouseReading | null; isMarked: (p: LayoutPick) => boolean; toggle: (p: LayoutPick) => void }) {
+  const [date, setDate] = useState("");
+  const [branch, setBranch] = useState(6);
+  const [res, setRes] = useState<{ at: LayoutPick | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = () => {
+    if (!date) return;
+    setBusy(true); setErr(null); setRes(null);
+    getLayoutAt(date, branch).then(setRes).catch((e) => setErr(e.message)).finally(() => setBusy(false));
+  };
+  return simplify(
+    <div className="mt-3 rounded-xl border border-[#c9a24a]/50 bg-[#c9a24a]/8 px-3 py-2.5">
+      <p className="text-sm font-semibold">{tr("老师给了日子？输入日期和时辰", "Got a date from the teacher? Enter it here")}</p>
+      <p className="text-xs opacity-70 mt-0.5">{tr("系统按同一套规则算出方位和三样东西，可以标在户型图上。", "The same rules give the direction and the three objects, and you can mark it on your plan.")}</p>
+      <div className="flex flex-wrap items-center gap-2 mt-2">
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1.5 text-sm" />
+        <select value={branch} onChange={(e) => setBranch(Number(e.target.value))} className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1.5 text-sm">
+          {BRANCHES.map((b, i) => <option key={b} value={i}>{tr(`${b}时`, b)} {span(i === 0 ? 0 : i * 2 - 1)}</option>)}
+        </select>
+        <button type="button" onClick={go} disabled={!date || busy} className="text-sm px-3 py-1.5 rounded-lg bg-[#c9a24a] text-white disabled:opacity-40">{busy ? tr("排盘中…", "Working…") : tr("算方位", "Work it out")}</button>
+      </div>
+      {err && <p className="text-xs text-seal mt-2">{err}</p>}
+      {res && !res.at && <p className="text-sm mt-2">{tr("这个时辰盘里没有合适的宫位（可能是五不遇时，或吉门遇空亡、入墓）。请再核对老师给的日期和时辰。", "No palace qualifies in that hour. Please check the date and hour again.")}</p>}
+      {res?.at && <div className="mt-2"><PickCard p={res.at} reading={reading} marked={isMarked(res.at)} onMark={() => toggle(res.at!)} canMark={!!reading} /></div>}
     </div>,
   );
 }
@@ -103,6 +136,8 @@ export default function MonthlyLayoutCard({ reading, marked, onMark }: { reading
           <button type="button" onClick={() => step(1)} disabled={offset >= 12} className="px-2 py-1 rounded-lg border border-black/10 dark:border-white/15 disabled:opacity-30" aria-label={tr("下个月", "Next month")}>›</button>
         </div>
       </div>
+      <TeacherDate reading={reading} isMarked={isMarked} toggle={toggle} />
+      <p className="text-xs font-semibold mt-3 opacity-80">{tr("本站挑的日子（老师怎么挑日子没有公开，所以不会和老师的日子一样；方位和物品的算法对得上老师）", "Dates picked by this site (the teacher's way of choosing days isn't public, so these won't be his dates; the direction and objects follow his method)")}</p>
       {error && <p className="text-xs text-seal mt-2">{error}</p>}
       {!data && !error && <p className="text-sm opacity-60 mt-3">{tr("排盘中…", "Working it out…")}</p>}
       {data && (
@@ -128,7 +163,7 @@ export default function MonthlyLayoutCard({ reading, marked, onMark }: { reading
                       <div key={k} className="py-1.5">
                         <button type="button" onClick={() => setOpen(open === k ? null : k)} className={"w-full text-left flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm " + (p.date < todayIso() ? "opacity-50" : "")}>
                           <b className="min-w-[88px]">{tr(`${m}月${d}日 周${WD_ZH[p.weekday]}`, `${WD_EN[p.weekday]} ${d}/${m}`)}</b>
-                          <span className="min-w-[96px]">{pad(p.hour)}:00–{pad(p.hour + 1)}:59</span>
+                          <span className="min-w-[96px]">{span(p.hour)}</span>
                           <span className="font-semibold text-[#8a6d1f] dark:text-[#f0c75e] min-w-[48px]">{tr(p.dir, DIR_EN[p.dir] ?? p.dir)}</span>
                           <Stars n={p.stars} />
                           <span className="text-xs opacity-60 truncate">{p.items.map((it) => tr(it.zh, it.en).split(/[（(，,或]| or /)[0]).join(" · ")}</span>
@@ -156,7 +191,7 @@ export default function MonthlyLayoutCard({ reading, marked, onMark }: { reading
               </ol>
             )}
           </div>
-          <p className="text-[10px] opacity-40 mt-2">{tr("術語：方位＝那个时辰奇门时盘里「吉门（开・生・休）＋天盘奇（乙丙丁）」的宫；物品取该宫九星、八神、天盘干的物象（奇门符号，高级奇门会 奇门风水；九天＝飞机 讲义 p.96）。此规则对过老师 4 个每月布局样本（4/4）；日子排序为本站综合，老师挑日子的方法没有公开。", "Terms: direction = the palace of that hour's Qi Men chart with a lucky door + a 奇 stem; objects from its star, spirit and stem. Matches the teacher's 4 monthly samples; the date ranking is this site's own.")}</p>
+          <p className="text-[10px] opacity-40 mt-2">{tr("術語：方位＝那个时辰奇门时盘里「吉门（开・生・休）＋天盘奇（乙丙丁）」的宫；物品取该宫九星、八神、天盘干的物象（奇门符号，高级奇门会 奇门风水；九天＝飞机 讲义 p.96）。跳过空亡、入墓、击刑、门迫、宫迫和五不遇时；同一时辰有两宫时取九星较好的。此规则对过老师 9 个每月布局样本（9/9，给定日子和时辰）；老师挑哪一天查不出规律（候选每月一百多个），日子排序为本站综合。", "Terms: direction = the palace of that hour's Qi Men chart with a lucky door + a 奇 stem; objects from its star, spirit and stem. Matches the teacher's 9 monthly samples once the date and hour are given; his choice of day can't be reproduced, so the date ranking is this site's own.")}</p>
         </>
       )}
     </div>,
