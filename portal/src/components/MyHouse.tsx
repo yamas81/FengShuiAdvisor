@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   createHouse, createHouseLevel, houseChat, deleteHouse, deleteHouseLevel, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, updateHouseLevel, uploadHousePlan,
-  type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOverlay, type HouseReading, type HouseResident, type LayoutPick,
+  type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOpening, type HouseOverlay, type HouseReading, type HouseResident, type LayoutPick,
 } from "../lib/api";
 import MonthlyLayoutCard from "./MonthlyLayoutCard";
 import { simplify } from "../lib/simplify";
@@ -70,13 +70,40 @@ const wealthSpots = (r: HouseResident) => [
 
 /** compass centre of each palace (degrees clockwise from north) for the 八卦 fan */
 const PAL_DEG: Record<number, number> = { 1: 0, 8: 45, 3: 90, 4: 135, 9: 180, 2: 225, 7: 270, 6: 315 };
+
+/** 太極 = crossing of the diagonals TL-BR and TR-BL of the house outline */
+function taijiOf(C: Pt[]): Pt {
+  const [a, b, c, d] = C;
+  const r = [c[0] - a[0], c[1] - a[1]], s2 = [d[0] - b[0], d[1] - b[1]];
+  const den = r[0] * s2[1] - r[1] * s2[0];
+  if (Math.abs(den) < 1e-6) return [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4];
+  const t = ((b[0] - a[0]) * s2[1] - (b[1] - a[1]) * s2[0]) / den;
+  return [a[0] + t * r[0], a[1] + t * r[1]];
+}
+const SIDE_ANGLE = [180, 270, 0, 90];
+/** 三元納氣 of a door/window (owner 2027-01-01): its compass bearing from the 太極, the trigram (45° each) and whether it is 得運 */
+function openingInfo(reading: HouseReading, overlay: HouseOverlay, o: HouseOpening) {
+  const [cx, cy] = taijiOf(cornersOf(overlay));
+  const screen = (Math.atan2(o.x - cx, -(o.y - cy)) * 180) / Math.PI;
+  const deg = (((screen + reading.faceDeg - SIDE_ANGLE[overlay.side]) % 360) + 360) % 360;
+  const palace = Number(Object.entries(PAL_DEG).reduce((b, [n, d]) => { const x = Math.abs(((deg - d + 540) % 360) - 180); return x < b[1] ? [n, x] as [string, number] : b; }, ["1", 999] as [string, number])[0]);
+  return { deg: Math.round(deg), palace, good: reading.naQi.good.includes(palace), mountain: MT[Math.round(deg / 15) % 24] };
+}
 type Split = "grid" | "fan";
 
-function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who }: {
+function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who, placing, selOpen, setSelOpen, onCommit }: {
   reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
   adjusting: boolean; autoFit: boolean; onFitted: () => void; layers: Layers; selected: number | null; onSelect: (n: number) => void;
   split: Split; mark: LayoutPick | null; who: number;
+  /** doors/windows (owner 2027-01-01): tap the plan to place one; drag an icon to move it; onCommit saves the overlay */
+  placing: "door" | "window" | null; selOpen: number | null; setSelOpen: (i: number | null) => void; onCommit: () => void;
 }) {
+  const opDrag = useRef<{ i: number; moved: boolean } | null>(null);
+  const pct = (e: React.PointerEvent | React.MouseEvent): Pt | null => {
+    const box = boxRef.current?.getBoundingClientRect();
+    return box ? [((e.clientX - box.left) / box.width) * 100, ((e.clientY - box.top) / box.height) * 100] : null;
+  };
+  const openings = overlay.openings ?? [];
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ mode: "move" | number; sx: number; sy: number; c: Pt[] } | null>(null);
   const kFace = COMPASS.indexOf(TRI_OF[reading.face]);
@@ -89,14 +116,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
     C[0][1] * (1 - u) * (1 - v) + C[1][1] * u * (1 - v) + C[2][1] * u * v + C[3][1] * (1 - u) * v,
   ];
   // 太極 = crossing of the diagonals TL-BR and TR-BL
-  const tj = ((): Pt => {
-    const [a, b, c, d] = C;
-    const r = [c[0] - a[0], c[1] - a[1]], s2 = [d[0] - b[0], d[1] - b[1]];
-    const den = r[0] * s2[1] - r[1] * s2[0];
-    if (Math.abs(den) < 1e-6) return bil(0.5, 0.5);
-    const t = ((b[0] - a[0]) * s2[1] - (b[1] - a[1]) * s2[0]) / den;
-    return [a[0] + t * r[0], a[1] + t * r[1]];
-  })();
+  const tj = taijiOf(C);
 
   function down(e: React.PointerEvent, mode: "move" | number) {
     if (!adjusting) return;
@@ -105,6 +125,12 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
     drag.current = { mode, sx: e.clientX, sy: e.clientY, c: C.map((p) => [...p] as Pt) };
   }
   function move(e: React.PointerEvent) {
+    if (opDrag.current) {
+      const p = pct(e); if (!p) return;
+      const i = opDrag.current.i; opDrag.current.moved = true;
+      setOverlay({ ...overlay, openings: openings.map((o, k) => (k === i ? { ...o, x: Math.min(100, Math.max(0, p[0])), y: Math.min(100, Math.max(0, p[1])) } : o)) });
+      return;
+    }
     const d = drag.current, box = boxRef.current?.getBoundingClientRect();
     if (!d || !box) return;
     const dx = ((e.clientX - d.sx) / box.width) * 100, dy = ((e.clientY - d.sy) / box.height) * 100;
@@ -112,7 +138,15 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
     const pts = d.c.map((p, i) => (d.mode === "move" || d.mode === i ? [cl(p[0] + dx), cl(p[1] + dy)] : p)) as Pt[];
     setOverlay({ ...overlay, pts });
   }
-  const up = () => (drag.current = null);
+  const up = () => { drag.current = null; if (opDrag.current) { if (opDrag.current.moved) onCommit(); opDrag.current = null; } };
+  function placeAt(e: React.MouseEvent) {
+    if (!placing || adjusting) return;
+    const p = pct(e); if (!p) return;
+    e.stopPropagation(); e.preventDefault();
+    setOverlay({ ...overlay, openings: [...openings, { k: placing, out: true, x: p[0], y: p[1] }] });
+    setSelOpen(openings.length);
+    onCommit();
+  }
   // a new plan: put the corners on the picture's own edges (its proportions inside the square stage)
   function onImg(e: React.SyntheticEvent<HTMLImageElement>) {
     // also for a plan saved before the 4-corner outline (no pts): its old rectangle doesn't match the picture (owner 2027-01-01)
@@ -124,7 +158,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
   }
 
   // 24 山 ring and lines, centred on the 太極: the facing bearing points at the door side
-  const sideAngle = [180, 270, 0, 90][overlay.side];
+  const sideAngle = SIDE_ANGLE[overlay.side];
   const [cx, cy] = tj;
   const rad = (deg: number) => ((deg - reading.faceDeg + sideAngle) * Math.PI) / 180;
   const ray = (deg: number, r: number): Pt => [cx + r * Math.sin(rad(deg)), cy - r * Math.cos(rad(deg))];
@@ -183,7 +217,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
 
   return simplify(
     <div ref={boxRef} className="relative w-full aspect-square rounded-xl overflow-hidden bg-paper dark:bg-ink select-none touch-none"
-      onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={placeAt} style={placing ? { cursor: "crosshair" } : undefined}>
       {planUrl && <img src={planUrl} alt={tr("户型图", "Floor plan")} onLoad={onImg} className="absolute inset-0 w-full h-full object-contain pointer-events-none dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />}
       {!planUrl && <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
       <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -286,6 +320,18 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
           </div>
         );
       })}
+      {(layers.naqi || placing) && !adjusting && openings.map((o, i) => {
+        const inf = openingInfo(reading, overlay, o);
+        return (
+          <span key={i} role="button" tabIndex={0} title={tr(`${o.k === "door" ? "门" : "窗"}：${inf.mountain}山 ${inf.deg}°`, `${o.k}: ${inf.deg}°`)}
+            onPointerDown={(e) => { if (placing) return; e.stopPropagation(); (e.target as Element).setPointerCapture?.(e.pointerId); opDrag.current = { i, moved: false }; setSelOpen(i); }}
+            className={"absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5 rounded-full pl-0.5 pr-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold shadow whitespace-nowrap cursor-grab "
+              + (inf.good ? "bg-[#2e7d32] text-white" : "bg-[#757575] text-white") + (o.out ? "" : " ring-2 ring-dashed ring-white/80 opacity-85") + (selOpen === i ? " outline outline-2 outline-[#c9a24a]" : "")}
+            style={at([o.x, o.y])}>
+            <span className="text-sm leading-none">{o.k === "door" ? "🚪" : "🪟"}</span>{o.out ? "" : tr("内", "in")}{inf.palace}{inf.good ? tr("旺", "✓") : tr("衰", "✗")}
+          </span>
+        );
+      })}
       {adjusting && (<>
         <span className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#c9a24a] ring-2 ring-white pointer-events-none" style={at(tj)} title={tr("太极（两条对角线的交点）", "Centre (where the diagonals cross)")} />
         {C.map((p, i) => (
@@ -328,8 +374,12 @@ function WealthCard({ reading, who, setWho, onShow, shown }: { reading: HouseRea
 }
 
 // 三元納氣 (owner 2027-01-01; worker lib/naQi.ts)
-function NaQiCard({ reading, onShow, shown }: { reading: HouseReading; onShow: () => void; shown: boolean }) {
+function NaQiCard({ reading, overlay, onShow, shown }: { reading: HouseReading; overlay: HouseOverlay; onShow: () => void; shown: boolean }) {
   const q = reading.naQi;
+  const ops = (overlay.openings ?? []).map((o) => ({ o, ...openingInfo(reading, overlay, o) }));
+  const outer = ops.filter((x) => x.o.out);
+  const dragons = q.pairs.filter(([a, b]) => outer.some((x) => x.palace === a) && outer.some((x) => x.palace === b));
+  let nd = 0, nw = 0;
   const pn = (n: number) => reading.palaces.find((p) => p.n === n);
   const label = (n: number) => `${pn(n)?.name} ${pn(n)?.dir}`;
   return simplify(
@@ -351,6 +401,24 @@ function NaQiCard({ reading, onShow, shown }: { reading: HouseReading; onShow: (
           {q.dirs.filter((d) => !d.good).map((d) => <span key={d.palace} className="block mt-0.5"><b>{label(d.palace)}</b>：{tr("进气多了容易有", "Too much air from here brings ")}{d.badZh}</span>)}
         </div>
       </div>
+      {ops.length > 0 && (
+        <div className="mt-3 rounded-lg border border-black/10 dark:border-white/10 px-2.5 py-2 text-sm">
+          <b>{tr("你家的门窗（从房子中心看）", "Your doors and windows (seen from the house centre)")}</b>
+          {ops.map((x, i) => { const n = x.o.k === "door" ? ++nd : ++nw; return (
+            <span key={i} className="block mt-0.5">
+              {x.o.k === "door" ? "🚪" : "🪟"} {tr(`${x.o.k === "door" ? "门" : "窗"}${n}（${x.o.out ? "通屋外·外气" : "通屋里·内气"}）`, `${x.o.k === "door" ? "Door" : "Window"} ${n} (${x.o.out ? "outside" : "inside"})`)}：{label(x.palace)}，{x.mountain}{tr("山", "")} {x.deg}° →{" "}
+              <b className={x.good ? "text-[#2e7d32] dark:text-[#81c784]" : "opacity-70"}>{x.good ? tr(`收到旺气 ${x.palace}`, `good air ${x.palace}`) : tr(`收到衰气 ${x.palace}`, `weak air ${x.palace}`)}</b>
+            </span>); })}
+          <span className="block mt-1.5 text-xs">
+            {dragons.length > 0
+              ? <b className="text-[#2e7d32] dark:text-[#81c784]">{tr(`✓ 有双龙之气：${dragons.map(([a, b]) => `${label(a)} + ${label(b)}`).join("、")}，好上加好。`, "✓ Double dragon: two good directions at once.")}</b>
+              : tr("还没有双龙之气（通屋外的门窗同时在一对旺气方向）。", "No double dragon yet (outside openings on both of a good pair).")}
+            {outer.some((x) => !x.good) && <span className="block">{tr("通屋外又在衰气方的门窗：平时少开，或在那边放水来挡。", "Outside openings on the weak side: keep them closed more, or put water there to block it.")}</span>}
+            {outer.length === 0 && <span className="block">{tr("还没有标「通屋外」的门窗：外气力量最大，记得标大门和外窗。", "No outside openings marked yet: outer air matters most, mark the front door and outer windows.")}</span>}
+          </span>
+        </div>
+      )}
+      {ops.length === 0 && <p className="text-xs mt-2 rounded-lg bg-[#2e7d32]/8 dark:bg-white/5 px-2.5 py-1.5">{tr("在户型图下面按「🚪 放门」「🪟 放窗」，把门窗标在图上，就会自动算出每个门窗收到什么气。", "Use \"Add door\" / \"Add window\" under the plan to mark them; each one's air is worked out automatically.")}</p>}
       <p className="text-sm mt-2"><b>{tr("双龙之气", "Double dragon")}</b>：{tr(`门和窗（或两个窗）同时收到 ${q.pairs.map(([a, b]) => `${label(a)} + ${label(b)}`).join("，或 ")} 的气，好上加好。`, `A door and a window (or two windows) taking in ${q.pairs.map(([a, b]) => `${pn(a)?.dir} + ${pn(b)?.dir}`).join(" or ")} at the same time is extra good.`)}</p>
       <p className="text-xs font-semibold mt-2">{tr("怎么看每个房间：", "How to check a room:")}</p>
       <ul className="list-disc pl-5 text-xs opacity-80 mt-0.5 space-y-0.5">
@@ -509,6 +577,10 @@ export default function MyHouse() {
   useEffect(() => { localStorage.setItem("zgc_plan_fade", String(fade)); }, [fade]);
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
+  // doors / windows on the plan (owner 2027-01-01 「pls do an icon for user to place the door/windows」)
+  const [placing, setPlacing] = useState<"door" | "window" | null>(null);
+  const [selOpen, setSelOpen] = useState<number | null>(null);
+  const [openDirty, setOpenDirty] = useState(0);
   const [autoFit, setAutoFit] = useState(false);
   const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false, gate: false, naqi: false });
   const [selected, setSelected] = useState<number | null>(null);
@@ -537,6 +609,21 @@ export default function MyHouse() {
   }, []);
 
   useEffect(() => { setLevelId(0); setWho(0); }, [house?.id]);
+  useEffect(() => { setPlacing(null); setSelOpen(null); }, [house?.id, levelId]);
+  // save the doors/windows without touching updatedAt locally (that would reload the plan picture and the chart)
+  useEffect(() => {
+    if (!openDirty || !house) return;
+    const o = overlay, hid = house.id;
+    (levelId ? updateHouseLevel(hid, levelId, { overlay: o }) : updateHouse(hid, { overlay: o }))
+      .then(() => setHouses((hs) => hs.map((x) => (x.id !== hid ? x : levelId ? { ...x, levels: x.levels.map((y) => (y.id === levelId ? { ...y, overlay: o } : y)) } : { ...x, overlay: o }))))
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  }, [openDirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setOpening = (i: number, patch: Partial<HouseOpening> | null) => {
+    const list = overlay.openings ?? [];
+    setOverlay({ ...overlay, openings: patch ? list.map((o, k) => (k === i ? { ...o, ...patch } : o)) : list.filter((_, k) => k !== i) });
+    if (!patch) setSelOpen(null);
+    setOpenDirty((n) => n + 1);
+  };
   useEffect(() => {
     if (!house || !cur) { setReading(null); setPlanUrl(null); return; }
     setOverlay(cur.overlay ?? DEFAULT_OVERLAY);
@@ -670,13 +757,35 @@ export default function MyHouse() {
                 ))}
               </div>
               <div ref={stageRef} />
-              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} who={who} />
+              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} who={who}
+                placing={placing} selOpen={selOpen} setSelOpen={setSelOpen} onCommit={() => setOpenDirty((n) => n + 1)} />
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
               </div>
+              {house && reading && !adjusting && (
+                <div className="mt-2 rounded-xl border border-[#2e7d32]/30 dark:border-[#81c784]/30 px-3 py-2 text-xs">
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <span className="font-semibold">{tr("门窗：", "Doors & windows:")}</span>
+                    {([["door", "🚪 放门", "🚪 Add door"], ["window", "🪟 放窗", "🪟 Add window"]] as ["door" | "window", string, string][]).map(([k, zh, en]) => (
+                      <button key={k} type="button" onClick={() => { setPlacing(placing === k ? null : k); setLayers((l) => ({ ...l, naqi: true })); }}
+                        className={"px-3 py-1.5 rounded-lg border " + (placing === k ? "bg-[#2e7d32] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{placing === k ? tr("✓ 完成", "✓ Done") : tr(zh, en)}</button>
+                    ))}
+                    {selOpen !== null && overlay.openings?.[selOpen] && !placing && (() => { const o = overlay.openings[selOpen]; return (
+                      <span className="flex flex-wrap gap-1.5 items-center">
+                        <span className="opacity-70">{tr(`这${o.k === "door" ? "扇门" : "个窗"}通到：`, "Opens to:")}</span>
+                        <button type="button" onClick={() => setOpening(selOpen, { out: true })} className={"px-2 py-1 rounded-lg border " + (o.out ? "bg-[#2e6b4f] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{tr("屋外（外气）", "Outside")}</button>
+                        <button type="button" onClick={() => setOpening(selOpen, { out: false })} className={"px-2 py-1 rounded-lg border " + (!o.out ? "bg-[#2e6b4f] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{tr("屋里（内气）", "Inside")}</button>
+                        <button type="button" onClick={() => setOpening(selOpen, null)} className="px-2 py-1 rounded-lg border border-seal/50 text-seal">{tr("删除", "Delete")}</button>
+                      </span>); })()}
+                  </div>
+                  <p className="opacity-60 mt-1">{placing
+                    ? tr(`在户型图上点一下门或窗的位置，就会放一个${placing === "door" ? "🚪" : "🪟"}；可以连续放，放完按「完成」。`, "Tap the plan where each door or window is; you can add several, then press Done.")
+                    : tr("放好后可以拖动图标微调；点一下图标可以改「通到屋外／屋里」或删除。绿色＝收到旺气，灰色＝衰气（方向从房子中心太极算）。", "Drag an icon to adjust; tap it to set outside/inside or delete. Green = good air, grey = weak air (measured from the house centre).")}</p>
+                </div>
+              )}
               {house && (
                 <div className="flex flex-wrap gap-2 items-center mt-3 text-xs">
                   <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
@@ -766,7 +875,7 @@ export default function MyHouse() {
           {reading && !editing && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
           {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
           {reading && !editing && <GateCard reading={reading} onShow={() => setLayers((l) => ({ ...l, gate: true }))} shown={layers.gate} />}
-          {reading && !editing && <NaQiCard reading={reading} onShow={() => setLayers((l) => ({ ...l, naqi: true }))} shown={layers.naqi} />}
+          {reading && !editing && <NaQiCard reading={reading} overlay={overlay} onShow={() => setLayers((l) => ({ ...l, naqi: true }))} shown={layers.naqi} />}
 
           {reading && (
             <div className={card}>
