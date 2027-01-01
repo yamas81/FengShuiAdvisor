@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预览 · 风水报告（我的房子）2027-01-02</title>
+<!-- Layout preview for the 风水 PDF report (owner 2027-01-02). Data = a MADE-UP house (子山午向, 九運, 2027) and two made-up
+     residents, computed by the worker's own functions (houseReading, evalExterior, monthlyLayout). No real person or address. -->
+<style>
+  :root {
+    --paper: #fbf8f2; --ink: #1d1813; --muted: #7a6f62; --line: #e4dccd; --well: #f3ede2;
+    --seal: #a6392c; --jade: #4b6b57; --gold: #ad8a46; --goldSoft: #f4ead6; --indigo: #4a5a9a;
+    --wood: #4f8a5b; --fire: #c0503a; --earth: #b08a4a; --metal: #7d848c; --water: #3f6f9e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #d9d3c9; color: var(--ink); font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap;
+         padding: 10px; background: rgba(29,24,19,.92); color: #f3ead8; font-size: 13px; }
+  .bar button { border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; background: #3a3128; color: #f3ead8; }
+  .bar button.on { background: var(--gold); color: #1d1813; font-weight: 700; }
+  .bar .hint { opacity: .7; }
+  .book { padding: 24px 0 60px; }
+  .page { width: 210mm; height: 297mm; margin: 0 auto 18px; background: var(--paper); position: relative; overflow: hidden;
+          box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 20mm 16mm 18mm; display: flex; flex-direction: column; }
+  .page > .hd { position: absolute; top: 8mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between;
+                font-size: 9pt; color: var(--muted); border-bottom: .3mm solid var(--line); padding-bottom: 2mm; }
+  .page > .hd b { color: var(--jade); letter-spacing: .05em; }
+  .page > .ft { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background: none; } .bar, .pv-note { display: none !important; } .book { padding: 0; }
+    .page { margin: 0; box-shadow: none; break-after: page; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  h1, h2, h3 { margin: 0; }
+  .kicker { font-size: 10pt; letter-spacing: .25em; color: var(--gold); font-weight: 700; }
+  .title { font-size: 24pt; font-weight: 800; margin: 2mm 0 1mm; }
+  .title em { font-style: normal; color: var(--seal); }
+  .lead { font-size: 10pt; color: var(--muted); line-height: 1.7; margin: 0 0 4mm; }
+  p { font-size: 10pt; line-height: 1.7; margin: 0 0 2.5mm; }
+  .sec { font-size: 12pt; font-weight: 800; margin: 4mm 0 2.5mm; display: flex; align-items: center; gap: 2mm; }
+  .sec::before { content: ""; width: 1.2mm; height: 4.6mm; background: var(--seal); border-radius: 1mm; }
+  .terms { font-size: 7.5pt; color: var(--muted); border-top: .2mm dashed var(--line); padding-top: 1.2mm; margin-top: 2mm; }
+  .terms::before { content: "术语："; color: var(--gold); }
+  body.member .terms { display: none; }
+  .pv-note { font-size: 8pt; color: var(--seal); background: #fbeeea; border-radius: 1.5mm; padding: 1.5mm 2.5mm; margin-top: auto; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.5mm; }
+  .card { background: #fff; border: .3mm solid var(--line); border-radius: 2.5mm; padding: 3.5mm; }
+  .card h3 { font-size: 10.5pt; margin-bottom: 1.5mm; }
+  .card p, .card li { font-size: 9pt; line-height: 1.6; }
+  .card ul { margin: 0; padding-left: 4mm; }
+  .well { background: var(--well); border-radius: 2mm; padding: 3mm 4mm; }
+  .chip { display: inline-block; padding: .4mm 2mm; border-radius: 10mm; font-size: 8.5pt; background: var(--goldSoft); color: #6d5426; margin: 0 1mm 1mm 0; }
+  .chip.bad { background: #f6e1dd; color: var(--seal); } .chip.good { background: #e2ece5; color: var(--jade); } .chip.warn { background: #fbf0d9; color: #8a5a12; }
+  .big { font-size: 26pt; font-weight: 900; line-height: 1; }
+  /* cover */
+  .cover { background: linear-gradient(160deg, #1f2a24 0%, #15110d 70%); color: #f3ead8; padding: 0; }
+  .cover .inner { padding: 34mm 22mm 20mm; display: flex; flex-direction: column; height: 100%; }
+  .cover .brand { font-size: 12pt; letter-spacing: .4em; color: var(--gold); }
+  .cover .t1 { font-size: 44pt; font-weight: 900; margin-top: 26mm; line-height: 1.15; }
+  .cover .t1 span { color: var(--gold); }
+  .cover .who { margin-top: 14mm; border-top: .3mm solid rgba(243,234,216,.25); padding-top: 6mm; font-size: 11pt; line-height: 2; }
+  .cover .who b { font-size: 20pt; display: block; margin-bottom: 2mm; }
+  .cover .seal { position: absolute; right: 22mm; top: 34mm; width: 26mm; height: 26mm; border: .8mm solid var(--seal); color: var(--seal);
+                 border-radius: 2mm; display: grid; place-items: center; font-size: 15pt; font-weight: 900; line-height: 1.1; text-align: center; transform: rotate(-6deg); }
+  .cover .foot { margin-top: auto; font-size: 8.5pt; opacity: .55; line-height: 1.7; }
+  .cover .stats { display: flex; gap: 8mm; margin-top: 10mm; }
+  .cover .stats div { font-size: 9pt; opacity: .8; } .cover .stats b { display: block; font-size: 22pt; color: var(--gold); opacity: 1; }
+  /* nine palaces */
+  .nine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6mm; }
+  .nine .pc { background: #fff; border: .3mm solid var(--line); border-radius: 2mm; padding: 2mm; min-height: 30mm; position: relative; font-size: 8pt; }
+  .nine .pc .nm { font-weight: 800; font-size: 10pt; } .nine .pc .nm small { font-weight: 400; color: var(--muted); font-size: 7.5pt; margin-left: 1mm; }
+  .nine .pc .st { display: flex; justify-content: center; gap: 4mm; font-size: 17pt; font-weight: 800; margin: 1.5mm 0 .5mm; }
+  .nine .pc .st i { font-style: normal; font-size: 6.5pt; color: var(--muted); display: block; font-weight: 400; text-align: center; }
+  .nine .pc .run { position: absolute; right: 2mm; top: 2mm; font-size: 8pt; color: var(--muted); }
+  .nine .pc .yr { position: absolute; right: 2mm; bottom: 1.5mm; font-size: 8pt; color: var(--indigo); font-weight: 700; }
+  .nine .pc.good { background: #eef5f0; border-color: #b9d1c0; } .nine .pc.bad { background: #f8ece8; border-color: #e7c1b9; }
+  .wang { color: var(--jade); } .sheng { color: #6b8f3a; } .wu { color: var(--seal); }
+  /* verdict table */
+  table.vt { width: 100%; border-collapse: collapse; font-size: 8.8pt; background: #fff; border: .3mm solid var(--line); border-radius: 2.5mm; overflow: hidden; }
+  table.vt th, table.vt td { border-bottom: .2mm solid var(--line); padding: 1.6mm 2mm; text-align: left; vertical-align: top; line-height: 1.5; }
+  table.vt th { background: var(--well); color: var(--muted); font-weight: 700; }
+  table.vt td.v { white-space: nowrap; font-weight: 700; width: 24mm; }
+  .ok { color: var(--jade); } .no { color: var(--seal); } .mid { color: #8a5a12; } .ask { color: var(--muted); }
+  /* palace detail */
+  .pd { background: #fff; border: .3mm solid var(--line); border-radius: 2.5mm; padding: 3mm 3.5mm; margin-bottom: 3mm; break-inside: avoid; }
+  .pd .top { display: flex; align-items: baseline; gap: 2mm; margin-bottom: 1.5mm; }
+  .pd .top b { font-size: 11pt; } .pd .top .nums { margin-left: auto; font-size: 8pt; color: var(--muted); }
+  .pd .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 3mm; }
+  .pd h4 { margin: 0 0 1mm; font-size: 8.5pt; color: var(--gold); letter-spacing: .1em; }
+  .pd p, .pd li { font-size: 8.6pt; line-height: 1.55; margin: 0 0 1mm; }
+  .pd ul { margin: 0; padding-left: 3.8mm; }
+  .tag { display: inline-block; font-size: 7pt; border-radius: 1mm; padding: 0 1.2mm; margin-right: 1mm; background: var(--goldSoft); color: #6d5426; }
+  .tag.y { background: #e6e9f5; color: var(--indigo); } .tag.r { background: #f6e1dd; color: var(--seal); }
+  .check li { list-style: none; position: relative; padding-left: 5mm; font-size: 9pt; line-height: 1.6; margin-bottom: 1.2mm; }
+  .check li::before { content: "☐"; position: absolute; left: 0; top: 0; color: var(--gold); }
+  .check { padding: 0; margin: 0; }
+  .toc { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
+  .toc li { font-size: 10pt; padding: 1.8mm 0; border-bottom: .2mm dashed var(--line); display: flex; justify-content: space-between; }
+  .toc li span { color: var(--muted); }
+  .mk { display: inline-block; width: 4.5mm; height: 4.5mm; border-radius: 50%; text-align: center; line-height: 4.5mm; font-size: 7pt; color: #fff; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>风水报告 · 版面预览</b>
+  <button id="bAdmin" class="on" onclick="setMode(false)">站长版（含术语）</button>
+  <button id="bMember" onclick="setMode(true)">会员版（只看白话）</button>
+  <span class="hint">数据 = 一间虚构的房子（子山午向、九运）+ 两位示例家人，由系统实际计算。Ctrl+P 可试打印。</span>
+</div>
+<div class="book" id="book"></div>
+<script>
+const D = {"r":{"faceDeg":180,"face":"午","sit":"子","offset":0,"ti":false,"period":9,"nowPeriod":9,"year":2027,"patterns":["雙星到坐","山星反吟"],"centreFive":{"role":"山星","exempt":null},"mountainFlight":"逆","waterFlight":"順","bestMoney":["北"],"bestPeople":["北"],"palaces":[{"n":1,"name":"坎","dir":"北","run":5,"mountain":9,"water":9,"year":5,"mountainStrength":"旺","waterStrength":"旺","tone":"good","lines":["钱财（向星 9）正当旺；人丁健康（山星 9）正当旺。","利美容、服装等行业，财运不错；留意眼睛和用火安全。"],"yearLines":["今年五黃在这里：这一年不要在这一区动土、装修或大搬动。"],"yearMarks":["五黃"],"goodFor":["示例乙"],"remedies":[{"star":9,"role":"向星","action":"催","element":"木","objects":"真的植物（木家具不算）","colours":"绿","avoid":"","zh":"向星、山星9（属火，当旺）要催：最有效是见水（流动的水景、鱼缸）、开门开窗、多在这里走动；也可以用木生火，放真的植物（木家具不算），或用绿色。","scope":"long"},{"star":5,"role":"年星","action":"化","element":"金","objects":"铜钱（六个）、五帝钱、铁风铃、铜片","colours":"白、金、银","avoid":"火","zh":"年星5（属土，五黄）要化：用金泄土，放铜钱（六个）、五帝钱、铁风铃、铜片，或用白、金、银色；金属要会摇动碰响（风铃、五帝钱）；睡房在这里可在床褥下放铜片或五帝钱。不要放火的东西。","scope":"year"}],"pairTips":[],"yearTips":[],"yearPutAway":[],"terms":"山星9（旺）向星9（旺）運星5；流年5；講義 pp.219-238"},{"n":2,"name":"坤","dir":"西南","run":6,"mountain":8,"water":1,"year":6,"mountainStrength":"退","waterStrength":"生","tone":"info","lines":["钱财（向星 1）快要旺起来；人丁健康（山星 8）已经退气。","利读书写作，也利财运；小孩和长辈留意耳朵、肾。"],"yearLines":["今年飞来的年星是 6（力量弱）。","今年太歲在这里：这一年不要在这一区动土、装修或大搬动。"],"yearMarks":["太歲"],"goodFor":["示例甲"],"remedies":[{"star":1,"role":"向星","action":"催","element":"金","objects":"铜钱（六个）、五帝钱、铁风铃、铜片","colours":"白、金、银","avoid":"土","zh":"向星1（属水，快旺）要催：最有效是见水（流动的水景、鱼缸）、开门开窗、多在这里走动；也可以用金生水，放铜钱（六个）、五帝钱、铁风铃、铜片，或用白、金、银色；不要放土的东西。","scope":"long"}],"pairTips":[],"yearTips":["年星6碰上向星1，今年组成「一六文昌」：利读书、升职，适合书房（p.141）。","年星6碰上山星8，今年组成「武科发迹」：利事业和名声（p.142）。"],"yearPutAway":[],"terms":"山星8（退）向星1（生）運星6；流年6；講義 pp.219-238"},{"n":3,"name":"震","dir":"東","run":7,"mountain":7,"water":2,"year":7,"mountainStrength":"衰","waterStrength":"生","tone":"info","lines":["钱财（向星 2）快要旺起来；人丁健康（山星 7）力量弱。","有财运，但花钱要节制；夫妻感情容易不稳。"],"yearLines":["今年飞来的年星是 7（力量弱）。"],"yearMarks":[],"goodFor":["示例乙"],"remedies":[{"star":2,"role":"向星","action":"催","element":"火","objects":"红色灯罩、红地毯、常开的灯","colours":"红、紫、橙","avoid":"木","zh":"向星2（属土，快旺）要催：最有效是见水（流动的水景、鱼缸）、开门开窗、多在这里走动；也可以用火生土，放红色灯罩、红地毯、常开的灯，或用红、紫、橙色；不要放木的东西。","scope":"long"},{"star":7,"role":"山星","action":"化","element":"水","objects":"鱼缸、流水摆设或一盆清水（活水只用来催好星）","colours":"蓝、黑、灰","avoid":"土","zh":"山星、年星7（属金，凶星失运）要化：用水泄金，放鱼缸、流水摆设或一盆清水（活水只用来催好星），或用蓝、黑、灰色；不要放土的东西。","scope":"long"}],"pairTips":[],"yearTips":[],"yearPutAway":[],"terms":"山星7（衰）向星2（生）運星7；流年7；講義 pp.219-238"},{"n":4,"name":"巽","dir":"東南","run":8,"mountain":6,"water":3,"year":8,"mountainStrength":"衰","waterStrength":"衰","tone":"info","lines":["钱财（向星 3）力量弱；人丁健康（山星 6）力量弱。","容易头痛，也容易跌伤、碰伤，出入小心。"],"yearLines":["今年飞来的年星是 8（已经退气）。"],"yearMarks":[],"goodFor":["示例乙"],"remedies":[{"star":3,"role":"向星","action":"化","element":"火","objects":"红色灯罩、红地毯、常开的灯","colours":"红、紫、橙","avoid":"水","zh":"向星3（属木，凶星失运）要化：用火泄木，放红色灯罩、红地毯、常开的灯，或用红、紫、橙色；不要放水的东西。","scope":"long"}],"pairTips":[],"yearTips":["年星8碰上山星6，今年组成「武科发迹」：利事业和名声（p.142）。"],"yearPutAway":[],"terms":"山星6（衰）向星3（衰）運星8；流年8；講義 pp.219-238"},{"n":5,"name":"中","dir":"中","run":9,"mountain":5,"water":4,"year":9,"mountainStrength":"五黃","waterStrength":"衰","tone":"bad","lines":["钱财（向星 4）力量弱；人丁健康（山星 5）是五黄（病气、灾气）。","留意乳腺和呼吸道方面的毛病。"],"yearLines":["今年飞来的年星是 9（正当旺）。"],"yearMarks":[],"goodFor":[],"remedies":[{"star":5,"role":"山星","action":"化","element":"金","objects":"龙银一枚 + 铜钱 60 个","colours":"","avoid":"火","zh":"山星5 入中宫（健康），必须化：在房子太极中心点起一片砖，中间埋一枚龙银，周围围上 60 个铜钱；选庚日或辛日（金旺的日子）做，永久有效。中心点是厕所就不要埋那里；租的房子不能挖地，效果会打折扣。","scope":"long"},{"star":9,"role":"年星","action":"催","element":"木","objects":"真的植物（木家具不算）","colours":"绿","avoid":"水","zh":"年星9（属火，当旺）要催：用木生火，放真的植物（木家具不算），或用绿色；不要放水的东西。","scope":"year"}],"pairTips":[],"yearTips":["年星9碰上向星4，今年组成「木火通明」：睡房、大门或常用的地方放在这里，好运来得快（p.143）。"],"yearPutAway":[],"terms":"山星5（五黃）向星4（衰）運星9；流年9；講義 pp.219-238"},{"n":6,"name":"乾","dir":"西北","run":1,"mountain":4,"water":5,"year":1,"mountainStrength":"衰","waterStrength":"五黃","tone":"bad","lines":["钱财（向星 5）是五黄（病气、灾气）；人丁健康（山星 4）力量弱。","留意乳腺和呼吸道方面的毛病。"],"yearLines":["今年飞来的年星是 1（快要旺起来）。"],"yearMarks":[],"goodFor":["示例甲"],"remedies":[{"star":5,"role":"向星","action":"化","element":"金","objects":"铜钱（六个）、五帝钱、铁风铃、铜片","colours":"白、金、银","avoid":"火","zh":"向星5（属土，五黄）要化：用金泄土，放铜钱（六个）、五帝钱、铁风铃、铜片，或用白、金、银色；金属要会摇动碰响（风铃、五帝钱）；睡房在这里可在床褥下放铜片或五帝钱。不要放火的东西。","scope":"long"},{"star":1,"role":"年星","action":"催","element":"金","objects":"铜钱（六个）、五帝钱、铁风铃、铜片","colours":"白、金、银","avoid":"土","zh":"年星1（属水，快旺）要催：用金生水，放铜钱（六个）、五帝钱、铁风铃、铜片，或用白、金、银色；不要放土的东西。","scope":"year"}],"pairTips":[],"yearTips":["年星1碰上山星4，今年组成「四一同宫」：适合做孩子的书房或睡房，帮助读书（p.144）。"],"yearPutAway":[],"terms":"山星4（衰）向星5（五黃）運星1；流年1；講義 pp.219-238"},{"n":7,"name":"兌","dir":"西","run":2,"mountain":3,"water":6,"year":2,"mountainStrength":"衰","waterStrength":"衰","tone":"info","lines":["钱财（向星 6）力量弱；人丁健康（山星 3）力量弱。","容易头痛，也容易跌伤、碰伤，出入小心。"],"yearLines":["今年飞来的年星是 2（快要旺起来）。","今年三煞在这里：这一年不要在这一区动土、装修或大搬动。"],"yearMarks":["三煞"],"goodFor":["示例甲"],"remedies":[{"star":3,"role":"山星","action":"化","element":"火","objects":"红色灯罩、红地毯、常开的灯","colours":"红、紫、橙","avoid":"水","zh":"山星3（属木，凶星失运）要化：用火泄木，放红色灯罩、红地毯、常开的灯，或用红、紫、橙色；不要放水的东西。","scope":"long"},{"star":2,"role":"年星","action":"催","element":"火","objects":"红色灯罩、红地毯、常开的灯","colours":"红、紫、橙","avoid":"木","zh":"年星2（属土，快旺）要催：用火生土，放红色灯罩、红地毯、常开的灯，或用红、紫、橙色；不要放木的东西。","scope":"year"}],"pairTips":[],"yearTips":["年星2碰上山星3，今年组成「斗牛煞」：用红色（火）通关，例如红灯罩、红桌布、红床单；最好少用这一区（p.145）。"],"yearPutAway":[],"terms":"山星3（衰）向星6（衰）運星2；流年2；講義 pp.219-238"},{"n":8,"name":"艮","dir":"東北","run":3,"mountain":2,"water":7,"year":3,"mountainStrength":"生","waterStrength":"衰","tone":"info","lines":["钱财（向星 7）力量弱；人丁健康（山星 2）快要旺起来。","有财运，但花钱要节制；夫妻感情容易不稳。"],"yearLines":["今年飞来的年星是 3（力量弱）。","今年歲破在这里：这一年不要在这一区动土、装修或大搬动。"],"yearMarks":["歲破"],"goodFor":["示例甲"],"remedies":[{"star":7,"role":"向星","action":"化","element":"水","objects":"鱼缸、流水摆设或一盆清水（活水只用来催好星）","colours":"蓝、黑、灰","avoid":"土","zh":"向星7（属金，凶星失运）要化：用水泄金，放鱼缸、流水摆设或一盆清水（活水只用来催好星），或用蓝、黑、灰色；不要放土的东西。","scope":"long"},{"star":2,"role":"山星","action":"催","element":"火","objects":"红色灯罩、红地毯、常开的灯","colours":"红、紫、橙","avoid":"木","zh":"山星2（属土，快旺）要催：用火生土，放红色灯罩、红地毯、常开的灯，或用红、紫、橙色；山星要靠山（高柜、实墙），不要放水，也不要放木的东西。","scope":"long"},{"star":3,"role":"年星","action":"化","element":"火","objects":"红色灯罩、红地毯、常开的灯","colours":"红、紫、橙","avoid":"水","zh":"年星3（属木，凶星失运）要化：用火泄木，放红色灯罩、红地毯、常开的灯，或用红、紫、橙色；不要放水的东西。","scope":"year"}],"pairTips":[],"yearTips":["年星3碰上向星7，今年组成「穿心煞」：容易有官非、盗劫、口舌，少用这一区，门户要小心（p.140）。","年星3碰上山星2，今年组成「斗牛煞」：用红色（火）通关，例如红灯罩、红桌布、红床单；最好少用这一区（p.145）。"],"yearPutAway":[],"terms":"山星2（生）向星7（衰）運星3；流年3；講義 pp.219-238"},{"n":9,"name":"離","dir":"南","run":4,"mountain":1,"water":8,"year":4,"mountainStrength":"生","waterStrength":"退","tone":"info","lines":["钱财（向星 8）已经退气；人丁健康（山星 1）快要旺起来。","利读书写作，也利财运；小孩和长辈留意耳朵、肾。"],"yearLines":["今年飞来的年星是 4（力量弱）。"],"yearMarks":[],"goodFor":["示例乙"],"remedies":[{"star":1,"role":"山星","action":"催","element":"金","objects":"铜钱（六个）、五帝钱、铁风铃、铜片","colours":"白、金、银","avoid":"土","zh":"山星1（属水，快旺）要催：用金生水，放铜钱（六个）、五帝钱、铁风铃、铜片，或用白、金、银色；山星要靠山（高柜、实墙），不要放水，也不要放土的东西。","scope":"long"}],"pairTips":[],"yearTips":["年星4碰上山星1，今年组成「四一同宫」：适合做孩子的书房或睡房，帮助读书（p.144）。"],"yearPutAway":[],"terms":"山星1（生）向星8（退）運星4；流年4；講義 pp.219-238"}],"residents":[{"name":"示例甲","gua":6,"good":[2,6,7,8],"labels":{"1":"六煞","2":"延年","3":"五鬼","4":"禍害","6":"伏位","7":"生氣","8":"天醫","9":"絕命"},"wealth":{"cai":["巳","丙","午","丁"],"caiElement":"火","lu":"子","vaults":[{"branch":"戌","object":"鹽晶燈"}],"ownVault":[]}},{"name":"示例乙","gua":3,"good":[1,3,4,9],"labels":{"1":"天醫","2":"禍害","3":"伏位","4":"延年","6":"五鬼","7":"絕命","8":"六煞","9":"生氣"},"wealth":{"cai":["申","庚","酉","辛"],"caiElement":"金","lu":"午","vaults":[{"branch":"丑","object":"金屬聚寶盆／保險箱"}],"ownVault":[]}}],"dragon":{"period":9,"palace":1,"name":"坎","dir":"北","spots":[{"kind":"大金龍","mountain":"子","deg":0,"palace":1,"name":"坎","dir":"北","ok":true,"noteZh":"可以放活水（鱼缸、流水摆设），放不了水就常开这边的门窗纳气。（今年五黄飞到这里：今年先不要动土装水，明年立春后再做。）","noteEn":"Living water works here (fish tank, water feature); if not, keep a door or window open on this side. (The yearly 5 is here this year: wait until after next 立春 to set up water.)","opposite":"午"},{"kind":"小金龍","mountain":"卯","deg":90,"palace":3,"name":"震","dir":"東","ok":true,"noteZh":"可以放活水（鱼缸、流水摆设），放不了水就常开这边的门窗纳气。","noteEn":"Living water works here (fish tank, water feature); if not, keep a door or window open on this side.","opposite":"酉"},{"kind":"小金龍","mountain":"巳","deg":150,"palace":4,"name":"巽","dir":"東南","ok":true,"noteZh":"可以放活水（鱼缸、流水摆设），放不了水就常开这边的门窗纳气。","noteEn":"Living water works here (fish tank, water feature); if not, keep a door or window open on this side.","opposite":"亥"},{"kind":"小金龍","mountain":"未","deg":210,"palace":2,"name":"坤","dir":"西南","ok":true,"noteZh":"可以放活水（鱼缸、流水摆设），放不了水就常开这边的门窗纳气。","noteEn":"Living water works here (fish tank, water feature); if not, keep a door or window open on this side.","opposite":"丑"}]},"chengMen":{"period":9,"face":"午","yuan":"天元龍","gates":[{"palace":4,"name":"巽","dir":"東南","kind":"正格","star":8,"forward":true,"lands":7,"ok":false,"mountain":"巽","deg":135,"houseFive":false,"yearFive":false},{"palace":2,"name":"坤","dir":"西南","kind":"偏格","star":6,"forward":true,"lands":3,"ok":false,"mountain":"坤","deg":225,"houseFive":false,"yearFive":false}]},"zhengLing":{"period":9,"zheng":9,"ling":1,"zhengGroup":[6,7,8,9],"lingGroup":[1,2,3,4]},"naQi":{"period":9,"yuan":"下元","good":[6,7,8,9],"bad":[1,2,3,4],"pairs":[[6,9],[7,8]],"dirs":[{"palace":1,"good":false,"goodZh":"人丁钱财两旺，聪明，利读书考试","badZh":"肾、膀胱、泌尿和生殖方面的毛病，耳朵和血的毛病，破财、失窃"},{"palace":8,"good":true,"goodZh":"人丁钱财两旺，利房地产和不动产，出贤人","badZh":"鼻子、关节、结石、腰背和脾胃的毛病"},{"palace":3,"good":false,"goodZh":"人丁钱财两旺，升职、名气大","badZh":"肝的毛病，车祸、打架，名声受损"},{"palace":4,"good":false,"goodZh":"人丁钱财两旺，出读书人，女性带财","badZh":"胆和神经方面的毛病，失眠、中风，感情混乱"},{"palace":9,"good":true,"goodZh":"人丁钱财两旺，事业有成，知名度高","badZh":"心脏、血压、眼睛的毛病"},{"palace":2,"good":false,"goodZh":"人丁钱财两旺，特别是房地产、土地和女性带来的财","badZh":"脾胃、皮肤的毛病，容易忧郁，人缘和信用变差"},{"palace":7,"good":true,"goodZh":"人丁钱财两旺，口才好，名利双收","badZh":"口腔、喉咙、肺和呼吸方面的毛病"},{"palace":6,"good":true,"goodZh":"人丁钱财两旺，出领导和贵人，名气远扬","badZh":"头、骨、肺、心脏的毛病"}]},"longMen":{"sit":"子","sitPalace":1,"palaces":[{"key":"後天水","palace":2,"name":"坤","dir":"西南","want":"來","zh":"最想要的财水：这边来水（或放水）利钱财、事业，夫妻和顺。","houseFive":false},{"key":"先天水","palace":7,"name":"兌","dir":"西","want":"來","zh":"这边来水或开阔：利人丁、健康、名声和读书。","houseFive":false},{"key":"地刑","palace":2,"name":"坤","dir":"西南","want":"來","zh":"这边来水利钱财和名望；忌水从这边流走。","houseFive":false},{"key":"輔卦","palace":8,"name":"艮","dir":"東北","want":"來","zh":"这边来水：多贵人相助。","houseFive":false},{"key":"賓位","palace":3,"name":"震","dir":"東","want":"來","zh":"这边来水：利女儿、女婿和往外发展，长寿。","houseFive":false},{"key":"客位","palace":6,"name":"乾","dir":"西北","want":"來","zh":"这边来水：利女儿、女婿和往外发展，财运。","houseFive":true},{"key":"天劫","palace":4,"name":"巽","dir":"東南","want":"去","zh":"水只宜从这边流走，不宜来水或放水：防病痛、血光，常备药罐。","houseFive":false},{"key":"案劫","palace":9,"name":"離","dir":"南","want":"去","zh":"门前明堂：保持干净开阔，不要有尖角、杂物冲着房子；太乱家里多争吵。","houseFive":false}],"kuChi":{"mountain":"坤","deg":225},"shuiKou":[{"mountain":"巽","deg":135},{"mountain":"丙","deg":165},{"mountain":"丁","deg":195}],"yao":[{"kind":"正曜","mountain":"辰","deg":120},{"kind":"正曜","mountain":"戌","deg":300},{"kind":"天曜","mountain":"巳","deg":150},{"kind":"地曜","mountain":"卯","deg":90}]},"wuGui":{"face":"午","group":"離","pairName":"水火不相射","juMen":[{"mountain":"癸","deg":15},{"mountain":"申","deg":240},{"mountain":"子","deg":0},{"mountain":"辰","deg":120}],"dragon":[{"mountain":"艮","deg":45},{"mountain":"丙","deg":165}]},"yearFacts":{"taiSui":{"branch":"未","dir":"西南"},"suiPo":{"branch":"丑","dir":"東北"},"sanSha":{"dir":"西","jie":"申","zai":"酉","sui":"戌"},"wuHuang":{"palace":"坎","dir":"北"},"annualCenter":9}},"ext":{"sides":[{"side":"back","zh":"玄武 · 后面","en":"Back (Black Tortoise)","opt":{"key":"kao","x":"h","zh":"有靠（后面较高较实）","en":"Solid backing","tone":"good","effZh":"后面有依靠：精力足、有长辈贵人照顾，做事有底气，财运稳。","effEn":"Good backing: energy, support from elders, confidence and steady money.","ref":"一眼斷 pp.63-66"}},{"side":"left","zh":"青龙 · 左边","en":"Left (Green Dragon)","opt":{"key":"qiang","x":"l","zh":"长 / 强（左边房子连得长）","en":"Long and strong","tone":"good","effZh":"左边有力：男主人精神体力好、思路清楚、赚钱能力强。","effEn":"Strong left: the man of the house is healthy, clear-headed and earns well.","ref":"一眼斷 pp.72-73, 127"}},{"side":"right","zh":"白虎 · 右边","en":"Right (White Tiger)","opt":{"key":"lu","zh":"右边有路、很吵（虎带路）","en":"Road or noise on the right","tone":"bad","effZh":"右边太吵：家人容易心浮气躁，孩子叛逆，钱难留住；员工难管。","effEn":"A noisy right: restless moods, rebellious children, money slips away, staff are hard to manage.","ref":"一眼斷 pp.55, 138"}},{"side":"front","zh":"朱雀 · 前面（明堂）","en":"Front (Red Phoenix, the forecourt)","opt":{"key":"kuo","x":"f","zh":"开阔明亮","en":"Open and bright","tone":"good","effZh":"前面开阔：心胸宽、人缘好，事业和孩子前途都看好。","effEn":"An open front: broad outlook, good relationships, bright prospects for work and children.","ref":"一眼斷 pp.53, 68-69, 111"}}],"combos":[{"key":"lqhl","zh":"龙强、虎有路","en":"Strong left, busy right","tone":"info","need":{"left":["qiang","gao"],"right":["lu"]},"effZh":"认真打拼事业；女主人要多注意身体和休息。","effEn":"Hard work at the business; the woman of the house needs rest.","ref":"一眼斷 p.149"}],"items":[{"key":"chuanxin","zh":"门前正对电线杆、街灯、大树或柱子（穿心煞）","en":"A pole, lamp post, big tree or pillar faces the door","tone":"bad","effZh":"影响健康，事业也不顺。","effEn":"Affects health and career.","ref":"一眼斷 pp.121, 185"},{"key":"tower","zh":"500 米内有高压电塔","en":"High-voltage pylon within 500 m","tone":"bad","effZh":"很凶的形煞：精神和身体健康都受影响。","effEn":"A serious hazard for mind and body.","fixZh":"种高大的树木挡一挡。","fixEn":"Plant tall trees to screen it.","ref":"一眼斷 p.180；小貼士 p.43"}],"que":[6]},"ml":{"year":2027,"month":3,"picks":[{"date":"2027-03-03","weekday":3,"hour":3,"branch":"寅","dayGz":"辛巳","hourGz":"庚寅","palace":8,"name":"艮","dir":"東北","door":"開","star":"天任","god":"九天","heaven":"丙","earth":"丙","geju":["天遁"],"score":12,"stars":5,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利穩穩存錢、置業","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also steady savings, property","items":[{"key":"天任","zh":"大象擺件，或保險箱／一碗錢幣","en":"An elephant figure, or a safe / a bowl of coins","whyZh":"天任星像大山、倉庫：穩重可靠，把錢穩穩存住、慢慢累積。","whyEn":"This star is like a mountain or storehouse: steady, and money that stays and builds up."},{"key":"九天","zh":"飛機模型","en":"A model aeroplane","whyZh":"九天代表天空和飛行（講義以九天為飛機）：志向高、發展遠。","whyEn":"This spirit is the sky and flight (the course links it to aeroplanes): aim high, go far."},{"key":"丙","zh":"一盞會發熱的燈，鹽晶燈最好（布局期間要開著）","en":"A lamp that gives off warmth, a salt lamp is best (keep it on)","whyZh":"丙是太陽和大火：燈亮著就是把能量點起來。","whyEn":"This stem is the sun: a lit, warm lamp switches the energy on."}],"terms":"陽遁1局 辛巳日 庚寅時；艮宮 開門 天任 九天 天盤丙/地盤丙；天遁"},{"date":"2027-03-28","weekday":0,"hour":19,"branch":"戌","dayGz":"丙午","hourGz":"戊戌","palace":7,"name":"兌","dir":"西","door":"開","star":"天輔","god":"九天","heaven":"丙","earth":"己","geju":["天遁"],"score":12,"stars":5,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利學習、考試、文書","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also study, exams, paperwork","items":[{"key":"天輔","zh":"筆筒或一盆小植物","en":"A pen holder or a small potted plant","whyZh":"天輔星代表筆、書信和花草：利學習、文書和慢慢成長。","whyEn":"This star stands for pens, letters and plants: good for study, paperwork and steady growth."},{"key":"九天","zh":"飛機模型","en":"A model aeroplane","whyZh":"九天代表天空和飛行（講義以九天為飛機）：志向高、發展遠。","whyEn":"This spirit is the sky and flight (the course links it to aeroplanes): aim high, go far."},{"key":"丙","zh":"一盞會發熱的燈，鹽晶燈最好（布局期間要開著）","en":"A lamp that gives off warmth, a salt lamp is best (keep it on)","whyZh":"丙是太陽和大火：燈亮著就是把能量點起來。","whyEn":"This stem is the sun: a lit, warm lamp switches the energy on."}],"terms":"陽遁6局 丙午日 戊戌時；兌宮 開門 天輔 九天 天盤丙/地盤己；天遁"}],"more":[{"date":"2027-03-01","weekday":1,"hour":9,"branch":"巳","dayGz":"己卯","hourGz":"己巳","palace":7,"name":"兌","dir":"西","door":"開","star":"天任","god":"騰蛇","heaven":"丙","earth":"丁","geju":["天遁"],"score":10,"stars":4,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利穩穩存錢、置業","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also steady savings, property","items":[{"key":"天任","zh":"大象擺件，或保險箱／一碗錢幣","en":"An elephant figure, or a safe / a bowl of coins","whyZh":"天任星像大山、倉庫：穩重可靠，把錢穩穩存住、慢慢累積。","whyEn":"This star is like a mountain or storehouse: steady, and money that stays and builds up."},{"key":"騰蛇","zh":"一條絲巾或項鍊（彎曲長形的東西）","en":"A silk scarf or a necklace (something long and curved)","whyZh":"騰蛇代表彎曲長形的東西：把關係串起來。","whyEn":"This spirit is anything long and curved: it links people together."},{"key":"丙","zh":"一盞會發熱的燈，鹽晶燈最好（布局期間要開著）","en":"A lamp that gives off warmth, a salt lamp is best (keep it on)","whyZh":"丙是太陽和大火：燈亮著就是把能量點起來。","whyEn":"This stem is the sun: a lit, warm lamp switches the energy on."}],"terms":"陽遁1局 己卯日 己巳時；兌宮 開門 天任 騰蛇 天盤丙/地盤丁；天遁"},{"date":"2027-03-02","weekday":2,"hour":15,"branch":"申","dayGz":"庚辰","hourGz":"甲申","palace":8,"name":"艮","dir":"東北","door":"生","star":"天任","god":"九天","heaven":"丙","earth":"丙","geju":["神遁"],"score":10,"stars":4,"purposeZh":"啟動財富與生意：進財、業績、新收入；也利穩穩存錢、置業","purposeEn":"Start money moving: sales, income, new earnings; also steady savings, property","items":[{"key":"天任","zh":"大象擺件，或保險箱／一碗錢幣","en":"An elephant figure, or a safe / a bowl of coins","whyZh":"天任星像大山、倉庫：穩重可靠，把錢穩穩存住、慢慢累積。","whyEn":"This star is like a mountain or storehouse: steady, and money that stays and builds up."},{"key":"九天","zh":"飛機模型","en":"A model aeroplane","whyZh":"九天代表天空和飛行（講義以九天為飛機）：志向高、發展遠。","whyEn":"This spirit is the sky and flight (the course links it to aeroplanes): aim high, go far."},{"key":"丙","zh":"一盞會發熱的燈，鹽晶燈最好（布局期間要開著）","en":"A lamp that gives off warmth, a salt lamp is best (keep it on)","whyZh":"丙是太陽和大火：燈亮著就是把能量點起來。","whyEn":"This stem is the sun: a lit, warm lamp switches the energy on."}],"terms":"陽遁1局 庚辰日 甲申時；艮宮 生門 天任 九天 天盤丙/地盤丙；神遁"},{"date":"2027-03-04","weekday":4,"hour":1,"branch":"丑","dayGz":"壬午","hourGz":"辛丑","palace":8,"name":"艮","dir":"東北","door":"開","star":"天任","god":"九地","heaven":"丙","earth":"丙","geju":["天遁","重詐"],"score":12,"stars":5,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利穩穩存錢、置業","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also steady savings, property","items":[{"key":"天任","zh":"大象擺件，或保險箱／一碗錢幣","en":"An elephant figure, or a safe / a bowl of coins","whyZh":"天任星像大山、倉庫：穩重可靠，把錢穩穩存住、慢慢累積。","whyEn":"This star is like a mountain or storehouse: steady, and money that stays and builds up."},{"key":"九地","zh":"地球儀（或陶瓷罐）","en":"A globe (or a ceramic jar)","whyZh":"九地代表大地：把根基和成果穩穩守住。","whyEn":"This spirit is the earth itself: a firm base, and keeping what you gain."},{"key":"丙","zh":"一盞會發熱的燈，鹽晶燈最好（布局期間要開著）","en":"A lamp that gives off warmth, a salt lamp is best (keep it on)","whyZh":"丙是太陽和大火：燈亮著就是把能量點起來。","whyEn":"This stem is the sun: a lit, warm lamp switches the energy on."}],"terms":"陽遁1局 壬午日 辛丑時；艮宮 開門 天任 九地 天盤丙/地盤丙；天遁、重詐"},{"date":"2027-03-05","weekday":5,"hour":5,"branch":"卯","dayGz":"癸未","hourGz":"乙卯","palace":7,"name":"兌","dir":"西","door":"開","star":"天任","god":"太陰","heaven":"丙","earth":"丁","geju":["玉女守門","天遁","真詐"],"score":12,"stars":5,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利穩穩存錢、置業","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also steady savings, property","items":[{"key":"天任","zh":"大象擺件，或保險箱／一碗錢幣","en":"An elephant figure, or a safe / a bowl of coins","whyZh":"天任星像大山、倉庫：穩重可靠，把錢穩穩存住、慢慢累積。","whyEn":"This star is like a mountain or storehouse: steady, and money that stays and builds up."},{"key":"太陰","zh":"羽毛（或精緻的小擺件）","en":"A feather (or a fine small ornament)","whyZh":"太陰代表輕柔細緻的東西：暗中得助、心思細。","whyEn":"This spirit stands for soft, delicate things: quiet help and careful thinking."},{"key":"丙","zh":"一盞會發熱的燈，鹽晶燈最好（布局期間要開著）","en":"A lamp that gives off warmth, a salt lamp is best (keep it on)","whyZh":"丙是太陽和大火：燈亮著就是把能量點起來。","whyEn":"This stem is the sun: a lit, warm lamp switches the energy on."}],"terms":"陽遁1局 癸未日 乙卯時；兌宮 開門 天任 太陰 天盤丙/地盤丁；玉女守門、天遁、真詐"},{"date":"2027-03-09","weekday":2,"hour":21,"branch":"亥","dayGz":"丁亥","hourGz":"辛亥","palace":7,"name":"兌","dir":"西","door":"開","star":"天輔","god":"九地","heaven":"丁","earth":"戊","geju":["丁奇升殿","重詐"],"score":10,"stars":4,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利學習、考試、文書","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also study, exams, paperwork","items":[{"key":"天輔","zh":"筆筒或一盆小植物","en":"A pen holder or a small potted plant","whyZh":"天輔星代表筆、書信和花草：利學習、文書和慢慢成長。","whyEn":"This star stands for pens, letters and plants: good for study, paperwork and steady growth."},{"key":"九地","zh":"地球儀（或陶瓷罐）","en":"A globe (or a ceramic jar)","whyZh":"九地代表大地：把根基和成果穩穩守住。","whyEn":"This spirit is the earth itself: a firm base, and keeping what you gain."},{"key":"丁","zh":"小蠟燭或香薰蠟燭","en":"A small candle or a scented candle","whyZh":"丁是燭火和星光：照亮機會。","whyEn":"This stem is candlelight: it lights up chances."}],"terms":"陽遁7局 丁亥日 辛亥時；兌宮 開門 天輔 九地 天盤丁/地盤戊；丁奇升殿、重詐"},{"date":"2027-03-21","weekday":0,"hour":15,"branch":"申","dayGz":"己亥","hourGz":"壬申","palace":7,"name":"兌","dir":"西","door":"生","star":"天心","god":"六合","heaven":"丁","earth":"丙","geju":["丁奇升殿","休詐"],"score":10,"stars":4,"purposeZh":"啟動財富與生意：進財、業績、新收入；也利健康調理、做決定","purposeEn":"Start money moving: sales, income, new earnings; also health care, decisions","items":[{"key":"天心","zh":"圓鏡（拳頭大小）","en":"A round mirror (fist-sized)","whyZh":"天心星代表光亮和明鏡：幫你看清方向、做對決定。","whyEn":"This star stands for light and clear sight: it helps you see the way and decide well."},{"key":"六合","zh":"心形擺件或一個漂亮的盒子","en":"A heart-shaped ornament or a nice box","whyZh":"六合代表合作和合約：利談成、人和。","whyEn":"This spirit is partnership and agreements: deals that close, people who get along."},{"key":"丁","zh":"小蠟燭或香薰蠟燭","en":"A small candle or a scented candle","whyZh":"丁是燭火和星光：照亮機會。","whyEn":"This stem is candlelight: it lights up chances."}],"terms":"陽遁9局 己亥日 壬申時；兌宮 生門 天心 六合 天盤丁/地盤丙；丁奇升殿、休詐"},{"date":"2027-03-23","weekday":2,"hour":13,"branch":"未","dayGz":"辛丑","hourGz":"乙未","palace":1,"name":"坎","dir":"北","door":"開","star":"天任","god":"九天","heaven":"乙","earth":"己","geju":["乙奇旺相","地遁","龍遁"],"score":10,"stars":4,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利穩穩存錢、置業","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also steady savings, property","items":[{"key":"天任","zh":"大象擺件，或保險箱／一碗錢幣","en":"An elephant figure, or a safe / a bowl of coins","whyZh":"天任星像大山、倉庫：穩重可靠，把錢穩穩存住、慢慢累積。","whyEn":"This star is like a mountain or storehouse: steady, and money that stays and builds up."},{"key":"九天","zh":"飛機模型","en":"A model aeroplane","whyZh":"九天代表天空和飛行（講義以九天為飛機）：志向高、發展遠。","whyEn":"This spirit is the sky and flight (the course links it to aeroplanes): aim high, go far."},{"key":"乙","zh":"一盆小植物或木雕藝術品","en":"A small potted plant or a wood carving","whyZh":"乙是花草和美麗的藝術品：人緣好、慢慢生長。","whyEn":"This stem is plants and pretty crafts: good relationships and growth."}],"terms":"陽遁9局 辛丑日 乙未時；坎宮 開門 天任 九天 天盤乙/地盤己；乙奇旺相、地遁、龍遁"},{"date":"2027-03-25","weekday":4,"hour":11,"branch":"午","dayGz":"癸卯","hourGz":"戊午","palace":7,"name":"兌","dir":"西","door":"開","star":"天心","god":"太陰","heaven":"丁","earth":"丙","geju":["丁奇升殿","真詐"],"score":10,"stars":4,"purposeZh":"啟動事業與財富：開新局、見客、談合作；也利健康調理、做決定","purposeEn":"Start career and money moving: new openings, meeting clients, partnerships; also health care, decisions","items":[{"key":"天心","zh":"圓鏡（拳頭大小）","en":"A round mirror (fist-sized)","whyZh":"天心星代表光亮和明鏡：幫你看清方向、做對決定。","whyEn":"This star stands for light and clear sight: it helps you see the way and decide well."},{"key":"太陰","zh":"羽毛（或精緻的小擺件）","en":"A feather (or a fine small ornament)","whyZh":"太陰代表輕柔細緻的東西：暗中得助、心思細。","whyEn":"This spirit stands for soft, delicate things: quiet help and careful thinking."},{"key":"丁","zh":"小蠟燭或香薰蠟燭","en":"A small candle or a scented candle","whyZh":"丁是燭火和星光：照亮機會。","whyEn":"This stem is candlelight: it lights up chances."}],"terms":"陽遁9局 癸卯日 戊午時；兌宮 開門 天心 太陰 天盤丁/地盤丙；丁奇升殿、真詐"}]}};
+const R = D.r, EXT = D.ext, ML = D.ml;
+const NAME = { 1: "坎", 2: "坤", 3: "震", 4: "巽", 5: "中", 6: "乾", 7: "兑", 8: "艮", 9: "离" };
+const DIR = { 1: "北", 2: "西南", 3: "东", 4: "东南", 5: "中", 6: "西北", 7: "西", 8: "东北", 9: "南" };
+const ORDER = [6, 1, 8, 7, 5, 3, 2, 9, 4]; // north on top (this sample's door side, 午, is at the bottom of the plan)
+const P = (n) => R.palaces.find((x) => x.n === n);
+const cls = (s) => (s === "旺" ? "wang" : s === "生" ? "sheng" : s === "五黃" ? "wu" : "");
+const esc = (s) => String(s ?? "");
+const stripRef = (s) => esc(s).replace(/（p+\.[^）]*）/g, ""); // member text carries no page refs: they go in the 术语 line
+const refs = (arr) => arr.map((s) => (esc(s).match(/p+\.[\d\-、, ]+/g) || []).join("")).filter(Boolean).join("；");
+let pageNo = 0; const pages = [];
+const page = (body, opts = {}) => { pageNo++; pages.push(`<section class="page ${opts.cls || ""}">${opts.bare ? "" :
+  `<div class="hd"><b>诸葛测 · 风水报告</b><span>示例的家 · 子山午向 · ${R.year} 流年版</span></div>`}${body}${opts.bare ? "" :
+  `<div class="ft"><span>仅供参考，不能替代专业意见</span><span>${pageNo}</span></div>`}</section>`); };
+const note = (s) => `<div class="pv-note">预览说明：${s}</div>`;
+
+// ── 1 cover
+page(`<div class="inner">
+  <div class="brand">诸 葛 测</div>
+  <div class="seal">风水<br>报告</div>
+  <div class="t1">我的房子<br><span>风水报告</span></div>
+  <div class="who"><b>示例的家</b>坐北向南（子山午向）· 九运房子（2025 年入伙）<br>住的人：示例甲、示例乙 · ${R.year} 流年版</div>
+  <div class="stats"><div><b>${R.bestMoney.join("、") || "—"}</b>最旺钱财</div><div><b>${R.bestPeople.join("、") || "—"}</b>最旺人丁</div><div><b>${R.yearFacts.wuHuang.dir}</b>今年五黄</div></div>
+  <div class="foot">本报告根据你在「我的房子」填的朝向、入伙年份、户型图上的标记和住户生辰计算。<br>生成日期：2027-01-02 · 仅供参考，不能替代专业意见。</div>
+</div>`, { cls: "cover", bare: true });
+
+// ── 2 contents + one-page summary
+const todoLong = [], todoYear = [];
+R.palaces.forEach((p) => p.remedies.forEach((m) => (m.scope === "year" ? todoYear : todoLong).push({ p, m })));
+page(`<div class="kicker">CONTENTS</div><div class="title">目录与<em>一页看懂</em></div>
+<ul class="toc">
+  <li>一页看懂<span>2</span></li><li>户型图与九宫<span>3</span></li>
+  <li>房子的飞星盘<span>4</span></li><li>九个方位逐一看<span>5–7</span></li>
+  <li>哪些布局适合这个家<span>8</span></li><li>九运金龙 · 城门 · 正零神<span>9</span></li>
+  <li>三元纳气 · 龙门八局 · 五鬼运财<span>10</span></li><li>家人：吉方、财位、财库<span>11</span></li>
+  <li>房间检查<span>12</span></li><li>房子外面（居家外局）<span>13</span></li>
+  <li>${R.year} 年要注意的<span>14</span></li><li>行动清单<span>15</span></li>
+</ul>
+<div class="sec">一页看懂</div>
+<div class="grid3">
+  <div class="card"><h3 class="ok">这个家的强项</h3><p>北边钱财和人丁两旺，是全屋最好的位置：客厅、大门或常用的地方放在这里最好。</p><p>房子后面有靠、左边有力，前面开阔。</p></div>
+  <div class="card"><h3 class="no">要先处理的</h3><p>中宫有五黄（健康），要在房子中心做一次固定的化解。</p><p>西北有五黄（钱财），这一区少用、不要放水。</p><p>大门正对柱子、附近有电塔。</p></div>
+  <div class="card"><h3 class="mid">今年（${R.year}）</h3><p>五黄飞到北边：北边今年不动土、不装修，放水的计划等明年立春。</p><p>太岁在西南、岁破在东北、三煞在西：这三边也不动土。</p></div>
+</div>
+<div class="sec">最先做的三件事</div>
+<ul class="check">
+  <li>中宫五黄：找一个庚日或辛日，在房子中心埋龙银和铜钱（做一次就好，见第 4 页）。</li>
+  <li>北边：客厅、书桌或常开的门窗放这里；放水的计划等 ${R.year + 1} 年立春后。</li>
+  <li>西北：放铜钱或会响的金属风铃，不放水、不放红色和灯。</li>
+</ul>
+<div class="terms">旺山旺向看運星；雙星到坐、山星反吟（5 入中）；流年 ${R.year} 九紫入中。</div>
+${note("「一页看懂」由系统按固定规则挑出最重要的几条（不是 AI）。八字报告里的 AI 白话框也可以加在这里，要不要由你定。")}`);
+
+// ── 3 floor plan
+const cx = 100, cy = 100;
+const wedge = (a0, a1, r1) => { const p = (a, r) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)];
+  const [x0, y0] = p(a0, r1), [x1, y1] = p(a1, r1); return `M${cx},${cy} L${x0},${y0} A${r1},${r1} 0 0 1 ${x1},${y1} Z`; };
+const M24 = ["子","癸","丑","艮","寅","甲","卯","乙","辰","巽","巳","丙","午","丁","未","坤","申","庚","酉","辛","戌","乾","亥","壬"];
+const palaceAt = [1, 8, 3, 4, 9, 2, 7, 6];
+let svg = `<svg viewBox="0 0 200 200" style="width:100%;height:auto">
+  <rect x="22" y="18" width="156" height="164" fill="#fff" stroke="#1d1813" stroke-width="1.6"/>
+  <line x1="95" y1="18" x2="95" y2="90" stroke="#1d1813" stroke-width=".8"/><line x1="22" y1="90" x2="130" y2="90" stroke="#1d1813" stroke-width=".8"/>
+  <line x1="130" y1="90" x2="130" y2="182" stroke="#1d1813" stroke-width=".8"/><line x1="22" y1="135" x2="80" y2="135" stroke="#1d1813" stroke-width=".8"/>
+  <clipPath id="hc"><rect x="22" y="18" width="156" height="164"/></clipPath><g clip-path="url(#hc)">`;
+palaceAt.forEach((n, i) => { const a = i * 45 - 22.5; const p = P(n); const fill = p.tone === "good" ? "rgba(75,107,87,.16)" : p.tone === "bad" ? "rgba(166,57,44,.13)" : "rgba(173,138,70,.05)";
+  svg += `<path d="${wedge(a, a + 45, 160)}" fill="${fill}" stroke="#ad8a46" stroke-width=".5" stroke-dasharray="2 1.5"/>`; });
+svg += `</g>`;
+M24.forEach((m, i) => { const a = i * 15; const x = cx + 86 * Math.sin(a * Math.PI / 180), y = cy - 86 * Math.cos(a * Math.PI / 180);
+  svg += `<text x="${x}" y="${y + 2}" font-size="5" text-anchor="middle" fill="#4a5a9a">${m}</text>`; });
+palaceAt.forEach((n, i) => { const a = i * 45; const x = cx + 52 * Math.sin(a * Math.PI / 180), y = cy - 52 * Math.cos(a * Math.PI / 180); const p = P(n);
+  svg += `<text x="${x}" y="${y - 2}" font-size="7" font-weight="700" text-anchor="middle">${NAME[n]}</text><text x="${x}" y="${y + 6}" font-size="6" text-anchor="middle" fill="#7a6f62">${p.mountain} ${p.water}</text>`; });
+svg += `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#a6392c"/><text x="${cx + 4}" y="${cy - 3}" font-size="5" fill="#a6392c">太极</text>
+  <text x="40" y="60" font-size="6" fill="#7a6f62">主人房</text><text x="140" y="60" font-size="6" fill="#7a6f62">厨房</text><text x="40" y="115" font-size="6" fill="#7a6f62">孩子房</text>
+  <text x="145" y="150" font-size="6" fill="#7a6f62">客厅</text><text x="45" y="160" font-size="6" fill="#7a6f62">厕所</text>
+  <rect x="95" y="179" width="18" height="6" fill="#ad8a46"/><text x="104" y="196" font-size="6" text-anchor="middle" fill="#ad8a46">大门（向 午）</text>
+  <rect x="175" y="120" width="6" height="16" fill="#3f6f9e"/><text x="170" y="116" font-size="5" fill="#3f6f9e">窗</text></svg>`;
+page(`<div class="kicker">FLOOR PLAN</div><div class="title">户型图与<em>九宫</em></div>
+<p class="lead">以户型图的中心（太极）为准，按真实方位分成八个 45° 扇形，每格三个山。绿色 = 长期好的方位，红色 = 要化解的方位。扇形里的两个数字是山星和向星。</p>
+<div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start">
+  <div class="card" style="padding:2mm">${svg}</div>
+  <div>
+    <div class="card"><h3>这张图上标了</h3><ul><li>房间：主人房、孩子房、厨房、客厅、厕所</li><li>大门 1 个、窗 1 个</li><li>立极点：床头、书桌（用来看小太极）</li></ul></div>
+    <div class="card" style="margin-top:3mm"><h3>楼上楼下</h3><p>有第二层时，每层一页，用同一个飞星盘。</p></div>
+  </div>
+</div>
+<div class="terms">分宫：八卦扇形（放射，由太極起）；24 山各 15°；坐子向午 0°，下卦。</div>
+${note("正式版会直接用你上传的户型图，加上你在网站上画的房间、门窗、立极点和图层，和网站上看到的一样。")}`);
+
+// ── 4 chart
+const pc = (n) => { const p = P(n); return `<div class="pc ${p.tone}"><div class="nm">${NAME[n]}<small>${DIR[n]}</small></div><div class="run">运 ${p.run}</div>
+  <div class="st"><span class="${cls(p.mountainStrength)}">${p.mountain}<i>山星·人丁</i></span><span class="${cls(p.waterStrength)}">${p.water}<i>向星·钱财</i></span></div>
+  <div class="yr">今年 ${p.year}</div></div>`; };
+page(`<div class="kicker">FLYING STARS</div><div class="title">房子的<em>飞星盘</em></div>
+<p class="lead">每一格左边是「山星」（管人丁、健康），右边是「向星」（管钱财）。绿色 = 正当旺，浅绿 = 快要旺，红色 = 五黄。右下角蓝字是今年飞来的年星。</p>
+<div class="nine">${ORDER.map(pc).join("")}</div>
+<div class="sec">这个盘的特点</div>
+<div class="grid2">
+  <div class="card"><h3>钱财和人丁都旺在北边（房子后面）</h3><p>北边是全屋最好的位置：常用的房间、常开的门窗放在这里最好。前面（南边）的旺气较弱，所以大门这一边要保持明亮、开阔、干净。</p></div>
+  <div class="card"><h3 class="no">五黄在中间：要做一次固定的化解</h3><p>在房子中心点起一片砖，中间埋一枚龙银，周围放 60 个铜钱，找一个庚日或辛日做（可以用「择日」页）。做一次就好，不用年年换。</p></div>
+</div>
+<div class="terms">${R.patterns.join("、")}；5 入中 ${R.centreFive ? R.centreFive.role : ""}，不是全盤合十，需化（理氣班 Day 4-3）；山星${R.mountainFlight}飛、向星${R.waterFlight}飛；講義 pp.89-95、160。</div>
+${note("九宫的摆法：正式版和网站一样，按户型图把「向」放在大门那一边；这间示例房子向南，所以北在上面。")}`);
+
+// ── 5-6 palaces
+const pd = (n) => { const p = P(n); const lr = p.remedies.filter((m) => m.scope === "long"), yr = p.remedies.filter((m) => m.scope === "year");
+  return `<div class="pd"><div class="top"><b>${NAME[n]} · ${DIR[n]}</b>${p.yearMarks.map((m) => `<span class="tag r">今年${m}</span>`).join("")}${p.goodFor.length ? `<span class="tag">对${p.goodFor.join("、")}好</span>` : ""}
+  <span class="nums">山星 ${p.mountain} · 向星 ${p.water} · 今年 ${p.year}</span></div>
+  <div class="cols"><div><h4>长期 · 房子本身</h4>${p.lines.map((l) => `<p>${l}</p>`).join("")}<ul>${lr.map((m) => `<li>${stripRef(m.zh)}</li>`).join("")}${p.pairTips.map((t) => `<li>${stripRef(t)}</li>`).join("")}</ul></div>
+  <div><h4>今年 · ${R.year}</h4>${p.yearLines.map((l) => `<p>${l}</p>`).join("")}<ul>${yr.map((m) => `<li><span class="tag y">今年</span>${stripRef(m.zh)}</li>`).join("")}${p.yearTips.map((t) => `<li>${stripRef(t)}</li>`).join("")}</ul></div></div>
+  <div class="terms">${esc(p.terms)}${refs(p.yearTips.concat(p.pairTips)) ? "；" + refs(p.yearTips.concat(p.pairTips)) : ""}</div></div>`; };
+page(`<div class="kicker">NINE PALACES</div><div class="title">九个方位<em>逐一看</em>（一）</div>
+<p class="lead">每个方位分两栏：左边是房子本身的长期情况和摆法，右边只管今年，明年立春后要换。</p>
+${[1, 8, 3].map(pd).join("")}`);
+page(`<div class="kicker">NINE PALACES</div><div class="title">九个方位<em>逐一看</em>（二）</div>
+${[4, 5, 9].map(pd).join("")}`);
+page(`<div class="kicker">NINE PALACES</div><div class="title">九个方位<em>逐一看</em>（三）</div>
+${[2, 7, 6].map(pd).join("")}
+${note("每一宫的文字和网站「每一宫」面板完全一样；页码只放在术语行，会员版不显示。")}`);
+
+// ── 7 fit overview
+const fit = [
+  ["九运金龙", "ok", "✅ 适合", "大金龙在北（子），这边可以放活水或常开门窗；今年北边有五黄，等明年立春后再放水。小金龙在东（卯）、东南（巳）、西南（未）。"],
+  ["城门诀", "no", "❌ 用不上", "两个城门（东南巽、西南坤）今年的运都不到，这个家用不上城门。"],
+  ["正零神", "ok", "✅ 适合", "零神在北：北边宜见水或开阔；正神在南：南边宜实、宜高，不宜放水。"],
+  ["三元纳气", "mid", "⚠️ 部分", "大门在南（离，当运气），收到好气；东边的窗在失运方，少开、开小一点。"],
+  ["龙门八局", "ask", "❓ 要你回答", "要知道房子外面的水或马路从哪边来：在「我的房子」回答两个问题就能判断。"],
+  ["五鬼运财", "mid", "⚠️ 部分", "巨门（放水）在北和西南，来龙（放灯或灶）在东北和南；北边今年有五黄，先用西南。"],
+];
+page(`<div class="kicker">WHAT FITS</div><div class="title">哪些布局<em>适合这个家</em></div>
+<p class="lead">不是每个布局都适合每个家。这一页按你家的飞星盘、户型图上的门窗和房子外面的情况，逐个标出：✅ 适合，⚠️ 部分可以，❌ 用不上，❓ 还要你提供资料。</p>
+<table class="vt"><tr><th>布局</th><th>这个家</th><th>为什么 · 怎么做</th></tr>
+${fit.map((f) => `<tr><td><b>${f[0]}</b></td><td class="v ${f[1]}">${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</table>
+<div class="sec">放水最好的位置</div>
+<div class="grid2"><div class="card"><h3 class="ok">北（子）— 最推荐</h3><p>金龙、零神、五鬼巨门都想在这里放水，而且向星 9 当旺。今年有五黄，${R.year + 1} 年立春后再放。</p></div>
+<div class="card"><h3 class="no">不要放水的地方</h3><p>南（正神）、西北和中宫（五黄）、三元纳气当运的方位。</p></div></div>
+<div class="terms">本站綜合各布局的條件（不是課程的單一規則）；金龍 頂級理氣 pp.222-225；城門 理氣班 pp.176-183；正零神 九運創富 pp.127-129；三元納氣 頂級理氣 pp.4-17；五鬼 講義 pp.3-9。</div>
+${note("这一页 = 网站「布局总览」。示例里的判断是我按示例资料手写的，正式版会直接用网站算出的结果。")}`);
+
+// ── 8 dragon / gate
+const dr = R.dragon, cm = R.chengMen, zl = R.zhengLing;
+page(`<div class="kicker">LAYOUTS ①</div><div class="title">九运金龙 · <em>城门 · 正零神</em></div>
+<div class="sec">九运金龙</div>
+<p>九运的金龙在${DIR[dr.palace]}。金龙的位置见活水、或常开门窗，钱财来得快。</p>
+<div class="grid2">${dr.spots.map((s) => `<div class="card"><h3>${s.kind} · ${s.mountain}山（${DIR[s.palace]}）</h3><p>${s.noteZh}</p></div>`).join("")}</div>
+<p style="font-size:8.6pt;color:var(--muted);margin-top:2mm">不要放在睡房；有五黄的方位不放水；对面那一边保持安静。</p>
+<div class="sec">城门诀</div>
+<div class="grid2">${cm.gates.map((g) => `<div class="card"><h3>${g.kind} · ${g.mountain}山（${DIR[g.palace]}）</h3><p class="${g.ok ? "ok" : "no"}">${g.ok ? "可以用：这一边开门、开窗或放水，能把旺气引进来。" : "九运用不上这个城门。"}</p></div>`).join("")}</div>
+<div class="sec">正神 · 零神</div>
+<div class="grid2"><div class="card"><h3>正神在${DIR[zl.zheng]}</h3><p>宜实、宜高：高柜、实墙；不放水。</p></div><div class="card"><h3>零神在${DIR[zl.ling]}</h3><p>宜虚、宜水：开阔、见水。</p></div></div>
+<div class="terms">金龍訣：${dr.period}入中${dr.period % 2 ? "順" : "逆"}飛，五到${NAME[dr.palace]}；城門 ${cm.yuan}，${cm.gates.map((g) => `${g.kind}${NAME[g.palace]} 星${g.star}${g.forward ? "順" : "逆"}飛到${g.lands}`).join("、")}；正零神 九運創富 pp.127-129。</div>`);
+
+// ── 9 naqi / longmen / wugui
+const nq = R.naQi, lm = R.longMen, wg = R.wuGui;
+page(`<div class="kicker">LAYOUTS ②</div><div class="title">三元纳气 · <em>龙门八局 · 五鬼运财</em></div>
+<div class="sec">三元纳气（门窗收到的气）</div>
+<div class="grid2"><div class="card"><h3 class="ok">当运的方位：${nq.good.map((n) => DIR[n]).join("、")}</h3><p>这些方向的门窗多开，收好的气。不放水。</p></div>
+<div class="card"><h3 class="no">失运的方位：${nq.bad.map((n) => DIR[n]).join("、")}</h3><p>这些方向的门窗少开、开小一点。</p></div></div>
+<p style="font-size:9pt;margin-top:2mm">这个家：大门在南（当运）✓；东边的窗在失运方 ⚠。床头看小太极：从床头看出去，门在右手边（龙过堂）✓。</p>
+<div class="sec">龙门八局（房子外面的水和路）</div>
+<table class="vt"><tr><th>方位</th><th>要</th><th>意思</th></tr>
+${lm.palaces.map((x) => `<tr><td><b>${DIR[x.palace]}</b></td><td class="v ${x.want === "來" ? "ok" : "no"}">${x.want === "來" ? "宜来水" : "宜去水"}</td><td>${x.zh}${x.houseFive ? "（这边有五黄，放水前先问）" : ""}</td></tr>`).join("")}</table>
+<div class="sec">五鬼运财</div>
+<div class="grid2"><div class="card"><h3>巨门 · 放水</h3><p>${wg.juMen.map((j) => `${j.mountain}山`).join("、")}：放流动的水景，或是马路、走廊、大门在这边也算。</p></div>
+<div class="card"><h3>来龙 · 放灯或灶</h3><p>${wg.dragon.map((j) => `${j.mountain}山`).join("、")}：外面有高楼最好；没有就用灶或会发热的灯。</p></div></div>
+<div class="terms">三元納氣 頂級理氣 pp.4-17；龍門八局 坐${lm.sit}，頂級理氣 pp.18-25；五鬼 ${wg.group}${wg.pairName}，五鬼運財講義 pp.3-9。</div>`);
+
+// ── 10 residents
+const res = R.residents;
+const rcard = (r) => `<div class="card"><h3>${r.name} · 命卦 ${r.gua}</h3>
+  <p><b class="ok">吉方：</b>${r.good.map((n) => `${DIR[n]}（${r.labels[n]}）`).join("、")}</p>
+  <p><b class="no">少用：</b>${Object.keys(r.labels).map(Number).filter((n) => !r.good.includes(n)).map((n) => `${DIR[n]}（${r.labels[n]}）`).join("、")}</p>
+  <p><b>财位：</b>${r.wealth.cai.join("")}（${r.wealth.caiElement}）· <b>禄位：</b>${r.wealth.lu}</p>
+  <p><b>大财库：</b>${r.wealth.vaults.map((v) => `${v.branch}，放${v.object}`).join("；")}${r.wealth.ownVault.length ? "" : "（八字里没有财库，可以补）"}</p></div>`;
+page(`<div class="kicker">RESIDENTS</div><div class="title">家人：<em>吉方、财位、财库</em></div>
+<p class="lead">床头、书桌、常坐的位置尽量朝自己的吉方。财位放聚宝盆或保险箱，不放水（水看飞星）。</p>
+<div class="grid2">${res.map(rcard).join("")}</div>
+<div class="sec">谁住哪里比较好</div>
+<table class="vt"><tr><th>方位</th><th>对谁好</th></tr>${R.palaces.filter((p) => p.n !== 5).map((p) => `<tr><td><b>${NAME[p.n]} · ${DIR[p.n]}</b></td><td>${p.goodFor.join("、") || "—"}</td></tr>`).join("")}</table>
+<div class="terms">八宅 命卦；財位 = 日主財的 24 山，祿位 = 日干祿（站長裁定 2026-12-30）；大財庫 calculateWealthVault。</div>`);
+
+// ── 11 rooms
+page(`<div class="kicker">ROOMS</div><div class="title">房间<em>检查</em></div>
+<p class="lead">按你在户型图上标的房间逐一检查。</p>
+<table class="vt"><tr><th>房间</th><th>在哪一宫</th><th>结果</th></tr>
+<tr><td><b>主人房</b></td><td>北（坎）</td><td class="ok">✓ 山星 9 当旺，利健康；今年有五黄，床头下可放铜片。</td></tr>
+<tr><td><b>孩子房</b></td><td>西（兑）</td><td class="mid">⚠ 山星 3 要化：红色灯罩或红地毯；今年三煞在这边，不动土。</td></tr>
+<tr><td><b>厨房</b></td><td>东北（艮）</td><td class="mid">⚠ 今年 3 碰 7「穿心煞」：门户小心，少在这里久留。</td></tr>
+<tr><td><b>客厅</b></td><td>东南（巽）</td><td class="mid">⚠ 向星 3 失运，旺气弱；多开灯、用红色。</td></tr>
+<tr><td><b>厕所</b></td><td>西南（坤）</td><td class="ok">✓ 没有压到财位或金龙。</td></tr></table>
+<div class="sec">立极点（小太极）</div>
+<table class="vt"><tr><th>位置</th><th>结果</th></tr>
+<tr><td><b>床头</b></td><td class="ok">从床头看出去，门在右手边：龙过堂，好。</td></tr>
+<tr><td><b>书桌</b></td><td class="mid">窗在失运方：读书时少开这扇窗。</td></tr></table>
+<div class="terms">本站檢查（根據已建的規則）；龍過堂 / 虎過堂 一眼斷 pp.226-283。</div>
+${note("示例里的房间是我手写的；正式版直接用你在户型图上标的房间和立极点，和网站「房间检查」一样。")}`);
+
+// ── 12 exterior
+const tone = (t) => (t === "good" ? "good" : t === "bad" ? "bad" : t === "warn" ? "warn" : "");
+page(`<div class="kicker">OUTSIDE</div><div class="title">房子<em>外面</em></div>
+<p class="lead">站在屋里、面向大门（向）：左手边是青龙，右手边是白虎，后面是玄武，前面是朱雀（明堂）。</p>
+<div class="grid2">${EXT.sides.map((s) => `<div class="card"><h3>${s.zh}</h3><p><span class="chip ${tone(s.opt.tone)}">${s.opt.zh}</span></p><p>${s.opt.effZh}</p>${s.opt.fixZh ? `<p><b>怎么办：</b>${s.opt.fixZh}</p>` : ""}</div>`).join("")}</div>
+${EXT.combos.map((c) => `<div class="well" style="margin-top:3mm"><b>合起来看：${c.zh}</b> — ${c.effZh}</div>`).join("")}
+<div class="sec">外面要注意的</div>
+<table class="vt"><tr><th>情况</th><th>影响</th><th>怎么办</th></tr>
+${EXT.items.map((i) => `<tr><td><b>${i.zh}</b></td><td>${i.effZh}</td><td>${i.fixZh || "—"}</td></tr>`).join("")}
+${EXT.que.map((n) => `<tr><td><b>缺角：${DIR[n]}</b></td><td>对家里的男主人不利。</td><td>在缺的那一角补上对应的摆件。</td></tr>`).join("")}</table>
+<div class="terms">${EXT.sides.map((s) => s.opt.ref).concat(EXT.items.map((i) => i.ref)).join("；")}</div>`);
+
+// ── 13 year
+const yf = R.yearFacts;
+page(`<div class="kicker">${R.year}</div><div class="title">${R.year} 年<em>要注意的</em></div>
+<div class="grid3">
+  <div class="card"><h3>太岁：${yf.taiSui.dir}</h3><p>这一边今年不动土、不装修。</p></div>
+  <div class="card"><h3>岁破：${yf.suiPo.dir}</h3><p>对冲太岁，也不动土。</p></div>
+  <div class="card"><h3>三煞：${yf.sanSha.dir}</h3><p>不动土；座位不要背对这边。</p></div>
+  <div class="card"><h3 class="no">五黄：${yf.wuHuang.dir}</h3><p>放铜钱或会响的金属风铃。</p></div>
+  <div class="card"><h3>年星入中：${yf.annualCenter}</h3><p>中宫今年得旺星，可放真的植物。</p></div>
+  <div class="card"><h3>明年立春</h3><p>所有标「今年」的摆设，${R.year + 1} 年 2 月 4 日前后换掉。</p></div>
+</div>
+<div class="sec">今年的摆放清单</div>
+<ul class="check">${todoYear.map(({ p, m }) => `<li><b>${DIR[p.n]}：</b>${stripRef(m.zh).split("：")[0]}：放${m.objects}</li>`).join("")}</ul>
+<div class="sec">每月好日子布局（${ML.year} 年 ${ML.month} 月）</div>
+<div class="grid2">${ML.picks.map((k) => `<div class="card"><h3>${k.date} ${k.branch}时 · ${DIR[k.palace]}</h3><p>${k.purposeZh}</p><p><b>摆：</b>${k.items.map((i) => i.zh).join("；")}</p></div>`).join("")}</div>
+<div class="terms">流年 ${R.year}；太歲 ${yf.taiSui.branch}、歲破 ${yf.suiPo.branch}、三煞 劫${yf.sanSha.jie}災${yf.sanSha.zai}歲${yf.sanSha.sui}；每月布局日子為本站排序（老師的選日方法未公開）。</div>`);
+
+// ── 14 actions
+page(`<div class="kicker">ACTION LIST</div><div class="title">行动<em>清单</em></div>
+<p class="lead">做完一项就打勾。长期的摆设不用年年换；今年的，明年立春后换。</p>
+<div class="grid2"><div><div class="sec">长期（一次做好）</div><ul class="check">${todoLong.map(({ p, m }) => `<li><b>${DIR[p.n]}：</b>${m.action === "催" ? "催旺" : "化解"}，放${m.objects}</li>`).join("")}</ul></div>
+<div><div class="sec">今年（${R.year}）</div><ul class="check">${todoYear.map(({ p, m }) => `<li><b>${DIR[p.n]}：</b>${m.action === "催" ? "催旺" : "化解"}，放${m.objects}</li>`).join("")}</ul>
+<div class="sec">房子外面</div><ul class="check">${EXT.items.filter((i) => i.fixZh).map((i) => `<li>${i.fixZh}</li>`).join("")}<li>大门正对柱子：门口放屏风或植物挡一挡。</li></ul></div></div>
+<div class="well" style="margin-top:auto"><b>提醒</b>：风水是帮助，不是保证。健康、法律、钱财的大事，请找相关的专业人士。布局开始的日子最好择日（可用「择日」页）。</div>
+${note("正式版：大约 15–17 页（每多一层楼加一页）；在「我的房子」按「生成报告」，新分页打开，用浏览器打印成 PDF，跟八字报告一样（iPad 也可以）。")}`);
+
+document.getElementById("book").innerHTML = pages.join("");
+function setMode(m) { document.body.classList.toggle("member", m); document.getElementById("bMember").classList.toggle("on", m); document.getElementById("bAdmin").classList.toggle("on", !m); }
+</script>
+</body>
+</html>

@@ -24,6 +24,9 @@ COURSE_FOLDERS = {
     "财富与风水战略大会": "年度财富与风水战略大会",
     # Loose recordings sitting directly in the source root (crawled non-recursively).
     "未分类": "",
+    # A different teacher (于城道), outside 羅一鳴: an absolute path, which `source_root / folder`
+    # keeps as is. Owner 2027-01-02: 单宫奇门 (阴盘) only; kept local, not pushed to the chat index yet.
+    "阴盘奇门": r"C:\Users\Yama\Google Drive\My Drive\00. Courses\于城道 奇门遁甲-阴盘\单宫奇门",
 }
 # Left out on purpose (owner's own admin files, no lectures): "Mandarin VIP" (receipts,
 # membership notice) and "Signature" (VIP branding images).
@@ -60,6 +63,29 @@ STATUS_JSON_PATH = PROJECT_ROOT / "data" / "pipeline_status.json"
 STATUS_JS_PATH = PROJECT_ROOT / "data" / "pipeline_status.js"
 
 
+def course_progress(db_path: Path = DEFAULT_DB) -> dict:
+    """Per root_course: videos transcribed / total and PDFs extracted / total, by output-file
+    existence (data/transcripts, data/extracted). Shown by the live-status boxes in
+    Docs/content_overview_zh.html and Docs/documentation.html. Counts only, no course text."""
+    out: dict = {}
+    try:
+        conn = sqlite3.connect(db_path)
+        rows = conn.execute(
+            """SELECT root_course, rel_path, media_kind FROM source_files
+               WHERE media_kind IN ('video','pdf') AND COALESCE(relevance,'') != 'excluded'"""
+        ).fetchall()
+        conn.close()
+        for rc, rel, kind in rows:
+            d = out.setdefault(rc, {"video": [0, 0], "pdf": [0, 0]})
+            base = PROJECT_ROOT / "data" / ("transcripts" if kind == "video" else "extracted") / rc
+            d[kind][1] += 1
+            if (base / rel).with_suffix(".json").exists() or (base / (rel + ".json")).exists():
+                d[kind][0] += 1
+    except Exception:
+        return {}
+    return out
+
+
 def write_live_status(**fields):
     """Merge `fields` into the persisted status and rewrite both the JSON and JS mirrors.
     Call with whichever of current_program/current_step/current_file/last_completed changed —
@@ -71,6 +97,9 @@ def write_live_status(**fields):
             existing = json.loads(STATUS_JSON_PATH.read_text(encoding="utf-8"))
         existing.update(fields)
         existing["updated_at"] = datetime.now(timezone.utc).isoformat()
+        prog = course_progress()
+        if prog:
+            existing["progress"] = prog
 
         STATUS_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
         STATUS_JSON_PATH.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")

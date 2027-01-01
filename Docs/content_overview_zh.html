@@ -79,15 +79,17 @@
   <a class="sub" href="#c-yi">易經起卦</a>
   <a class="sub" href="#c-qm">奇門排盤</a>
   <a class="sub" href="#c-report">八字报告</a>
-  <a href="#blocked">6. 还没做 / 卡住的</a>
-  <a href="#rulings">7. 站长裁定索引</a>
-  <a href="#files">8. 文件在哪里</a>
+  <a href="#fsplan">6. 风水布局清单（35 项）</a>
+  <a href="#yinpan">7. 奇门阴盘（单宫奇门）</a>
+  <a href="#blocked">8. 还没做 / 卡住的</a>
+  <a href="#rulings">9. 站长裁定索引</a>
+  <a href="#files">10. 文件在哪里</a>
 </nav>
 <main>
 <h1>诸葛测 · 内容与功能总览</h1>
 <p class="muted">给站长看的总表：课程资料读了多少、门户做了哪些功能、每个功能怎么算。
 本页只写数量、文件夹名和计算规则，不含课程原文，所以可以放进 git。
-最后人工更新：2027-01-01。功能与规则以 <code>CLAUDE.md</code> 和 <code>Docs/documentation.html</code> 交接记录为准，有冲突时以那两份为准。</p>
+最后人工更新：2027-01-02。功能与规则以 <code>CLAUDE.md</code> 和 <code>Docs/documentation.html</code> 交接记录为准，有冲突时以那两份为准。</p>
 
 <h2 id="howto">0. 怎么看这份文件</h2>
 <ul>
@@ -104,6 +106,38 @@
 <div class="tools"><button onclick="toggleAll(true)">全部展开</button><button onclick="toggleAll(false)">全部收起</button></div>
 
 <h2 id="summary">1. 一页看懂</h2>
+<!-- Live progress (owner 2027-01-02: "track the progress like this"). Reads data/pipeline_status.js, written by
+     pipeline/common.py write_live_status() (now with per-course `progress` counts). Reload the page to refresh. -->
+<div id="live-status" style="background:rgba(245,192,122,.14);border:1px solid #f5c07a;border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.9em">
+  <div id="live-status-text">⏳ 载入即时状态中…</div>
+  <div class="tw" id="live-progress"></div>
+</div>
+<script src="../data/pipeline_status.js" onerror="document.getElementById('live-status-text').textContent='⚠️ 找不到 data/pipeline_status.js（要从项目文件夹本地打开本页）。';"></script>
+<script>
+(function () {
+  var el = document.getElementById('live-status-text');
+  if (typeof window.PIPELINE_STATUS === 'undefined') return;
+  var s = window.PIPELINE_STATUS, parts = [];
+  var stepLabel = { transcribe: '🎙️ 转录中', extract_pdf: '📄 提取中', parse_pptx: '📊 解析中' };
+  if (s.current_program) parts.push('📚 ' + s.current_program.root_course + ' / ' + s.current_program.program + ' (' + s.current_program.index + '/' + s.current_program.total + ')');
+  if (s.current_file) parts.push((stepLabel[s.current_step] || s.current_step) + '：' + s.current_file.root_course + ' / ' + s.current_file.rel_path);
+  else if (s.last_completed) parts.push('✅ 刚完成：' + s.last_completed.rel_path);
+  if (s.updated_at) {
+    var m = Math.round((Date.now() - new Date(s.updated_at).getTime()) / 60000);
+    parts.push('🕒 ' + (m < 1 ? '刚刚更新' : m + ' 分钟前更新' + (m > 240 ? '（可能已停止，要确认）' : '')));
+  }
+  el.textContent = parts.join('　·　');
+  var p = s.progress; if (!p) return;
+  var KNOWN_GAP = { '风水': { pdf: 1 } }; // the 0-byte duplicate PDF, never extractable
+  var rows = Object.keys(p).filter(function (k) { var v = p[k], g = KNOWN_GAP[k] || {}; return v.video[0] < v.video[1] - (g.video || 0) || v.pdf[0] < v.pdf[1] - (g.pdf || 0) || k === '阴盘奇门'; });
+  if (!rows.length) { document.getElementById('live-progress').innerHTML = '<p>所有课程都处理完了。</p>'; return; }
+  function cell(a) { if (!a[1]) return '<td>—</td>'; var pct = Math.round(a[0] * 100 / a[1]);
+    return '<td>' + a[0] + ' / ' + a[1] + ' <span style="display:inline-block;width:80px;height:8px;background:rgba(128,128,128,.3);border-radius:4px;vertical-align:middle"><span style="display:block;width:' + pct + '%;height:8px;background:#e8912d;border-radius:4px"></span></span> ' + pct + '%</td>'; }
+  document.getElementById('live-progress').innerHTML = '<table style="margin-top:8px"><tr><th>正在处理的课程</th><th>录影已转写</th><th>讲义 PDF 已提取</th></tr>' +
+    rows.map(function (k) { return '<tr><td>' + k + '</td>' + cell(p[k].video) + cell(p[k].pdf) + '</tr>'; }).join('') + '</table>' +
+    '<p class="muted" style="margin:4px 0 0">只列还没做完的课程（和阴盘奇门）。重新载入本页即可看到最新数字。</p>';
+})();
+</script>
 <!--GEN:summary-->
 <div class='cards'><div class='card'><div class='k'>录影已转写</div><div class='v'>226 / 287</div><div class='s'>Whisper 语音转文字</div></div><div class='card'><div class='k'>讲义 PDF 已提取</div><div class='v'>224 / 279</div><div class='s'>文字层 + OCR</div></div><div class='card'><div class='k'>PPT 已提取</div><div class='v'>18 / 27</div><div class='s'>投影片文字</div></div><div class='card'><div class='k'>截图/图片</div><div class='v'>0 / 4020</div><div class='s'>还没读取（OCR 待做）</div></div><div class='card'><div class='k'>文字片段（本地）</div><div class='v'>20,994</div><div class='s'>可检索的小段落</div></div><div class='card'><div class='k'>问答已上线</div><div class='v'>13,189</div><div class='s'>占 63%，Cloudflare 向量库</div></div></div><p class='muted'>数据生成于 2027-01-01 09:44（本地 manifest）；问答上线数据读取于 2027-01-01 09:39。重新生成：<code>python pipeline/make_content_overview.py --refresh-d1</code></p>
 <!--/GEN:summary-->
@@ -172,7 +206,8 @@
 <tr><td><a href="#c-hehun">合婚判斷法</a></td><td>两人年支：合、冲、害、同</td><td>終極班讲义 p.352</td><td><span class="badge green">已上线</span></td></tr>
 <tr><td><a href="#c-daily">每日通勝</a></td><td>每天对你是冲、三杀、旺财、人缘、贵人…，加通书宜忌和颜色</td><td>老师的年度月历（解码）</td><td><span class="badge green">已上线</span></td></tr>
 <tr><td rowspan="3">風水</td><td><a href="#c-dirs">個人吉方</a></td><td>命卦、八宅吉凶方、贵人/驿马/桃花/文昌、流年飞星</td><td>八宅古法、流年飞星元旦盘</td><td><span class="badge green">已上线</span></td></tr>
-<tr><td><a href="#c-fs">風水鑑定</a></td><td>正神零神、三元纳气（低可信度）、风水小贴士</td><td>人生赢家理气风水班</td><td><span class="badge amber">部分</span></td></tr>
+<tr><td>我的房子</td><td>户型图 + 宅盘飞星、化解催旺、流年、金龙、城门正零神、三元纳气、龙门八局、五鬼运财、财位、房间检查、居家外局、每月好日子布局、问 AI</td><td>理气风水班、顶级理气、九运创富、一眼断、五鬼运财讲义、小贴士合集</td><td><span class="badge green">已上线</span> 详见<a href="#fsplan">第 6 节</a></td></tr>
+<tr><td><a href="#c-fs">風水鑑定</a></td><td>正神零神、三元纳气（低可信度）、风水小贴士</td><td>人生赢家理气风水班</td><td><span class="badge amber">将删除</span> 内容已并入我的房子（还差 3 条室内小贴士）；权限开关已改名「我的房子」</td></tr>
 <tr><td><a href="#c-date">擇日</a></td><td>安床/搬家/开市/上招牌选日选时；其他用途「找良辰吉日」</td><td>基础择日学、蔡炳圳通书</td><td><span class="badge green">已上线</span></td></tr>
 <tr><td rowspan="2">占卜</td><td><a href="#c-yi">易經起卦</a></td><td>梅花易数：时间/报数/电话/指定起卦</td><td>梅花易数古法</td><td><span class="badge green">已上线</span></td></tr>
 <tr><td><a href="#c-qm">奇門排盤</a></td><td><b>完整时盘</b>（置闰法）＋驿马、主客判断、框架说明；老师命盘的命宫/年龄段未做</td><td>高级奇门策略 2023 pp.346-372</td><td><span class="badge green">已上线</span>（2027-01-01 待部署）</td></tr>
@@ -487,12 +522,83 @@
 </div></details>
 </div>
 
-<h2 id="blocked">6. 还没做 / 卡住的</h2>
+<h2 id="fsplan">6. 风水布局 / 方法清单（35 项）</h2>
+<p>2027-01-01 把老师所有风水讲义整理成 35 项；2027-01-02 对照代码重新核对。
+<span class="badge green">已做</span> 网站上有，<span class="badge amber">部分</span> 只做了一部分，<span class="badge red">未做</span> 还没开始。页码是讲义页码，规则细节见 <code>CLAUDE.md</code>。</p>
+<div class="tw"><table>
+<tr><th>#</th><th>布局 / 方法</th><th>状态</th><th>在网站哪里 / 还差什么</th></tr>
+<tr><th colspan="4">一、玄空飞星（人生赢家理气风水班）</th></tr>
+<tr><td>1</td><td>宅盘飞星（山星、向星、运盘）</td><td><span class="badge green">已做</span></td><td>我的房子（<code>xuankongChart.ts</code>；替卦、兼盘）</td></tr>
+<tr><td>2</td><td>化煞、催旺（pp.216-217）</td><td><span class="badge green">已做</span></td><td>我的房子「化解・催旺」层（<code>remedyOf</code>）；旺向星先讲见水，旺山星不放水</td></tr>
+<tr><td>3</td><td>特别双星组合：23 斗牛、69 火烧天门、14/16 文昌（pp.140-152）</td><td><span class="badge green">已做</span></td><td>我的房子每一宫（<code>PAIR_ADVICE</code>）</td></tr>
+<tr><td>4</td><td>流年飞星加到宅盘</td><td><span class="badge green">已做</span></td><td>我的房子「今年」层 + 今年摆放</td></tr>
+<tr><td>5</td><td>特别格局：夫妇合十、连珠三般卦、父母三般卦、反吟伏吟、当运星入囚（pp.154-161）</td><td><span class="badge amber">部分</span></td><td>已做：旺山旺向 / 上山下水 / 双星到向到坐、伏吟反吟（5 入中 + 龙银铜钱化解）、入囚、全盘合十。<b>差</b>：连珠三般卦、父母三般卦</td></tr>
+<tr><td>6</td><td>七星打劫</td><td><span class="badge red">未做</span></td><td></td></tr>
+<tr><td>7</td><td>城门诀：正格、偏格、二十四山城门（pp.175-185）</td><td><span class="badge green">已做</span></td><td>我的房子「城门・正零神」层（<code>chengMen.ts</code>），会看门窗</td></tr>
+<tr><td>8</td><td>正零神水法</td><td><span class="badge green">已做</span></td><td>同上（九运创富 pp.127-129）</td></tr>
+<tr><th colspan="4">二、顶级理气风水班</th></tr>
+<tr><td>9</td><td>三元纳气：八方纳气、房宅纳气法</td><td><span class="badge green">已做</span></td><td>我的房子「三元纳气」层 + 门窗 + 立极点（大 / 小太极、龙过堂 / 虎过堂）</td></tr>
+<tr><td>10</td><td>龙门八局</td><td><span class="badge green">已做</span></td><td>我的房子「龙门八局」层（<code>longMen.ts</code>，p.25 辅卦表）</td></tr>
+<tr><td>11</td><td>九星水法（辅星水法）</td><td><span class="badge amber">部分</span></td><td>只用在五鬼运财（辅星翻卦表）。<b>差</b>：按房间门 / 水口单独判吉凶（作业要睡房、书房、神台）</td></tr>
+<tr><td>12</td><td>五鬼运财</td><td><span class="badge green">已做</span></td><td>我的房子「五鬼运财」层（巨门水、来龙灯 / 灶）</td></tr>
+<tr><td>13</td><td>桃花水、桃花四路煞</td><td><span class="badge red">未做</span></td><td></td></tr>
+<tr><td>14</td><td>玄空大卦 + 大三元水法五类（一卦纯清、合十、合生成、顺子、逆子）</td><td><span class="badge red">未做</span></td><td>作业要求之一</td></tr>
+<tr><td>15</td><td>玄空大卦卦解、抽爻换象</td><td><span class="badge red">未做</span></td><td></td></tr>
+<tr><td>16</td><td>玄空六法</td><td><span class="badge red">未做</span></td><td>只用了其中的金龙诀（见 18）</td></tr>
+<tr><td>17</td><td>金锁玉关</td><td><span class="badge red">未做</span></td><td></td></tr>
+<tr><td>18</td><td>九运大金龙（p.224）</td><td><span class="badge green">已做</span></td><td>我的房子「九运金龙」层（<code>goldenDragon.ts</code>）</td></tr>
+<tr><td>19</td><td>三种择日：基础择日；三元择日；玄空飞星择日</td><td><span class="badge amber">部分</span></td><td>基础择日 = 擇日页（通勝吉日课 + 本命）。<b>差</b>：三元择日、玄空飞星择日</td></tr>
+<tr><th colspan="4">三、九运创富课程</th></tr>
+<tr><td>20</td><td>照神</td><td><span class="badge red">未做</span></td><td></td></tr>
+<tr><td>21</td><td>开门纳气（按易经卦，如水火既济、地天泰）</td><td><span class="badge red">未做</span></td><td></td></tr>
+<tr><th colspan="4">四、一眼断（峦头）</th></tr>
+<tr><td>22</td><td>阳宅四式：青龙、白虎、朱雀、玄武</td><td><span class="badge green">已做</span></td><td>我的房子 → 居家外局 ① 四兽（20 种组合）</td></tr>
+<tr><td>23</td><td>分房与克应：分房轴线、女儿分房</td><td><span class="badge red">未做</span></td><td>第二期内局</td></tr>
+<tr><td>24</td><td>神位分房、灶炉分房</td><td><span class="badge amber">部分</span></td><td>已做：神台、灶台当立极点（龙过堂 / 虎过堂、三元纳气）。<b>差</b>：分房轴线、锁龙 / 锁虎（要知道墙）</td></tr>
+<tr><td>25</td><td>水局、三合水法、商宅四大接水法则（p.308）</td><td><span class="badge red">未做</span></td><td>居家外局只有「房子前面的水」几项提醒，没有三合水法计算</td></tr>
+<tr><td>26</td><td>风水五煞、外局形煞</td><td><span class="badge green">已做</span></td><td>居家外局 ② 清单（7 组 86 项）</td></tr>
+<tr><th colspan="4">五、峦头附册和两本《风水小贴士合集》</th></tr>
+<tr><td>27</td><td>纳光、纳气四种情况</td><td><span class="badge amber">部分</span></td><td>纳气已做（三元纳气）；<b>差</b>：纳光</td></tr>
+<tr><td>28</td><td>个人桃花位（按生肖，p.40）</td><td><span class="badge red">未做</span></td><td></td></tr>
+<tr><td>29</td><td>居家内局：客厅、厨房、书房、睡房、大门宜忌</td><td><span class="badge amber">部分</span></td><td>我的房子「房间检查」（按飞星、金龙、财位）。<b>差</b>：小贴士里的清单式宜忌；风水鉴定页还有 3 条室内的（鞋高过顶、开门见厕、厕所压门）要搬过来；挨饿屋、屋宅中空、堂前开阳居家外局已有</td></tr>
+<tr><td>30</td><td>居家外局：房子外形和外部环境</td><td><span class="badge green">已做</span></td><td>居家外局 + 缺角 + 问 AI</td></tr>
+<tr><th colspan="4">六、八字配合风水</th></tr>
+<tr><td>31</td><td>本命财位、禄位、大财库</td><td><span class="badge green">已做</span></td><td>八字全解、八字报告、我的房子「财位・财库」层</td></tr>
+<tr><td>32</td><td>聚宝盆按五行选（金属 / 木质，21天八字课 day19 p.18）</td><td><span class="badge amber">部分</span></td><td>现在按大财库的五行选（金属 / 木质 / 盐晶灯）。<b>差</b>：按用神自动选（要先确认讲义规则）</td></tr>
+<tr><th colspan="4">七、年度财富与风水战略大会</th></tr>
+<tr><td>33</td><td>每年九宫催旺、化解：偏财位、正财位、桃花位、文昌位、破财位、五黄、病符</td><td><span class="badge amber">部分</span></td><td>流年飞星和每宫「今年」化解、催旺已有。<b>差</b>：按「某某位」逐个列出摆法</td></tr>
+<tr><td>34</td><td>好日子战略（每月好日子布局）</td><td><span class="badge green">已做</span></td><td>我的房子「每月好日子布局」：方位和摆件与老师 9/9 一致；老师怎么选日子解不出来，所以有「自己选日子」</td></tr>
+<tr><td>35</td><td>其他：能量通关布局、企业八卦风水、满金包、多重百万财富布局、奇门风水（用奇门盘看屋内）、净化磁场盘</td><td><span class="badge red">未做</span></td><td>奇门风水可能和阴盘的「阳宅预测 / 调理」（第 36-37 课）一起做</td></tr>
+</table></div>
+<p><b>小计：</b>已做 15 项，部分 8 项，未做 12 项（第 35 项算一项）。</p>
+<p><b>老师作业的 10 项要求</b>（顶级理气作业参考 p.3）：24 山和八卦平面图 ✅、飞星布局 ✅、楼上楼下各一张 ✅、小太极（床、书桌）✅、九运大金龙 ✅、睡房 / 书房 / 神台的三元纳气 ✅ 或九星水法 🟡、玄空大卦 ❌、五鬼运财 ✅、龙门八局配合飞星 ✅。</p>
+<p><b>接下来：</b>风水 PDF 报告（预览 <code>Docs/previews/fengshui_house_report_pdf_2027-01-02.html</code>，15 页，等站长确认）→ 把风水鉴定的 3 条室内小贴士搬过来，再删掉这一页 → 其余未做项按站长排序。</p>
+
+<h2 id="yinpan">7. 奇门阴盘（于城道 · 单宫奇门）</h2>
+<p>站长 2027-01-02 开始：「所有理论逻辑都跟着课程」。这是另一位老师的课，和罗一鸣的转盘奇门（奇門排盤页，<code>qimenChart.ts</code>）分开做，不混用规则。</p>
+<div class="tw"><table>
+<tr><th>资料</th><th>数量</th><th>状态</th></tr>
+<tr><td>录影：筑基篇 1-8、法门篇 9-15、预测篇 16-23、布局篇 24-39（财运、婚姻、学业、考试、疾病、官非、择日、阳宅、阴宅、企业风水）、阵法篇 40-42、答疑课 4 堂</td><td>47 个文件，约 35 GB</td><td><span class="badge amber">转录中</span> 进度看第 1 节的进度框</td></tr>
+<tr><td>【易玄班】1-42 完整复盘笔记 PDF</td><td>232 页</td><td><span class="badge green">已提取</span></td></tr>
+<tr><td>复习题（问题 + 答案图）</td><td>22 张</td><td><span class="badge red">未读取</span>（图片）</td></tr>
+<tr><td>上一层「奇门阴盘」文件夹：奇门遁甲秘法（上中下）、奇门 地利 / 人和 / 开运、阴盘表、note.pptx、Day 1-3 录影</td><td>—</td><td><span class="badge grey">没处理</span> 站长说以单宫奇门为主；如果要查排盘方法再问站长。另：罗一鸣「03. 奇门遁甲 / 奇门遁甲之法奇门-阴盘」的 3 个录影早已转写（145 片段），可以拿来对照</td></tr>
+</table></div>
+<div class="note">
+<b>目前发现：</b>
+① 课程用「易朴排盘 · 天阳奇门」app 排盘，笔记 p.146 写明「这部分软件自动排出，理解即可」，课程<b>没有教怎么排盘</b>：夏至后阴局 1-9，冬至后阳局 1-9。
+② 课程教的是看盘：八神、九星、八门，天盘干（动、为主）、地盘干（静、为辅）、引干（宫外圈）、寄宫；按<b>年命锁单宫</b>（一局最多测三件事：天干、地干、引干各一宫，p.52）；测成败的<b>能量比例</b>（p.113）；布局用天干 / 地干 / 引干<b>三层布局</b>（pp.141-143）。
+③ 要在网站上排出一样的盘，得从笔记、录像和复习图里的 app 盘例反推规则（和以前核对老师的盘一样），或者查上一层文件夹的讲义。
+</div>
+<p><b>计划：</b>录影转完后 → 整理课程的看盘规则（带页码 / 课次）→ 从盘例解出排盘规则并逐宫核对 → 做成网站功能（锁单宫测事、能量比例、三层布局）→ 可能再拿来核对每月好日子布局。
+课程内容暂时<b>只存本机</b>，不放进问答，等站长决定。</p>
+
+<h2 id="blocked">8. 还没做 / 卡住的</h2>
 <div class="tw"><table>
 <tr><th>项目</th><th>卡在哪里</th></tr>
 <tr><td>奇门命盘附加内容</td><td>命宫、年龄段、六亲标签、纳甲卦：先找课程规则</td></tr>
-<tr><td>玄空飞星排盘（宅向、山盘向盘）、城门诀、天龙八局</td><td>风水资料复查时发现查表缺失或乱码</td></tr>
-<tr><td>玄空择日</td><td>未开始</td></tr>
+<tr><td>风水布局未做项（七星打劫、玄空大卦、金锁玉关、桃花、照神等）</td><td>见<a href="#fsplan">第 6 节</a>（玄空飞星、城门诀、龙门八局已在 2027-01-01 做好）</td></tr>
+<tr><td>奇门阴盘排盘规则</td><td>课程用 app 排盘、没教排法，要从盘例反推，见<a href="#yinpan">第 7 节</a></td></tr>
+<tr><td>玄空择日、三元择日</td><td>未开始</td></tr>
 <tr><td>通勝其他吉日课（出国 pp.121-122、开光 p.126、购车 p.130）</td><td>还没誊录</td></tr>
 <tr><td>每日通勝：老师的颜色规则</td><td>未解码（现在用本站规则并标明）</td></tr>
 <tr><td>十神评分类财富框架（3 个）</td><td>课程没有权重公式</td></tr>
@@ -501,7 +607,7 @@
 </table></div>
 <p class="muted">很多「卡住」的原因是讲义 OCR 乱码或缺表。截图 OCR 做完后，值得回头重查这一节。</p>
 
-<h2 id="rulings">7. 站长裁定索引</h2>
+<h2 id="rulings">9. 站长裁定索引</h2>
 <p class="muted">课程没有写明、或刻意不按讲义的地方，按日期列出（完整原文在 <code>CLAUDE.md</code>）。</p>
 <details><summary>点开看全部裁定</summary>
 <div class="tw"><table>
@@ -521,7 +627,7 @@
 </table></div>
 </details>
 
-<h2 id="files">8. 文件在哪里</h2>
+<h2 id="files">10. 文件在哪里</h2>
 <div class="tw"><table>
 <tr><th>东西</th><th>位置</th><th>进 git？</th></tr>
 <tr><td>原始课程</td><td><code>…\00. Courses\羅一鳴</code>（只读）</td><td>否</td></tr>
