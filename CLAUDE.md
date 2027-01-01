@@ -307,6 +307,17 @@ every session.
   (max 4 floors, own plan + overlay, same 宅盤). The plan keeps its proportions; the overlay's `pts` = the 4 house corners (TL TR BR BL, %),
   the 九宫 is drawn bilinearly inside them and the 太極 / 24山 centre is where the diagonals cross (owner 2027-01-01). Storage control: a replaced plan overwrites the same R2 key, plans are shrunk in the browser
   (≤1800 px WebP), max 5 houses per member.
+- **我的房子 round 3 (owner 2027-01-01):** palace panel splits 「长期 · 房子本身」 (`lines`, remedies `scope: "long"`, `pairTips`) from
+  「今年 · 流年」 (`yearLines`, remedies `scope: "year"` = 年星 only, `yearTips`); the plan's remedy tags mark year ones 「今年·」. Plan split
+  switch (localStorage `zgc_plan_split`): 九宫格 (by the walls, borders only near the compass) or 八卦扇形 (45° wedges from the 太極 by the
+  real bearing, 3 mountains each, clipped to the house outline). 24山 ring/lines are indigo, the grid stays gold. 「问 AI」 =
+  `/api/tools/house-chat` (`houseFacts` in `routes/houses.ts`: recomputed 宅盤 + remedies + this month's 好日子布局; explains, never calculates).
+- **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,
+  portal `MonthlyLayoutCard.tsx` under 我的房子 (📍 marks the palace on the plan). A short 奇門 布局 (about 2 weeks, set up inside the
+  時辰, local time). Decoded rule (4/4 teacher samples: 2024-06-28 巳, 2025-01-19 午, 2025-01-22 辰, 2025-02-22 未): direction = the 時盤
+  palace with 吉門 (開/生/休) + 天盤奇 (丙 in all four), skipping 空亡/入墓/擊刑/門迫 and 五不遇時; objects = the 奇門符號 handout objects
+  of its 九星 / 八神 / 天盤干 (own words; 九天 = 飛機 講義 p.96; 勾陳 = hook, the teacher's choice). Day ranking is 本站综合 (his method is
+  not public): top 2 days ≥4 days apart; picks include his 2024-06-28, 2025-01-19 and 2025-07-08. How-to tips = Momentum Q&A in own words.
 - **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
   `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023
   pp.346-372); 定局 by 置閏法 (the teacher: 「我们用的系统叫置闰法」, 預測班 Day 1). 冬至/夏至 上元 符頭 = 9 days before to 5 days

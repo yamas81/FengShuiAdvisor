@@ -1118,10 +1118,12 @@ export interface HouseLevel { id: number; name: string; hasPlan: boolean; overla
 export interface HousePalace {
   n: number; name: string; dir: string; run: number; mountain: number; water: number; year: number;
   mountainStrength: string; waterStrength: string; tone: "good" | "bad" | "info"; lines: string[]; yearMarks: string[]; goodFor: string[]; terms: string;
+  /** owner 2027-01-01: lines = long-term (the house itself), yearLines = this 流年 only */
+  yearLines: string[]; yearTips: string[];
   /** 化解 / 催旺 per star (講義 pp.216-217: 生 for good stars, 泄 for bad, never 克) and special-pair advice (pp.140-152) */
   remedies: HouseRemedy[]; pairTips: string[];
 }
-export interface HouseRemedy { star: number; role: "向星" | "山星" | "年星"; action: "催" | "化"; element: string; objects: string; colours: string; avoid: string; zh: string }
+export interface HouseRemedy { star: number; role: "向星" | "山星" | "年星"; action: "催" | "化"; element: string; objects: string; colours: string; avoid: string; zh: string; scope: "long" | "year" }
 export interface HouseReading {
   faceDeg: number; face: string; sit: string; offset: number; ti: boolean; period: number; nowPeriod: number; year: number;
   patterns: string[]; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
@@ -1173,6 +1175,20 @@ export async function housePlanUrl(id: number, levelId?: number): Promise<string
   const res = await fetch(levelId ? `/api/houses/${id}/levels/${levelId}/plan` : `/api/houses/${id}/plan`, { headers: { Authorization: `Bearer ${getToken()}` } });
   if (!res.ok) return null;
   return URL.createObjectURL(await res.blob());
+}
+// 每月好日子布局 (owner 2027-01-01; worker lib/monthlyLayout.ts)
+export interface LayoutItem { key: string; zh: string; en: string; whyZh: string; whyEn: string }
+export interface LayoutPick {
+  date: string; weekday: number; hour: number; branch: string; dayGz: string; hourGz: string;
+  palace: number; name: string; dir: string; door: string; star: string; god: string; heaven: string; earth: string;
+  geju: string[]; score: number; stars: number; purposeZh: string; purposeEn: string; items: LayoutItem[]; terms: string;
+}
+export interface MonthlyLayout { year: number; month: number; picks: LayoutPick[]; more: LayoutPick[] }
+export async function houseChat(houseId: number, year: number, messages: { role: "user" | "assistant"; content: string }[]): Promise<{ text: string }> {
+  return authedFetch("/api/tools/house-chat", "POST", { house_id: houseId, year, messages }) as Promise<{ text: string }>;
+}
+export async function getMonthlyLayout(year: number, month: number): Promise<MonthlyLayout> {
+  return authedFetch("/api/tools/monthly-layout", "POST", { year, month }) as Promise<MonthlyLayout>;
 }
 export async function getHouseChart(q: { house_id?: number; face_deg?: number; move_in_year?: number; period?: number; ti?: boolean | null; year?: number; resident_ids?: number[] }): Promise<HouseReading> {
   return authedFetch("/api/tools/house-chart", "POST", q) as Promise<HouseReading>;

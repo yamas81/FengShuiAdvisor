@@ -4,8 +4,11 @@
 import type { Context } from "hono";
 import type { Bindings } from "../types";
 import type { AuthedUser } from "../lib/authMiddleware";
-import { houseReading } from "../lib/houseReading";
+import { houseReading, type HouseReading } from "../lib/houseReading";
+import { generateWithQwen } from "../lib/ragGenerate";
+import { langOf, L, ENGLISH_ANSWER } from "../lib/lang";
 import { currentLiuNianYear } from "../lib/liuNian";
+import { monthlyLayout, type MonthlyLayout } from "../lib/monthlyLayout";
 
 type C = Context<{ Bindings: Bindings }>;
 const userOf = (c: C) => c.get("user" as never) as AuthedUser;
@@ -165,15 +168,16 @@ export async function handleGetPlan(c: C) {
 }
 
 /** The 宅盤 reading. Either a saved house (house_id) or ad-hoc values (face_deg, move_in_year / period), for a 流年. */
-export async function handleHouseChart(c: C) {
-  const b = await c.req.json<{ house_id?: number; face_deg?: number; move_in_year?: number; period?: number; ti?: boolean | null; year?: number; resident_ids?: number[] }>();
-  let face = b.face_deg, moveIn = b.move_in_year, period = b.period, ti = b.ti ?? undefined, ids = b.resident_ids;
+type ChartBody = { house_id?: number; face_deg?: number; move_in_year?: number; period?: number; ti?: boolean | null; year?: number; resident_ids?: number[] };
+/** the 宅盤 reading for a saved house (or loose numbers); a string is an error message */
+async function readingFor(c: C, b: ChartBody): Promise<{ reading: HouseReading; name: string } | { error: string; status: 400 | 404 }> {
+  let face = b.face_deg, moveIn = b.move_in_year, period = b.period, ti = b.ti ?? undefined, ids = b.resident_ids, name = "";
   if (b.house_id) {
-    const row = await own(c, b.house_id); if (!row) return c.json({ error: "not found" }, 404);
-    face = row.face_deg; moveIn = row.move_in_year ?? undefined; period = row.period ?? undefined;
+    const row = await own(c, b.house_id); if (!row) return { error: "not found", status: 404 };
+    face = row.face_deg; moveIn = row.move_in_year ?? undefined; period = row.period ?? undefined; name = row.name;
     ti = row.ti_override === null ? undefined : !!row.ti_override; ids = ids ?? (row.resident_ids ? JSON.parse(row.resident_ids) : []);
   }
-  if (typeof face !== "number" || face < 0 || face >= 360) return c.json({ error: "face_deg must be 0-359.9" }, 400);
+  if (typeof face !== "number" || face < 0 || face >= 360) return { error: "face_deg must be 0-359.9", status: 400 };
   const year = b.year ?? currentLiuNianYear();
   let residents: { name: string; birthDatetime: string; isMale: boolean }[] = [];
   if (ids?.length) {
@@ -182,5 +186,68 @@ export async function handleHouseChart(c: C) {
       .bind(userOf(c).id, ...ids.slice(0, 10)).all<{ name: string; birth_datetime: string; is_male: number }>();
     residents = results.map((r) => ({ name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male }));
   }
-  return c.json(houseReading({ faceDeg: face, moveInYear: moveIn, period, ti, year, residents }));
+  return { reading: houseReading({ faceDeg: face, moveInYear: moveIn, period, ti, year, residents }), name };
+}
+
+export async function handleHouseChart(c: C) {
+  const r = await readingFor(c, await c.req.json<ChartBody>());
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  return c.json(r.reading);
+}
+
+// 问 AI about one house (owner 2027-01-01): the chart is recomputed here and the model gets only a fact sheet of computed
+// results (宅盤, palace readings, remedies, this year's marks, residents' good directions, the month's 好日子布局).
+// It explains, never calculates (same rule as 八字 白話詳解 / 奇門 chat). No handout text is sent.
+function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayout): string {
+  const out: string[] = [];
+  out.push(`房子：${name || "（未命名）"}；${r.period}運 ${r.sit}山${r.face}向（${r.faceDeg}°）；現在是${r.nowPeriod}運；查詢流年 ${year}。`);
+  if (r.patterns.length) out.push(`格局：${r.patterns.join("、")}。`);
+  out.push(`現在最旺：錢財在 ${r.bestMoney.join("、") || "無"}；人丁在 ${r.bestPeople.join("、") || "無"}。`);
+  for (const p of r.palaces) {
+    out.push(`【${p.name}宮 ${p.dir}】山星${p.mountain} 向星${p.water} 運星${p.run} 年星${p.year}；${p.tone === "good" ? "吉" : p.tone === "bad" ? "要化解" : "普通"}。長期：${p.lines.join(" ")}${p.yearLines.length ? " 今年：" + p.yearLines.join(" ") : ""}`
+      + (p.goodFor.length ? ` 對 ${p.goodFor.join("、")} 是吉方。` : "")
+      + (p.remedies.length ? ` 化解/催旺：${p.remedies.map((x) => (x.scope === "year" ? "（今年）" : "（長期）") + x.zh).join(" ")}` : "")
+      + (p.yearTips.length ? ` 今年星組提醒：${p.yearTips.map((t) => t.replace(/（p\.\d+）/, "")).join(" ")}` : "")
+      + (p.pairTips.length ? ` 星組提醒：${p.pairTips.map((t) => t.replace(/（p\.\d+）/, "")).join(" ")}` : ""));
+  }
+  for (const res of r.residents) out.push(`住戶 ${res.name}：命卦 ${res.gua}。`);
+  if (ml.picks.length) {
+    out.push(`本月（${ml.year}年${ml.month}月）好日子布局（奇門短期布局，放約兩星期；方位和物品已算好）：`);
+    for (const p of ml.picks) out.push(`- ${p.date} ${String(p.hour).padStart(2, "0")}:00-${String(p.hour + 1).padStart(2, "0")}:59，方位 ${p.dir}；${p.purposeZh}；物品任選兩樣：${p.items.map((i) => i.zh).join("／")}。`);
+  }
+  out.push("化解原則：只用相生、相泄，不用相克。");
+  return out.join("\n");
+}
+
+export async function handleHouseChat(c: C) {
+  const b = await c.req.json<ChartBody & { messages?: { role: string; content: string }[] }>().catch(() => ({}) as ChartBody & { messages?: { role: string; content: string }[] });
+  const lang = langOf(c);
+  const msgs = (b.messages ?? []).filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-12);
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return c.json({ error: "messages must end with a user question" }, 400);
+  const r = await readingFor(c, { house_id: b.house_id, year: b.year });
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  const now = new Date();
+  const facts = houseFacts(r.name, r.reading, b.year ?? currentLiuNianYear(), monthlyLayout(now.getFullYear(), now.getMonth() + 1));
+  const system = `你是家居風水助手。只根據下面「房子事實」回答使用者關於這間房子的問題，用親切的白話中文（簡體），先說結論，再說為什麼、具體怎麼擺。
+規則：不可改動或新增結論，不可自己重新排盤、推算飛星或引用其他流派的規則，不可提到講義、課程、老師或軟體名稱。事實裡沒有的就直說不知道，建議請專業人士到現場看。
+化解只能用事實裡寫的方法（相生、相泄），不要建議相克的東西。術語要先解釋成白話；吉凶的說法要溫和，提醒「僅供參考」。回答 150 到 400 字。` + (lang === "en" ? ENGLISH_ANSWER : "");
+  const convo = msgs.map((m) => `${m.role === "user" ? "使用者" : "助手"}：${m.content.slice(0, 1500)}`).join("\n");
+  const user = `房子事實（系統計算）：\n${facts}\n\n對話：\n${convo}\n\n請回答最後一個問題。`;
+  try {
+    const text = (await generateWithQwen(c, system, user, 4000)).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if (!text) return c.json({ error: L(lang, "AI 暫時沒有回應，請稍後再試", "The AI didn't respond. Please try again in a moment.") }, 502);
+    return c.json({ text });
+  } catch (err) {
+    console.error("house-chat AI failed", err);
+    return c.json({ error: L(lang, "AI 暫時無法使用，請稍後再試", "The AI isn't available right now. Please try again later.") }, 502);
+  }
+}
+
+// 每月好日子布局 (owner 2027-01-01): the month's best 奇門 布局 dates (lib/monthlyLayout.ts). year/month default to today.
+export async function handleMonthlyLayout(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<{ year?: number; month?: number }>().catch(() => ({}) as { year?: number; month?: number });
+  const now = new Date();
+  const year = body.year ?? now.getFullYear(), month = body.month ?? now.getMonth() + 1;
+  if (!Number.isInteger(year) || year < 1925 || year > 2099 || !Number.isInteger(month) || month < 1 || month > 12) return c.json({ error: "year 1925-2099, month 1-12" }, 400);
+  return c.json(monthlyLayout(year, month));
 }

@@ -158,13 +158,17 @@ export function houseReading(h: HouseInput) {
     const score = (s: Strength) => (s === "旺" ? 2 : s === "生" ? 1 : s === "退" ? 0 : s === "衰" ? -0.5 : -2);
     const total = score(ms) + score(ws);
     const tone: "good" | "bad" | "info" = total >= 1.5 ? "good" : total <= -1.5 || p.mountain === 5 || p.water === 5 ? "bad" : "info";
+    // owner 2027-01-01 「更清楚说明永久和今年的说法」: long-term (the house's own 山星/向星, fixed until the period changes or a
+    // major renovation) and this year (流年 star and marks, 立春 to 立春) are kept apart.
     const lines: string[] = [];
+    const yearLines: string[] = [];
     lines.push(`钱财（向星 ${p.water}）${STRENGTH_ZH[ws]}；人丁健康（山星 ${p.mountain}）${STRENGTH_ZH[ms]}。`);
     const pair = PAIR[pairKey(p.mountain, p.water)];
     if (pair) lines.push(pair);
     const y = yearMarks[p.n] ?? [];
-    if (y.length) lines.push(`今年${y.join("、")}在这里：这一年不要在这一区动土、装修或大搬动。`);
-    if (yearStar[p.n] === 5 && !y.includes("五黃")) lines.push("今年五黄飞到这里：留意健康，避免动工。");
+    if (yearStar[p.n] && yearStar[p.n] !== 5) yearLines.push(`今年飞来的年星是 ${yearStar[p.n]}（${STRENGTH_ZH[strengthOf(yearStar[p.n], now)]}）。`);
+    if (y.length) yearLines.push(`今年${y.join("、")}在这里：这一年不要在这一区动土、装修或大搬动。`);
+    if (yearStar[p.n] === 5 && !y.includes("五黃")) yearLines.push("今年五黄飞到这里：留意健康，避免动工。");
     const res = residents.filter((r) => r.good.includes(p.n)).map((r) => r.name);
     const ys = yearStar[p.n] ? strengthOf(yearStar[p.n], now) : null;
     const raw = [remedyOf(p.water, "向星", ws), remedyOf(p.mountain, "山星", ms), yearStar[p.n] && ys ? remedyOf(yearStar[p.n], "年星", ys) : null]
@@ -179,11 +183,15 @@ export function houseReading(h: HouseInput) {
     }
     const avoidHere = new Set(remedies.filter((r) => r.action === "化").map((r) => r.avoid));
     for (let i = remedies.length - 1; i >= 0; i--) if (remedies[i].action === "催" && avoidHere.has(remedies[i].element)) remedies.splice(i, 1);
-    const pairTips = [pairKey(p.mountain, p.water), yearStar[p.n] ? pairKey(p.water, yearStar[p.n]) : "", yearStar[p.n] ? pairKey(p.mountain, yearStar[p.n]) : ""]
-      .filter((k, i, a) => k && a.indexOf(k) === i && PAIR_ADVICE[k]).map((k) => PAIR_ADVICE[k]);
+    const longKey = pairKey(p.mountain, p.water);
+    const pairTips = PAIR_ADVICE[longKey] ? [PAIR_ADVICE[longKey]] : [];
+    const yearTips = [yearStar[p.n] ? pairKey(p.water, yearStar[p.n]) : "", yearStar[p.n] ? pairKey(p.mountain, yearStar[p.n]) : ""]
+      .filter((k, i, a) => k && k !== longKey && a.indexOf(k) === i && PAIR_ADVICE[k]).map((k) => PAIR_ADVICE[k]);
     return {
       n: p.n, name: PALACE_NAME[p.n], dir: PALACE_DIR[p.n], run: p.run, mountain: p.mountain, water: p.water, year: yearStar[p.n],
-      mountainStrength: ms, waterStrength: ws, tone, lines, yearMarks: y, goodFor: res, remedies, pairTips,
+      mountainStrength: ms, waterStrength: ws, tone, lines, yearLines, yearMarks: y, goodFor: res,
+      // a remedy for the 年星 only is for this year; one that also covers a 山星/向星 (merged) stays long-term
+      remedies: remedies.map((r) => ({ ...r, scope: (r.role === "年星" ? "year" : "long") as "year" | "long" })), pairTips, yearTips,
       terms: `山星${p.mountain}（${ms}）向星${p.water}（${ws}）運星${p.run}；流年${yearStar[p.n]}；講義 pp.219-238`,
     };
   });
