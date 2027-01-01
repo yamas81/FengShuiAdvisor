@@ -300,6 +300,12 @@ every session.
   `houseReading.ts` = per palace 白話 (strength p.219, star pairs in own words after pp.221-238, 流年 marks, residents' 八宅). Portal tab 「我的房子」
   (`MyHouse.tsx`): the 九宫 follows the floor plan with the 向 palace on the door side. Floor plans sit in the private R2 bucket `fengshui-floorplans`
   (binding `FLOORPLANS`, key plans/<user>/<house>) and are served only through the worker. D1 table `houses`.
+  化解/催旺 per palace (`remedyOf` in `houseReading.ts`, 講義 pp.216-217): only 相生/相泄, never 相克 — a 旺/生 star is fed by the element
+  that produces it, a 五黃 or failing 2/3/5/7 is drained by the element it produces; "avoid" = the element that works against that; a 催 that
+  would feed a star being calmed in the same palace is dropped. Special-pair advice pp.140-152 (`PAIR_ADVICE`). Matches the owner's 2026 sheet.
+  Floors (owner 2027-01-01; homework 「楼上一张，楼下一张」): the house row is the first floor (`level_name`), extra floors in D1 `house_levels`
+  (max 4 floors, own plan + overlay, same 宅盤). Storage control: a replaced plan overwrites the same R2 key, plans are shrunk in the browser
+  (≤1800 px WebP), max 5 houses per member.
 - **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
   `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023
   pp.346-372); 定局 by 置閏法 (the teacher: 「我们用的系统叫置闰法」, 預測班 Day 1). 冬至/夏至 上元 符頭 = 9 days before to 5 days

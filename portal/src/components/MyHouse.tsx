@@ -4,8 +4,8 @@
 // The nine-palace grid follows the house (九宮格 on the house outline): the facing palace sits on the door side.
 import { useEffect, useRef, useState } from "react";
 import {
-  createHouse, deleteHouse, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, uploadHousePlan,
-  type FamilyMember, type House, type HouseOverlay, type HouseReading,
+  createHouse, createHouseLevel, deleteHouse, deleteHouseLevel, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, updateHouseLevel, uploadHousePlan,
+  type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOverlay, type HouseReading,
 } from "../lib/api";
 import { simplify } from "../lib/simplify";
 import { tr } from "../lib/i18n";
@@ -42,7 +42,7 @@ const PATTERN_PLAIN: Record<string, [string, string]> = {
 const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
 const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#2e6b4f]";
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean };
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean };
 
 function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, layers, selected, onSelect }: {
   reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
@@ -83,17 +83,17 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, lay
       {MT.map((_, i) => {
         const deg = i * 15 + 7.5, [x0, y0] = ray(deg, 7), [x, y] = ray(deg, 150), gua = (i + 2) % 3 === 0;
         return <line key={i} x1={x0} y1={y0} x2={x} y2={y} vectorEffect="non-scaling-stroke"
-          className={gua ? "stroke-[#8a6d1f] dark:stroke-[#e0c070]" : "stroke-black/35 dark:stroke-white/35"} strokeWidth={gua ? 1.4 : 1} strokeDasharray={gua ? "6 4" : "3 4"} />;
+          className={gua ? "stroke-[#6b4f0c] dark:stroke-[#e0c070]" : "stroke-black/60 dark:stroke-white/60"} strokeWidth={gua ? 1.6 : 1.1} strokeDasharray={gua ? "6 4" : "3 4"} />;
       })}
       {[0, 180].map((d) => { const [x0, y0] = ray(reading.faceDeg + d, 7), [x1, y1] = ray(reading.faceDeg + d, 150);
-        return <line key={d} x1={x0} y1={y0} x2={x1} y2={y1} vectorEffect="non-scaling-stroke" className="stroke-[#c9a24a]" strokeWidth={2} />; })}
+        return <line key={d} x1={x0} y1={y0} x2={x1} y2={y1} vectorEffect="non-scaling-stroke" className="stroke-[#a9781a] dark:stroke-[#c9a24a]" strokeWidth={2.2} />; })}
     </svg>
   );
   const ring = layers.ring && MT.map((m, i) => {
     const [lx, ly] = ray(i * 15, 47);
     const isF = m === reading.face, isS = m === reading.sit;
     return (
-      <span key={m} className={"absolute -translate-x-1/2 -translate-y-1/2 text-[11px] " + (isF ? "font-bold text-[#c9a24a]" : isS ? "font-bold text-[#2e6b4f] dark:text-[#81c784]" : "opacity-50")}
+      <span key={m} className={"absolute -translate-x-1/2 -translate-y-1/2 text-[11px] [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.8)] " + (isF ? "font-bold text-[#8a6d1f] dark:text-[#f0c75e]" : isS ? "font-bold text-[#2e6b4f] dark:text-[#a5d6a7]" : "font-semibold text-ink/80 dark:text-paper/90")}
         style={{ left: `${lx}%`, top: `${ly}%` }}>{m}</span>
     );
   });
@@ -115,22 +115,33 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, lay
             const tint = p.tone === "good" ? "bg-[#2e7d32]/12" : p.tone === "bad" ? "bg-[#c62828]/12" : "bg-white/5";
             return (
               <button key={n} type="button" onClick={() => !adjusting && onSelect(p.n)} style={{ gridColumn: cx + 1, gridRow: cy + 1 }}
-                className={"relative border border-dashed border-[#c9a24a]/90 " + tint + (selected === p.n ? " outline outline-[3px] outline-[#c9a24a] z-10" : "")}>
-                <span className="absolute left-1 top-0.5 text-[10px] sm:text-[11px] font-medium bg-white/70 dark:bg-black/50 rounded px-1">{p.name}{p.dir === "中" ? "" : " " + p.dir}</span>
+                className={"relative border-[1.5px] border-dashed border-[#7a5c12] dark:border-[#e0c070] " + tint + (selected === p.n ? " outline outline-[3px] outline-[#c9a24a] z-10" : "")}>
+                <span className="absolute left-1 top-0.5 text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1">{p.name}{p.dir === "中" ? "" : " " + p.dir}</span>
                 {layers.sha && p.yearMarks.length > 0 && (
                   <span className="absolute right-0.5 top-0.5 flex flex-col items-end gap-0.5">{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white">{m}</span>)}</span>
                 )}
-                {layers.stars && (
+                {(layers.stars || (layers.fix && p.remedies.length > 0)) && (
                   <span className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    {layers.stars && (<>
                     <span className="flex gap-1.5 sm:gap-3 text-xl sm:text-3xl font-extrabold leading-none [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.7)]">
                       <span className={STRONG(p.mountainStrength) || EL_CLS[STAR_EL[p.mountain]]}>{p.mountain}</span>
                       <span className={STRONG(p.waterStrength) || EL_CLS[STAR_EL[p.water]]}>{p.water}</span>
                     </span>
-                    <span className="text-[10px] sm:text-xs opacity-70 mt-0.5 bg-white/60 dark:bg-black/40 rounded px-1">{p.run}</span>
+                    <span className="text-[10px] sm:text-xs text-ink/80 mt-0.5 bg-white/90 dark:text-paper dark:bg-black/75 rounded px-1">{p.run}</span>
+                    </>)}
+                    {layers.fix && p.remedies.length > 0 && (
+                      <span className="flex flex-wrap justify-center gap-0.5 mt-0.5 max-w-full px-0.5">
+                        {p.remedies.map((r, i) => (
+                          <span key={i} className={"text-[9px] sm:text-[10px] leading-tight px-1 rounded font-semibold whitespace-nowrap text-white " + (r.action === "催" ? "bg-[#2e7d32]" : "bg-[#b3261e]")}>
+                            {tr(`${r.action}${r.star} 用${r.element}`, `${r.action === "催" ? "boost" : "calm"} ${r.star}: ${r.element}`)}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                   </span>
                 )}
                 {layers.year && <span className="absolute right-1 bottom-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#6b2d5c] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center">{p.year}</span>}
-                {layers.people && p.goodFor.length > 0 && <span className="absolute left-1 bottom-1 text-[9px] sm:text-[10px] text-[#00897b] dark:text-[#4db6ac] font-medium bg-white/70 dark:bg-black/50 rounded px-1">★ {p.goodFor.join("、")}</span>}
+                {layers.people && p.goodFor.length > 0 && <span className="absolute left-1 bottom-1 text-[9px] sm:text-[10px] text-[#00695c] dark:text-[#80cbc4] font-semibold bg-white/95 dark:bg-black/80 rounded px-1">★ {p.goodFor.join("、")}</span>}
               </button>
             );
           })}
@@ -154,31 +165,39 @@ export default function MyHouse() {
   useEffect(() => { localStorage.setItem("zgc_plan_fade", String(fade)); }, [fade]);
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
-  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false });
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false });
   const [selected, setSelected] = useState<number | null>(null);
   const [year, setYear] = useState(currentLiuNianYear());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const house = houses.find((h) => h.id === id) ?? null;
+  // floors (owner 2027-01-01: 「多层楼的房子 … add new level」): 0 = the house row (first floor), otherwise a house_levels id
+  const [levelId, setLevelId] = useState(0);
+  const level = house && levelId ? house.levels?.find((l) => l.id === levelId) ?? null : null;
+  const cur = level ?? (house ? { hasPlan: house.hasPlan, overlay: house.overlay } : null);
+  /** updateHouse answers without the floors: keep them */
+  const putHouse = (h: House) => setHouses((hs) => hs.map((x) => (x.id === h.id ? { ...h, levels: x.levels } : x)));
+  const putLevel = (hid: number, l: HouseLevelT) => setHouses((hs) => hs.map((x) => (x.id === hid ? { ...x, levels: x.levels.map((y) => (y.id === l.id ? l : y)) } : x)));
 
   useEffect(() => {
     listMembers().then(setMembers).catch(() => setMembers([]));
     listHouses().then((hs) => { setHouses(hs); if (hs.length) setId(hs[0].id); else setEditing(true); }).catch((e) => setError(e.message));
   }, []);
 
+  useEffect(() => { setLevelId(0); }, [house?.id]);
   useEffect(() => {
-    if (!house) { setReading(null); setPlanUrl(null); return; }
-    setOverlay(house.overlay ?? DEFAULT_OVERLAY);
+    if (!house || !cur) { setReading(null); setPlanUrl(null); return; }
+    setOverlay(cur.overlay ?? DEFAULT_OVERLAY);
     // swap the object URL only when the new one is ready (revoking in the cleanup broke the image on a re-run)
     let live = true;
-    if (house.hasPlan) housePlanUrl(house.id).then((u) => {
+    if (cur.hasPlan) housePlanUrl(house.id, levelId || undefined).then((u) => {
       if (!live) { if (u) URL.revokeObjectURL(u); return; }
       setPlanUrl((old) => { if (old) URL.revokeObjectURL(old); return u; });
     });
     else setPlanUrl((old) => { if (old) URL.revokeObjectURL(old); return null; });
     return () => { live = false; };
-  }, [house?.id, house?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [house?.id, house?.updatedAt, levelId, cur?.hasPlan]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (house) getHouseChart({ house_id: house.id, year }).then(setReading).catch((e) => setError(e.message));
   }, [house?.id, house?.updatedAt, year]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,7 +214,8 @@ export default function MyHouse() {
     setBusy(true); setError(null);
     try {
       const body = { name: form.name.trim(), face_deg: deg, move_in_year: yr, resident_ids: form.residentIds };
-      const h = house && editing ? await updateHouse(house.id, body) : await createHouse(body);
+      const h0 = house && editing ? await updateHouse(house.id, body) : await createHouse(body);
+      const h = { ...h0, levels: house && editing ? house.levels : [] };
       setHouses((hs) => [...hs.filter((x) => x.id !== h.id), h].sort((a, b) => a.id - b.id));
       setId(h.id); setEditing(false);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
@@ -204,17 +224,40 @@ export default function MyHouse() {
     if (!house) return;
     setBusy(true); setError(null);
     try {
-      await uploadHousePlan(house.id, f);
-      const h = await updateHouse(house.id, { overlay: overlay });
-      setHouses((hs) => hs.map((x) => (x.id === h.id ? { ...h, hasPlan: true } : x)));
+      await uploadHousePlan(house.id, f, levelId || undefined);
+      if (levelId) putLevel(house.id, { ...(await updateHouseLevel(house.id, levelId, { overlay })), hasPlan: true });
+      else putHouse({ ...(await updateHouse(house.id, { overlay })), hasPlan: true });
       setAdjusting(true);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   }
   async function saveOverlay() {
     if (!house) return;
-    const h = await updateHouse(house.id, { overlay });
-    setHouses((hs) => hs.map((x) => (x.id === h.id ? h : x)));
+    if (levelId) putLevel(house.id, await updateHouseLevel(house.id, levelId, { overlay }));
+    else putHouse(await updateHouse(house.id, { overlay }));
     setAdjusting(false);
+  }
+  async function addLevel() {
+    if (!house) return;
+    setBusy(true); setError(null);
+    try {
+      const l = await createHouseLevel(house.id);
+      setHouses((hs) => hs.map((x) => (x.id === house.id ? { ...x, levels: [...(x.levels ?? []), l] } : x)));
+      setLevelId(l.id);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  }
+  async function renameLevel() {
+    if (!house) return;
+    const now = level ? level.name : house.levelName ?? "1楼";
+    const name = window.prompt(tr("这一层叫什么？（例如 1楼、2楼、阁楼）", "Name this floor (e.g. Ground, Level 2)"), now)?.trim();
+    if (!name || name === now) return;
+    if (level) putLevel(house.id, await updateHouseLevel(house.id, level.id, { name }));
+    else putHouse(await updateHouse(house.id, { level_name: name }));
+  }
+  async function removeLevel() {
+    if (!house || !level || !window.confirm(tr(`删除「${level.name}」和它的户型图？`, `Delete "${level.name}" and its floor plan?`))) return;
+    await deleteHouseLevel(house.id, level.id);
+    setHouses((hs) => hs.map((x) => (x.id === house.id ? { ...x, levels: x.levels.filter((y) => y.id !== level.id) } : x)));
+    setLevelId(0);
   }
   async function remove() {
     if (!house || !window.confirm(tr(`删除「${house.name}」和它的户型图？`, `Delete "${house.name}" and its floor plan?`))) return;
@@ -253,9 +296,23 @@ export default function MyHouse() {
                 <span className="text-xs opacity-70">{tr("流年", "Year")}</span>
                 <YearPicker value={year} onPick={(y) => setYear(Number(y))} />
               </div>
+              {house && (
+                <div className="flex flex-wrap items-center gap-1.5 mb-2 text-xs">
+                  {[{ id: 0, name: house.levelName ?? "1楼" }, ...(house.levels ?? [])].map((l) => (
+                    <button key={l.id} type="button" onClick={() => { setLevelId(l.id); setAdjusting(false); }}
+                      className={"px-3 py-1 rounded-full border " + (l.id === levelId ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{l.name}</button>
+                  ))}
+                  {(house.levels?.length ?? 0) + 1 < 4 && (
+                    <button type="button" onClick={addLevel} disabled={busy} className="px-3 py-1 rounded-full border border-dashed border-[#2e6b4f]/60 text-[#2e6b4f] dark:text-[#a5d6a7]">{tr("＋ 加一层", "+ Add floor")}</button>
+                  )}
+                  <button type="button" onClick={renameLevel} className="opacity-60 hover:opacity-100 underline decoration-dotted">{tr("改名", "Rename")}</button>
+                  {level && <button type="button" onClick={removeLevel} className="text-seal opacity-70 hover:opacity-100 underline decoration-dotted">{tr("删除这层", "Delete floor")}</button>}
+                  <span className="basis-full text-[11px] opacity-50">{tr("每一层用同一个宅盘（同一个坐向），各放自己的户型图。", "Every floor uses the same chart (same facing), each with its own floor plan.")}</span>
+                </div>
+              )}
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} layers={layers} selected={selected} onSelect={setSelected} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
@@ -263,7 +320,7 @@ export default function MyHouse() {
               {house && (
                 <div className="flex flex-wrap gap-2 items-center mt-3 text-xs">
                   <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-                  <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15">{house.hasPlan ? tr("换户型图", "Replace plan") : tr("📐 上传户型图", "📐 Upload floor plan")}</button>
+                  <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15">{cur?.hasPlan ? tr("换户型图", "Replace plan") : tr("📐 上传户型图", "📐 Upload floor plan")}</button>
                   {planUrl && (
                     <label className="flex items-center gap-1.5 opacity-80">{tr("户型图深浅", "Plan strength")}
                       <input type="range" min={0.15} max={1} step={0.05} value={fade} onChange={(e) => setFade(Number(e.target.value))} className="w-24 accent-[#2e6b4f]" aria-label={tr("户型图深浅", "Plan strength")} />
@@ -357,7 +414,14 @@ export default function MyHouse() {
                     {p.yearMarks.map((m) => <span key={m} className="ml-1 text-[10px] px-1.5 rounded-full bg-seal text-white">{m}</span>)}
                     {p.lines.map((l, i) => <span key={i} className="block">{l}</span>)}
                     {p.goodFor.length > 0 && <span className="block text-[#00897b] dark:text-[#4db6ac] text-xs">{tr(`对 ${p.goodFor.join("、")} 是吉方（适合睡房、书桌）`, `A good direction for ${p.goodFor.join(", ")} (bedroom, desk)`)}</span>}
-                    <span className="block text-[10px] opacity-40">{tr("術語：", "Terms: ")}{p.terms}</span>
+                    {(p.remedies.length > 0 || p.pairTips.length > 0) && (
+                      <span className="block mt-1.5 rounded-lg bg-[#2e6b4f]/8 dark:bg-white/5 px-2 py-1.5 text-[13px]">
+                        <span className="block text-xs font-semibold text-[#2e6b4f] dark:text-[#a5d6a7] mb-0.5">{tr("化解・催旺", "Remedies")}</span>
+                        {p.remedies.map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
+                        {p.pairTips.map((t, i) => <span key={"t" + i} className="block">{t.replace(/（p\.\d+）/, "")}</span>)}
+                      </span>
+                    )}
+                    <span className="block text-[10px] opacity-40">{tr("術語：", "Terms: ")}{p.terms}{p.remedies.length ? tr("；化解只用相生、相泄，不用相克（讲义 pp.216-217）", "") : ""}</span>
                   </span>
                 </button>
               ))}

@@ -70,6 +70,51 @@ export function strengthOf(star: number, period: number): Strength {
 }
 const STRENGTH_ZH: Record<Strength, string> = { 旺: "正当旺", 生: "快要旺起来", 退: "已经退气", 衰: "力量弱", 五黃: "是五黄（病气、灾气）" };
 
+// ── 化解 / 催旺 (owner 2027-01-01, 理氣風水班 講義 pp.216-217, 145-152) ─────────────────────────────────────────────
+// Only 相生 and 相泄, never 相克 (p.217): a good star is fed by the element that produces it (催); a bad one is drained by the
+// element it produces (化). "Avoid" = the element that would work against the aim (good star: its 克; bad star: its producer),
+// as in the owner's own 2026 layout sheet. Objects per element after p.216 (in our own words); colours = the usual 五行 colours.
+const STAR_WX: Record<number, string> = { 1: "水", 2: "土", 3: "木", 4: "木", 5: "土", 6: "金", 7: "金", 8: "土", 9: "火" };
+const MAKES: Record<string, string> = { 水: "木", 木: "火", 火: "土", 土: "金", 金: "水" };
+const MADE_BY: Record<string, string> = { 木: "水", 火: "木", 土: "火", 金: "土", 水: "金" };
+const KE_BY: Record<string, string> = { 水: "土", 火: "水", 金: "火", 木: "金", 土: "木" };
+const WX_OBJ: Record<string, string> = {
+  水: "鱼缸、流水摆设或一盆清水（活水只用来催好星）", 木: "真的植物（木家具不算）", 火: "红色灯罩、红地毯、常开的灯",
+  土: "陶瓷、陶土摆设", 金: "铜钱（六个）、五帝钱、铁风铃、铜片",
+};
+const WX_COLOUR: Record<string, string> = { 水: "蓝、黑、灰", 木: "绿", 火: "红、紫、橙", 土: "黄、咖啡", 金: "白、金、银" };
+export interface Remedy { star: number; role: "向星" | "山星" | "年星"; action: "催" | "化"; element: string; objects: string; colours: string; avoid: string; zh: string }
+function remedyOf(star: number, role: Remedy["role"], s: Strength): Remedy | null {
+  const wx = STAR_WX[star];
+  if (s === "旺" || s === "生") {
+    const el = MADE_BY[wx];
+    return { star, role, action: "催", element: el, objects: WX_OBJ[el], colours: WX_COLOUR[el], avoid: KE_BY[wx],
+      zh: `${role}${star}（属${wx}，${s === "旺" ? "当旺" : "快旺"}）要催：用${el}生${wx}，放${WX_OBJ[el]}，或用${WX_COLOUR[el]}色；不要放${KE_BY[wx]}的东西。` };
+  }
+  if (s === "五黃" || (s === "衰" && [2, 3, 5, 7].includes(star))) {
+    const el = MAKES[wx];
+    const extra = star === 5 ? "金属要会摇动碰响（风铃、五帝钱）；睡房在这里可在床褥下放铜片或五帝钱。" : "";
+    return { star, role, action: "化", element: el, objects: WX_OBJ[el], colours: WX_COLOUR[el], avoid: MADE_BY[wx],
+      zh: `${role}${star}（属${wx}，${star === 5 ? "五黄" : "凶星失运"}）要化：用${el}泄${wx}，放${WX_OBJ[el]}，或用${WX_COLOUR[el]}色；${extra}不要放${MADE_BY[wx]}的东西。` };
+  }
+  return null;
+}
+/** Special pairs (講義 pp.140-152): what to do or avoid, own words. */
+const PAIR_ADVICE: Record<string, string> = {
+  "23": "斗牛煞：用红色（火）通关，例如红灯罩、红桌布、红床单；最好少用这一区（p.145）。",
+  "25": "二黑五黄：最凶的组合，用会碰响的金属化土，少待在这里；大门、灶、睡房最忌（p.146）。",
+  "69": "火烧天门：这里不要放灶或开大门，留意尖角形煞；家中男主人和孩子要多沟通（p.150）。",
+  "24": "风行地上：少把房间、灶或大门放在这里，家中女性容易争吵（p.152）。",
+  "37": "穿心煞：容易有官非、盗劫、口舌，少用这一区，门户要小心（p.140）。",
+  "67": "交剑煞：防口舌和盗贼，门户要小心（p.141）。",
+  "14": "四一同宫：适合做孩子的书房或睡房，帮助读书（p.144）。",
+  "16": "一六文昌：利读书、升职，适合书房（p.141）。",
+  "49": "木火通明：睡房、大门或常用的地方放在这里，好运来得快（p.143）。",
+  "68": "武科发迹：利事业和名声（p.142）。",
+  "79": "先后天火：失运时留意火灾，厨房灶头小心；睡房在这里留意桃花困扰（p.142）。",
+  "34": "碧绿风魔：容易焦虑、头痛，气场不稳（p.143）。",
+};
+
 export interface HouseInput {
   faceDeg: number;
   /** 入伙 / renovation year; decides the chart's period */
@@ -119,9 +164,24 @@ export function houseReading(h: HouseInput) {
     if (y.length) lines.push(`今年${y.join("、")}在这里：这一年不要在这一区动土、装修或大搬动。`);
     if (yearStar[p.n] === 5 && !y.includes("五黃")) lines.push("今年五黄飞到这里：留意健康，避免动工。");
     const res = residents.filter((r) => r.good.includes(p.n)).map((r) => r.name);
+    const ys = yearStar[p.n] ? strengthOf(yearStar[p.n], now) : null;
+    const raw = [remedyOf(p.water, "向星", ws), remedyOf(p.mountain, "山星", ms), yearStar[p.n] && ys ? remedyOf(yearStar[p.n], "年星", ys) : null]
+      .filter((r): r is Remedy => !!r);
+    // same star and action twice (e.g. 向星7 and 年星7) → one line; a 催 whose element would feed a star being calmed here
+    // (e.g. 催2 with 火 next to 化5 "no 火") is dropped: calming the bad star comes first
+    const remedies: Remedy[] = [];
+    for (const r of raw) {
+      const same = remedies.find((x) => x.star === r.star && x.action === r.action);
+      if (same) { same.zh = same.zh.replace(same.role, `${same.role}、${r.role}`); continue; }
+      remedies.push({ ...r });
+    }
+    const avoidHere = new Set(remedies.filter((r) => r.action === "化").map((r) => r.avoid));
+    for (let i = remedies.length - 1; i >= 0; i--) if (remedies[i].action === "催" && avoidHere.has(remedies[i].element)) remedies.splice(i, 1);
+    const pairTips = [pairKey(p.mountain, p.water), yearStar[p.n] ? pairKey(p.water, yearStar[p.n]) : "", yearStar[p.n] ? pairKey(p.mountain, yearStar[p.n]) : ""]
+      .filter((k, i, a) => k && a.indexOf(k) === i && PAIR_ADVICE[k]).map((k) => PAIR_ADVICE[k]);
     return {
       n: p.n, name: PALACE_NAME[p.n], dir: PALACE_DIR[p.n], run: p.run, mountain: p.mountain, water: p.water, year: yearStar[p.n],
-      mountainStrength: ms, waterStrength: ws, tone, lines, yearMarks: y, goodFor: res,
+      mountainStrength: ms, waterStrength: ws, tone, lines, yearMarks: y, goodFor: res, remedies, pairTips,
       terms: `山星${p.mountain}（${ms}）向星${p.water}（${ws}）運星${p.run}；流年${yearStar[p.n]}；講義 pp.219-238`,
     };
   });

@@ -1110,18 +1110,25 @@ export interface HouseOverlay { x: number; y: number; w: number; h: number; side
 export interface House {
   id: number; name: string; faceDeg: number; moveInYear: number | null; period: number | null; ti: boolean | null;
   residentIds: number[]; hasPlan: boolean; overlay: HouseOverlay | null; updatedAt: string;
+  /** the house row is the first floor; levelName defaults to 「1楼」 */
+  levelName: string | null; levels: HouseLevel[];
 }
+/** an extra floor: its own plan and 九宫 overlay, same 宅盤 (owner 2027-01-01) */
+export interface HouseLevel { id: number; name: string; hasPlan: boolean; overlay: HouseOverlay | null }
 export interface HousePalace {
   n: number; name: string; dir: string; run: number; mountain: number; water: number; year: number;
   mountainStrength: string; waterStrength: string; tone: "good" | "bad" | "info"; lines: string[]; yearMarks: string[]; goodFor: string[]; terms: string;
+  /** 化解 / 催旺 per star (講義 pp.216-217: 生 for good stars, 泄 for bad, never 克) and special-pair advice (pp.140-152) */
+  remedies: HouseRemedy[]; pairTips: string[];
 }
+export interface HouseRemedy { star: number; role: "向星" | "山星" | "年星"; action: "催" | "化"; element: string; objects: string; colours: string; avoid: string; zh: string }
 export interface HouseReading {
   faceDeg: number; face: string; sit: string; offset: number; ti: boolean; period: number; nowPeriod: number; year: number;
   patterns: string[]; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
   palaces: HousePalace[]; residents: { name: string; gua: number; good: number[]; labels: Record<number, string> }[];
   yearFacts: { taiSui: { branch: string; dir: string }; suiPo: { branch: string; dir: string }; sanSha: { dir: string }; wuHuang: { palace: string; dir: string }; annualCenter: number };
 }
-export interface HouseBody { name?: string; face_deg?: number; move_in_year?: number | null; period?: number | null; ti?: boolean | null; resident_ids?: number[]; overlay?: HouseOverlay | null }
+export interface HouseBody { level_name?: string; name?: string; face_deg?: number; move_in_year?: number | null; period?: number | null; ti?: boolean | null; resident_ids?: number[]; overlay?: HouseOverlay | null }
 export async function listHouses(): Promise<House[]> {
   return ((await authedFetch("/api/houses", "GET")) as { houses: House[] }).houses;
 }
@@ -1131,16 +1138,39 @@ export async function createHouse(b: HouseBody): Promise<House> {
 export async function updateHouse(id: number, b: HouseBody): Promise<House> {
   return ((await authedFetch(`/api/houses/${id}`, "PATCH", b)) as { house: House }).house;
 }
+export async function createHouseLevel(id: number, name?: string): Promise<HouseLevel> {
+  return ((await authedFetch(`/api/houses/${id}/levels`, "POST", { name })) as { level: HouseLevel }).level;
+}
+export async function updateHouseLevel(id: number, levelId: number, b: { name?: string; overlay?: HouseOverlay | null }): Promise<HouseLevel> {
+  return ((await authedFetch(`/api/houses/${id}/levels/${levelId}`, "PATCH", b)) as { level: HouseLevel }).level;
+}
+export async function deleteHouseLevel(id: number, levelId: number): Promise<void> {
+  await authedFetch(`/api/houses/${id}/levels/${levelId}`, "DELETE");
+}
 export async function deleteHouse(id: number): Promise<void> {
   await authedFetch(`/api/houses/${id}`, "DELETE");
 }
-export async function uploadHousePlan(id: number, file: File): Promise<void> {
-  const res = await fetch(`/api/houses/${id}/plan`, { method: "PUT", headers: { "Content-Type": file.type, Authorization: `Bearer ${getToken()}`, "X-Lang": LANG }, body: file });
+/** Shrink a floor plan before upload (owner 2027-01-01: keep R2 storage small): longest side at most 1800 px, WebP 0.82.
+ *  Falls back to the original file if the browser can't encode WebP or the result isn't smaller. */
+async function shrinkPlan(file: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    const ctx = cv.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    const out = await new Promise<Blob | null>((ok) => cv.toBlob(ok, "image/webp", 0.82));
+    return out && out.type === "image/webp" && out.size < file.size ? out : file;
+  } catch { return file; }
+}
+export async function uploadHousePlan(id: number, file: File, levelId?: number): Promise<void> {
+  const body = await shrinkPlan(file);
+  const res = await fetch(levelId ? `/api/houses/${id}/levels/${levelId}/plan` : `/api/houses/${id}/plan`, { method: "PUT", headers: { "Content-Type": body.type || file.type, Authorization: `Bearer ${getToken()}`, "X-Lang": LANG }, body });
   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Upload failed: ${res.status}`);
 }
 /** The plan image as an object URL (the image is private, so it's fetched with the login token). */
-export async function housePlanUrl(id: number): Promise<string | null> {
-  const res = await fetch(`/api/houses/${id}/plan`, { headers: { Authorization: `Bearer ${getToken()}` } });
+export async function housePlanUrl(id: number, levelId?: number): Promise<string | null> {
+  const res = await fetch(levelId ? `/api/houses/${id}/levels/${levelId}/plan` : `/api/houses/${id}/plan`, { headers: { Authorization: `Bearer ${getToken()}` } });
   if (!res.ok) return null;
   return URL.createObjectURL(await res.blob());
 }
