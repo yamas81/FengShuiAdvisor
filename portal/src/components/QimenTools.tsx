@@ -1,157 +1,312 @@
-import { useEffect, useState } from "react";
-import { getQimenTools, type QimenToolsResponse } from "../lib/api";
+// 奇門 page (owner 2027-01-01; layout preview Docs/previews/qimen_layout_2027-01-01.html). 時盤 by default, 日/月/年盤 as
+// options; 解盤 with 问测者 (member or typed birth) + one of 16 事件, walked through the teacher's 六步骤 (盘算 策划 清局 定神
+// 战略 出击); tap any symbol for a plain explanation; AI 问答 about this one chart. Every conclusion comes from the worker's
+// rules (lib/qimenReading.ts); the AI only explains them.
+import { useEffect, useRef, useState } from "react";
+import { getQimenTools, qimenChat, type FamilyMember, type QimenMode, type QimenQuery, type QimenToolsResponse } from "../lib/api";
 import { simplify } from "../lib/simplify";
-import { tr } from "../lib/i18n";
-import QimenChartView from "./QimenChartView";
+import { pick, tr } from "../lib/i18n";
+import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
+import QimenChartView, { el, roleShort, roleStyle, symKey, type Tap } from "./QimenChartView";
 
-function nowLocalDatetimeValue(): string {
+function nowLocal(): string {
   const d = new Date();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 16);
 }
+const MODES: [QimenMode, string, string][] = [["hour", "时盘", "Hour"], ["day", "日盘", "Day"], ["month", "月盘", "Month"], ["year", "年盘", "Year"]];
+const TOPIC_ORDER = ["career", "business", "trade", "debt", "stock", "lawsuit", "missing", "partner", "health", "love", "pregnancy", "lost", "study", "contest", "travel", "weather"];
+const TONE_CLASS = { good: "text-[#2e7d32] dark:text-[#81c784]", bad: "text-seal", info: "" } as const;
+const TONE_DOT = { good: "bg-[#2e7d32] dark:bg-[#81c784]", bad: "bg-seal", info: "bg-black/30 dark:bg-white/40" } as const;
+const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
+const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal";
 
-export default function QimenTools() {
-  const [datetime, setDatetime] = useState(nowLocalDatetimeValue());
-  const [data, setData] = useState<QimenToolsResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [shownAt, setShownAt] = useState("");
-
-  async function submit() {
-    setError(null);
-    setLoading(true);
-    try {
-      // the local wall-clock time, as the other tools send it (the worker reads the hour as given)
-      const r = await getQimenTools(datetime || undefined);
-      setData(r);
-      setShownAt(datetime);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "查詢失敗");
-    } finally {
-      setLoading(false);
+function TapPanel({ data, tap, onClose }: { data: QimenToolsResponse; tap: Tap; onClose: () => void }) {
+  const S = data.symbols;
+  const items: [string, string][] = []; // [label, symbol key]
+  let title = "";
+  if (tap.kind === "palace") {
+    const p = data.chart.palaces[tap.n - 1];
+    title = tap.n === 5 ? tr("中宫", "Centre palace") : `${p.name}${tr("宫", " palace")} · ${p.dir}`;
+    if (tap.n === 5) items.push([tr("地盘干", "Lower stem"), p.earth]);
+    else {
+      items.push([tr("九星", "Star"), p.star], [tr("八门", "Door"), p.door], [tr("八神", "Spirit"), p.god],
+        [tr("天盘干", "Upper stem"), p.heaven], ...(p.heaven2 ? [[tr("天盘干", "Upper stem"), p.heaven2] as [string, string]] : []),
+        [tr("地盘干", "Lower stem"), p.earth]);
+      p.marks.forEach((m) => items.push([tr("标记", "Mark"), m]));
+      p.geju.forEach((g) => items.push([tr("格局", "Pattern"), g]));
     }
+  } else {
+    title = tap.key;
+    items.push(["", tap.key]);
   }
-
-  useEffect(() => {
-    submit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+  const roles = (data.reading?.roles ?? []).filter((r) => tap.kind === "palace" ? r.palace === tap.n : tap.palace !== undefined && r.palace === tap.palace);
   return simplify(
-    <div className="max-w-4xl mx-auto w-full px-6 py-7">
-      <h2 className="text-base font-semibold mb-1">奇門排盤</h2>
-      <p className="text-xs opacity-60 mb-4">
-        {tr("輸入日期時間，排出當時的奇門時盤；下方另有驛馬、主客判斷和八神九星參考。",
-          "Enter a date and time to see its Qi Men chart; the travel star, host/guest timing and star notes follow below.")}
-      </p>
-      {data?.chart && <QimenChartView chart={data.chart} datetime={shownAt} />}
-
-      {/* 時間輸入 → 驛馬／主客 */}
-      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 mb-5">
-        <p className="text-sm font-medium mb-1">驛馬星 ／ 主客判斷</p>
-        <p className="text-xs opacity-60 mb-4">輸入日期時間，查詢當日地支的驛馬方位，以及當時時辰屬陽時或陰時、利主或利客。</p>
-        <div className="flex gap-3 items-end flex-wrap">
-          <div>
-            <label className="block text-xs opacity-60 mb-1">日期時間</label>
-            <input
-              type="datetime-local"
-              value={datetime}
-              onChange={(e) => setDatetime(e.target.value)}
-              className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-seal"
-            />
-          </div>
-          <button
-            onClick={submit}
-            disabled={loading}
-            className="bg-seal text-white rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
-          >
-            {loading ? "查詢中…" : "查詢"}
-          </button>
-        </div>
-
-        {error && <p className="text-xs text-red-600 mt-3">{error}</p>}
-
-        {data && (
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            <div className="bg-jade/10 dark:bg-jade/15 border border-jade/30 rounded-lg p-3">
-              <p className="text-[11px] opacity-60 mb-1">驛馬星（日支：{data.dayPillar[1]}）</p>
-              <p className="text-lg font-semibold text-jade dark:text-jadeDark">
-                {data.yiMa.yiMaBranch}（{data.yiMa.direction}）
-              </p>
-            </div>
-            <div className="bg-gold/10 border border-gold/30 rounded-lg p-3">
-              <p className="text-[11px] opacity-60 mb-1">
-                主客判斷（時柱：{data.hostGuest.hourStem}{data.hostGuest.hourBranch}，{data.hostGuest.isYangShi ? "五陽時" : "五陰時"}）
-              </p>
-              <p className="text-lg font-semibold text-gold">利為{data.hostGuest.favors}</p>
-            </div>
-          </div>
-        )}
+    <div className={card + " mt-3 border-[#c9922e]/40"}>
+      <div className="flex justify-between items-center mb-2">
+        <p className="text-sm font-semibold">{title}</p>
+        <button type="button" onClick={onClose} className="text-xs opacity-60 hover:opacity-100">{tr("关闭 ✕", "Close ✕")}</button>
       </div>
+      {roles.length > 0 && (
+        <div className="flex flex-wrap gap-1 mb-2">
+          {roles.map((r) => <span key={r.key} className={"text-[11px] px-2 rounded-full " + roleStyle(r.key).chip}>{pick(r.zh, r.en)}</span>)}
+        </div>
+      )}
+      <ul className="space-y-2">
+        {items.map(([lab, k], i) => {
+          const s = S[symKey(k)];
+          return (
+            <li key={i} className="text-sm leading-relaxed">
+              {lab && <span className="text-[11px] opacity-50 mr-1">{lab}</span>}
+              <b className={el(k) + " mr-1"}>{k}</b>
+              {s && <span className={"text-[10px] px-1.5 rounded-full mr-1 " + (s.tone === "吉" ? "bg-[#2e7d32]/10 text-[#2e7d32] dark:text-[#81c784]" : s.tone === "凶" ? "bg-seal/10 text-seal" : "bg-black/5 dark:bg-white/10")}>{s.tone}</span>}
+              {s ? pick(s.zh.replace(/^[^：]*：/, ""), s.en) : <span className="opacity-50">{tr("暂无解释", "No note yet")}</span>}
+              {s?.src && <span className="block text-[10px] opacity-40">{tr("術語出处：", "Terms: ")}{s.src}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>,
+  );
+}
 
-      {/* 六步驟框架 */}
-      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 mb-5">
-        <p className="text-sm font-medium mb-1">六步驟框架</p>
-        <p className="text-xs opacity-60 mb-4">老師本人在課程中親口說明的實戰應用順序，兩份不同錄影裡的說法互相一致。</p>
-        <div className="space-y-3">
-          {data?.sixSteps.map((s, i) => (
-            <div key={s.step} className="flex gap-3">
-              <div className="w-7 h-7 rounded-full bg-seal/10 text-seal border border-seal/30 flex items-center justify-center text-xs font-semibold shrink-0">
-                {i + 1}
-              </div>
-              <div>
-                <p className="text-sm font-medium">
-                  {s.step} <span className="text-[11px] opacity-50 ml-1">{s.label}</span>
-                </p>
-                <p className="text-xs opacity-70 mt-0.5">{s.description}</p>
-              </div>
-            </div>
+function Steps({ data, onPickTime }: { data: QimenToolsResponse; onPickTime: (dt: string) => void }) {
+  const r = data.reading!;
+  const [open, setOpen] = useState(0);
+  const step = r.steps[open];
+  const srcs = [...new Set(step.findings.map((f) => f.src).filter(Boolean))];
+  return simplify(
+    <div className={card}>
+      <p className="text-sm font-semibold mb-3">{tr("老师的六个步骤", "The six steps")}</p>
+      <div className="grid grid-cols-[repeat(6,minmax(0,1fr))] gap-1 mb-4">
+        {r.steps.map((s, i) => {
+          const bad = s.findings.filter((f) => f.tone === "bad").length, good = s.findings.filter((f) => f.tone === "good").length;
+          return (
+            <button key={s.key} type="button" onClick={() => setOpen(i)}
+              className={"relative rounded-xl py-2 px-1 text-center border transition-colors " + (i === open ? "bg-gradient-to-br from-[#6b2d5c] to-[#b3261e] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/10")}>
+              <span className="block text-[10px] opacity-70">{i + 1}</span>
+              <span className="block text-xs sm:text-sm font-semibold">{pick(s.zh, s.en)}</span>
+              <span className="flex justify-center gap-0.5 mt-1 h-1.5">
+                {good > 0 && <span className="w-1.5 h-1.5 rounded-full bg-[#4caf50]" />}
+                {bad > 0 && <span className="w-1.5 h-1.5 rounded-full bg-[#e53935]" />}
+              </span>
+              {i < r.steps.length - 1 && <span className="hidden sm:block absolute -right-1.5 top-1/2 -translate-y-1/2 text-[10px] opacity-40 z-10">›</span>}
+            </button>
+          );
+        })}
+      </div>
+      {step.findings.length === 0 ? (
+        <p className="text-sm opacity-60">{tr("这一步没有特别要注意的。", "Nothing special to note at this step.")}</p>
+      ) : (
+        <ul className="space-y-2">
+          {step.findings.map((f, i) => (
+            <li key={i} className={"flex gap-2 text-sm leading-relaxed " + TONE_CLASS[f.tone]}>
+              <span className={"mt-2 w-1.5 h-1.5 rounded-full shrink-0 " + TONE_DOT[f.tone]} />
+              <span>{pick(f.zh, f.en)}</span>
+            </li>
           ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
-        {/* 八神 */}
-        <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-          <p className="text-sm font-medium mb-3">八神</p>
-          <div className="space-y-2">
-            {data?.eightSpirits.map((sp) => (
-              <p key={sp.name} className="text-xs">
-                <span className={"font-medium " + (sp.isGood ? "text-jade dark:text-jadeDark" : "text-seal")}>{sp.name}</span>
-                <span className="opacity-70 ml-2">{sp.meaning}</span>
-              </p>
+        </ul>
+      )}
+      {step.key === "chuji" && r.times && r.times.length > 0 && (
+        <div className="mt-4">
+          <p className="text-xs opacity-60 mb-2">{tr("接下来 24 小时里较好的时辰（点一下看那个时辰的盘）", "Better hours in the next 24 hours (tap to see that chart)")}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {r.times.map((t, i) => (
+              <button key={t.datetime} type="button" onClick={() => onPickTime(t.datetime)}
+                className="text-left rounded-xl p-3 bg-gradient-to-br from-[#2e7d32]/10 to-[#c9822e]/10 border border-black/10 dark:border-white/10 hover:border-[#2e7d32]/50">
+                <span className="text-[10px] opacity-60">{["①", "②", "③"][i]} {tr("推荐", "pick")}</span>
+                <span className="block text-base font-semibold">{t.datetime.slice(5).replace("T", " ")}</span>
+                <span className="block text-xs opacity-70">{pick(t.zh, t.en)}</span>
+              </button>
             ))}
           </div>
         </div>
+      )}
+      {srcs.length > 0 && <p className="text-[10px] opacity-40 mt-3">{tr("術語：", "Terms: ")}{srcs.join("；")}</p>}
+    </div>,
+  );
+}
 
-        {/* 九星 */}
-        <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-          <p className="text-sm font-medium mb-3">九星</p>
-          <div className="space-y-2">
-            {data &&
-              Object.entries(data.nineStars).map(([name, star]) => (
-                <p key={name} className="text-xs">
-                  <span className={"font-medium " + (star.isGood ? "text-jade dark:text-jadeDark" : "text-seal")}>{name}</span>
-                  <span className="opacity-70 ml-2">{star.meaning}</span>
-                </p>
-              ))}
-          </div>
+function Chat({ query, data }: { query: QimenQuery; data: QimenToolsResponse }) {
+  const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const key = JSON.stringify(query);
+  useEffect(() => { setMsgs([]); setErr(null); }, [key]);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); }, [msgs, busy]);
+  const topicName = data.reading ? pick(data.topics[data.reading.topic].zh, data.topics[data.reading.topic].en) : "";
+  const suggestions = data.reading
+    ? [tr(`这件${topicName}的事，最大的机会在哪里？`, `Where is the best chance in this ${topicName} matter?`), tr("我最该小心什么？", "What should I watch out for most?"), tr("什么时候行动比较好？", "When is a better time to act?")]
+    : [tr("这个盘整体怎么样？", "How does this chart look overall?"), tr("哪个方位最好？", "Which direction is best?"), tr("有什么要注意的格局？", "Any patterns to watch out for?")];
+  async function send(q: string) {
+    const question = q.trim(); if (!question || busy) return;
+    const next = [...msgs, { role: "user" as const, content: question }];
+    setMsgs(next); setText(""); setBusy(true); setErr(null);
+    try {
+      const r = await qimenChat(query, next);
+      setMsgs([...next, { role: "assistant", content: r.text }]);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : tr("AI 暂时没有回应", "The AI didn't respond"));
+    } finally { setBusy(false); }
+  }
+  return simplify(
+    <div className={card}>
+      <p className="text-sm font-semibold">{tr("问 AI：就这个盘聊聊", "Ask the AI about this chart")}</p>
+      <p className="text-[11px] opacity-60 mb-3">{tr("AI 只解释上面已经算出来的结果，不会自己加新的判断。换时间或事件后会重新开始。", "The AI only explains the results above; it doesn't add its own verdicts. Changing the time or topic starts a new chat.")}</p>
+      {msgs.length > 0 && (
+        <div className="space-y-2 mb-3 max-h-[420px] overflow-y-auto pr-1">
+          {msgs.map((m, i) => (
+            <div key={i} className={m.role === "user" ? "flex justify-end" : "flex"}>
+              <div className={"rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap max-w-[88%] " + (m.role === "user" ? "bg-[#7b3a6c] text-white" : "bg-paper dark:bg-ink border border-black/10 dark:border-white/10")}>{m.content}</div>
+            </div>
+          ))}
+          {busy && <p className="text-xs opacity-60">{tr("AI 思考中…", "Thinking…")}</p>}
+          <div ref={endRef} />
         </div>
-      </div>
+      )}
+      {msgs.length === 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {suggestions.map((s) => <button key={s} type="button" onClick={() => send(s)} className="text-xs px-3 py-1.5 rounded-full border border-black/10 dark:border-white/15 hover:border-seal/50">{s}</button>)}
+        </div>
+      )}
+      {err && <p className="text-xs text-seal mb-2">{err}</p>}
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr("输入你的问题…", "Type your question…")} className={input} />
+        <button type="submit" disabled={busy || !text.trim()} className="shrink-0 bg-seal text-white rounded-lg px-4 text-sm font-medium disabled:opacity-50">{tr("发送", "Send")}</button>
+      </form>
+    </div>,
+  );
+}
 
-      {/* 兵家奇門 */}
-      <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5">
-        <p className="text-sm font-medium mb-1">兵家奇門 · 百戰奇略</p>
-        <p className="text-xs opacity-60 mb-4">原始講義約有百則，此處先收錄5則作為對話基礎，其餘尚待日後補充。</p>
-        <div className="space-y-2">
-          {data?.vignettes.map((v) => (
-            <p key={v.name} className="text-xs">
-              <span className="font-medium text-gold">{v.name}</span>
-              <span className="opacity-70 ml-2">{v.gloss}</span>
-            </p>
+export default function QimenTools() {
+  const [datetime, setDatetime] = useState(nowLocal());
+  const [mode, setMode] = useState<QimenMode>("hour");
+  const [topic, setTopic] = useState<string>("");
+  const [birthDate, setBirthDate] = useState("");
+  const [birthTime, setBirthTime] = useState("");
+  const [memberName, setMemberName] = useState<string>("");
+  const [data, setData] = useState<QimenToolsResponse | null>(null);
+  const [query, setQuery] = useState<QimenQuery>({});
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [tap, setTap] = useState<Tap | null>(null);
+
+  const birth = birthDate ? `${birthDate}T${birthTime || "12:00"}` : undefined;
+
+  async function load(over: Partial<{ datetime: string; mode: QimenMode; topic: string }> = {}) {
+    const q: QimenQuery = { datetime: over.datetime ?? datetime, mode: over.mode ?? mode, topic: (over.topic ?? topic) || undefined, birth_datetime: birth };
+    setError(null); setLoading(true);
+    try {
+      const r = await getQimenTools(q);
+      setData(r); setQuery(q); setTap(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : tr("查询失败", "Lookup failed"));
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  function onMember(m: FamilyMember | null) {
+    if (!m) { setMemberName(""); return; }
+    const { date, time } = splitBirthDatetime(m.birthDatetime);
+    setBirthDate(date); setBirthTime(time); setMemberName(m.name);
+  }
+
+  const reading = data?.reading ?? null;
+  const verdictTone = reading ? (reading.verdict.score >= 2 ? "good" : reading.verdict.score >= 0 ? "mid" : "bad") : "mid";
+
+  return simplify(
+    <div className="max-w-6xl mx-auto w-full px-3 sm:px-6 py-5">
+      {/* hero */}
+      <div className="rounded-2xl px-5 py-4 text-white bg-gradient-to-br from-[#4a1838] via-[#8e2a2a] to-[#c9822e] flex flex-wrap gap-4 items-center justify-between">
+        <div>
+          <h2 className="text-xl font-semibold tracking-widest">{tr("奇门遁甲 · 排盘", "Qi Men Dun Jia")}</h2>
+          <p className="text-xs opacity-80">{tr("转盘 · 置闰法 · 南在上", "Rotating chart · south at the top")}</p>
+        </div>
+        <div className="inline-flex bg-white/15 rounded-full p-1 gap-1">
+          {MODES.map(([m, zh, en]) => (
+            <button key={m} type="button" onClick={() => { setMode(m); load({ mode: m }); }}
+              className={"px-3 sm:px-4 py-1.5 rounded-full text-sm font-medium transition-colors " + (m === mode ? "bg-white text-[#6b2d5c]" : "opacity-70 hover:opacity-100")}>{tr(zh, en)}</button>
           ))}
         </div>
+        <div className="flex gap-2 items-center">
+          <input type="datetime-local" value={datetime} onChange={(e) => setDatetime(e.target.value)}
+            className="bg-white/90 text-ink rounded-lg px-3 py-1.5 text-sm outline-none" aria-label={tr("时间", "Time")} />
+          <button type="button" onClick={() => { const n = nowLocal(); setDatetime(n); load({ datetime: n }); }} className="text-xs px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25">{tr("现在", "Now")}</button>
+          <button type="button" onClick={() => load()} disabled={loading} className="text-sm px-4 py-1.5 rounded-lg bg-white text-[#6b2d5c] font-semibold disabled:opacity-60">{loading ? tr("排盘中…", "…") : tr("排盘", "Chart")}</button>
+        </div>
       </div>
-    </div>
+      {error && <p className="text-xs text-seal mt-3">{error}</p>}
+
+      {data?.chart && (
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4 mt-4">
+          <div>
+            <QimenChartView chart={data.chart} datetime={query.datetime ?? datetime} symbols={data.symbols}
+              roles={reading?.roles} links={reading?.links} tap={tap} onTap={setTap} />
+            {tap && <TapPanel data={data} tap={tap} onClose={() => setTap(null)} />}
+          </div>
+
+          <div className={card + " self-start"}>
+            <p className="text-base font-semibold mb-3">{tr("解盘", "Reading")}</p>
+            {/* 问测者 frame */}
+            <div className="rounded-xl border-2 border-[#7b3a6c]/60 dark:border-[#d99ac8]/60 p-3 relative">
+              <span className="absolute -top-2.5 left-3 px-2 text-xs font-semibold bg-white dark:bg-panel text-[#7b3a6c] dark:text-[#d99ac8]">{tr("问测者", "Who is asking")}</span>
+              <MemberPicker onSelect={onMember} />
+              <div className="grid grid-cols-[1fr_auto] gap-2 mt-2">
+                <input type="date" value={birthDate} onChange={(e) => { setBirthDate(e.target.value); setMemberName(""); }} className={input} aria-label={tr("生日", "Birth date")} />
+                <input type="time" value={birthTime} onChange={(e) => { setBirthTime(e.target.value); setMemberName(""); }} className={input + " w-[110px]"} aria-label={tr("出生时间", "Birth time")} />
+              </div>
+              <p className="text-[11px] opacity-60 mt-1.5">
+                {memberName ? tr(`用 ${memberName} 的生辰。`, `Using ${memberName}'s birth details.`) : tr("生辰可不填；填了会多看「你本人（年命）」和你的八字。", "Optional: with a birth date the reading also looks at you in person and your birth chart.")}
+              </p>
+            </div>
+            {/* 事件 frame */}
+            <div className="rounded-xl border-2 border-[#c9922e]/70 dark:border-[#f0c75e]/60 p-3 mt-4 relative">
+              <span className="absolute -top-2.5 left-3 px-2 text-xs font-semibold bg-white dark:bg-panel text-[#a87a05] dark:text-[#f0c75e]">{tr("问测事件", "What it's about")}</span>
+              <div className="grid grid-cols-4 gap-1.5 mt-1">
+                {TOPIC_ORDER.filter((k) => data.topics[k]).map((k) => (
+                  <button key={k} type="button" onClick={() => setTopic(k === topic ? "" : k)}
+                    className={"text-[13px] py-1.5 rounded-lg border transition-colors " + (k === topic ? "bg-gradient-to-br from-[#6b2d5c] to-[#b3261e] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/10 hover:border-seal/40")}>
+                    {pick(data.topics[k].zh, data.topics[k].en)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button type="button" onClick={() => load()} disabled={loading || !topic}
+              className="mt-4 w-full py-2.5 rounded-xl text-white font-medium bg-gradient-to-r from-[#6b2d5c] via-[#b3261e] to-[#c9822e] disabled:opacity-50">
+              {loading ? tr("解读中…", "Reading…") : topic ? tr("用上面的时间起盘解读", "Read the chart for the time above") : tr("先选一个问测事件", "Pick a topic first")}
+            </button>
+
+            {reading && (
+              <div className={"mt-4 rounded-xl p-3 border border-black/10 dark:border-white/10 " + (verdictTone === "good" ? "bg-gradient-to-br from-[#2e7d32]/10 to-[#c9822e]/10" : verdictTone === "bad" ? "bg-gradient-to-br from-seal/10 to-[#c9822e]/5" : "bg-gradient-to-br from-[#c9822e]/10 to-transparent")}>
+                <p className="text-[11px] opacity-60">{pick(data.topics[reading.topic].zh, data.topics[reading.topic].en)} · {tr("结论", "verdict")}</p>
+                <p className={"text-xl font-bold " + (verdictTone === "good" ? "text-[#2e7d32] dark:text-[#81c784]" : verdictTone === "bad" ? "text-seal" : "text-[#a87a05] dark:text-[#f0c75e]")}>{pick(reading.verdict.zh, reading.verdict.en)}</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-2">
+                  {reading.roles.map((r) => {
+                    const p = data.chart.palaces[r.palace - 1];
+                    return (
+                      <button key={r.key} type="button" onClick={() => setTap({ kind: "palace", n: r.palace })} className="text-left rounded-lg bg-white/70 dark:bg-black/20 p-2 text-xs">
+                        <span className={"inline-block text-[10px] px-1.5 rounded-full mb-0.5 " + roleStyle(r.key).chip}>{roleShort(r)}</span>
+                        <b className={"block text-sm " + el(p.name)}>{r.symbol} · {p.dir}</b>
+                        {r.palace !== 5 && <span className="opacity-60">{p.door}{tr("门", "")} {p.god}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] opacity-40 mt-2">{tr("術語：本站综合评分（预测班 pp.198-288 规则逐条计分），不是讲义原文结论。", "Terms: 本站综合评分（预测班 pp.198-288 规则逐条计分）。")}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {data && reading && (
+        <div className="mt-4"><Steps data={data} onPickTime={(dt) => { setDatetime(dt); load({ datetime: dt }); }} /></div>
+      )}
+      {data && <div className="mt-4"><Chat query={query} data={data} /></div>}
+      <p className="text-[11px] opacity-50 mt-4">{tr("每条结论只来自课程规则，由程序计算；AI 只把结论讲成白话。仅供参考。", "Every conclusion comes from the course rules, computed by the site; the AI only puts them into plain words. For reference only.")}</p>
+    </div>,
   );
 }

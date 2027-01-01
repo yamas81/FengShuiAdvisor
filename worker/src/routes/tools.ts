@@ -61,7 +61,10 @@ import {
   QIMEN_NINE_STARS,
   STRATEGY_VIGNETTES,
 } from "../lib/qimenTools";
-import { calculateQimenChart } from "../lib/qimenChart";
+import { calculateQimenChart, type QimenMode } from "../lib/qimenChart";
+import { readQimen, qimenFactSheet, QIMEN_TOPICS } from "../lib/qimenReading";
+import { QIMEN_SYMBOLS } from "../lib/qimenSymbols";
+import { langOf, L, ENGLISH_ANSWER } from "../lib/lang";
 
 export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number }>();
@@ -525,12 +528,22 @@ export async function handleFengshuiTools(c: Context<{ Bindings: Bindings }>) {
 
 // 奇門排盤 — the full 時盤 (lib/qimenChart.ts, 置閏法, 講義 pp.346-372; checked on the book's two worked examples
 // and a teacher chart, 2027-01-01) plus the earlier reference tools from the 2026-07-28 corpus review.
-export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
-  const body = await c.req.json<{ datetime?: string }>().catch(() => ({}) as { datetime?: string });
+type QimenBody = { datetime?: string; mode?: string; topic?: string; birth_datetime?: string; messages?: { role: string; content: string }[] };
+function qimenInput(body: QimenBody) {
   const dt = body.datetime ? new Date(body.datetime) : new Date();
+  const mode = (["hour", "day", "month", "year"].includes(body.mode ?? "") ? body.mode : "hour") as QimenMode;
+  const birth = body.birth_datetime ? new Date(body.birth_datetime) : undefined;
+  const topic = body.topic && QIMEN_TOPICS[body.topic] ? body.topic : undefined;
+  return { dt, mode, birth: birth && !Number.isNaN(birth.getTime()) ? birth : undefined, topic };
+}
+
+export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<QimenBody>().catch(() => ({}) as QimenBody);
+  const { dt, mode, birth, topic } = qimenInput(body);
   if (Number.isNaN(dt.getTime())) {
     return c.json({ error: "datetime is not a valid date" }, 400);
   }
+  const chart = calculateQimenChart(dt, mode);
 
   const solar = Solar.fromYmdHms(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), 0);
   const dayPillar: string = solar.getLunar().getEightChar().getDay();
@@ -539,7 +552,10 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
   return c.json({
     datetime: dt.toISOString(),
     dayPillar,
-    chart: calculateQimenChart(dt),
+    chart,
+    reading: topic ? readQimen(chart, topic, { birth, scanFrom: dt, mode }) : null,
+    topics: QIMEN_TOPICS,
+    symbols: QIMEN_SYMBOLS,
     yiMa: calculateQimenYiMa(dayBranch),
     hostGuest: calculateHostGuest(dt),
     sixSteps: QIMEN_SIX_STEPS,
@@ -547,6 +563,38 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
     nineStars: QIMEN_NINE_STARS,
     vignettes: STRATEGY_VIGNETTES,
   });
+}
+
+// 奇門 AI 問答 (owner 2027-01-01: 「AI 问答 in qimen that just to chat on this 盘」). Recomputes the chart and reading
+// server-side and sends the model only that fact sheet; it explains, never adds rules or other schools.
+export async function handleQimenChat(c: Context<{ Bindings: Bindings }>) {
+  const body = await c.req.json<QimenBody>().catch(() => ({}) as QimenBody);
+  const { dt, mode, birth, topic } = qimenInput(body);
+  const lang = langOf(c);
+  if (Number.isNaN(dt.getTime())) return c.json({ error: "datetime is not a valid date" }, 400);
+  const msgs = (body.messages ?? []).filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-12);
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return c.json({ error: "messages must end with a user question" }, 400);
+  const chart = calculateQimenChart(dt, mode);
+  const reading = topic ? readQimen(chart, topic, { birth, scanFrom: dt, mode }) : null;
+  const system = `你是奇門遁甲解盤助手。只根據下面「盤面事實」回答使用者關於這一張盤的問題，用親切的白話中文（簡體），先說結論，再說為什麼。
+規則：不可改動或新增結論，不可自己重新排盤或引用其他流派的規則，不可提到講義、課程、老師或軟體名稱。事實裡沒有的就直說不知道。
+術語要先解釋成白話；吉凶的說法要溫和，提醒「僅供參考」。回答 150 到 400 字。` + (lang === "en" ? ENGLISH_ANSWER : "");
+  const convo = msgs.map((m) => `${m.role === "user" ? "使用者" : "助手"}：${m.content.slice(0, 1500)}`).join("\n");
+  const user = `盤面事實（系統計算）：
+${qimenFactSheet(chart, reading, lang)}
+
+對話：
+${convo}
+
+請回答最後一個問題。`;
+  try {
+    const text = (await generateWithQwen(c, system, user, 4000)).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if (!text) return c.json({ error: L(lang, "AI 暫時沒有回應，請稍後再試", "The AI didn't respond. Please try again in a moment.") }, 502);
+    return c.json({ text });
+  } catch (err) {
+    console.error("qimen-chat AI failed", err);
+    return c.json({ error: L(lang, "AI 暫時無法使用，請稍後再試", "The AI isn't available right now. Please try again later.") }, 502);
+  }
 }
 
 // 通勝擇日 (2026-12-17) — the course's 基础择日学 method for 1-5 people: each person's 六十甲子本命 row and the days

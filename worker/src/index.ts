@@ -17,6 +17,7 @@ import {
   handleCompatibility,
   handleFengshuiTools,
   handleQimenTools,
+  handleQimenChat,
   handleDailyCalendar,
   handleDateSelection,
   handleYearOverview,
@@ -79,6 +80,7 @@ app.post("/api/tools/bazi-report-ai", requireAuth, requireFeature("bazi-comprehe
 app.post("/api/tools/compatibility", requireAuth, requireFeature("compatibility"), handleCompatibility);
 app.post("/api/tools/fengshui", requireAuth, requireFeature("fengshui"), handleFengshuiTools);
 app.post("/api/tools/qimen", requireAuth, requireFeature("qimen"), handleQimenTools);
+app.post("/api/tools/qimen-chat", requireAuth, requireFeature("qimen"), handleQimenChat);
 app.post("/api/tools/daily-calendar", requireAuth, requireFeature("daily-calendar", "date-selection"), handleDailyCalendar);
 app.post("/api/tools/date-selection", requireAuth, requireFeature("date-selection"), handleDateSelection);
 app.post("/api/tools/year-overview", requireAuth, requireFeature("year-overview"), handleYearOverview);

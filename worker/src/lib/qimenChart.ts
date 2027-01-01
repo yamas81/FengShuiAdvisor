@@ -111,9 +111,11 @@ export interface QimenPalace {
   star: string;        // 九星 ('' in 中5)
   door: string;        // 八門 ('' in 中5)
   god: string;         // 八神 ('' in 中5)
-  marks: string[];     // 擊刑 / 入墓 / 空亡 / 馬
+  marks: string[];     // 擊刑 / 入墓 / 空亡 / 馬 / 門迫
+  geju: string[];      // palace 格局 (palaceGeju below)
 }
 export interface QimenChart {
+  mode: QimenMode;
   pillars: { year: string; month: string; day: string; hour: string };
   dunGan: { year?: string; month?: string; day?: string; hour?: string }; // 遁干 of any 甲 pillar
   ju: JuResult;
@@ -123,11 +125,81 @@ export interface QimenChart {
   palaces: QimenPalace[];
   fuYin: { star: boolean; door: boolean; stem: boolean };
   fanYin: { star: boolean; door: boolean };
+  geju: string[];      // the teacher's 格局 line (see GEJU below)
 }
+// 格局 line (owner 2027-01-01, named as the teacher's software prints them): 五不遇時 (時干 克 日干, same polarity;
+// 高级奇門策略 p.185), 時干入墓 (the lead pillar sits on its own 墓: 丙戌 丁丑 戊戌 己丑 壬辰 癸未; teacher's charts),
+// 玉女守門 (值使門 over 地盤丁, p.197; the teacher prints 「玉女時」), 天干/九星/八門 伏吟 and 反吟 (預測 pp.209-214).
+// Palace mark 門迫: the door's 五行 克 the palace's (p.145).
+export const PALACE_EL: Record<number, string> = { 1: "水", 2: "土", 3: "木", 4: "木", 5: "土", 6: "金", 7: "金", 8: "土", 9: "火" };
+export const DOOR_EL: Record<string, string> = { 休: "水", 生: "土", 傷: "木", 杜: "木", 景: "火", 死: "土", 驚: "金", 開: "金" };
+export const STEM_EL: Record<string, string> = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水" };
+export const KE: Record<string, string> = { 木: "土", 土: "水", 水: "火", 火: "金", 金: "木" };
+const GEN: Record<string, string> = { 木: "火", 火: "土", 土: "金", 金: "水", 水: "木" };
+export { GEN };
+const QI = new Set(["乙", "丙", "丁"]);
+const JI_DOOR = new Set(["開", "休", "生"]);
+const DJG = new Set(["丁", "己", "癸"]);
+// Palace 格局 from 高级奇門策略 (owner 2027-01-01 「把所有奇门格局也标记出来」): 三大吉格 pp.194-197 (青龍回首 戊/符首+丙,
+// 飛鳥跌穴 丙+戊, 玉女守門 值使門+地丁), 九遁 pp.198-208, 三詐 p.209, 五假 p.211, 權怡/相佐, 三奇得使, 奇遊祿位 p.212,
+// 三奇升殿 p.213 (乙3 丙9 丁7), 凶格 pp.216-225 (乙辛/辛乙, 丁癸/癸丁, 庚丙/丙庚, 三奇入墓, 三奇受制, 庚格, 日格, 天網四張),
+// 宮迫/門迫 p.145 (預測). Names as the handout writes them. Stem pairs read 天盤 + 地盤.
+function palaceGeju(n: number, h: string, e: string, door: string, god: string, ctx: { xunYi: string; dayGan: string; zhiShi: number }): string[] {
+  const g: string[] = [];
+  if (n === 5) return g;
+  const pair = h + e;
+  const PAIRS: Record<string, string> = { 乙辛: "青龍逃走", 辛乙: "白虎猖狂", 丁癸: "朱雀投江", 癸丁: "騰蛇夭矯", 庚丙: "太白入熒", 丙庚: "熒入太白",
+    丙戊: "飛鳥跌穴", 庚庚: "戰格", 庚癸: "大格", 庚壬: "小格", 庚己: "刑格", 癸癸: "天網四張" };
+  if (PAIRS[pair]) g.push(PAIRS[pair]);
+  if (h === "戊" && e === "丙") g.push("青龍回首");
+  if (h === "庚" && QI.has(e) && !PAIRS[pair]) g.push("奇格");
+  if (h === "庚" && e === ctx.dayGan && !PAIRS[pair]) g.push("伏干格");
+  if (h === ctx.xunYi && e === "庚") g.push("飛宮格");
+  if (h === "庚" && e === ctx.xunYi) g.push("伏宮格");
+  if (QI.has(h) && e === ctx.xunYi) g.push("權怡");
+  if (h === ctx.xunYi && QI.has(e)) g.push("相佐");
+  if (n === ctx.zhiShi && e === "丁") g.push("玉女守門");
+  if (n === ctx.zhiShi && (h === "乙" && (e === "己" || e === "辛")) || (n === ctx.zhiShi && h === "丙" && (e === "戊" || e === "庚")) || (n === ctx.zhiShi && h === "丁" && (e === "壬" || e === "癸"))) g.push(`${h}奇得使`);
+  if ({ 乙: 3, 丙: 4, 丁: 9 }[h] === n) g.push("奇遊祿位");
+  if ({ 乙: 3, 丙: 9, 丁: 7 }[h] === n) g.push(`${h}奇升殿`);
+  if ((h === "乙" && (n === 6 || n === 2)) || (h === "丙" && n === 6) || (h === "丁" && n === 8)) g.push(`${h}奇入墓`);
+  if (((h === "丙" || h === "丁") && (e === "壬" || e === "癸") && n === 1) || (h === "乙" && (e === "庚" || e === "辛") && n === 6)) g.push(`${h}奇受制`);
+  // 奇旺相 (teacher's software label, not in the handout; decoded 2027-01-01 from 6 teacher 時盤: a 天盤 三奇 in a palace
+  // of its own element (旺) or of the element that generates it (相))
+  if (QI.has(h) && (PALACE_EL[n] === STEM_EL[h] || GEN[PALACE_EL[n]] === STEM_EL[h])) g.push(`${h}奇旺相`);
+  // 九遁
+  if (h === "丙" && ((door === "生" && (e === "丁" || e === "戊")) || door === "開")) g.push("天遁");
+  if (h === "乙" && door === "開" && e === "己") g.push("地遁");
+  if (h === "丁" && door === "休" && (god === "太陰" || e === "丙")) g.push("人遁");
+  if (h === "丙" && door === "生" && god === "九天") g.push("神遁");
+  if (h === "丁" && (door === "杜" || door === "生") && god === "九地") g.push("鬼遁");
+  if (h === "乙" && JI_DOOR.has(door) && n === 4) g.push("風遁");
+  if (h === "乙" && JI_DOOR.has(door) && e === "辛") g.push("雲遁");
+  if (h === "乙" && JI_DOOR.has(door) && n === 1) g.push("龍遁");
+  if (h === "乙" && door === "休" && (e === "辛" || n === 8)) g.push("虎遁");
+  // 三詐 / 五假
+  if (QI.has(h) && JI_DOOR.has(door)) { const z = { 太陰: "真詐", 六合: "休詐", 九地: "重詐" }[god]; if (z) g.push(z); }
+  if (door === "景" && QI.has(h) && god === "九天") g.push("天假");
+  if (door === "杜" && DJG.has(h) && ["九地", "太陰", "六合"].includes(god)) g.push("地假");
+  if (door === "驚" && h === "壬" && god === "九天") g.push("人假");
+  if (door === "驚" && DJG.has(h) && ["九地", "六合"].includes(god)) g.push("神假");
+  if (door === "死" && DJG.has(h) && god === "九地") g.push("鬼假");
+  // 門宮
+  if (KE[DOOR_EL[door]] === PALACE_EL[n]) g.push("門迫");
+  if (KE[PALACE_EL[n]] === DOOR_EL[door]) g.push("宮迫");
+  return g;
+}
+const RU_MU = new Set(["丙戌", "丁丑", "戊戌", "己丑", "壬辰", "癸未"]);
+const WU_BU_YU = (day: string, hour: string) =>
+  KE[STEM_EL[hour]] === STEM_EL[day] && "甲乙丙丁戊己庚辛壬癸".indexOf(hour) % 2 === "甲乙丙丁戊己庚辛壬癸".indexOf(day) % 2;
 
 const XING_PALACE: Record<string, number> = { 戊: 3, 己: 2, 庚: 8, 辛: 9, 壬: 4, 癸: 4 };     // 六儀擊刑
 const MU_PALACE: Record<string, number> = { 乙: 6, 丙: 6, 戊: 6, 丁: 8, 己: 8, 庚: 8, 辛: 4, 壬: 4, 癸: 2 }; // 十干入墓
 const MA: Record<string, string> = { 申: "寅", 子: "寅", 辰: "寅", 寅: "申", 午: "申", 戌: "申", 巳: "亥", 酉: "亥", 丑: "亥", 亥: "巳", 卯: "巳", 未: "巳" };
+const gzYearOf = (yearGz: string, dt: Date) => {
+  for (const y of [dt.getFullYear(), dt.getFullYear() - 1]) if (gzAt(((y - 1984) % 60 + 60) % 60) === yearGz) return y;
+  return dt.getFullYear();
+};
 const branchPalace = (b: string) => Number(Object.entries(PALACE_BRANCHES).find(([, v]) => v.includes(b))![0]);
 const xunOf = (gz: string) => gzAt(gzIndex(gz) - (gzIndex(gz) % 10));
 const kongOf = (gz: string) => { const x = gzIndex(xunOf(gz)); return ZHI[(x + 10) % 12] + ZHI[(x + 11) % 12]; };
@@ -135,7 +207,24 @@ const nine = (n: number) => ((n - 1) % 9 + 9) % 9 + 1;
 const ringShift = (from: number, to: number) => (RING.indexOf(to) - RING.indexOf(from) + 8) % 8;
 const at = (p: number) => (p === 5 ? 2 : p);
 
-export function calculateQimenChart(dt: Date): QimenChart {
+// 日/月/年盤 (owner 2027-01-01; decoded from the teacher's free tool, 命/年/月/日盤 of one date, all palaces match):
+// the same 轉盤 steps with the DAY / MONTH / YEAR pillar in place of the hour pillar (值符, 值使, 八神, 空亡, 驛馬 all
+// follow that pillar). 局: 日盤 = the same 局 as that day's 時盤 (置閏法). 年盤 = 陰遁, 三元 of 60 years by the 立春 year:
+// 上元 1864-1923 陰一, 中元 1924-1983 陰四, 下元 1984-2043 陰七 (classical 年家奇門; matches the teacher's 年盤 for a 中元 year). 月盤 = 陰遁,
+// 三元 of 5 years by the year pillar (甲子-戊辰 上元, 己巳-癸酉 中元, 甲戌-戊寅 下元, …): 上元 陰一, 中元 陰七, 下元 陰四
+// (classical 月家奇門; only 下元 is checked so far, on one 下元 year → 陰四). Uses: 高级奇門策略 p.262.
+export type QimenMode = "hour" | "day" | "month" | "year";
+export const QIMEN_MODE_NAME: Record<QimenMode, string> = { hour: "時盤", day: "日盤", month: "月盤", year: "年盤" };
+
+function fixedJu(mode: "month" | "year", yearGz: string, gzYear: number): JuResult {
+  const yuanIdx = mode === "year"
+    ? ((Math.floor((gzYear - 1864) / 60) % 3) + 3) % 3
+    : Math.floor(gzIndex(yearGz) / 5) % 3;
+  const ju = (mode === "year" ? [1, 4, 7] : [1, 7, 4])[yuanIdx];
+  return { yinYang: "陰遁", ju, jieqi: "", yuan: (["上元", "中元", "下元"] as const)[yuanIdx], futou: "", runJie: false };
+}
+
+export function calculateQimenChart(dt: Date, mode: QimenMode = "hour"): QimenChart {
   const solar = Solar.fromYmdHms(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), 0);
   const ec = solar.getLunar().getEightChar();
   const pillars = { year: ec.getYear() as string, month: ec.getMonth() as string, day: ec.getDay() as string, hour: ec.getTime() as string };
@@ -143,7 +232,10 @@ export function calculateQimenChart(dt: Date): QimenChart {
   let dn = dayNum(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
   while (dayGz(dn) !== pillars.day) dn += dayGz(dn + 1) === pillars.day ? 1 : -1;
   const civil = new Date(dn * DAY_MS);
-  const ju = qimenJu(civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate());
+  const ju = mode === "month" || mode === "year"
+    ? fixedJu(mode, pillars.year, gzYearOf(pillars.year, dt))
+    : qimenJu(civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate());
+  const lead = pillars[mode]; // the pillar that plays the "hour" in this chart
 
   // 地盤
   const earth: Record<number, string> = {};
@@ -151,12 +243,12 @@ export function calculateQimenChart(dt: Date): QimenChart {
   const palaceOf = (g: string) => Number(Object.keys(earth).find((k) => earth[+k] === g));
 
   // 值符 / 值使
-  const xun = xunOf(pillars.hour);
+  const xun = xunOf(lead);
   const fuShouGan = XUN_YI[xun[1]];
   const p0 = palaceOf(fuShouGan);
   const zhiFuStar = p0 === 5 ? "天芮" : STAR_HOME[p0];
   const zhiShiDoor = DOOR_HOME[at(p0)];
-  const hourGan = pillars.hour[0] === "甲" ? fuShouGan : pillars.hour[0];
+  const hourGan = lead[0] === "甲" ? fuShouGan : lead[0];
   const target = at(palaceOf(hourGan));
 
   // 九星 + 天盤干
@@ -173,15 +265,15 @@ export function calculateQimenChart(dt: Date): QimenChart {
   const god: Record<number, string> = {};
   for (let i = 0; i < 8; i++) god[RING[(RING.indexOf(target) + i) % 8]] = gods[i];
   // 八門
-  const steps = gzIndex(pillars.hour) - gzIndex(xun);
+  const steps = gzIndex(lead) - gzIndex(xun);
   // count from the 符首's own palace (5 included in the 洛書 count); landing on 5 → 坤2
   const dTarget = at(nine(ju.yinYang === "陽遁" ? p0 + steps : p0 - steps));
   const doorShift = ringShift(at(p0), dTarget);
   const door: Record<number, string> = {};
   for (const p of RING) door[RING[(RING.indexOf(p) + doorShift) % 8]] = DOOR_HOME[p];
 
-  const kongWang = kongOf(pillars.hour);
-  const maXing = MA[pillars.hour[1]];
+  const kongWang = kongOf(lead);
+  const maXing = MA[lead[1]];
   const maPalace = branchPalace(maXing);
   const palaces: QimenPalace[] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
     const marks: string[] = [];
@@ -191,19 +283,30 @@ export function calculateQimenChart(dt: Date): QimenChart {
     if (n === heaven2Palace && XING_PALACE[earth[5]] === n) marks.push("擊刑");
     if (PALACE_BRANCHES[n] && [...kongWang].some((b) => PALACE_BRANCHES[n].includes(b))) marks.push("空亡");
     if (n === maPalace) marks.push("馬");
+    if (n !== 5 && KE[DOOR_EL[door[n]]] === PALACE_EL[n]) marks.push("門迫");
     return {
       n, name: PALACE_NAME[n], dir: PALACE_DIR[n], branches: PALACE_BRANCHES[n], earth: earth[n],
       heaven: h, ...(n === heaven2Palace ? { heaven2: earth[5] } : {}),
       star: n === 5 ? "" : star[n], door: n === 5 ? "" : door[n], god: n === 5 ? "" : god[n], marks,
+      geju: palaceGeju(n, h, earth[n], door[n], god[n], { xunYi: fuShouGan, dayGan: pillars.day[0] === "甲" ? XUN_YI[xunOf(pillars.day)[1]] : pillars.day[0], zhiShi: dTarget }),
     };
   });
   const dun = (gz: string) => (gz[0] === "甲" ? XUN_YI[xunOf(gz)[1]] : undefined);
+  const geju: string[] = [];
+  if (mode === "hour" && WU_BU_YU(pillars.day[0], pillars.hour[0])) geju.push("五不遇時");
+  if (RU_MU.has(lead)) geju.push(`${QIMEN_MODE_NAME[mode][0]}干入墓`);
+  if (earth[dTarget] === "丁") geju.push("玉女守門");
+  if (starShift === 0) geju.push("天干伏吟", "九星伏吟");
+  if (doorShift === 0) geju.push("八門伏吟");
+  if (starShift === 4) geju.push("天干反吟", "九星反吟");
+  if (doorShift === 4) geju.push("八門反吟");
   return {
-    pillars,
+    mode, pillars,
     dunGan: { year: dun(pillars.year), month: dun(pillars.month), day: dun(pillars.day), hour: dun(pillars.hour) },
     ju, xunShou: xun, fuShouGan, zhiFuStar, zhiShiDoor, zhiFuPalace: target, zhiShiPalace: dTarget,
     kongWang, maXing, maPalace, palaces,
     fuYin: { star: starShift === 0, door: doorShift === 0, stem: starShift === 0 },
     fanYin: { star: starShift === 4, door: doorShift === 4 },
+    geju,
   };
 }

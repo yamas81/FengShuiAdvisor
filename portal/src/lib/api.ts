@@ -864,9 +864,22 @@ export interface QimenStrategyVignette {
 
 export interface QimenPalace {
   n: number; name: string; dir: string; branches: string;
-  earth: string; heaven: string; heaven2?: string; star: string; door: string; god: string; marks: string[];
+  earth: string; heaven: string; heaven2?: string; star: string; door: string; god: string; marks: string[]; geju: string[];
 }
+export type QimenMode = "hour" | "day" | "month" | "year";
+export interface QimenFinding { tone: "good" | "bad" | "info"; zh: string; en: string; src: string }
+export interface QimenRole { key: string; zh: string; en: string; palace: number; symbol: string }
+export interface QimenLink { from: string; to: string; rel: "比合" | "生" | "泄" | "克" | "被克" }
+export interface QimenReading {
+  topic: string; roles: QimenRole[]; links: QimenLink[];
+  verdict: { score: number; zh: string; en: string };
+  steps: { key: string; zh: string; en: string; findings: QimenFinding[] }[];
+  times?: { datetime: string; score: number; zh: string; en: string }[];
+}
+export interface QimenSymbol { tone: "吉" | "凶" | "平"; zh: string; en: string; src: string }
 export interface QimenChart {
+  mode: QimenMode;
+  geju: string[];
   pillars: { year: string; month: string; day: string; hour: string };
   dunGan: { year?: string; month?: string; day?: string; hour?: string };
   ju: { yinYang: "陽遁" | "陰遁"; ju: number; jieqi: string; yuan: string; futou: string; runJie: boolean };
@@ -887,10 +900,18 @@ export interface QimenToolsResponse {
   eightSpirits: QimenSpiritProfile[];
   nineStars: Record<string, { isGood: boolean; meaning: string }>;
   vignettes: QimenStrategyVignette[];
+  reading: QimenReading | null;
+  topics: Record<string, { zh: string; en: string }>;
+  symbols: Record<string, QimenSymbol>;
 }
 
-export async function getQimenTools(datetime?: string): Promise<QimenToolsResponse> {
-  return authedFetch("/api/tools/qimen", "POST", { datetime }) as Promise<QimenToolsResponse>;
+export interface QimenQuery { datetime?: string; mode?: QimenMode; topic?: string; birth_datetime?: string }
+export async function getQimenTools(q: QimenQuery = {}): Promise<QimenToolsResponse> {
+  return authedFetch("/api/tools/qimen", "POST", q) as Promise<QimenToolsResponse>;
+}
+/** 奇門 AI 問答 about one chart (owner 2027-01-01). The worker recomputes the chart; the model only explains it. */
+export async function qimenChat(q: QimenQuery, messages: { role: "user" | "assistant"; content: string }[]): Promise<{ text: string }> {
+  return authedFetch("/api/tools/qimen-chat", "POST", { ...q, messages }) as Promise<{ text: string }>;
 }
 
 // 每日通勝 (2026-12-09) — see worker/src/lib/dailyCalendar.ts.

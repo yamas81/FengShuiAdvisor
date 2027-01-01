@@ -301,6 +301,12 @@ every session.
   Checked: both worked examples in the 講義, 16 teacher 命盤 PDFs (128/128 palaces) and 7 teacher 時盤 screenshots incl. the 置閏 case 2025-06-23 (芒種下元 after 夏至); scripts in `data/private/teacher_qimen/` (`compare.js`, `palaces.js`, `pro.js`). 解盤 rules: 預測班 奇門預測2022 pp.223-288 (用神 per topic). Not yet: the teacher's 命盤 extras (命宮,
   年齡段 per palace, 六親 labels, 納甲卦 ring, 格局 names beyond 伏吟/反吟) — find the course rule first. The portal sends the
   datetime-local string (wall-clock time), like the 八字 tools.
+  **日/月/年盤** (`calculateQimenChart(dt, mode)`, decoded from the teacher's free site, 8/8 each): the same steps with that pillar as the
+  lead; 日盤 局 = the day's 時盤 局; 年盤 陰遁 by 60-year 三元 of the 立春 year (1984-2043 陰七); 月盤 陰遁 by 5-year blocks (上 陰一, 中 陰七,
+  下 陰四; only 下元 verified). **格局**: chart line + palace 格局 (高级奇門策略 pp.185-225); 「X奇旺相」 is the teacher-software label.
+  **解盤** `qimenReading.ts` (16 topics, 預測班 pp.198-288, walked through the 六步骤; verdict score is 本站综合, labelled) and symbol notes
+  `qimenSymbols.ts` (own words + page refs, never 讲义 text). Always write 比合 / 合, never 比和 (owner). `/api/tools/qimen-chat` = AI about
+  one chart from a fact sheet only.
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
   `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`
