@@ -363,7 +363,7 @@ every session.
   14/16 for kids/study, 流年 marks, residents' 八宅); a seat lists each linked opening's 三元納氣 seen from the seat (頂級理氣 pp.8, 12-14).
 - **龍門八局 + 五鬼運財 (owner 2027-01-01):** `worker/src/lib/longMen.ts`, reading fields `longMen` (by the 坐) / `wuGui` (by the 向),
   fixed for the house (not the period). 龍門 (頂級理氣 pp.18-25 table, columns 兌坤離巽震艮坎乾, each value checked against the text;
-  輔卦 = opposite 地刑 per the text where the scan differs): 先天/後天/賓/客/地刑/輔卦 = water in; 天劫 = water out; 案劫 = 明堂; 庫池
+  輔卦 = the p.25 table row (owner 2027-01-01; two palaces for 坐兌/坤/震, 坐艮 → 兌 with 地刑)): 先天/後天/賓/客/地刑/輔卦 = water in; 天劫 = water out; 案劫 = 明堂; 庫池
   mountain (聚寶盆 or water, Day 2 AM-1); 水口; 正/天/地曜煞 mountains (nothing sharp/odd). 五鬼 (五鬼運財講義 pp.3-9): 納甲 groups;
   巨門水 = the 向 group's 先天 partner group, 來龍 per the handout's 8 diagrams (向午 → 巨門 癸申子辰 matches the recording). Layers
   「龙门八局」 / 「五鬼运财」 + cards + 问 AI facts. The recording's 「庫池放癸」 for a 午向 home differs from the book (坎 → 坤); the book is used.

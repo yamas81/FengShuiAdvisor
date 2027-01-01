@@ -6,10 +6,11 @@
 // 賓位 = the 先天 position of the facing trigram; 客位 = the 後天 palace of the 先天 trigram at the facing palace (in: daughters,
 // in-laws, going abroad); 天劫 / 地刑 = the two front corners (天劫: water should leave, never come in: illness; 地刑: in, money);
 // 案劫 = the facing palace itself (明堂: keep it clean, open, nothing sharp aimed at the house; water leaves);
-// 輔卦 = opposite 地刑 (in: helpers); 庫池 = the money-store mountain (a 聚寶盆 or water there);
+// 輔卦 = the table p.25 row (in: helpers; owner 2027-01-01: follow the table, 坐艮 → 兌 as in the owner's homework); 庫池 = the money-store mountain (a 聚寶盆 or water there);
 // 水口 = where water should leave; 正曜 / 天曜 / 地曜煞 = mountains where nothing sharp, broken, dead or odd should be (high cables,
 // tree-root carvings, dried things); 正曜 is the strongest. Table p.25 (columns 兌坤離巽震艮坎乾), every value checked against the
-// rules in the text; 輔卦 follows the text (opposite 地刑) where the table scan differs (震, 艮).
+// rules in the text (re-checked row by row 2027-01-01). 輔卦 follows the TABLE, which lists two palaces for 兌, 坤 and 震 and puts
+// 坐艮's 輔卦 on 兌 (with 地刑); the text's 「輔卦與地刑相對」 is read as 'goes with 地刑', not 'opposite'.
 //
 // 五鬼運財 (五鬼運財 講義 2023 pp.3-9; 頂級理氣 pp.55-60; Day 2 AM-2 recording): 納甲 groups 乾甲, 坤乙, 艮丙, 巽辛, 離壬寅午戌,
 // 坎癸申子辰, 兌丁巳酉丑, 震庚亥卯未. For the house's 向 group: 巨門水 (門路, money) comes from its 先天 partner (乾↔坤 天地定位,
@@ -23,7 +24,7 @@ const P: Record<string, number> = { 坎: 1, 坤: 2, 震: 3, 巽: 4, 乾: 6, 兌:
 const row = (s: string) => Object.fromEntries([...s].map((c, i) => [COLS[i], P[c]])) as Record<number, number>;
 const XIAN = row("巽坎震坤艮乾兌離"), HOU = row("坎巽乾兌離震坤艮"), JIE = row("艮震艮坎乾離巽震"), XING = row("巽坎乾兌坤兌坤離");
 const BIN = row("艮乾兌離巽坎震坤"), KE = row("離震坤艮坎巽乾兌");
-const OPP: Record<number, number> = { 1: 9, 9: 1, 2: 8, 8: 2, 3: 7, 7: 3, 4: 6, 6: 4 };
+const FU: Record<number, number[]> = { 7: [6, 2], 2: [9, 7], 9: [4], 4: [3], 3: [2, 8], 8: [7], 1: [8], 6: [1] }; // table p.25 輔卦 row
 const KU: Record<number, Mountain> = { 7: "癸", 2: "巽", 9: "辛", 4: "坤", 3: "壬", 8: "乾", 1: "坤", 6: "艮" };
 const KOU: Record<number, Mountain[]> = { 7: ["艮", "甲", "乙"], 2: ["艮", "甲", "乙"], 9: ["壬", "癸", "艮"], 4: ["乾", "壬", "癸"], 3: ["庚", "辛", "乾"], 8: ["丙", "丁", "坤"], 1: ["巽", "丙", "丁"], 6: ["甲", "乙", "巽"] };
 const ZHENG_YAO: Record<number, Mountain[]> = { 7: ["巳"], 2: ["卯"], 9: ["亥"], 4: ["酉"], 3: ["申"], 8: ["寅"], 1: ["辰", "戌"], 6: ["午"] };
@@ -52,7 +53,7 @@ const MEANING: Record<LongMenKey, [LongMenPalace["want"], string]> = {
 export function longMen(face: Mountain): LongMen {
   const sit = opposite(face), s = mountainInfo(sit).palace, f = mountainInfo(face).palace;
   const put = (key: LongMenKey, palace: number): LongMenPalace => ({ key, palace, name: PALACE_NAME[palace], dir: PALACE_DIR[palace], want: MEANING[key][0], zh: MEANING[key][1] });
-  const palaces = [put("後天水", HOU[s]), put("先天水", XIAN[s]), put("地刑", XING[s]), put("輔卦", OPP[XING[s]]), put("賓位", BIN[s]), put("客位", KE[s]), put("天劫", JIE[s]), put("案劫", f)];
+  const palaces = [put("後天水", HOU[s]), put("先天水", XIAN[s]), put("地刑", XING[s]), ...FU[s].map((n) => put("輔卦", n)), put("賓位", BIN[s]), put("客位", KE[s]), put("天劫", JIE[s]), put("案劫", f)];
   return {
     sit, sitPalace: s, palaces,
     kuChi: { mountain: KU[s], deg: DEG(KU[s]) },
