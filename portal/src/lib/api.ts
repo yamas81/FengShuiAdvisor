@@ -1128,11 +1128,19 @@ export interface HousePalace {
 export interface HouseRemedy { star: number; role: "向星" | "山星" | "年星"; action: "催" | "化"; element: string; objects: string; colours: string; avoid: string; zh: string; scope: "long" | "year" }
 export interface DragonSpot { kind: "大金龍" | "小金龍"; mountain: string; deg: number; palace: number; name: string; dir: string; ok: boolean; noteZh: string; noteEn: string; opposite: string }
 export interface GoldenDragon { period: number; palace: number; name: string; dir: string; spots: DragonSpot[] }
+export interface CityGate {
+  palace: number; name: string; dir: string; kind: "正格" | "偏格"; star: number; forward: boolean; lands: number;
+  ok: boolean; mountain: string; deg: number; houseFive: boolean; yearFive: boolean;
+}
+export interface ChengMen { period: number; face: string; yuan: string; gates: CityGate[] }
+export interface ZhengLing { period: number; zheng: number; ling: number; zhengGroup: number[]; lingGroup: number[] }
 /** 本命財位 / 祿位 / 大財庫 per resident (worker calculateWealthVault; owner 2027-01-01) */
 export interface HouseResident { name: string; gua: number; good: number[]; labels: Record<number, string>;
   wealth: { cai: string[]; caiElement: string; lu: string; vaults: { branch: string; object: string }[]; ownVault: string[] } }
 export interface HouseReading {
   dragon: GoldenDragon;
+  chengMen: ChengMen;
+  zhengLing: ZhengLing;
   faceDeg: number; face: string; sit: string; offset: number; ti: boolean; period: number; nowPeriod: number; year: number;
   patterns: string[]; centreFive: { role: "向星" | "山星"; exempt: "合十" | "八運特別格局" | null } | null; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
   palaces: HousePalace[]; residents: HouseResident[];

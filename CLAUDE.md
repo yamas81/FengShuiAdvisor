@@ -324,6 +324,13 @@ every session.
   forward / even backward, the palace where 5 lands (頂級理氣 pp.222-225, 九運創富 pp.147-151; 8/8 periods match). 九運 lines (Day 2
   PM-2 recording, homework p.19): 子 = 大金龍, 卯 巳 未 = 小金龍. Use living water or open door/window; not in a bedroom; no water on a
   palace with 5 (never 5 with 3/7); opposite side quieter. Portal: layer 「九运金龙」 (15° wedges) + `DragonCard`; also in 问 AI facts.
+- **城門訣 + 正零神 (owner 2027-01-01):** `worker/src/lib/chengMen.ts`, reading fields `chengMen` / `zhengLing` (CURRENT period).
+  城門 (理氣班 pp.176-183): the two palaces beside the 向 palace; fly its 運盤 star (direction = 陰陽 of the same-元龍 mountain in that
+  star's trigram; a 5 uses the period's trigram, p.179); usable when the period star lands back there; use it on that palace's mountain of
+  the 向's 元龍 (water, door or outer gate; the door is still chosen by the 宅盤 first). 正格 = 河圖 partner of the 向 palace. Checked:
+  p.178-179 (9 periods), p.180, p.182, p.183. 正零神 (九運創富 pp.127-129): 正神 = the period's palace (九運 離, solid/tall, no water),
+  零神 = the opposite (九運 坎, water/open). A usable gate on the 正神 palace → door only, no water. Portal layer 「城门・正零神」 +
+  `GateCard`; 问 AI facts.
 - **財位・祿位・大財庫 in 我的房子 (owner 2027-01-01):** each resident's `wealth` (house reading; `calculateWealthVault` with the member's
   birth order, same rules as the 八字 財庫 tile) drawn on the 24 山 (layer 「财位・财库」, a picker per resident) + `WealthCard`; 问 AI facts too.
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,

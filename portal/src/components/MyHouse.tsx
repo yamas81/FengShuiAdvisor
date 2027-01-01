@@ -48,7 +48,7 @@ const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border borde
 /** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
 const BAD_YEAR = new Set([2, 3, 5, 7]);
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean };
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean };
 
 type Pt = [number, number];
 /** the 4 house corners (screen order TL, TR, BR, BL, in % of the square stage); older overlays only have a rectangle */
@@ -224,6 +224,14 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
             ))}
           </g>
         )}
+        {layers.gate && (
+          <g clipPath={`url(#${clipId})`} className="pointer-events-none">
+            {reading.chengMen.gates.filter((g) => g.ok).map((g) => (
+              <polygon key={g.mountain} points={poly([tj, ray(g.deg - 7.5, 160), ray(g.deg, 160), ray(g.deg + 7.5, 160)])} vectorEffect="non-scaling-stroke"
+                fill="rgba(0,131,143,.28)" stroke="#00838f" strokeWidth={1.8} strokeDasharray={g.houseFive ? "4 3" : undefined} />
+            ))}
+          </g>
+        )}
         {split === "fan" && <polygon points={poly(C)} fill="none" vectorEffect="non-scaling-stroke" className="stroke-[#7a5c12] dark:stroke-[#e0c070] pointer-events-none" strokeWidth={1.5} />}
         {adjusting && (<g className="pointer-events-none">
           <line x1={C[0][0]} y1={C[0][1]} x2={C[2][0]} y2={C[2][1]} vectorEffect="non-scaling-stroke" className="stroke-[#c9a24a]" strokeWidth={1} />
@@ -240,11 +248,15 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
         <span key={d.mountain} className={"absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow " + (d.ok ? "bg-[#1565c0] text-white" : "bg-white/90 text-ink/60 dark:bg-black/70 dark:text-paper/60 line-through")}
           style={at(ray(d.deg, Math.min(edge(d.deg) * 0.93, 46)))}>{d.ok ? "💧" : ""}{tr(d.kind === "大金龍" ? `大金龙·${d.mountain}` : `小金龙·${d.mountain}`, `${d.kind === "大金龍" ? "Big" : "Small"} dragon ${d.mountain}`)}</span>
       ))}
+      {layers.gate && reading.chengMen.gates.filter((g) => g.ok).map((g) => (
+        <span key={g.mountain} className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow bg-[#00838f] text-white"
+          style={at(ray(g.deg, Math.min(edge(g.deg) * 0.95, 47)))}>{tr(`城门·${g.mountain}`, `City gate ${g.mountain}`)}</span>
+      ))}
       {palaces.map((n) => {
         const p = byN[n], a = anchorsOf(n), ctr = a.centred ? " -translate-x-1/2 -translate-y-1/2" : "";
         return (
           <div key={n} className="pointer-events-none">
-            <span className={"absolute text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1 whitespace-nowrap" + ctr} style={at(a.name)}>{p.name}{p.dir === "中" ? "" : " " + p.dir}</span>
+            <span className={"absolute text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1 whitespace-nowrap" + ctr} style={at(a.name)}>{p.name}{p.dir === "中" ? "" : " " + p.dir}{layers.gate && n === reading.zhengLing.zheng && <span className="ml-1 rounded px-1 text-white bg-[#6d4c41]">{tr("正神·宜实", "solid")}</span>}{layers.gate && n === reading.zhengLing.ling && <span className="ml-1 rounded px-1 text-white bg-[#1565c0]">{tr("零神·宜水", "water")}</span>}</span>
             {layers.sha && p.yearMarks.length > 0 && (
               <span className={"absolute flex flex-col gap-0.5 " + (a.centred ? "-translate-x-1/2 -translate-y-1/2 items-center" : "-translate-x-full items-end")} style={at(a.marks)}>{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white whitespace-nowrap">{m}</span>)}</span>
             )}
@@ -311,6 +323,49 @@ function WealthCard({ reading, who, setWho, onShow, shown }: { reading: HouseRea
         <p className="text-xs opacity-70">{tr("摆放地方要整洁，不要在厕所；钱财角落放保险箱或聚宝盆，要放水就看飞星（向星）。", "Keep the spot clean and not in a toilet; water goes by the flying stars, not here.")}</p>
       </div>
       <p className="text-[10px] opacity-40 mt-2">{tr(`術語：財位＝日主之財（${r.wealth.caiElement}）的24山；祿位＝日干祿；大財庫按日干（與八字全解的財庫卡同一規則）。`, "Terms: same rules as the 八字 vault tile.")}</p>
+    </div>,
+  );
+}
+
+// 城門訣 + 正零神 (owner 2027-01-01; worker lib/chengMen.ts)
+function GateCard({ reading, onShow, shown }: { reading: HouseReading; onShow: () => void; shown: boolean }) {
+  const c = reading.chengMen, z = reading.zhengLing;
+  const pn = (n: number) => reading.palaces.find((p) => p.n === n);
+  const any = c.gates.some((g) => g.ok);
+  return simplify(
+    <div className={card}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-semibold">{tr("城门诀 · 正零神", "City gate & water/solid sides")}</p>
+        {!shown && <button type="button" onClick={onShow} className="text-xs px-3 py-1 rounded-lg border border-[#00838f] text-[#00838f] dark:text-[#80deea] dark:border-[#80deea]">{tr("在户型图上显示", "Show on plan")}</button>}
+      </div>
+      <p className="text-sm mt-1">{tr(`城门是大门两旁的两个方位，可以用来收旺气进屋。${c.period}运按你家的${c.face}向来看：`, `The "city gates" are the two directions beside your facing; one of them can bring this period's good energy in. For your ${c.face} facing in period ${c.period}:`)}</p>
+      <div className="mt-2 space-y-1.5">
+        {c.gates.map((g) => (
+          <div key={g.palace} className={"rounded-lg px-2.5 py-1.5 text-sm " + (g.ok ? "bg-[#00838f]/10 dark:bg-white/5" : "bg-paper dark:bg-ink opacity-75")}>
+            <b className={g.ok ? "text-[#00838f] dark:text-[#80deea]" : ""}>{g.name} {g.dir}</b>
+            <span className="opacity-60"> （{tr(g.kind, g.kind === "正格" ? "main" : "side")}）</span>
+            <span className="block">{g.ok
+              ? tr(`可以用：在${g.mountain}山（${g.deg}°）这一条线上放水、开门，或开外面的铁门收气，${c.period}运期间都旺财。`, `Usable: water, a door or an outer gate on the ${g.mountain} line (${g.deg}°) brings in wealth for this whole period.`)
+              : tr("这一运不旺，不用在这边特意放水或开门。", "Not active this period: no need for water or a door here.")}</span>
+            {g.ok && g.palace === z.zheng && <span className="block text-xs text-[#6d4c41] dark:text-[#d7b77f]">{tr("这一宫也是正神方（宜实）：用门或外门收气就好，不要放水。", "This is also the solid side: use a door or gate here, not water.")}</span>}
+            {g.ok && g.houseFive && <span className="block text-seal text-xs">{tr("宅盘这一宫有五黄：不宜放水，用门窗收气就好。", "The house chart has a 5 here: no water, just a door or window.")}</span>}
+            {g.ok && g.yearFive && <span className="block text-seal text-xs">{tr("今年五黄飞到这里：今年先不要动工，明年立春后再做。", "This year's 5 is here: wait until after next 立春 to build anything.")}</span>}
+          </div>
+        ))}
+      </div>
+      {!any && <p className="text-xs opacity-70 mt-1">{tr("这一运两边的城门都不旺，按宅盘和金龙布局就好。", "Neither gate is active this period; follow the house chart and the golden dragon instead.")}</p>}
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+        <div className="rounded-lg px-2.5 py-1.5 bg-[#6d4c41]/10 dark:bg-white/5">
+          <b className="text-[#6d4c41] dark:text-[#d7b77f]">{tr("正神", "Solid side")} · {pn(z.zheng)?.name} {pn(z.zheng)?.dir}</b>
+          <span className="block text-xs">{tr("宜高、宜实：高楼、大柜、墙、靠山在这边好；不宜放水。", "Tall and solid here (buildings, tall cabinets, walls); no water.")}</span>
+        </div>
+        <div className="rounded-lg px-2.5 py-1.5 bg-[#1565c0]/10 dark:bg-white/5">
+          <b className="text-[#1565c0] dark:text-[#90caf9]">{tr("零神", "Water side")} · {pn(z.ling)?.name} {pn(z.ling)?.dir}</b>
+          <span className="block text-xs">{tr("宜水、宜空：鱼缸、水景、路、空地、常开的门窗在这边好。", "Water and open space here (fish tank, water feature, road, open ground, open doors).")}</span>
+        </div>
+      </div>
+      <p className="text-xs opacity-70 mt-1">{tr(`放错了（正神见水、零神堆高）反而不好。大门的位置还是先看宅盘，城门只是加分。`, `Getting it backwards (water on the solid side) hurts. The front door is still chosen by the house chart first; the gate only adds to it.`)}</p>
+      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：城門訣 ${c.yuan}：${c.gates.map((g) => `${g.name}運星${g.star}${g.forward ? "順" : "逆"}飛，${g.lands}到${g.name}${g.ok ? "＝旺星到城門" : ""}`).join("；")}（理氣班 pp.176-183）；正零神：${z.period}運 正神${pn(z.zheng)?.name}、零神${pn(z.ling)?.name}（九運創富 pp.127-129）。`, "Terms: 城門訣 (pp.176-183); 正零神 (pp.127-129).")}</p>
     </div>,
   );
 }
@@ -418,7 +473,7 @@ export default function MyHouse() {
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
   const [autoFit, setAutoFit] = useState(false);
-  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false });
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false, gate: false });
   const [selected, setSelected] = useState<number | null>(null);
   // owner 2027-01-01: 九宫格 (follows the walls) or 八卦扇形 (45° wedges by the compass, matches the 24山); kept per browser
   const [split, setSplit] = useState<Split>(() => (localStorage.getItem("zgc_plan_split") === "fan" ? "fan" : "grid"));
@@ -580,7 +635,7 @@ export default function MyHouse() {
               <div ref={stageRef} />
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} who={who} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
@@ -673,6 +728,7 @@ export default function MyHouse() {
           )}
           {reading && !editing && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
           {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
+          {reading && !editing && <GateCard reading={reading} onShow={() => setLayers((l) => ({ ...l, gate: true }))} shown={layers.gate} />}
 
           {reading && (
             <div className={card}>

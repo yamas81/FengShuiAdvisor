@@ -45,6 +45,7 @@ function check(b: HouseBody, partial: boolean): string | null {
   return null;
 }
 
+const PALACE_NAME_ZH: Record<number, string> = { 1: "坎（北）", 2: "坤（西南）", 3: "震（東）", 4: "巽（東南）", 6: "乾（西北）", 7: "兌（西）", 8: "艮（東北）", 9: "離（南）" };
 export async function handleListHouses(c: C) {
   const uid = userOf(c).id;
   const { results } = await c.env.DB.prepare("SELECT * FROM houses WHERE user_id = ? ORDER BY created_at").bind(uid).all<HouseRow>();
@@ -217,6 +218,9 @@ function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayo
   }
   out.push(`${r.dragon.period}運大金龍在${r.dragon.name}宮（${r.dragon.dir}）；用活水或開門窗納氣引進來，主財，可用整個運。`
     + r.dragon.spots.map((d) => ` ${d.kind}${d.mountain}山（${d.dir}）：${d.noteZh}`).join(""));
+  out.push(`城門訣（${r.chengMen.period}運，${r.chengMen.face}向 ${r.chengMen.yuan}）：` + r.chengMen.gates.map((g) =>
+    `${g.name}宮（${g.dir}）${g.kind}${g.ok ? `可用，在${g.mountain}山放水、開門或外門收氣${g.houseFive ? "（但宅盤這裡有五黃，不宜放水，用門收氣）" : ""}${g.palace === r.zhengLing.zheng ? "（這一宮也是正神方，用門收氣，不放水）" : ""}${g.yearFive ? "（今年五黃到這裡，今年先不要動工）" : ""}` : "這一運不旺，不用"}`).join("；") + "。");
+  out.push(`正零神（${r.zhengLing.period}運）：正神在${PALACE_NAME_ZH[r.zhengLing.zheng]}（宜高樓、實地，不宜見水），零神在${PALACE_NAME_ZH[r.zhengLing.ling]}（宜見水、空曠、走動）。`);
   for (const res of r.residents) out.push(`住戶 ${res.name}：命卦 ${res.gua}；本命財位 ${res.wealth.cai.join("")}（擇一：財位或祿位，放保險箱或聚寶盆，不放水）；祿位 ${res.wealth.lu}；大財庫 ${res.wealth.vaults.map((v) => v.branch).join("")}${res.wealth.ownVault.length ? "（八字已有，不用再擺）" : "（八字沒有，可在那裡放 " + res.wealth.vaults.map((v) => v.object).join("／") + "）"}。`);
   if (ml.picks.length) {
     out.push(`本月（${ml.year}年${ml.month}月）好日子布局（奇門短期布局，放約兩星期；方位和物品已算好）：`);

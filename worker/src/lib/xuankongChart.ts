@@ -15,7 +15,7 @@ export const MOUNTAINS_24 = ["子", "癸", "丑", "艮", "寅", "甲", "卯", "�
 export type Mountain = (typeof MOUNTAINS_24)[number];
 
 /** Mountains per 洛書 palace, in 地元 天元 人元 order (each trigram spans three mountains). */
-const TRIGRAM: Record<number, [Mountain, Mountain, Mountain]> = {
+export const TRIGRAM: Record<number, [Mountain, Mountain, Mountain]> = {
   1: ["壬", "子", "癸"], 8: ["丑", "艮", "寅"], 3: ["甲", "卯", "乙"], 4: ["辰", "巽", "巳"],
   9: ["丙", "午", "丁"], 2: ["未", "坤", "申"], 7: ["庚", "酉", "辛"], 6: ["戌", "乾", "亥"],
 };
@@ -31,7 +31,7 @@ export const PALACE_NAME: Record<number, string> = { 1: "坎", 2: "坤", 3: "震
 const PATH = [5, 6, 7, 8, 9, 1, 2, 3, 4];
 
 const mod9 = (n: number) => ((((n - 1) % 9) + 9) % 9) + 1;
-function fly(centre: number, forward: boolean): Record<number, number> {
+export function fly(centre: number, forward: boolean): Record<number, number> {
   const out: Record<number, number> = {};
   PATH.forEach((p, i) => (out[p] = mod9(centre + (forward ? i : -i))));
   return out;

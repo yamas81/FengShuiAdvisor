@@ -6,6 +6,7 @@
 //  - this year's 流年飛星, 太歲 / 歲破 / 三煞 / 五黃 (yearOverview.ts), and each resident's 八宅 directions (personalDirections.ts).
 // Everything here is computed; the AI is not involved. Sentences are 白話 for members; the star numbers go in the 術語 line.
 import { goldenDragon } from "./goldenDragon";
+import { chengMen, zhengLing } from "./chengMen";
 import { calculateXuankong, centreFive, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PALACE_NAME, type Mountain } from "./xuankongChart";
 import { calculateAnnualFlyingStars } from "./annualFlyingStars";
 import { yearOverview } from "./yearOverview";
@@ -249,6 +250,15 @@ export function houseReading(h: HouseInput) {
     palaces, residents: residents.map((r) => ({ name: r.name, gua: r.gua, good: r.good, labels: r.labels, wealth: r.wealth })),
     // 九運大金龍 / 小金龍 by the CURRENT period (the 氣 follows the period, not the house's build year)
     dragon: goldenDragon(now, palaces),
+    // 城門訣 by the CURRENT period and the house's 向; each gate notes a 5 in the house chart or this year's 5 there
+    chengMen: (() => {
+      const cm = chengMen(now, chart.face);
+      return { ...cm, gates: cm.gates.map((g) => {
+        const hp = palaces.find((x) => x.n === g.palace)!;
+        return { ...g, houseFive: hp.mountain === 5 || hp.water === 5, yearFive: hp.year === 5 };
+      }) };
+    })(),
+    zhengLing: zhengLing(now),
     yearFacts: { taiSui: yo.taiSui, suiPo: yo.suiPo, sanSha: yo.sanSha, wuHuang: yo.wuHuang, annualCenter: annual.center },
   };
 }
