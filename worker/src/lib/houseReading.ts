@@ -8,6 +8,7 @@
 import { goldenDragon } from "./goldenDragon";
 import { chengMen, zhengLing } from "./chengMen";
 import { sanYuanNaQi } from "./naQi";
+import { longMen, wuGui } from "./longMen";
 import { calculateXuankong, centreFive, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PALACE_NAME, type Mountain } from "./xuankongChart";
 import { calculateAnnualFlyingStars } from "./annualFlyingStars";
 import { yearOverview } from "./yearOverview";
@@ -262,6 +263,12 @@ export function houseReading(h: HouseInput) {
     zhengLing: zhengLing(now),
     // 三元納氣 by the CURRENT period (the 氣 of the time)
     naQi: sanYuanNaQi(now, h.year),
+    // 龍門八局 (by the 坐) and 五鬼運財 (by the 向): fixed by the house, not by the period; each water spot notes a 5 in the 宅盤
+    longMen: (() => {
+      const lm = longMen(chart.face);
+      return { ...lm, palaces: lm.palaces.map((x) => { const hp = palaces.find((q) => q.n === x.palace)!; return { ...x, houseFive: hp.mountain === 5 || hp.water === 5 }; }) };
+    })(),
+    wuGui: wuGui(chart.face),
     yearFacts: { taiSui: yo.taiSui, suiPo: yo.suiPo, sanSha: yo.sanSha, wuHuang: yo.wuHuang, annualCenter: annual.center },
   };
 }

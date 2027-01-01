@@ -45,10 +45,13 @@ const PATTERN_PLAIN: Record<string, [string, string]> = {
 const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
 const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#2e6b4f]";
 
+const PALACE_ZH: Record<number, string> = { 1: "坎", 2: "坤", 3: "震", 4: "巽", 5: "中", 6: "乾", 7: "兌", 8: "艮", 9: "離" };
+const LM_SHORT: Record<string, string> = { 先天水: "先天水", 後天水: "后天水·财", 賓位: "宾位", 客位: "客位", 天劫: "天劫·水去", 地刑: "地刑", 案劫: "明堂", 輔卦: "辅卦" };
+
 /** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
 const BAD_YEAR = new Set([2, 3, 5, 7]);
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean; naqi: boolean };
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean; naqi: boolean; longmen: boolean; wugui: boolean };
 
 type Pt = [number, number];
 /** the 4 house corners (screen order TL, TR, BR, BL, in % of the square stage); older overlays only have a rectangle */
@@ -286,11 +289,26 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
         <span key={g.mountain} className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow bg-[#00838f] text-white"
           style={at(ray(g.deg, Math.min(edge(g.deg) * 0.95, 47)))}>{tr(`城门·${g.mountain}`, `City gate ${g.mountain}`)}</span>
       ))}
+      {(() => {
+        const spots: { m: string; deg: number; zh: string; en: string; bg: string }[] = [];
+        if (layers.longmen) {
+          spots.push({ m: reading.longMen.kuChi.mountain, deg: reading.longMen.kuChi.deg, zh: `库池·${reading.longMen.kuChi.mountain}`, en: `Store ${reading.longMen.kuChi.mountain}`, bg: "bg-[#a87a05]" });
+          reading.longMen.yao.forEach((y) => spots.push({ m: y.mountain, deg: y.deg, zh: `${y.kind === "正曜" ? "正曜煞" : y.kind}·${y.mountain}`, en: `Avoid ${y.mountain}`, bg: y.kind === "正曜" ? "bg-[#c62828]" : "bg-[#e57373]" }));
+        }
+        if (layers.wugui) {
+          reading.wuGui.juMen.forEach((j) => spots.push({ m: j.mountain, deg: j.deg, zh: `巨门水·${j.mountain}`, en: `Money water ${j.mountain}`, bg: "bg-[#00838f]" }));
+          reading.wuGui.dragon.forEach((d) => spots.push({ m: d.mountain, deg: d.deg, zh: `来龙·${d.mountain}`, en: `Backing ${d.mountain}`, bg: "bg-[#6d4c41]" }));
+        }
+        const seen: Record<string, number> = {};
+        return spots.map((x, i) => { const k = (seen[x.m] = (seen[x.m] ?? -1) + 1); return (
+          <span key={i} className={"absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow text-white " + x.bg}
+            style={at(ray(x.deg, Math.min(edge(x.deg) * (0.93 - k * 0.13), 46 - k * 6)))}>{tr(x.zh, x.en)}</span>); });
+      })()}
       {palaces.map((n) => {
         const p = byN[n], a = anchorsOf(n), ctr = a.centred ? " -translate-x-1/2 -translate-y-1/2" : "";
         return (
           <div key={n} className="pointer-events-none">
-            <span className={"absolute text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1 whitespace-nowrap" + ctr} style={at(a.name)}>{p.name}{p.dir === "中" ? "" : " " + p.dir}{layers.gate && n === reading.zhengLing.zheng && <span className="ml-1 rounded px-1 text-white bg-[#6d4c41]">{tr("正神·宜实", "solid")}</span>}{layers.gate && n === reading.zhengLing.ling && <span className="ml-1 rounded px-1 text-white bg-[#1565c0]">{tr("零神·宜水", "water")}</span>}{layers.naqi && n !== 5 && (reading.naQi.good.includes(n) ? <span className="ml-1 rounded px-1 text-white bg-[#2e7d32]">{tr("旺气·宜开", "good air")}</span> : <span className="ml-1 rounded px-1 bg-black/10 dark:bg-white/15 opacity-80">{tr("衰气·少开", "weak air")}</span>)}</span>
+            <span className={"absolute text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1 whitespace-nowrap" + ctr} style={at(a.name)}>{p.name}{p.dir === "中" ? "" : " " + p.dir}{layers.gate && n === reading.zhengLing.zheng && <span className="ml-1 rounded px-1 text-white bg-[#6d4c41]">{tr("正神·宜实", "solid")}</span>}{layers.gate && n === reading.zhengLing.ling && <span className="ml-1 rounded px-1 text-white bg-[#1565c0]">{tr("零神·宜水", "water")}</span>}{layers.longmen && reading.longMen.palaces.filter((x) => x.palace === n).map((x) => <span key={x.key} className={"ml-1 rounded px-1 text-white " + (x.want === "來" ? "bg-[#1565c0]" : "bg-[#757575]")}>{tr(LM_SHORT[x.key], x.key)}</span>)}{layers.naqi && n !== 5 && (reading.naQi.good.includes(n) ? <span className="ml-1 rounded px-1 text-white bg-[#2e7d32]">{tr("旺气·宜开", "good air")}</span> : <span className="ml-1 rounded px-1 bg-black/10 dark:bg-white/15 opacity-80">{tr("衰气·少开", "weak air")}</span>)}</span>
             {layers.sha && p.yearMarks.length > 0 && (
               <span className={"absolute flex flex-col gap-0.5 " + (a.centred ? "-translate-x-1/2 -translate-y-1/2 items-center" : "-translate-x-full items-end")} style={at(a.marks)}>{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white whitespace-nowrap">{m}</span>)}</span>
             )}
@@ -369,6 +387,66 @@ function WealthCard({ reading, who, setWho, onShow, shown }: { reading: HouseRea
         <p className="text-xs opacity-70">{tr("摆放地方要整洁，不要在厕所；钱财角落放保险箱或聚宝盆，要放水就看飞星（向星）。", "Keep the spot clean and not in a toilet; water goes by the flying stars, not here.")}</p>
       </div>
       <p className="text-[10px] opacity-40 mt-2">{tr(`術語：財位＝日主之財（${r.wealth.caiElement}）的24山；祿位＝日干祿；大財庫按日干（與八字全解的財庫卡同一規則）。`, "Terms: same rules as the 八字 vault tile.")}</p>
+    </div>,
+  );
+}
+
+// 龍門八局 + 五鬼運財 (owner 2027-01-01; worker lib/longMen.ts)
+function LongMenCard({ reading, onShow, shown }: { reading: HouseReading; onShow: () => void; shown: boolean }) {
+  const l = reading.longMen;
+  const come = l.palaces.filter((x) => x.want === "來"), go = l.palaces.filter((x) => x.want === "去");
+  return simplify(
+    <div className={card}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-semibold">{tr("龙门八局 · 水从哪里来、往哪里去", "Dragon gate: where water should come from and go")}</p>
+        {!shown && <button type="button" onClick={onShow} className="text-xs px-3 py-1 rounded-lg border border-[#1565c0] text-[#1565c0] dark:text-[#90caf9] dark:border-[#90caf9]">{tr("在户型图上显示", "Show on plan")}</button>}
+      </div>
+      <p className="text-sm mt-1">{tr(`按你家坐${l.sit}来看（不随运变）。屋外的水、路、走廊从好的方向「来」，从该走的方向「去」，屋里可以在好的方向放水或聚宝盆：`, `Based on the sitting direction (${l.sit}); it does not change with the period. Water, roads and corridors should come in from the good sides and leave by the right ones:`)}</p>
+      <div className="mt-2 space-y-1 text-sm">
+        {come.map((x) => (
+          <div key={x.key} className="rounded-lg px-2.5 py-1.5 bg-[#1565c0]/8 dark:bg-white/5">
+            <b className="text-[#1565c0] dark:text-[#90caf9]">{tr(LM_SHORT[x.key], x.key)}</b> · {x.name} {x.dir}
+            <span className="block">{x.zh}</span>
+            {x.houseFive && <span className="block text-seal text-xs">{tr("宅盘这一宫有五黄：屋里不要放水，屋外来水就好。", "The house chart has a 5 here: no water indoors; water outside is fine.")}</span>}
+          </div>
+        ))}
+        {go.map((x) => (
+          <div key={x.key} className="rounded-lg px-2.5 py-1.5 bg-paper dark:bg-ink">
+            <b className="opacity-80">{tr(LM_SHORT[x.key], x.key)}</b> · {x.name} {x.dir}
+            <span className="block">{x.zh}</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm mt-2"><b className="text-[#a87a05] dark:text-[#f0c75e]">{tr("库池", "Money store")}</b>：{tr(`${l.kuChi.mountain}山（${l.kuChi.deg}°）。可以放聚宝盆（米、五谷、水晶、钱币），放水力量更强。`, `${l.kuChi.mountain} (${l.kuChi.deg}°): a treasure bowl (rice, grains, crystals, coins) there; water is stronger still.`)}</p>
+      <p className="text-sm mt-1"><b>{tr("水口", "Outlet")}</b>：{tr(`水（排水、走出去的路）最好从 ${l.shuiKou.map((k) => k.mountain).join("、")} 这一带流走。`, `Water and the way out should leave around ${l.shuiKou.map((k) => k.mountain).join(", ")}.`)}</p>
+      <p className="text-sm mt-1"><b className="text-seal">{tr("曜煞", "Sharp-object sides")}</b>：{tr(`${l.yao.map((y) => `${y.kind}${y.mountain}`).join("、")}。这些方向不要有尖角、高压电缆、塔、枯木、树根雕或怪怪的东西；正曜最要紧。`, `${l.yao.map((y) => y.mountain).join(", ")}: nothing sharp, high cables, towers, dead wood or odd carvings on these sides.`)}</p>
+      <p className="text-xs opacity-70 mt-2">{tr("不可能每个位置都放水：先按宅盘（飞星）定，再挑重叠最多的位置（例如后天水又是零神或金龙），房间不适合就不要硬放。", "You can't put water everywhere: the flying-star chart comes first, then pick the spot where several good things overlap; skip rooms that don't suit water.")}</p>
+      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：龍門八局 坐${PALACE_ZH[l.sitPalace]}：${l.palaces.map((x) => `${x.key}${x.name}`).join("、")}；庫池${l.kuChi.mountain}；水口${l.shuiKou.map((k) => k.mountain).join("")}（頂級理氣 pp.18-25）。`, "Terms: 龍門八局 (頂級理氣 pp.18-25).")}</p>
+    </div>,
+  );
+}
+
+function WuGuiCard({ reading, onShow, shown }: { reading: HouseReading; onShow: () => void; shown: boolean }) {
+  const w = reading.wuGui;
+  return simplify(
+    <div className={card}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-semibold">{tr("五鬼运财", "Five-ghost wealth")}</p>
+        {!shown && <button type="button" onClick={onShow} className="text-xs px-3 py-1 rounded-lg border border-[#00838f] text-[#00838f] dark:text-[#80deea] dark:border-[#80deea]">{tr("在户型图上显示", "Show on plan")}</button>}
+      </div>
+      <p className="text-sm mt-1">{tr(`按你家的${w.face}向来看（不随运变）：`, `For your ${w.face} facing (does not change with the period):`)}</p>
+      <div className="mt-2 grid sm:grid-cols-2 gap-2 text-sm">
+        <div className="rounded-lg px-2.5 py-1.5 bg-[#00838f]/10 dark:bg-white/5">
+          <b className="text-[#00838f] dark:text-[#80deea]">{tr("巨门财水", "Money water")} · {w.juMen.map((m) => m.mountain).join("、")}</b>
+          <span className="block text-xs">{tr("路、走廊、电梯或水从这些方向「来」就是收到财；屋里也可以在这几条线上放鱼缸。水只许来，不许从这里流走，流走反而破财。", "A road, corridor, lift or water coming in from these lines brings money; a fish tank on them works too. Water must come in here, never drain out.")}</span>
+        </div>
+        <div className="rounded-lg px-2.5 py-1.5 bg-[#6d4c41]/10 dark:bg-white/5">
+          <b className="text-[#6d4c41] dark:text-[#d7b77f]">{tr("五鬼来龙", "Backing")} · {w.dragon.map((m) => m.mountain).join("、")}</b>
+          <span className="block text-xs">{tr("这些方向有靠（较高的楼、地势、实墙）就是完整的五鬼运财；只收到巨门水算「半局」，也有帮助。", "Something higher and solid on these lines completes the pattern; money water alone is a half pattern, still helpful.")}</span>
+        </div>
+      </div>
+      <p className="text-xs opacity-70 mt-2">{tr("在商场、公寓里，看电梯、走廊从哪个方向过来最准。先照宅盘飞星布，拿不到当运的旺气时，能收到巨门水也很好。", "In malls and condos, look at where the lift and corridor come from. The flying-star chart still comes first; money water is a good extra.")}</p>
+      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：五鬼運財 納甲 ${w.group}卦（${w.pairName}）：立五鬼向收巨門水；巨門${w.juMen.map((m) => m.mountain).join("")}，來龍${w.dragon.map((m) => m.mountain).join("")}（五鬼運財講義 pp.3-9；頂級理氣 pp.55-60）。`, "Terms: 五鬼運財 (handout pp.3-9).")}</p>
     </div>,
   );
 }
@@ -582,7 +660,7 @@ export default function MyHouse() {
   const [selOpen, setSelOpen] = useState<number | null>(null);
   const [openDirty, setOpenDirty] = useState(0);
   const [autoFit, setAutoFit] = useState(false);
-  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false, gate: false, naqi: false });
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false, gate: false, naqi: false, longmen: false, wugui: false });
   const [selected, setSelected] = useState<number | null>(null);
   // owner 2027-01-01: 九宫格 (follows the walls) or 八卦扇形 (45° wedges by the compass, matches the 24山); kept per browser
   const [split, setSplit] = useState<Split>(() => (localStorage.getItem("zgc_plan_split") === "fan" ? "fan" : "grid"));
@@ -760,7 +838,7 @@ export default function MyHouse() {
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} who={who}
                 placing={placing} selOpen={selOpen} setSelOpen={setSelOpen} onCommit={() => setOpenDirty((n) => n + 1)} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["longmen", "龙门八局", "Dragon gate"], ["wugui", "五鬼运财", "Five ghosts"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
@@ -876,6 +954,8 @@ export default function MyHouse() {
           {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
           {reading && !editing && <GateCard reading={reading} onShow={() => setLayers((l) => ({ ...l, gate: true }))} shown={layers.gate} />}
           {reading && !editing && <NaQiCard reading={reading} overlay={overlay} onShow={() => setLayers((l) => ({ ...l, naqi: true }))} shown={layers.naqi} />}
+          {reading && !editing && <LongMenCard reading={reading} onShow={() => setLayers((l) => ({ ...l, longmen: true }))} shown={layers.longmen} />}
+          {reading && !editing && <WuGuiCard reading={reading} onShow={() => setLayers((l) => ({ ...l, wugui: true }))} shown={layers.wugui} />}
 
           {reading && (
             <div className={card}>

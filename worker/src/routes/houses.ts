@@ -221,6 +221,9 @@ function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayo
   out.push(`城門訣（${r.chengMen.period}運，${r.chengMen.face}向 ${r.chengMen.yuan}）：` + r.chengMen.gates.map((g) =>
     `${g.name}宮（${g.dir}）${g.kind}${g.ok ? `可用，在${g.mountain}山放水、開門或外門收氣${g.houseFive ? "（但宅盤這裡有五黃，不宜放水，用門收氣）" : ""}${g.palace === r.zhengLing.zheng ? "（這一宮也是正神方，用門收氣，不放水）" : ""}${g.yearFive ? "（今年五黃到這裡，今年先不要動工）" : ""}` : "這一運不旺，不用"}`).join("；") + "。");
   out.push(`三元納氣（${r.naQi.period}運，${r.naQi.yuan}）：得運的氣在${r.naQi.good.map((n) => PALACE_NAME_ZH[n]).join("、")}，這些方向的門窗宜開、不宜見水；失運的氣在${r.naQi.bad.map((n) => PALACE_NAME_ZH[n]).join("、")}，這些方向的門窗少開，見水反而好。雙龍之氣：${r.naQi.pairs.map(([a, b]) => `${PALACE_NAME_ZH[a]}+${PALACE_NAME_ZH[b]}`).join("、")} 同時有門窗更好。看一個房間：站在床（心口位置）、書桌、沙發主位、神位或灶的位置，看門窗在哪個方向；通到屋外的門窗是外氣（事業、錢財，力量大），通到屋內的是內氣（家庭、婚姻）。`);
+  out.push(`龍門八局（坐${r.longMen.sit}）：` + r.longMen.palaces.map((x) => `${x.key}在${PALACE_NAME_ZH[x.palace]}（${x.want === "來" ? "宜來水" : "水宜去"}${x.houseFive && x.want === "來" ? "，但宅盤這裡有五黃，不宜放水" : ""}）`).join("、")
+    + `；庫池在${r.longMen.kuChi.mountain}山（可放聚寶盆或水）；水口（水流走的方向）${r.longMen.shuiKou.map((k) => k.mountain).join("")}；曜煞山 ${r.longMen.yao.map((y) => `${y.kind}${y.mountain}`).join("、")}（這些方向不要有尖角、高壓電纜、枯木、怪東西）。`);
+  out.push(`五鬼運財（${r.wuGui.face}向，${r.wuGui.pairName}）：巨門財水從${r.wuGui.juMen.map((m) => m.mountain).join("、")}山來（路、走廊、電梯或屋內魚缸在這些方向；水只許來不許去）；五鬼來龍在${r.wuGui.dragon.map((m) => m.mountain).join("、")}山（這邊有靠、較高就是全局，只有巨門水是半局）。`);
   out.push(`正零神（${r.zhengLing.period}運）：正神在${PALACE_NAME_ZH[r.zhengLing.zheng]}（宜高樓、實地，不宜見水），零神在${PALACE_NAME_ZH[r.zhengLing.ling]}（宜見水、空曠、走動）。`);
   for (const res of r.residents) out.push(`住戶 ${res.name}：命卦 ${res.gua}；本命財位 ${res.wealth.cai.join("")}（擇一：財位或祿位，放保險箱或聚寶盆，不放水）；祿位 ${res.wealth.lu}；大財庫 ${res.wealth.vaults.map((v) => v.branch).join("")}${res.wealth.ownVault.length ? "（八字已有，不用再擺）" : "（八字沒有，可在那裡放 " + res.wealth.vaults.map((v) => v.object).join("／") + "）"}。`);
   if (ml.picks.length) {
