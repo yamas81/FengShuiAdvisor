@@ -862,9 +862,25 @@ export interface QimenStrategyVignette {
   gloss: string;
 }
 
+export interface QimenPalace {
+  n: number; name: string; dir: string; branches: string;
+  earth: string; heaven: string; heaven2?: string; star: string; door: string; god: string; marks: string[];
+}
+export interface QimenChart {
+  pillars: { year: string; month: string; day: string; hour: string };
+  dunGan: { year?: string; month?: string; day?: string; hour?: string };
+  ju: { yinYang: "陽遁" | "陰遁"; ju: number; jieqi: string; yuan: string; futou: string; runJie: boolean };
+  xunShou: string; fuShouGan: string; zhiFuStar: string; zhiShiDoor: string;
+  zhiFuPalace: number; zhiShiPalace: number;
+  kongWang: string; maXing: string; maPalace: number;
+  palaces: QimenPalace[];
+  fuYin: { star: boolean; door: boolean; stem: boolean };
+  fanYin: { star: boolean; door: boolean };
+}
 export interface QimenToolsResponse {
   datetime: string;
   dayPillar: string;
+  chart: QimenChart;
   yiMa: QimenYiMaResult;
   hostGuest: QimenHostGuestResult;
   sixSteps: QimenFrameworkStep[];

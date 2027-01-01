@@ -61,6 +61,7 @@ import {
   QIMEN_NINE_STARS,
   STRATEGY_VIGNETTES,
 } from "../lib/qimenTools";
+import { calculateQimenChart } from "../lib/qimenChart";
 
 export async function handlePersonalDirections(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ birth_datetime?: string; is_male?: boolean; twin_second?: boolean; birth_order?: number }>();
@@ -522,10 +523,8 @@ export async function handleFengshuiTools(c: Context<{ Bindings: Bindings }>) {
   });
 }
 
-// 奇門排盤 — first tools from the 2026-07-28 奇門遁甲 corpus review. See
-// worker/src/lib/qimenTools.ts for why full chart construction (定局/排盤) is NOT included
-// yet — the 節氣→局數 table and the worked-example result diagrams are both OCR-garbled in
-// the one source found, so there is no clean way to self-verify it.
+// 奇門排盤 — the full 時盤 (lib/qimenChart.ts, 置閏法, 講義 pp.346-372; checked on the book's two worked examples
+// and a teacher chart, 2027-01-01) plus the earlier reference tools from the 2026-07-28 corpus review.
 export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<{ datetime?: string }>().catch(() => ({}) as { datetime?: string });
   const dt = body.datetime ? new Date(body.datetime) : new Date();
@@ -540,6 +539,7 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
   return c.json({
     datetime: dt.toISOString(),
     dayPillar,
+    chart: calculateQimenChart(dt),
     yiMa: calculateQimenYiMa(dayBranch),
     hostGuest: calculateHostGuest(dt),
     sixSteps: QIMEN_SIX_STEPS,

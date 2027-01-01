@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { getQimenTools, type QimenToolsResponse } from "../lib/api";
 import { simplify } from "../lib/simplify";
+import { tr } from "../lib/i18n";
+import QimenChartView from "./QimenChartView";
 
 function nowLocalDatetimeValue(): string {
   const d = new Date();
@@ -13,13 +15,16 @@ export default function QimenTools() {
   const [data, setData] = useState<QimenToolsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [shownAt, setShownAt] = useState("");
 
   async function submit() {
     setError(null);
     setLoading(true);
     try {
-      const r = await getQimenTools(datetime ? new Date(datetime).toISOString() : undefined);
+      // the local wall-clock time, as the other tools send it (the worker reads the hour as given)
+      const r = await getQimenTools(datetime || undefined);
       setData(r);
+      setShownAt(datetime);
     } catch (e) {
       setError(e instanceof Error ? e.message : "查詢失敗");
     } finally {
@@ -35,12 +40,11 @@ export default function QimenTools() {
   return simplify(
     <div className="max-w-4xl mx-auto w-full px-6 py-7">
       <h2 className="text-base font-semibold mb-1">奇門排盤</h2>
-      <p className="text-xs opacity-60 mb-2">
-        目前收錄：驛馬星查詢、五陽時／五陰時主客判斷，以及六步驟框架／八神／九星／兵家奇門的參考內容。
+      <p className="text-xs opacity-60 mb-4">
+        {tr("輸入日期時間，排出當時的奇門時盤；下方另有驛馬、主客判斷和八神九星參考。",
+          "Enter a date and time to see its Qi Men chart; the travel star, host/guest timing and star notes follow below.")}
       </p>
-      <p className="text-xs bg-seal/10 border border-seal/30 text-seal rounded-lg px-3 py-2 mb-6">
-        提醒：完整的「奇門排盤」（從時間直接算出值符值使、九星八門八神在九宮的完整分布）尚未上線——原始講義裡「節氣定局」對照表的圖片辨識不清，且同一講義的排盤示範結果圖也一樣模糊，目前沒有乾淨的方式可以自行核對，因此暫不提供，避免給出可能有誤卻很有把握的結果。
-      </p>
+      {data?.chart && <QimenChartView chart={data.chart} datetime={shownAt} />}
 
       {/* 時間輸入 → 驛馬／主客 */}
       <div className="bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-lg p-5 mb-5">

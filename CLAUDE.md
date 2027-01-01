@@ -294,6 +294,13 @@ every session.
   **大財庫 placement (owner OK 2026-12-30, course 辅导班 Q&A):** place something at the 大財庫 only if the natal chart has none (`ownVaults`);
   otherwise the 財位 (or 祿位) alone is enough. The money corner takes a safe or 聚寶盆, never water: water goes by the house's 飛星 (向星).
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
+- **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
+  `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023
+  pp.346-372); 定局 by 置閏法 (the teacher: 「我们用的系统叫置闰法」, 預測班 Day 1). 冬至/夏至 上元 符頭 = 9 days before to 5 days
+  after the solstice, otherwise 芒種/大雪 repeat (閏). 驛馬 by the day branch (p.358), 空亡 = the hour's 旬空, 擊刑/入墓 on the 天盤干.
+  Checked: both worked examples in the 講義 and one teacher 命盤 (陰八局), every palace. Not yet: the teacher's 命盤 extras (命宮,
+  年齡段 per palace, 六親 labels, 納甲卦 ring, 格局 names beyond 伏吟/反吟) — find the course rule first. The portal sends the
+  datetime-local string (wall-clock time), like the 八字 tools.
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
   `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`
