@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诸葛测 · 内容与功能总览</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2328; --muted:#6a6f76; --line:#e3e0d8; --card:#fff; --accent:#8a5a14;
+          --green:#1a7f37; --green-bg:#e6f4ea; --amber:#9a6700; --amber-bg:#fff4d6; --red:#b42318; --red-bg:#fde8e7;
+          --grey-bg:#eeede9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16181c; --fg:#e6e6e6; --muted:#9aa0a6; --line:#30343a; --card:#1e2126; --accent:#e0b060;
+            --green:#56d364; --green-bg:#12301c; --amber:#e3b341; --amber-bg:#3a2e0c; --red:#ff7b72; --red-bg:#3d1714;
+            --grey-bg:#2a2d33; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.7 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif; }
+  .wrap { display:grid; grid-template-columns:240px 1fr; max-width:1280px; margin:0 auto; }
+  nav { position:sticky; top:0; height:100vh; overflow:auto; padding:24px 16px; border-right:1px solid var(--line); font-size:14px; }
+  nav a { display:block; color:var(--fg); text-decoration:none; padding:3px 6px; border-radius:6px; }
+  nav a:hover { background:var(--grey-bg); }
+  nav .sub { padding-left:18px; color:var(--muted); font-size:13px; }
+  main { padding:28px 36px 80px; min-width:0; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:21px; margin:44px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  h3 { font-size:17px; margin:26px 0 8px; color:var(--accent); }
+  h4 { font-size:15px; margin:14px 0 4px; }
+  p { margin:6px 0 10px; }
+  .muted { color:var(--muted); font-size:13px; }
+  code { background:var(--grey-bg); padding:1px 5px; border-radius:4px; font-size:13px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; margin:12px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card .k { color:var(--muted); font-size:13px; } .card .v { font-size:22px; font-weight:700; } .card .s { color:var(--muted); font-size:12px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; background:var(--card); }
+  th, td { border:1px solid var(--line); padding:6px 8px; vertical-align:top; text-align:left; }
+  th { background:var(--grey-bg); font-weight:600; }
+  .tw { overflow-x:auto; }
+  table.inv td.num, table.inv td.ok, table.inv td.part, table.inv td.todo, table.inv td.na { text-align:right; white-space:nowrap; }
+  td.ok { color:var(--green); } td.part { color:var(--amber); } td.todo { color:var(--red); } td.na { color:var(--muted); }
+  td.name { min-width:220px; }
+  .badge { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; white-space:nowrap; font-weight:600; }
+  .green { color:var(--green); background:var(--green-bg); } .amber { color:var(--amber); background:var(--amber-bg); }
+  .red { color:var(--red); background:var(--red-bg); } .grey { color:var(--muted); background:var(--grey-bg); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:10px; margin:8px 0; padding:0 14px; }
+  details[open] { padding-bottom:12px; }
+  summary { cursor:pointer; padding:10px 0; list-style-position:outside; }
+  summary::marker { color:var(--accent); }
+  details details { background:var(--bg); }
+  .kv { display:grid; grid-template-columns:96px 1fr; gap:4px 12px; margin:8px 0; }
+  .kv > div:nth-child(odd) { color:var(--muted); font-size:13px; padding-top:2px; }
+  ol, ul { margin:4px 0 10px; padding-left:22px; }
+  .tools { margin:10px 0 16px; }
+  .tools button { font:inherit; font-size:13px; padding:4px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; margin-right:6px; }
+  .legend span { margin-right:12px; }
+  .note { border-left:4px solid var(--accent); background:var(--card); padding:8px 12px; margin:10px 0; border-radius:0 8px 8px 0; }
+  @media (max-width:860px) { .wrap { grid-template-columns:1fr; } nav { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); } main { padding:20px 16px 60px; } }
+  @media print { nav, .tools { display:none; } .wrap { display:block; } details { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>诸葛测 · 总览</b>
+  <a href="#howto">0. 怎么看</a>
+  <a href="#summary">1. 一页看懂</a>
+  <a href="#structure">2. 课程库结构</a>
+  <a href="#inventory">3. 原始资料：读了什么</a>
+  <a class="sub" href="#gaps">还没读的</a>
+  <a href="#features">4. 门户已做的功能</a>
+  <a href="#calc">5. 计算细节（审计用）</a>
+  <a class="sub" href="#c-chat">问答</a>
+  <a class="sub" href="#c-year">流年总览</a>
+  <a class="sub" href="#c-bazi">八字全解</a>
+  <a class="sub" href="#c-hehun">合婚</a>
+  <a class="sub" href="#c-daily">每日通勝</a>
+  <a class="sub" href="#c-dirs">個人吉方</a>
+  <a class="sub" href="#c-fs">風水鑑定</a>
+  <a class="sub" href="#c-date">擇日</a>
+  <a class="sub" href="#c-yi">易經起卦</a>
+  <a class="sub" href="#c-qm">奇門排盤</a>
+  <a class="sub" href="#c-report">八字报告</a>
+  <a href="#blocked">6. 还没做 / 卡住的</a>
+  <a href="#rulings">7. 站长裁定索引</a>
+  <a href="#files">8. 文件在哪里</a>
+</nav>
+<main>
+<h1>诸葛测 · 内容与功能总览</h1>
+<p class="muted">给站长看的总表：课程资料读了多少、门户做了哪些功能、每个功能怎么算。
+本页只写数量、文件夹名和计算规则，不含课程原文，所以可以放进 git。
+最后人工更新：2027-01-01。功能与规则以 <code>CLAUDE.md</code> 和 <code>Docs/documentation.html</code> 交接记录为准，有冲突时以那两份为准。</p>
+
+<h2 id="howto">0. 怎么看这份文件</h2>
+<ul>
+  <li><b>第 1–3 节</b>回答「课程资料读了什么、问答能用什么」。数字由脚本从本地资料库自动生成。</li>
+  <li><b>第 4 节</b>是功能清单：每个功能做什么、依据哪门课、状态。</li>
+  <li><b>第 5 节</b>每个功能都能点开，看输入、计算步骤、规则出处（讲义页码）、站长裁定、验证记录和代码位置。复习或审计时用这一节。</li>
+</ul>
+<p class="legend">状态标记：
+  <span class="badge green">问答可用</span> 已读取，也已上线给问答检索
+  <span class="badge amber">部分可用</span> 只上线了一部分
+  <span class="badge amber">已读取・问答未上线</span> 本地有文字，但问答还查不到
+  <span class="badge red">未读取</span> 还没转成文字
+</p>
+<div class="tools"><button onclick="toggleAll(true)">全部展开</button><button onclick="toggleAll(false)">全部收起</button></div>
+
+<h2 id="summary">1. 一页看懂</h2>
+<!--GEN:summary-->
+<div class='cards'><div class='card'><div class='k'>录影已转写</div><div class='v'>226 / 287</div><div class='s'>Whisper 语音转文字</div></div><div class='card'><div class='k'>讲义 PDF 已提取</div><div class='v'>224 / 279</div><div class='s'>文字层 + OCR</div></div><div class='card'><div class='k'>PPT 已提取</div><div class='v'>18 / 27</div><div class='s'>投影片文字</div></div><div class='card'><div class='k'>截图/图片</div><div class='v'>0 / 4020</div><div class='s'>还没读取（OCR 待做）</div></div><div class='card'><div class='k'>文字片段（本地）</div><div class='v'>20,994</div><div class='s'>可检索的小段落</div></div><div class='card'><div class='k'>问答已上线</div><div class='v'>13,189</div><div class='s'>占 63%，Cloudflare 向量库</div></div></div><p class='muted'>数据生成于 2027-01-01 09:44（本地 manifest）；问答上线数据读取于 2027-01-01 09:39。重新生成：<code>python pipeline/make_content_overview.py --refresh-d1</code></p>
+<!--/GEN:summary-->
+<div class="note">
+  <b>重点：</b>
+  ① 八字、风水的录影和讲义几乎全部读完，问答也可以用。
+  ② <b>奇门遁甲已全部读取，但问答里 0 条</b>：从来没有上传到 Cloudflare，问答目前答不到奇门课的内容。
+  ③ 九运、Life Momentum 只上线了一部分。
+  ④ 截图/图片（约 4,000 张）全部还没读（OCR 待做）。
+  ⑤ 2027-01-01 新加入的文件夹（手相面相、唤醒你内在的能量、年度财富与风水战略大会、根目录 5 个录影）正在处理中，处理完重新生成本页数字即可。
+</div>
+
+<h2 id="structure">2. 课程库结构</h2>
+<p>原始资料在 <code>C:\Users\Yama\Google Drive\My Drive\00. Courses\羅一鳴</code>，<b>只读，绝不修改</b>。程序把每个文件读到别处，处理结果放在项目的 <code>data/</code>（不进 git）。</p>
+<div class="tw"><table>
+<tr><th>文件夹</th><th>内容</th><th>门户哪里用到</th></tr>
+<tr><td><b>01. 八字</b></td><td>21天創造財富的八字課程、5天八字创富大挑战、八字大运、超越命运和终极班（八字班 + 終極班讲义）、2025 八字與財富增長、参考资料与旧档</td><td>八字全解、八字报告、合婚、每日通勝、问答</td></tr>
+<tr><td><b>02. 风水</b></td><td>一眼断、人生赢家顶级理气风水班、创富风水学习营、风水大会实践篇、五鬼运财、九宫飞星图、净化磁场盘、壁纸等</td><td>個人吉方、風水鑑定、流年總覽、问答</td></tr>
+<tr><td><b>03. 奇门遁甲</b></td><td>高级奇门会（兵家奇门、奇门风水、奇门易经、高级奇门策略）、奇門遁甲預測班、Free 3 days、三胜宫、九运奇门、命盘</td><td>奇門排盤（部分）；问答还没上线</td></tr>
+<tr><td><b>04. 九运</b></td><td>九運創富課程、跟着九运起飞</td><td>流年總覽 AI 解读（九运背景）、问答（部分）</td></tr>
+<tr><td><b>05. Life Momentum</b></td><td>2023–2026 年度课程、多重百万的财富布局</td><td>问答（部分）</td></tr>
+<tr><td><b>06. 手相面相</b></td><td>手相 1–10（1 个长录影）</td><td>新加入，处理中</td></tr>
+<tr><td><b>07. 唤醒你内在的能量</b></td><td>2 个录影</td><td>新加入，处理中</td></tr>
+<tr><td><b>年度财富与风水战略大会</b></td><td>2022–2027 每年大会录影、大会讲义电子书、通勝月历（PDF/.ics）、开工吉日</td><td>新加入，处理中。每日通勝的规则就是照这里的月历解码的</td></tr>
+<tr><td><b>根目录单独录影</b></td><td>Momentum 2023-09-05、創富風水、玄空催財、玄空飛星 LITE、能量觉醒</td><td>新加入，处理中（资料库标签「未分类」）</td></tr>
+<tr><td class="muted">Mandarin VIP、Signature</td><td class="muted">收据、会员通知、VIP 品牌图片，不是课程</td><td class="muted">故意不读</td></tr>
+</table></div>
+<p class="muted">另有 <code>00. Courses/99. 分析盘</code>（老师的排盘报告与作业），只作核对用，不是规则来源。大会文件夹里的收据、报名表、证书等 12 个文件标记为「排除」，永远不处理。</p>
+
+<h2 id="inventory">3. 原始资料：读了什么、问答能用什么</h2>
+<p>点开每门课可以看到每个课程包的数字。「文字片段」是读出来的文字切成的小段，问答就是从这些片段里找答案。</p>
+<!--GEN:inventory-->
+<details class='course'><summary><span class="badge amber">部分可用</span> <b>01. 八字</b> <span class='muted'>· 9 个课程包 · 6,016 片段 · 问答 98%</span></summary><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge amber">部分可用</span></td><td class="ok">57 / 57</td><td class="ok">92 / 92</td><td class="part">5 / 7</td><td class="todo" title="还没读取">0 / 996</td><td class='num'>6,016</td><td class='num'>5,882 <small>(98%)</small></td><td class='num'>123.6 GB</td></tr><tr><td class='name'>2022 21天創造財富的八字課程 USD997</td><td><span class="badge green">问答可用</span></td><td class="ok">22 / 22</td><td class="ok">39 / 39</td><td class="ok">1 / 1</td><td class="todo" title="还没读取">0 / 360</td><td class='num'>1,591</td><td class='num'>1,591 <small>(100%)</small></td><td class='num'>18.8 GB</td></tr><tr><td class='name'>2022 5天八字创富大挑战</td><td><span class="badge amber">部分可用</span></td><td class="ok">7 / 7</td><td class="ok">2 / 2</td><td class="ok">1 / 1</td><td class="todo" title="还没读取">0 / 106</td><td class='num'>394</td><td class='num'>362 <small>(92%)</small></td><td class='num'>15.6 GB</td></tr><tr><td class='name'>2022 八字大运</td><td><span class="badge amber">部分可用</span></td><td class="ok">3 / 3</td><td class="na">—</td><td class="todo">0 / 1</td><td class="na">—</td><td class='num'>155</td><td class='num'>155 <small>(100%)</small></td><td class='num'>3.4 GB</td></tr><tr><td class='name'>2022 超越命运和终极班 USD2197</td><td><span class="badge amber">部分可用</span></td><td class="ok">18 / 18</td><td class="ok">10 / 10</td><td class="part">1 / 2</td><td class="todo" title="还没读取">0 / 521</td><td class='num'>2,958</td><td class='num'>2,910 <small>(98%)</small></td><td class='num'>64.4 GB</td></tr><tr><td class='name'>2025 八字與財富增長</td><td><span class="badge amber">部分可用</span></td><td class="ok">2 / 2</td><td class="ok">1 / 1</td><td class="na">—</td><td class="na">—</td><td class='num'>127</td><td class='num'>111 <small>(87%)</small></td><td class='num'>4.4 GB</td></tr><tr><td class='name'>Archive</td><td><span class="badge amber">部分可用</span></td><td class="na">—</td><td class="ok">32 / 32</td><td class="ok">2 / 2</td><td class="todo" title="还没读取">0 / 2</td><td class='num'>316</td><td class='num'>294 <small>(93%)</small></td><td class='num'>0.1 GB</td></tr><tr><td class='name'>Reference</td><td><span class="badge green">问答可用</span></td><td class="na">—</td><td class="ok">4 / 4</td><td class="na">—</td><td class="na">—</td><td class='num'>247</td><td class='num'>247 <small>(100%)</small></td><td class='num'>0.1 GB</td></tr><tr><td class='name'>八字</td><td><span class="badge amber">部分可用</span></td><td class="ok">5 / 5</td><td class="ok">3 / 3</td><td class="na">—</td><td class="todo" title="还没读取">0 / 6</td><td class='num'>217</td><td class='num'>201 <small>(93%)</small></td><td class='num'>16.8 GB</td></tr><tr><td class='name'>（课程文件夹根目录的单独文件）</td><td><span class="badge green">问答可用</span></td><td class="na">—</td><td class="ok">1 / 1</td><td class="na">—</td><td class="todo" title="还没读取">0 / 1</td><td class='num'>11</td><td class='num'>11 <small>(100%)</small></td><td class='num'>0.0 GB</td></tr></table></div><p class='muted'>其他文件（未读取）：录音 1、Word 5、网页 1、表格 1</p></details>
+<details class='course'><summary><span class="badge amber">部分可用</span> <b>02. 风水</b> <span class='muted'>· 12 个课程包 · 5,963 片段 · 问答 100%</span></summary><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge amber">部分可用</span></td><td class="part">72 / 73</td><td class="part">45 / 46</td><td class="part">7 / 8</td><td class="todo" title="还没读取">0 / 767</td><td class='num'>5,963</td><td class='num'>5,935 <small>(100%)</small></td><td class='num'>233.0 GB</td></tr><tr><td class='name'>2022 风水大会实践篇</td><td><span class="badge green">问答可用</span></td><td class="ok">1 / 1</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 42</td><td class='num'>44</td><td class='num'>44 <small>(100%)</small></td><td class='num'>1.6 GB</td></tr><tr><td class='name'>2025 风水与财富精修营</td><td><span class="badge green">问答可用</span></td><td class="ok">3 / 3</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>132</td><td class='num'>132 <small>(100%)</small></td><td class='num'>5.1 GB</td></tr><tr><td class='name'>2026 龙门风水财富班</td><td><span class="badge green">问答可用</span></td><td class="ok">3 / 3</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>142</td><td class='num'>142 <small>(100%)</small></td><td class='num'>11.3 GB</td></tr><tr><td class='name'>Wallpaper</td><td><span class="badge grey">没有可读文字</span></td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 24</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>0.0 GB</td></tr><tr><td class='name'>一眼断 $1297</td><td><span class="badge amber">部分可用</span></td><td class="part">13 / 14</td><td class="ok">3 / 3</td><td class="todo">0 / 1</td><td class="todo" title="还没读取">0 / 550</td><td class='num'>1,154</td><td class='num'>1,154 <small>(100%)</small></td><td class='num'>49.7 GB</td></tr><tr><td class='name'>五鬼运财</td><td><span class="badge green">问答可用</span></td><td class="ok">2 / 2</td><td class="ok">1 / 1</td><td class="na">—</td><td class="todo" title="还没读取">0 / 1</td><td class='num'>64</td><td class='num'>64 <small>(100%)</small></td><td class='num'>17.2 GB</td></tr><tr><td class='name'>人生赢家顶级理气风水班 $1997</td><td><span class="badge amber">部分可用</span></td><td class="ok">31 / 31</td><td class="ok">10 / 10</td><td class="ok">1 / 1</td><td class="todo" title="还没读取">0 / 74</td><td class='num'>2,953</td><td class='num'>2,937 <small>(99%)</small></td><td class='num'>104.0 GB</td></tr><tr><td class='name'>净化磁场盘</td><td><span class="badge amber">部分可用</span></td><td class="ok">1 / 1</td><td class="ok">8 / 8</td><td class="ok">3 / 3</td><td class="todo" title="还没读取">0 / 14</td><td class='num'>175</td><td class='num'>163 <small>(93%)</small></td><td class='num'>0.9 GB</td></tr><tr><td class='name'>创富风水学习营 3 day FREE</td><td><span class="badge green">问答可用</span></td><td class="ok">4 / 4</td><td class="ok">19 / 19</td><td class="ok">1 / 1</td><td class="todo" title="还没读取">0 / 25</td><td class='num'>447</td><td class='num'>447 <small>(100%)</small></td><td class='num'>11.2 GB</td></tr><tr><td class='name'>奇门风水</td><td><span class="badge grey">没有可读文字</span></td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 1</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>0.0 GB</td></tr><tr><td class='name'>风水-九宫飞星图</td><td><span class="badge green">问答可用</span></td><td class="ok">13 / 13</td><td class="ok">2 / 2</td><td class="ok">2 / 2</td><td class="todo" title="还没读取">0 / 28</td><td class='num'>799</td><td class='num'>799 <small>(100%)</small></td><td class='num'>31.7 GB</td></tr><tr><td class='name'>（课程文件夹根目录的单独文件）</td><td><span class="badge amber">部分可用</span></td><td class="ok">1 / 1</td><td class="part">2 / 3</td><td class="na">—</td><td class="todo" title="还没读取">0 / 8</td><td class='num'>53</td><td class='num'>53 <small>(100%)</small></td><td class='num'>0.3 GB</td></tr></table></div></details>
+<details class='course'><summary><span class="badge amber">已读取・问答未上线</span> <b>03. 奇门遁甲</b> <span class='muted'>· 8 个课程包 · 5,892 片段 · 问答 0%</span></summary><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge amber">已读取・问答未上线</span></td><td class="ok">34 / 34</td><td class="ok">79 / 79</td><td class="part">5 / 9</td><td class="todo" title="还没读取">0 / 988</td><td class='num'>5,892</td><td class='num'>0 <small>(0%)</small></td><td class='num'>88.4 GB</td></tr><tr><td class='name'>2022 2022 高级奇门会 USD3500</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="ok">18 / 18</td><td class="ok">22 / 22</td><td class="part">3 / 4</td><td class="todo" title="还没读取">0 / 444</td><td class='num'>4,087</td><td class='num'>0 <small>(0%)</small></td><td class='num'>54.6 GB</td></tr><tr><td class='name'>2022 奇門遁甲預測班 USD997</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="ok">9 / 9</td><td class="ok">5 / 5</td><td class="todo">0 / 2</td><td class="todo" title="还没读取">0 / 202</td><td class='num'>1,293</td><td class='num'>0 <small>(0%)</small></td><td class='num'>17.9 GB</td></tr><tr><td class='name'>三胜宫 &amp; 預測盤運用解密</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="ok">2 / 2</td><td class="ok">33 / 33</td><td class="todo">0 / 1</td><td class="todo" title="还没读取">0 / 28</td><td class='num'>156</td><td class='num'>0 <small>(0%)</small></td><td class='num'>1.7 GB</td></tr><tr><td class='name'>九运奇门</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="ok">1 / 1</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 12</td><td class='num'>61</td><td class='num'>0 <small>(0%)</small></td><td class='num'>7.1 GB</td></tr><tr><td class='name'>命盘</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="na">—</td><td class="ok">18 / 18</td><td class="na">—</td><td class="na">—</td><td class='num'>40</td><td class='num'>0 <small>(0%)</small></td><td class='num'>0.0 GB</td></tr><tr><td class='name'>奇門遁甲 Free 3 days</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="ok">1 / 1</td><td class="ok">1 / 1</td><td class="ok">1 / 1</td><td class="todo" title="还没读取">0 / 302</td><td class='num'>109</td><td class='num'>0 <small>(0%)</small></td><td class='num'>3.9 GB</td></tr><tr><td class='name'>奇门遁甲之法奇门-阴盘</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="ok">3 / 3</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>145</td><td class='num'>0 <small>(0%)</small></td><td class='num'>3.1 GB</td></tr><tr><td class='name'>（课程文件夹根目录的单独文件）</td><td><span class="badge amber">已读取・问答未上线</span></td><td class="na">—</td><td class="na">—</td><td class="ok">1 / 1</td><td class="na">—</td><td class='num'>1</td><td class='num'>0 <small>(0%)</small></td><td class='num'>0.0 GB</td></tr></table></div><p class='muted'>其他文件（未读取）：录音 9</p></details>
+<details class='course'><summary><span class="badge amber">部分可用</span> <b>04. 九运</b> <span class='muted'>· 3 个课程包 · 1,536 片段 · 问答 35%</span></summary><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge amber">部分可用</span></td><td class="ok">27 / 27</td><td class="ok">4 / 4</td><td class="ok">1 / 1</td><td class="todo" title="还没读取">0 / 418</td><td class='num'>1,536</td><td class='num'>537 <small>(35%)</small></td><td class='num'>46.7 GB</td></tr><tr><td class='name'>2022 九運創富課程 - 九運倍增收入的秘訣</td><td><span class="badge green">问答可用</span></td><td class="ok">1 / 1</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 47</td><td class='num'>74</td><td class='num'>74 <small>(100%)</small></td><td class='num'>3.3 GB</td></tr><tr><td class='name'>2022 九運創富課程 USD997</td><td><span class="badge amber">部分可用</span></td><td class="ok">26 / 26</td><td class="ok">4 / 4</td><td class="ok">1 / 1</td><td class="todo" title="还没读取">0 / 336</td><td class='num'>1,462</td><td class='num'>463 <small>(32%)</small></td><td class='num'>43.4 GB</td></tr><tr><td class='name'>2022 跟着九运起飞</td><td><span class="badge grey">没有可读文字</span></td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 35</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>0.1 GB</td></tr></table></div><p class='muted'>其他文件（未读取）：表格 1</p></details>
+<details class='course'><summary><span class="badge amber">部分可用</span> <b>05. Life Momentum</b> <span class='muted'>· 5 个课程包 · 1,587 片段 · 问答 53%</span></summary><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge amber">部分可用</span></td><td class="ok">36 / 36</td><td class="ok">4 / 4</td><td class="na">—</td><td class="todo" title="还没读取">0 / 22</td><td class='num'>1,587</td><td class='num'>835 <small>(53%)</small></td><td class='num'>99.7 GB</td></tr><tr><td class='name'>2023</td><td><span class="badge grey">没有可读文字</span></td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 11</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>0.0 GB</td></tr><tr><td class='name'>2024</td><td><span class="badge green">问答可用</span></td><td class="ok">5 / 5</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 6</td><td class='num'>226</td><td class='num'>226 <small>(100%)</small></td><td class='num'>10.8 GB</td></tr><tr><td class='name'>2025</td><td><span class="badge amber">部分可用</span></td><td class="ok">18 / 18</td><td class="ok">4 / 4</td><td class="na">—</td><td class="todo" title="还没读取">0 / 5</td><td class='num'>1,003</td><td class='num'>251 <small>(25%)</small></td><td class='num'>43.4 GB</td></tr><tr><td class='name'>2026</td><td><span class="badge green">问答可用</span></td><td class="ok">5 / 5</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>141</td><td class='num'>141 <small>(100%)</small></td><td class='num'>8.4 GB</td></tr><tr><td class='name'>多重百万的财富布局</td><td><span class="badge green">问答可用</span></td><td class="ok">8 / 8</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>217</td><td class='num'>217 <small>(100%)</small></td><td class='num'>37.1 GB</td></tr></table></div></details>
+<details class='course'><summary><span class="badge red">未读取</span> <b>06. 手相面相</b> <span class='muted'>· 1 个课程包 · 0 片段 · 问答 —</span></summary><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge red">未读取</span></td><td class="todo">0 / 1</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>3.0 GB</td></tr><tr><td class='name'>（课程文件夹根目录的单独文件）</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 1</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>3.0 GB</td></tr></table></div></details>
+<details class='course'><summary><span class="badge red">未读取</span> <b>07. 唤醒你内在的能量</b> <span class='muted'>· 1 个课程包 · 0 片段 · 问答 —</span></summary><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge red">未读取</span></td><td class="todo">0 / 2</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>14.6 GB</td></tr><tr><td class='name'>（课程文件夹根目录的单独文件）</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 2</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>14.6 GB</td></tr></table></div></details>
+<details class='course'><summary><span class="badge red">未读取</span> <b>年度财富与风水战略大会</b> <span class='muted'>· 8 个课程包 · 0 片段 · 问答 —</span></summary><p class='muted'>每年的大会（2022-2027）：录影、大会讲义、通勝月历、开工吉日</p><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge red">未读取</span></td><td class="todo">0 / 52</td><td class="todo">0 / 54</td><td class="todo">0 / 2</td><td class="todo" title="还没读取">0 / 829</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>201.5 GB</td></tr><tr><td class='name'>2022 财富与风水战略大会</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 11</td><td class="todo">0 / 10</td><td class="na">—</td><td class="todo" title="还没读取">0 / 522</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>27.2 GB</td></tr><tr><td class='name'>2023 财富与风水战略大会</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 8</td><td class="todo">0 / 6</td><td class="todo">0 / 1</td><td class="todo" title="还没读取">0 / 145</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>36.7 GB</td></tr><tr><td class='name'>2024 财富与风水战略大会</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 12</td><td class="todo">0 / 7</td><td class="na">—</td><td class="todo" title="还没读取">0 / 134</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>38.6 GB</td></tr><tr><td class='name'>2025 财富与风水战略大会</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 9</td><td class="todo">0 / 11</td><td class="todo">0 / 1</td><td class="todo" title="还没读取">0 / 5</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>36.9 GB</td></tr><tr><td class='name'>2026 财富与风水战略大会</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 8</td><td class="todo">0 / 7</td><td class="na">—</td><td class="todo" title="还没读取">0 / 1</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>50.1 GB</td></tr><tr><td class='name'>2027 财富与风水战略大会</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 2</td><td class="todo">0 / 13</td><td class="na">—</td><td class="todo" title="还没读取">0 / 20</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>4.3 GB</td></tr><tr><td class='name'>Life Momentum</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 2</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>7.7 GB</td></tr><tr><td class='name'>（课程文件夹根目录的单独文件）</td><td><span class="badge grey">没有可读文字</span></td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="todo" title="还没读取">0 / 2</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>0.0 GB</td></tr></table></div><p class='muted'>其他文件（未读取）：网页 1</p></details>
+<details class='course'><summary><span class="badge red">未读取</span> <b>羅一鳴（根目录）</b> <span class='muted'>· 5 个课程包 · 0 片段 · 问答 —</span></summary><p class='muted'>直接放在 羅一鳴 根目录的单独录影</p><div class='tw'><table class='inv'><tr><th>课程包 / 文件夹</th><th>状态</th><th>录影<br><small>已转写/总数</small></th><th>讲义 PDF<br><small>已提取/总数</small></th><th>PPT</th><th>截图/图片<br><small>未读取</small></th><th>文字片段</th><th>问答已上线</th><th>大小</th></tr><tr><td class='name'><b>合计</b></td><td><span class="badge red">未读取</span></td><td class="todo">0 / 5</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>11.4 GB</td></tr><tr><td class='name'>Momentum 2023-09-05.mkv</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 1</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>3.9 GB</td></tr><tr><td class='name'>創富風水 2023-08-08.mkv</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 1</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>2.4 GB</td></tr><tr><td class='name'>玄空催財 2023-08-10.mkv</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 1</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>1.2 GB</td></tr><tr><td class='name'>玄空飛星 LITE 2023-08-23.mkv</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 1</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>2.1 GB</td></tr><tr><td class='name'>能量觉醒 Path of Abundance - Awaken 2025-08-26.mkv</td><td><span class="badge red">未读取</span></td><td class="todo">0 / 1</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class='num'>0</td><td class='num'>0 <small>(—)</small></td><td class='num'>1.9 GB</td></tr></table></div></details>
+<!--/GEN:inventory-->
+
+<h3 id="gaps">还没读 / 还不能用的</h3>
+<div class="tw"><table>
+<tr><th>项目</th><th>现况</th><th>建议下一步</th></tr>
+<tr><td>奇门遁甲问答</td><td>5,892 片段已在本地读好，但没有生成向量，也没有上传，问答查不到</td><td>生成向量（embedder）→ 上传 D1 + Vectorize（需站长 OK）</td></tr>
+<tr><td>九运、Life Momentum 问答</td><td>只有约三分之一到一半上线</td><td>补生成向量并上传</td></tr>
+<tr><td>截图/图片</td><td>约 4,000 张全部未读（多为上课截图、图表、飞星图）</td><td>先抽样看内容，决定用 OCR 还是视觉模型；图表类（飞星盘、排盘图）可能要人工核对</td></tr>
+<tr><td>新加入的文件夹</td><td>2027-01-01 已登记，录影转写中（CPU 转写，较慢，约需数天）</td><td>完成后切块、生成向量、上传，重新生成本页</td></tr>
+<tr><td>9 个空白/无声文件</td><td>站长 2026-07-25 确认跳过</td><td>无</td></tr>
+<tr><td>Google 云端文档（.gsheet/.gdoc，11 个）</td><td>本地只是链接，没有内容</td><td>需要时从 Google Drive 导出再读</td></tr>
+<tr><td>Word、表格、网页、录音</td><td>数量少，管线还不读这些格式</td><td>按需要再加</td></tr>
+</table></div>
+
+<h2 id="features">4. 门户已做的功能</h2>
+<p>门户：<code>fs.stsys.co</code>（邀请制）。菜单分 4 组。状态：<span class="badge green">已上线</span> <span class="badge amber">部分</span>。</p>
+<div class="tw"><table>
+<tr><th>菜单</th><th>功能</th><th>做什么（白话）</th><th>依据</th><th>状态</th></tr>
+<tr><td rowspan="4">常用</td><td><a href="#c-chat">问答</a></td><td>用课程内容回答问题；选了家人时，加一段「对你来说」</td><td>课程片段检索 + 计算结果</td><td><span class="badge amber">部分</span> 奇门未上线</td></tr>
+<tr><td><a href="#c-year">流年总览</a></td><td>今年/明年的太岁、三煞、九宫飞星、年景，和「对我来说」</td><td>终極班讲义、通勝首页、八宅應期</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td>家庭成员</td><td>保存家人生辰、胎次、「这是我」</td><td>—</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td>管理</td><td>邀请码、会员停用、到期日（只有管理员看得到）</td><td>—</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td rowspan="4">八字命理</td><td><a href="#c-bazi">八字全解</a></td><td>排盘、强弱、用神、性格、财富、健康、大运流年、六十甲子表</td><td>超越命运八字班 / 終極班讲义、21天财富课、八字秘诀、老师软件核对</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td><a href="#c-report">八字报告</a></td><td>八字全解 →「生成报告」，A4 可打印</td><td>同上</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td><a href="#c-hehun">合婚判斷法</a></td><td>两人年支：合、冲、害、同</td><td>終極班讲义 p.352</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td><a href="#c-daily">每日通勝</a></td><td>每天对你是冲、三杀、旺财、人缘、贵人…，加通书宜忌和颜色</td><td>老师的年度月历（解码）</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td rowspan="3">風水</td><td><a href="#c-dirs">個人吉方</a></td><td>命卦、八宅吉凶方、贵人/驿马/桃花/文昌、流年飞星</td><td>八宅古法、流年飞星元旦盘</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td><a href="#c-fs">風水鑑定</a></td><td>正神零神、三元纳气（低可信度）、风水小贴士</td><td>人生赢家理气风水班</td><td><span class="badge amber">部分</span></td></tr>
+<tr><td><a href="#c-date">擇日</a></td><td>安床/搬家/开市/上招牌选日选时；其他用途「找良辰吉日」</td><td>基础择日学、蔡炳圳通书</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td rowspan="2">占卜</td><td><a href="#c-yi">易經起卦</a></td><td>梅花易数：时间/报数/电话/指定起卦</td><td>梅花易数古法</td><td><span class="badge green">已上线</span></td></tr>
+<tr><td><a href="#c-qm">奇門排盤</a></td><td>驿马方位、主客判断、框架说明（完整排盘未做）</td><td>高级奇门策略 2023</td><td><span class="badge amber">部分</span></td></tr>
+</table></div>
+<p class="muted">界面有中文/English 两种语言，经典与「新版」两种外观。英文已完成：框架、登录、家庭成员、问答、流年总览、八字全解；还是中文：每日通勝、個人吉方、擇日及其余。</p>
+
+<h2 id="calc">5. 计算细节（审计用）</h2>
+<p>每项点开可看：<b>输入 → 步骤 → 出处 → 站长裁定 → 验证 → 代码</b>。代码路径都在 <code>worker/src/</code> 下（后端计算），门户画面在 <code>portal/src/components/</code>。</p>
+<div class="tools"><button onclick="toggleAll(true,'#calc-area')">展开本节全部</button><button onclick="toggleAll(false,'#calc-area')">收起</button></div>
+<div id="calc-area">
+
+<h3 id="c-chat">问答</h3>
+<details><summary>问答怎么找答案（RAG）</summary>
+<div class="kv">
+<div>输入</div><div>问题文字；可选一位家人（member_id）</div>
+<div>步骤</div><div><ol>
+<li>问题用 <code>@cf/baai/bge-m3</code> 转成向量（与本地管线同一模型）。</li>
+<li>在 Cloudflare Vectorize 找最接近的 6 段课程片段（TOP_K = 6），从 D1 取出原文。</li>
+<li>片段 + 问题交给 Workers AI 对话模型 <code>@cf/qwen/qwen3.8-27b</code>（推理型，max_tokens 4000；回答为空时自动加倍重试一次）。</li>
+<li>选了家人时，<code>personContext.ts</code> 先用各计算器算出事实清单，模型只能解释这些事实，写成「【对你来说】」一段，不能自己算。</li>
+</ol></div>
+<div>出处</div><div>问答只能用已上线的片段（见第 3 节）。奇门遁甲目前 0 条。</div>
+<div>裁定</div><div>用免费的 Workers AI，不用付费 Claude API（2026-07-10）。建议问题是固定规则，不是 AI 生成（2026-12-23）。</div>
+<div>代码</div><div><code>lib/ragGenerate.ts</code>、<code>routes/chat.ts</code>、<code>lib/personContext.ts</code>；门户 <code>Chat.tsx</code></div>
+</div></details>
+
+<h3 id="c-year">流年总览</h3>
+<details><summary>今年的大环境：太岁、岁破、三煞、五黄、九宫飞星…</summary>
+<div class="kv">
+<div>输入</div><div>流年（默认「当前流年」，以立春为界）</div>
+<div>步骤</div><div><ul>
+<li><b>当前流年</b>：<code>currentLiuNianYear()</code>，立春前算上一年（立春表到 2050）。所有年份默认值都用它，不用日历年。</li>
+<li><b>太岁、岁破、年三煞、五黄、戊己都天（五虎遁）、力士/蚕室/博士/奏书、大利/不利方、九宫飞星。</b></li>
+<li><b>重太岁</b>：按年柱比对（讲义 p.305）。</li>
+<li>五运六气、地母经（只有已誊录的年份：丁未）、伏/霉/社日期、岁德/岁德合、太岁名、春牛芒神（春牛经古法，2027 全部对上；罨耳未解码）。</li>
+</ul></div>
+<div>对我来说</div><div><code>personYear()</code>：用「这是我」的家人算本命与流年关系，包括<b>八宅應期</b>：流年天干或地支五行与八宅星相同就「今年引动」（生气/伏位 木、延年/绝命 金、天医/祸害 土、五鬼 火、六煞 水）。地支<b>只按三合局</b>算五行，所以辰戌丑未不当土，天医/祸害只在戊、己年引动。2027 丁未 = 五鬼 + 生气・伏位。</div>
+<div>AI 解读</div><div>世界 / 民俗 / 个人三部分。世界部分 = 计算结果 + 课程片段（九运、赤马红羊），没有 2027 课程内容时必须说明是按五行推论，不谈价格/日期/股票，结尾「僅供參考，不是投資建議」。</div>
+<div>验证</div><div>与 2027 通书首页逐项核对，全部一致（末伏因扫描不清未核）。</div>
+<div>代码</div><div><code>lib/yearOverview.ts</code>、<code>lib/liuNian.ts</code>、<code>lib/personContext.ts</code>（<code>personYear</code>、<code>yingQi</code>）、<code>routes/yearReading.ts</code>；门户 <code>YearOverview.tsx</code>、<code>YearPicker.tsx</code></div>
+</div></details>
+
+<h3 id="c-bazi">八字全解</h3>
+<p class="muted">八字全解由多个计算组成，逐项列出。</p>
+
+<details><summary>① 排盘：四柱、藏干、十神、纳音、长生、命宫、胎次</summary>
+<div class="kv">
+<div>输入</div><div>阳历出生日期时间、性别、胎次（1–4）</div>
+<div>步骤</div><div><ul>
+<li>四柱用 lunar-javascript 以节气定月（立春换年）。</li>
+<li>藏干比例：一个藏干 = 1；两个 = 0.7 + 0.3；三个 = 0.6 + 0.2 + 0.2。</li>
+<li><b>命宫</b>：月份按中气，15 − 月 − 时，天干用五虎遁。</li>
+<li><b>胎次</b>：第二胎日柱往后推 1 个干支，第三胎 +2，第四胎 +3；年月时不变；神煞仍按原日柱。</li>
+</ul></div>
+<div>出处</div><div>胎次：超越命运八字班辅导班双胞胎问答（第二胎）；第三、四胎为站长裁定延伸（2026-12-28）。</div>
+<div>验证</div><div>命宫 31/31 份老师报告一致。</div>
+<div>代码</div><div><code>lib/baziChart.ts</code>（<code>calculateBaziChart</code>、<code>mingGong</code>、<code>shiftGanzhi</code>）</div>
+</div></details>
+
+<details><summary>② 五行分配（饼图）</summary>
+<div class="kv">
+<div>步骤</div><div>日干计入；地支按藏干比例拆分（1 / 0.7+0.3 / 0.6+0.2+0.2）；合化的字算新五行。总分 8，换算成百分比。</div>
+<div>代码</div><div><code>lib/wuxingScore.ts</code> <code>wuxingDistribution</code></div>
+</div></details>
+
+<details><summary>③ 日主分数 → 身强 / 身弱（老师软件算法）</summary>
+<div class="kv">
+<div>步骤</div><div><ol>
+<li>日主分数 = 日主五行的五行分配分 + 印五行的分（满分 8）。</li>
+<li>加<b>官杀加分</b>（杀印相生）：官杀天干 +1，条件是另有天干为印；地支本气为官杀时加该本气权重，条件是另有地支本气为印。</li>
+<li>&gt; 4 身强，&lt; 4 身弱，刚好 4.0 用讲义月令决定。</li>
+</ol></div>
+<div>出处</div><div>站长裁定 2026-12-09：刻意不用讲义八分法，改用老师软件的分数。报告印作「日主 X分」。</div>
+<div>验证</div><div>官杀加分从 8 份老师报告解码，39/39 一致；所有可读测试盘与老师一致。</div>
+<div>另</div><div>旧的 7 位置计数保留为 <code>positionScore</code>，只用来判断「日主极弱」。</div>
+<div>代码</div><div><code>lib/wuxingScore.ts</code> <code>helpScore</code>、<code>guanShaBonus</code></div>
+</div></details>
+
+<details><summary>④ 从强 / 从弱（特殊格局）</summary>
+<div class="kv">
+<div>步骤</div><div>只看日主分数：≥ 6.5 → 从强，「以身弱取用神」；≤ 1.8 → 从弱，「以身强取用神」。之后用神、忌神攻身、六十甲子表都当普通盘处理，只多一个标签。</div>
+<div>出处</div><div>站长裁定 2026-12-09，依老师软件（2025-12 报告：6.6+ 从强、6.4 身强、1.6− 从弱、2.0 身弱）。讲义 pp.88-94 的结构判断保留作参考，不再决定结果。</div>
+<div>白话</div><div>界面显示「从弱（顺势发挥才华）」之类白话，格局名放在「術語」行。</div>
+<div>代码</div><div><code>lib/specialPattern.ts</code>、<code>lib/baziComprehensive.ts</code></div>
+</div></details>
+
+<details><summary>⑤ 用神（天干用神 / 地支用神）与调候</summary>
+<div class="kv">
+<div>步骤</div><div><ol>
+<li>按身强/身弱套讲义 p.49 规则；天干、地支分开算（各自看该半边有没有印），所以两者可能不同。</li>
+<li>合化例外（讲义 pp.61-71）；年、时之间的半合永不化。</li>
+<li>多个用神按「喜用提要」（pp.76-80）排序。</li>
+<li>调候只作信息显示；每日颜色、方位、行业建议都跟用神走。</li>
+</ol></div>
+<div>裁定</div><div>不理会老师 2026 报告写的「金火土」，保持现算法（站长裁定）。</div>
+<div>代码</div><div><code>lib/yongShen.ts</code>（<code>natalHeHua</code>、<code>xiYongTiyao</code>、<code>rankElements</code>）</div>
+</div></details>
+
+<details><summary>⑥ 财富能量 / 贵家康能量</summary>
+<div class="kv">
+<div>步骤</div><div>终身不变。用神在身强一边（身强或从弱）：财富能量 = 财星，贵家康 = 食伤。用神在身弱一边（身弱或从强）：财富能量 = 比劫，贵家康 = 印。</div>
+<div>出处</div><div>老师 2027 报告，站长 2026-12-09 同意。</div>
+<div>代码</div><div><code>lib/baziComprehensive.ts</code> <code>chartEnergies</code></div>
+</div></details>
+
+<details><summary>⑦ 五行人格（执行型、经营型、创作型、智慧型、管理型）</summary>
+<div class="kv">
+<div>步骤</div><div>十神权重：日干不计，月支 ×2，其他天干 1，地支按藏干比例（合计 8）。<b>不做合化</b>。执行型 = 比肩+七杀，经营型 = 劫财+偏财，创作型 = 伤官+食神，智慧型 = 正印+偏印，管理型 = 正财+正官。</div>
+<div>出处</div><div>站长的试算表（2026-12-23）；第二张表（含卯戌合、甲己合）只在不合化时 10/10 一致。</div>
+<div>注意</div><div>与五行分配的权重不同，不要合并。</div>
+<div>代码</div><div><code>lib/wuxingScore.ts</code> <code>tenGodScores</code>、<code>personalityTypes</code></div>
+</div></details>
+
+<details><summary>⑧ 干支关系：合、冲、刑、害、破、暗合、半合、拱、三合、三会</summary>
+<div class="kv">
+<div>步骤</div><div>全部关系表<b>只有一个来源</b>：<code>lib/branchRelations.ts</code>。半合需含子午卯酉之一，否则算「拱」（弱、潜在的合）。不相邻的柱也算，但较弱；天干五合、地支六合不相邻时显示「遥合」，永不化。</div>
+<div>出处</div><div>八字秘诀 pp.6-16 + 讲义 pp.61-68；站长裁定 2026-12-05、2026-12-09。</div>
+<div>代码</div><div><code>lib/branchRelations.ts</code>、<code>lib/adjacentPillarRelations.ts</code>、<code>lib/combinations.ts</code></div>
+</div></details>
+
+<details><summary>⑨ 神煞</summary>
+<div class="kv">
+<div>步骤</div><div>全部依老师「八字分析」软件（站长 2026-12-09；31 份报告只有一个月德不同）。要点：
+<ul><li>有「键柱」的星，在键柱本身也算。</li>
+<li>太极只看年干，金匮只看年支；红艳 甲午/乙申；流霞只看女命（壬亥、癸寅）；隔角 = 丧门 = 日支 + 2。</li>
+<li>新增：学士（日干正印的禄）、日血刃（按日支）、龙德（年支 + 7）、本命元辰。</li>
+<li>不显示：天德合、月德合、天医、阴阳煞、天赦贵、金神贵。</li>
+<li>孤辰/寡宿：按年支查其他三支；男命只显示孤辰，女命只显示寡宿（站长 2026-12-06，刻意不按八字秘诀 p.75 的日支）。</li></ul></div>
+<div>出处</div><div>終極班讲义 pp.150-170，与老师网站「论神煞」逐页对照；数据在 <code>data/private/teacher_bazi_validation/</code>。</div>
+<div>代码</div><div><code>lib/baziComprehensive.ts</code> <code>calculateShensha</code>（规则清单在函数上方注释）、<code>branchShensha</code></div>
+</div></details>
+
+<details><summary>⑩ 大运与年龄（虚岁、起运年）</summary>
+<div class="kv">
+<div>步骤</div><div>虚岁 = 年份 − 干支出生年 + 1（干支出生年以立春为界，1 月出生算上一年）。大运从精确起运日所在的立春年开始（lunar-javascript <code>getYun(…, 2)</code>）。每步大运：天干管前 5 年，地支管后 5 年（讲义 p.252）。</div>
+<div>验证</div><div>30/30 份老师报告起运年一致。</div>
+<div>代码</div><div><code>lib/luckCycles.ts</code>（<code>startYear</code>）、<code>lib/ages.ts</code></div>
+</div></details>
+
+<details><summary>⑪ 流年 / 大运分析：六亲、健康关（7 大凶局）、血光</summary>
+<div class="kv">
+<div>健康关</div><div><ol>
+<li>忌神攻身 p.301：身强遇印年 = 印攻；身弱遇食伤年 = 泄身。</li>
+<li>凶运 p.301：大运为忌神运，且流年干支皆忌。</li>
+<li>四柱摇动 p.302：本命四柱同时被克、冲、合、刑、害、破。</li>
+<li>纳音 p.303：身强遇流年纳音为印，身弱遇纳音为官杀。</li>
+<li>破格 p.304：用神/喜神被克刑冲破害合。</li>
+<li>犯太岁 p.305：见下一项。</li>
+<li>月令衰弱 p.318：月令长生不是冠带/临官/帝旺，流年遇官 = 官攻，遇杀 = 杀攻。</li>
+</ol></div>
+<div>合化</div><div>大运、流年、流月带来的合一律成化（讲义 p.71）；月令条件只用于本命盘。</div>
+<div>血光</div><div>羊刃/飞刃（p.158）、年血刃（p.170），加老师报告里的七杀与刑。</div>
+<div>验证</div><div>与老师八字终身报告 24 年中 22 年一致；另 2 年是刻意按讲义（1984 搖动经破 p.302；1988 飞刃 p.158）。改动后要重跑这项比对。</div>
+<div>代码</div><div><code>lib/yearAnalysis.ts</code>（<code>analyzeYear</code>、<code>analyzeLuck</code>）</div>
+</div></details>
+
+<details><summary>⑫ 犯太岁 / 重太岁 / 严重太岁</summary>
+<div class="kv">
+<div>步骤</div><div>取流年立春时刻的八字，与本命四柱整柱比较：伏吟 = 同一干支；反吟 = 地支六冲 + 天干相克（两种）。年柱 → 重太岁；日柱 → 严重太岁；月柱、时柱 → 犯太岁。</div>
+<div>出处</div><div>終極班讲义 p.305「6.犯太歲」与 pp.305-317 年表（2019-2031）。</div>
+<div>验证</div><div>13 个书中年份 12 个完全一致（2019 书中印错：壬申的反吟应为丙寅）。老师终身报告 2019-2045 命中年份全对，标签 2020-2042 一致。</div>
+<div>代码</div><div><code>lib/taiSui.ts</code></div>
+</div></details>
+
+<details><summary>⑬ 六十甲子终身表（1–90 岁，细圈 / 粗圈 / 叉）</summary>
+<div class="kv">
+<div>步骤</div><div>每年分数 = 忌年 3（印攻/泄身/忌攻/凶运，只算一次）+ 纳音 2 + 太岁 2 + 官攻/杀攻 2 + 流年四柱摇动 1；分数 ≥ 5 画圈。叉 = 同年太岁 + 纳音 + 官攻/杀攻。粗圈 = 有圈且有凶运（站长裁定：近似）。</div>
+<div>出处</div><div>終極班线下 Day 3 AM；课程没给门槛，规则由 10 份老师表格拟合（900 年）。</div>
+<div>验证</div><div>用老师自己的强弱/用神时 854/900 年一致；叉 29 个中 20 个对上，无误报。</div>
+<div>注意</div><div>是健康与压力提醒，不是寿命预测（课程没有寿元规则），画面上要保留这句说明。</div>
+<div>代码</div><div><code>lib/lifeGrid.ts</code>；数据与脚本 <code>data/grid_test/</code></div>
+</div></details>
+
+<details><summary>⑭ 日柱直断（60 日柱性格）</summary>
+<div class="kv">
+<div>步骤</div><div>按日柱查表：特殊称号、正面/负面特质、正面/负面意象等。</div>
+<div>出处</div><div>超越命運八字2022_Part 1 pp.28-225，每柱约 3 页，OCR 疑问处对照页面图片核对。英文由模型翻译，缓存在 D1，不放进 git。</div>
+<div>代码</div><div><code>lib/dayPillarProfiles.ts</code></div>
+</div></details>
+
+<details><summary>⑮ 财库、本命财位 / 禄位、大财库冲年</summary>
+<div class="kv">
+<div>大财库</div><div>按日干查财库；甲乙（财 = 土）四库都算。风水布置建议按财库五行，且只在本人盘里没有时才建议放东西。</div>
+<div>财位 / 禄位</div><div>财位 = 日主财五行所在的 24 山（如 辛 → 寅甲卯乙）；禄位 = 日干的禄；二选一，不看身强身弱（老师 2022 报告，站长裁定 2026-12-30）。甲乙目前暂定辰戌丑未，仍待确认。</div>
+<div>大财库冲年</div><div>本命有大财库才算；流年及大运后 5 年的地支冲到它就列出。小财库不需冲，不列。</div>
+<div>出处</div><div>21天财富课 讲义 bzday5、bzday19；课程投影片。</div>
+<div>代码</div><div><code>lib/wealthBazi.ts</code>（<code>calculateWealthVault</code>、<code>caiWei</code>/<code>luWei</code>、<code>calculateVaultClash</code>）</div>
+</div></details>
+
+<details><summary>⑯ 财富八字其他框架：事业宫、财富 DNA、恐惧与追求、流年行动、贵人资源、投资时机</summary>
+<div class="kv">
+<div>步骤</div><div>均为查表型框架，每张表注明讲义片段范围，方便复核。需要「十神评分」权重的 4 个框架（十神评分系统、十神财富性格、生意失败风险诊断等）因课程没有权重公式，当时没做；五行人格后来按站长试算表补上。</div>
+<div>出处</div><div>2022 21天創造財富的八字課程（2026-07-14 提取）</div>
+<div>代码</div><div><code>lib/wealthBazi.ts</code></div>
+</div></details>
+
+<details><summary>⑰ 健康：四柱对应身体部位</summary>
+<div class="kv">
+<div>步骤</div><div>年/月/日/时柱 = 头颈 / 胸 / 腹与腰 / 下身与腿（讲义 p.374）。查询年份流年冲或刑到的柱标红「X年多留意這段身體」（站长裁定 2026-12-29，讲义没有）。</div>
+<div>代码</div><div><code>lib/baziComprehensive.ts</code> <code>calculateHealth</code>；门户 <code>BaziComprehensive.tsx</code></div>
+</div></details>
+
+<details><summary>⑱ 点字解释、白话详解（AI）</summary>
+<div class="kv">
+<div>点字解释</div><div>每个干支 = 这个位置代表谁（<code>POSITION_REP</code>：时支 子女・下属，月支 同事・父母・兄弟，年支 朋友・祖辈…）× 这个字对日主是什么（十神归成 5 类白话）。同时列出该字的合冲刑害破。不添加规则没算出来的解读。</div>
+<div>白话详解</div><div>服务器重新计算，只把计算结果发给模型；模型只解释，不改结论，不带入其他门派，不提讲义/课程/软件；不发讲义原文。</div>
+<div>代码</div><div>门户 <code>BaziComprehensive.tsx</code>（<code>CellExplain</code>）；<code>routes/baziExplain.ts</code></div>
+</div></details>
+
+<h3 id="c-report">八字报告</h3>
+<details><summary>A4 可打印报告</summary>
+<div class="kv">
+<div>步骤</div><div>八字全解 →「生成报告」→ <code>portal/report.html</code>，数据来自 <code>/api/tools/bazi-report</code>；AI 说明框来自 <code>/api/tools/bazi-report-ai</code>（只给白话事实，不给十神名），缓存在 D1。浏览器「打印成 PDF」；iPad/iPhone 用 282 mm 页高。</div>
+<div>代码</div><div><code>routes/baziReport.ts</code>；门户 <code>src/report/</code>；版面预览 <code>Docs/previews/bazi_wealth_report_pdf_2026-12-29.html</code></div>
+</div></details>
+
+<h3 id="c-hehun">合婚判斷法</h3>
+<details><summary>两人年支比较</summary>
+<div class="kv">
+<div>步骤</div><div>顺序判断：同支 →「同」（家庭背景一致）；六合或半合 →「合」（双方家长会走动）；拱 →「合」但较弱；六冲 →「冲」（家庭背景不同）；相害 →「害」（家长互不往来）；其余 →「无」。</div>
+<div>出处</div><div>超越命運終極班讲义 p.352；拱 = 弱合为站长裁定 2026-12-05。</div>
+<div>代码</div><div><code>lib/baziComprehensive.ts</code> <code>calculateYearPillarCompatibility</code>；门户 <code>Compatibility.tsx</code></div>
+</div></details>
+
+<h3 id="c-daily">每日通勝</h3>
+<details><summary>每天对你的类型、通书宜忌、颜色</summary>
+<div class="kv">
+<div>本命日类型</div><div>当天干支与本人<b>年柱</b>双向比较：冲（天克地冲另标）、三杀（岁煞支）、三刑（有抵消条件，最弱的一环）、旺财、人缘、贵人、健康。凶的优先；吉的依序 旺财・人缘・贵人・健康合并显示。</div>
+<div>节气日</div><div>用当天 12:00 所在的月份（干支与建除）。</div>
+<div>吉时</div><div>显示通书一般的吉时（黄道时辰去掉冲年支的时辰），标明「通书一般说法」。老师的吉平凶时辰表已解码，但站长裁定不采用（2026-12-28）。子时 = 当天 00:00-00:59。</div>
+<div>颜色</div><div><b>本站自己的规则</b>（老师的颜色规则未解码）：大吉 = 日支所生五行，次吉 = 日支本身，小吉 = 大吉所克；另加本人固定用神颜色。画面注明「当天的五行，跟个人无关」，绝不说成老师的。</div>
+<div>找良辰吉日</div><div>在擇日页：按用途（通书宜、不在忌）、建除、黄道、本命标签筛选未来 1-12 个月；1-5 人，对任何人不好的日子剔除；本命冲/三杀/三刑日一律排除。</div>
+<div>验证</div><div>本命日类型：樣本A 365/365；樣本B（旧版格式）340/365。建除 365/365。</div>
+<div>代码</div><div><code>lib/dailyCalendar.ts</code>（规则见文件开头）；门户 <code>DailyCalendar.tsx</code>、<code>GoodDaySearch.tsx</code></div>
+</div></details>
+
+<h3 id="c-dirs">個人吉方</h3>
+<details><summary>命卦与八宅吉凶方</summary>
+<div class="kv">
+<div>命卦</div><div>出生公历年各位数反复相加到个位数 n；男 = 11 − n，女 = n + 4；≥ 10 减 9；得 5 时男取 2（坤）、女取 8（艮）。英文称 Profile Type。</div>
+<div>八方</div><div>本命卦与各卦逐爻比较，变爻组合决定：生气、天医、延年、伏位（吉）；绝命、五鬼、六煞、祸害（凶）。</div>
+<div>验证</div><div>樣本A 命卦 1（坎）与实际报告一致。</div>
+<div>代码</div><div><code>lib/personalDirections.ts</code>、<code>lib/eightMansionsReference.ts</code>；门户 <code>PersonalDirections.tsx</code></div>
+</div></details>
+<details><summary>贵人、驿马、桃花、文昌</summary>
+<div class="kv">
+<div>步骤</div><div>贵人、文昌按日干查；驿马、桃花按年支所属三合局查。</div>
+<div>验证</div><div>5 个实际样本一致（2026-07-10）。</div>
+<div>代码</div><div><code>lib/personalDirections.ts</code></div>
+</div></details>
+<details><summary>流年九宫飞星</summary>
+<div class="kv">
+<div>步骤</div><div>元旦盘：2024 中宫三碧，之后每年中宫星减 1（1 之后回到 9），按固定飞行顺序排入八宫。</div>
+<div>验证</div><div>2024、2026 两张实际飞星图全部宫位一致。</div>
+<div>注意</div><div>这不是宅向飞星（需要房子坐向和元运），那个还没做。</div>
+<div>代码</div><div><code>lib/annualFlyingStars.ts</code></div>
+</div></details>
+
+<h3 id="c-fs">風水鑑定</h3>
+<details><summary>正神零神、三元纳气、风水小贴士</summary>
+<div class="kv">
+<div>正零神</div><div>元运 N：数字 N 所在宫为正神（宜靠山、高处），与 N 合十的宫为零神（宜见水、开口）。八运 正神8/零神2，九运 正神9/零神1。出处：人生贏家理氣風水班_2023 p.187 + Day4 录影。</div>
+<div>三元纳气</div><div><b>低可信度</b>，画面有警告：年份尾数 1-4 = 失运气，见水凶；6-9 = 当运气，见水吉；0、5 显示「无法判定」。只在一份学生作业里看到，讲义原文尚未找到。</div>
+<div>代码</div><div><code>lib/fengshuiTools.ts</code>；门户 <code>FengShuiDivination.tsx</code></div>
+</div></details>
+
+<h3 id="c-date">擇日</h3>
+<details><summary>老师的三步：① 通勝吉日课 ② 本命每个时辰 ③ 通书宜忌</summary>
+<div class="kv">
+<div>用途</div><div>只用于安床、搬家（移徙入宅）、开市、上招牌。嫁娶、安葬不能用（课程说明）。1-5 人。</div>
+<div>① 吉日课</div><div>安床、入宅按房子<b>坐山</b>查当年通勝的吉日表（24 山；艮巽坤乾按偏向归类）；开市、竖招牌一张表。只用书中的日子和吉时。坐在当年三煞方（书里没表）→ 用三合太岁日，仍需通书宜，并跳过月三煞为该坐的月份。没有载入该年书的流年 → 用一般通书宜，并标明。</div>
+<div>② 本命</div><div>每个吉时当作完整四柱（用该时辰实际所在的月柱）判断每个人：好的 = 三合/六合、堆/进 贵・长生・旺・禄・马；坏的 = 相冲（只看日/时）、三杀（日和时；真三杀永不可化，其他三杀遇贵人可化）、三刑（只看日，遇贵人/禄/六合/三合可化）、箭刃（两支都在年月日时才算，遇贵人或合可化）、回头贡杀（永不可化）。一天只要有一个时辰对所有人都通过就保留。天干相冲不算坏。新婚安床可勾选，去掉新娘的埋儿时（p.117）。</div>
+<div>③ 宜忌</div><div>显示当天一般通书宜忌、周堂（制 → 安床用红笺朱书，入宅用三皇符）、明星（天贼日）。</div>
+<div>推荐星</div><div><b>本站排序，不是课程规则</b>：每人每个好项 +1，每个被化解的坏项 −1；按每人平均给 1-5 星（≥2.5/2/1.5/1）；有人没有任何好项时最多 ★2。</div>
+<div>出处</div><div>基础择日学 Note.pptx slide 28 + 第 2 讲；蔡炳圳通书 p.113 附注；站长 2026-12-17、2026-12-26 裁定。</div>
+<div>年度维护</div><div>每年立春前誊录新通勝的吉日课页（2027：安床 pp.117-118、竖招牌 p.122、开市 p.123、入宅 pp.127-129），验证后用 <code>pipeline/load_jike.py</code> 载入 D1（需站长 OK）。誊录稿只放 <code>data/private/</code>，不进 git。</div>
+<div>代码</div><div><code>lib/dateSelection.ts</code>（<code>judge</code>、<code>selectDays</code>）；门户 <code>DateSelection.tsx</code>（<code>dayScore</code>）</div>
+</div></details>
+
+<h3 id="c-yi">易經起卦</h3>
+<details><summary>梅花易数：时间 / 报数 / 电话 / 指定起卦</summary>
+<div class="kv">
+<div>步骤</div><div>按先天八卦数取上卦、下卦、动爻，得本卦、互卦、变卦。含动爻的那一卦为「用」，另一卦为「体」。体用五行：克出 → 吉，克入 → 凶；生出、生入、比和按古法。</div>
+<div>验证</div><div>站长提供的 4 份实际报告：卦名 10 项全对，体用吉凶 12 项全对。</div>
+<div>代码</div><div><code>lib/liuyaoCasting.ts</code>、<code>lib/hexagramNames.ts</code>、<code>lib/hexagramMeanings.ts</code>；门户 <code>HexagramCasting.tsx</code></div>
+</div></details>
+
+<h3 id="c-qm">奇門排盤</h3>
+<details><summary>目前只有部分工具</summary>
+<div class="kv">
+<div>已做</div><div><ul>
+<li>驿马星（按日支）与奇门方位：高级奇門策略2023 pp.358、371。</li>
+<li>五阳时/五阴时主客：甲乙丙丁戊 = 利为客，己庚辛壬癸 = 利为主（pp.138、171，引《烟波钓叟歌》）。</li>
+<li>六步框架、八神、九星吉凶、策略小故事（说明性内容）。</li></ul></div>
+<div>未做</div><div>完整排盘（定局、地盘、八神、八门）：节气→局数表 OCR 乱码，示意图也不清楚，无法自我验证，所以没做。</div>
+<div>代码</div><div><code>lib/qimenTools.ts</code>；门户 <code>QimenTools.tsx</code></div>
+</div></details>
+</div>
+
+<h2 id="blocked">6. 还没做 / 卡住的</h2>
+<div class="tw"><table>
+<tr><th>项目</th><th>卡在哪里</th></tr>
+<tr><td>奇门完整排盘</td><td>节气→局数表与示意图 OCR 乱码；需要干净的表（重新 OCR，或读截图）</td></tr>
+<tr><td>玄空飞星排盘（宅向、山盘向盘）、城门诀、天龙八局</td><td>风水资料复查时发现查表缺失或乱码</td></tr>
+<tr><td>玄空择日</td><td>未开始</td></tr>
+<tr><td>通勝其他吉日课（出国 pp.121-122、开光 p.126、购车 p.130）</td><td>还没誊录</td></tr>
+<tr><td>每日通勝：老师的颜色规则</td><td>未解码（现在用本站规则并标明）</td></tr>
+<tr><td>十神评分类财富框架（3 个）</td><td>课程没有权重公式</td></tr>
+<tr><td>会员分级（管理员看出处，会员只看白话）</td><td>计划中；所有出处/术语都放在可分离的元素里。做付费公开注册前要重新讨论版权问题</td></tr>
+<tr><td>英文：每日通勝、個人吉方、擇日</td><td>下一批翻译</td></tr>
+</table></div>
+<p class="muted">很多「卡住」的原因是讲义 OCR 乱码或缺表。截图 OCR 做完后，值得回头重查这一节。</p>
+
+<h2 id="rulings">7. 站长裁定索引</h2>
+<p class="muted">课程没有写明、或刻意不按讲义的地方，按日期列出（完整原文在 <code>CLAUDE.md</code>）。</p>
+<details><summary>点开看全部裁定</summary>
+<div class="tw"><table>
+<tr><th>日期</th><th>裁定</th></tr>
+<tr><td>2026-12-05</td><td>不相邻柱的关系也算但较弱；显示暗合；拱 = 弱合；六十甲子表粗圈 = 有圈且有凶运（近似）</td></tr>
+<tr><td>2026-12-06</td><td>孤辰/寡宿按年支，男只显示孤辰、女只显示寡宿</td></tr>
+<tr><td>2026-12-09</td><td>身强身弱 = 老师软件的日主分数；从强/从弱看分数门槛；神煞全部依老师软件；遥合；年时半合不化；财富/贵家康能量；虚岁与起运年</td></tr>
+<tr><td>2026-12-16</td><td>每日颜色用本站规则并标明；建除/黄道/良辰吉日用通书一般说法</td></tr>
+<tr><td>2026-12-17</td><td>通勝擇日只做安床/搬家/开市/上招牌，独立成「擇日」页</td></tr>
+<tr><td>2026-12-20</td><td>两种外观（经典 / 新版）</td></tr>
+<tr><td>2026-12-23</td><td>五行人格不合化；大财库冲年；问答建议问题用固定规则</td></tr>
+<tr><td>2026-12-26</td><td>擇日三步与本命判断依蔡炳圳通书；推荐星排序；当前流年以立春为界；八宅應期地支只按三合</td></tr>
+<tr><td>2026-12-28</td><td>胎次 1-4；中英文双语与英文用词；老师的吉平凶时辰表不采用</td></tr>
+<tr><td>2026-12-29</td><td>健康：流年冲刑的柱标红；英文说明不带术语</td></tr>
+<tr><td>2026-12-30</td><td>本命财位/禄位依老师 2022 报告</td></tr>
+<tr><td>长期</td><td>用神不理会老师 2026 报告的「金火土」；资料库不放任何真人姓名或生辰（用樣本A、樣本B…）</td></tr>
+</table></div>
+</details>
+
+<h2 id="files">8. 文件在哪里</h2>
+<div class="tw"><table>
+<tr><th>东西</th><th>位置</th><th>进 git？</th></tr>
+<tr><td>原始课程</td><td><code>…\00. Courses\羅一鳴</code>（只读）</td><td>否</td></tr>
+<tr><td>资料清单（manifest）与文字片段</td><td><code>data/manifest.db</code></td><td>否</td></tr>
+<tr><td>录影转写 / PDF 提取文字</td><td><code>data/transcripts/</code>、<code>data/extracted/</code></td><td>否</td></tr>
+<tr><td>处理程序</td><td><code>pipeline/</code>（crawler → extract_audio → transcribe → extract_pdf → parse_pptx → chunker → embedder → push_to_cloudflare）</td><td>是</td></tr>
+<tr><td>后端计算</td><td><code>worker/src/lib/</code>、<code>worker/src/routes/</code></td><td>是</td></tr>
+<tr><td>门户画面</td><td><code>portal/src/components/</code></td><td>是</td></tr>
+<tr><td>站长私人资料（样本对照、通勝誊录）</td><td><code>data/private/</code></td><td>否</td></tr>
+<tr><td>交接记录</td><td><code>Docs/documentation.html</code> → Handover</td><td>是</td></tr>
+</table></div>
+</main>
+</div>
+<script>
+function toggleAll(open, scope) {
+  document.querySelectorAll((scope ? scope + ' ' : '') + 'details').forEach(d => d.open = open);
+}
+</script>
+</body>
+</html>

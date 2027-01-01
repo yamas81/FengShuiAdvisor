@@ -49,12 +49,19 @@ TOPIC_PRIORITY = {"八字": 0, "风水": 1, "奇门遁甲": 2}
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", nargs="+", metavar="LABEL",
+                        help="Process only these root_course labels (default: all).")
+    args = parser.parse_args()
     conn = get_conn(DEFAULT_DB)
     programs = conn.execute(
         """SELECT DISTINCT root_course, program FROM source_files
            WHERE program IS NOT NULL AND media_kind IN ('video','pdf','pptx')
            ORDER BY root_course, program"""
     ).fetchall()
+    if args.only:
+        programs = [p for p in programs if p[0] in args.only]
     programs.sort(key=lambda p: (TOPIC_PRIORITY.get(p[0], len(TOPIC_PRIORITY)), p[0], p[1]))
 
     log(f"Starting full run over {len(programs)} programs.")

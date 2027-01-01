@@ -19,7 +19,14 @@ COURSE_FOLDERS = {
     "奇门遁甲": "03. 奇门遁甲",
     "九运": "04. 九运",
     "Life Momentum": "05. Life Momentum",
+    "手相面相": "06. 手相面相",
+    "唤醒你内在的能量": "07. 唤醒你内在的能量",
+    "财富与风水战略大会": "年度财富与风水战略大会",
+    # Loose recordings sitting directly in the source root (crawled non-recursively).
+    "未分类": "",
 }
+# Left out on purpose (owner's own admin files, no lectures): "Mandarin VIP" (receipts,
+# membership notice) and "Signature" (VIP branding images).
 
 
 def course_root(root_course: str, source_root: Path = DEFAULT_SOURCE_ROOT) -> Path:

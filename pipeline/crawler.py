@@ -33,6 +33,9 @@ AUDIO_EXTS = {".ogg", ".mp3", ".wav", ".m4a"}
 GDRIVE_STUB_EXTS = {".gdoc", ".gsheet", ".gslides", ".gform", ".gdraw"}
 SYSTEM_EXTS = {".ini", ".lnk", ".url", ".ds_store"}
 
+# Owner's own admin paperwork mixed into course folders: recorded but never processed.
+ADMIN_DOC_RE = re.compile(r"receipt|registration|certificate|invoice|top ?up", re.IGNORECASE)
+
 DAY_RE = re.compile(r"day\s*[-_]?\s*0?(\d{1,2})", re.IGNORECASE)
 
 MAGIC_SNIFFERS = [
@@ -93,20 +96,25 @@ def guess_day(rel_path: str):
     return f"Day{int(m.group(1))}" if m else None
 
 
-def iter_files(course_root: Path):
+def iter_files(course_root: Path, recursive: bool = True):
     def onerror(e):
         print(f"  WARN: cannot list {e.filename}: {e}", file=sys.stderr)
 
+    if not recursive:
+        for entry in sorted(course_root.iterdir()):
+            if entry.is_file():
+                yield entry
+        return
     for dirpath, dirnames, filenames in os.walk(course_root, onerror=onerror):
         for fn in filenames:
             yield Path(dirpath) / fn
 
 
-def crawl_course(conn, course_root: Path, root_course: str, pdf_check: bool):
+def crawl_course(conn, course_root: Path, root_course: str, pdf_check: bool, recursive: bool = True):
     rows_written = errors = 0
     now = datetime.now(timezone.utc).isoformat()
 
-    for full_path in iter_files(course_root):
+    for full_path in iter_files(course_root, recursive):
         rel_path = full_path.relative_to(course_root).as_posix()
 
         try:
@@ -137,6 +145,8 @@ def crawl_course(conn, course_root: Path, root_course: str, pdf_check: bool):
             relevance, flag_reason = "excluded", "google_native_stub_no_local_content"
         elif media_kind == "system":
             relevance, flag_reason = "excluded", "system_file"
+        elif ADMIN_DOC_RE.search(full_path.name):
+            relevance, flag_reason = "excluded", "owner_admin_doc_not_course_content"
         elif media_kind == "other":
             relevance, flag_reason = "flagged", "unrecognized_type_needs_review"
         elif ext == "":
@@ -214,6 +224,8 @@ def main():
                          default=Path(__file__).resolve().parent.parent / "schema" / "manifest.sql")
     parser.add_argument("--no-pdf-check", action="store_true",
                          help="Skip opening PDFs to detect password protection (faster).")
+    parser.add_argument("--only", nargs="+", metavar="LABEL",
+                         help=f"Crawl only these root_course labels: {list(COURSE_FOLDERS)}")
     args = parser.parse_args()
 
     if PdfReader is None and not args.no_pdf_check:
@@ -225,13 +237,21 @@ def main():
     conn.executescript(args.schema.read_text(encoding="utf-8"))
 
     total_rows = total_errors = 0
+    if args.only:
+        unknown = set(args.only) - set(COURSE_FOLDERS)
+        if unknown:
+            parser.error(f"unknown labels {sorted(unknown)}; expected {list(COURSE_FOLDERS)}")
     for folder_name, root_course in TARGET_COURSES.items():
+        if args.only and root_course not in args.only:
+            continue
         course_root = args.source_root / folder_name
         if not course_root.exists():
             print(f"SKIP (not found): {course_root}", file=sys.stderr)
             continue
         print(f"Crawling {root_course}  ({course_root}) ...")
-        rows, errors = crawl_course(conn, course_root, root_course, pdf_check=not args.no_pdf_check)
+        # folder "" = the source root itself: only its loose files, not the course folders below it
+        rows, errors = crawl_course(conn, course_root, root_course, pdf_check=not args.no_pdf_check,
+                                    recursive=folder_name != "")
         conn.commit()
         total_rows += rows
         total_errors += errors

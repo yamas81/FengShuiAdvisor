@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS source_files (
   id              INTEGER PRIMARY KEY,
-  root_course     TEXT NOT NULL,        -- 八字 | 风水 | 奇门遁甲 | Life Momentum
+  root_course     TEXT NOT NULL,        -- a COURSE_FOLDERS label in pipeline/common.py
   rel_path        TEXT NOT NULL,        -- path relative to the root_course folder, forward slashes
   program         TEXT,                 -- first path segment under root_course (workshop/package name)
   file_name       TEXT NOT NULL,
