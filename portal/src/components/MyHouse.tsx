@@ -9,6 +9,7 @@ import {
 } from "../lib/api";
 import MonthlyLayoutCard from "./MonthlyLayoutCard";
 import { simplify } from "../lib/simplify";
+import { ChatText, nextSuggestions } from "../lib/chatText";
 import { tr } from "../lib/i18n";
 import { currentLiuNianYear } from "../lib/liuNian";
 import YearPicker from "./YearPicker";
@@ -601,7 +602,13 @@ function HouseChat({ houseId, year }: { houseId: number; year: number }) {
     tr("今年要特别小心哪个方位？", "Which direction needs the most care this year?"),
     tr("睡房和书桌放哪里比较好？", "Where are the best spots for bedrooms and a desk?"),
     tr("这个月的好日子布局怎么做？", "How do I do this month's good-day layout?"),
+    tr("今年五黄、岁破在哪里？要怎么化解？", "Where are this year's 5 and Year Breaker, and how do I calm them?"),
+    tr("金龙、城门和零神要怎么一起布？", "How do I combine the golden dragon, city gate and water side?"),
+    tr("我家的门窗收到的气好不好？", "Do my doors and windows take in good air?"),
+    tr("龙门八局和五鬼运财，水要放哪里？", "Where should water go by the dragon gate and five-ghost methods?"),
+    tr("家里每个人的财位在哪里？", "Where is each person's money spot?"),
   ];
+  const shown = nextSuggestions(suggestions, msgs.filter((m) => m.role === "user").map((m) => m.content), msgs.length ? 3 : 4);
   async function send(q: string) {
     const question = q.trim(); if (!question || busy) return;
     const next = [...msgs, { role: "user" as const, content: question }];
@@ -621,16 +628,17 @@ function HouseChat({ houseId, year }: { houseId: number; year: number }) {
         <div className="space-y-2 mb-3 max-h-[420px] overflow-y-auto pr-1">
           {msgs.map((m, i) => (
             <div key={i} className={m.role === "user" ? "flex justify-end" : "flex"}>
-              <div className={"rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap max-w-[88%] " + (m.role === "user" ? "bg-[#2e6b4f] text-white" : "bg-paper dark:bg-ink border border-black/10 dark:border-white/10")}>{m.content}</div>
+              <div className={"rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap max-w-[88%] " + (m.role === "user" ? "bg-[#2e6b4f] text-white" : "bg-paper dark:bg-ink border border-black/10 dark:border-white/10")}>{m.role === "assistant" ? <ChatText text={m.content} /> : m.content}</div>
             </div>
           ))}
           {busy && <p className="text-xs opacity-60">{tr("AI 思考中…", "Thinking…")}</p>}
           <div ref={endRef} />
         </div>
       )}
-      {msgs.length === 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {suggestions.map((q) => <button key={q} type="button" onClick={() => send(q)} className="text-xs px-3 py-1.5 rounded-full border border-black/10 dark:border-white/15 hover:border-[#2e6b4f]/60">{q}</button>)}
+      {!busy && shown.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-3 items-center">
+          {msgs.length > 0 && <span className="text-[11px] opacity-60">{tr("还可以问：", "You could also ask:")}</span>}
+          {shown.map((q) => <button key={q} type="button" onClick={() => send(q)} className="text-xs px-3 py-1.5 rounded-full border border-black/10 dark:border-white/15 hover:border-[#2e6b4f]/60">{q}</button>)}
         </div>
       )}
       {err && <p className="text-xs text-seal mb-2">{err}</p>}

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getQimenTools, qimenChat, type FamilyMember, type QimenRole, type QimenMode, type QimenQuery, type QimenToolsResponse } from "../lib/api";
 import { simplify } from "../lib/simplify";
+import { ChatText, nextSuggestions } from "../lib/chatText";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { pick, tr } from "../lib/i18n";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
@@ -182,11 +183,15 @@ function Chat({ query, data }: { query: QimenQuery; data: QimenToolsResponse }) 
   useEffect(() => { setMsgs([]); setErr(null); }, [key]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); }, [msgs, busy]);
   const topicName = data.reading ? pick(data.topics[data.reading.topic].zh, data.topics[data.reading.topic].en) : "";
-  const suggestions = data.chart.ming && !data.reading
-    ? [tr("从命盘看，我的命宫说明什么？", "What does my self palace say on this birth chart?"), tr("我现在这十年走得怎样？", "How is my current ten-year stretch?"), tr("我的优点和要注意的地方？", "My strengths and what to watch?")]
+  const pool = data.chart.ming && !data.reading
+    ? [tr("从命盘看，我的命宫说明什么？", "What does my self palace say on this birth chart?"), tr("我现在这十年走得怎样？", "How is my current ten-year stretch?"), tr("我的优点和要注意的地方？", "My strengths and what to watch?"),
+      tr("下一个十年会怎样？", "What about the next ten years?"), tr("我适合做什么样的工作？", "What kind of work suits me?"), tr("感情和家庭方面要注意什么？", "What to watch in love and family?"), tr("健康方面要注意什么？", "What to watch for health?")]
     : data.reading
-    ? [tr(`这件${topicName}的事，最大的机会在哪里？`, `Where is the best chance in this ${topicName} matter?`), tr("我最该小心什么？", "What should I watch out for most?"), tr("什么时候行动比较好？", "When is a better time to act?")]
-    : [tr("这个盘整体怎么样？", "How does this chart look overall?"), tr("哪个方位最好？", "Which direction is best?"), tr("有什么要注意的格局？", "Any patterns to watch out for?")];
+    ? [tr(`这件${topicName}的事，最大的机会在哪里？`, `Where is the best chance in this ${topicName} matter?`), tr("我最该小心什么？", "What should I watch out for most?"), tr("什么时候行动比较好？", "When is a better time to act?"),
+      tr("我应该主动出击还是先等等？", "Should I act now or wait?"), tr("如果不顺，可以怎么补救？", "If it goes badly, what can I do?"), tr("对方（或这件事）的态度怎样？", "How is the other side leaning?")]
+    : [tr("这个盘整体怎么样？", "How does this chart look overall?"), tr("哪个方位最好？", "Which direction is best?"), tr("有什么要注意的格局？", "Any patterns to watch out for?"),
+      tr("这个时辰适合求财吗？", "Is this hour good for money matters?"), tr("这个时辰适合出行或谈事吗？", "Is this hour good for travel or meetings?"), tr("哪个方位要避开？", "Which direction should I avoid?")];
+  const suggestions = nextSuggestions(pool, msgs.filter((m) => m.role === "user").map((m) => m.content));
   async function send(q: string) {
     const question = q.trim(); if (!question || busy) return;
     const next = [...msgs, { role: "user" as const, content: question }];
@@ -206,15 +211,16 @@ function Chat({ query, data }: { query: QimenQuery; data: QimenToolsResponse }) 
         <div className="space-y-2 mb-3 max-h-[420px] overflow-y-auto pr-1">
           {msgs.map((m, i) => (
             <div key={i} className={m.role === "user" ? "flex justify-end" : "flex"}>
-              <div className={"rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap max-w-[88%] " + (m.role === "user" ? "bg-[#7b3a6c] text-white" : "bg-paper dark:bg-ink border border-black/10 dark:border-white/10")}>{m.content}</div>
+              <div className={"rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap max-w-[88%] " + (m.role === "user" ? "bg-[#7b3a6c] text-white" : "bg-paper dark:bg-ink border border-black/10 dark:border-white/10")}>{m.role === "assistant" ? <ChatText text={m.content} /> : m.content}</div>
             </div>
           ))}
           {busy && <p className="text-xs opacity-60">{tr("AI 思考中…", "Thinking…")}</p>}
           <div ref={endRef} />
         </div>
       )}
-      {msgs.length === 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3">
+      {!busy && suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-3 items-center">
+          {msgs.length > 0 && <span className="text-[11px] opacity-60">{tr("还可以问：", "You could also ask:")}</span>}
           {suggestions.map((s) => <button key={s} type="button" onClick={() => send(s)} className="text-xs px-3 py-1.5 rounded-full border border-black/10 dark:border-white/15 hover:border-seal/50">{s}</button>)}
         </div>
       )}
