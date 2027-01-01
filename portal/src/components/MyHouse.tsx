@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   createHouse, createHouseLevel, houseChat, deleteHouse, deleteHouseLevel, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, updateHouseLevel, uploadHousePlan,
-  type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOverlay, type HouseReading, type LayoutPick,
+  type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOverlay, type HouseReading, type HouseResident, type LayoutPick,
 } from "../lib/api";
 import MonthlyLayoutCard from "./MonthlyLayoutCard";
 import { simplify } from "../lib/simplify";
@@ -46,7 +46,7 @@ const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border borde
 /** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
 const BAD_YEAR = new Set([2, 3, 5, 7]);
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean };
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean };
 
 type Pt = [number, number];
 /** the 4 house corners (screen order TL, TR, BR, BL, in % of the square stage); older overlays only have a rectangle */
@@ -55,14 +55,25 @@ const cornersOf = (o: HouseOverlay): Pt[] => (o.pts && o.pts.length === 4 ? (o.p
 // owner 2027-01-01: 「the floor plan is not square but rectangle. We need to define the 4 angle points, and center point to join」.
 // The plan keeps its own proportions; the member drags the 4 corners of the house outline onto it, the 九宫 is drawn inside that
 // four-sided shape (each side cut in thirds), and the 太極 is where the two diagonals cross (the 24山 centre).
+/** 本命財位 / 祿位 / 大財庫 on the 24 山 (owner 2027-01-01); degrees from the mountain order */
+type WealthKind = "财" | "禄" | "库";
+const WEALTH_NAME: Record<WealthKind, [string, string]> = { 财: ["财位", "Wealth"], 禄: ["禄位", "Blessing"], 库: ["大财库", "Vault"] };
+const WEALTH_FILL: Record<WealthKind, string> = { 财: "rgba(201,162,74,.30)", 禄: "rgba(46,125,50,.25)", 库: "rgba(198,40,40,.22)" };
+const WEALTH_STROKE: Record<WealthKind, string> = { 财: "#a9781a", 禄: "#2e7d32", 库: "#c62828" };
+const wealthSpots = (r: HouseResident) => [
+  ...r.wealth.cai.map((m) => ({ kind: "财" as WealthKind, m, deg: MT.indexOf(m) * 15, own: false })),
+  { kind: "禄" as WealthKind, m: r.wealth.lu, deg: MT.indexOf(r.wealth.lu) * 15, own: false },
+  ...r.wealth.vaults.map((v) => ({ kind: "库" as WealthKind, m: v.branch, deg: MT.indexOf(v.branch) * 15, own: r.wealth.ownVault.length > 0 })),
+];
+
 /** compass centre of each palace (degrees clockwise from north) for the 八卦 fan */
 const PAL_DEG: Record<number, number> = { 1: 0, 8: 45, 3: 90, 4: 135, 9: 180, 2: 225, 7: 270, 6: 315 };
 type Split = "grid" | "fan";
 
-function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark }: {
+function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who }: {
   reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
   adjusting: boolean; autoFit: boolean; onFitted: () => void; layers: Layers; selected: number | null; onSelect: (n: number) => void;
-  split: Split; mark: LayoutPick | null;
+  split: Split; mark: LayoutPick | null; who: number;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ mode: "move" | number; sx: number; sy: number; c: Pt[] } | null>(null);
@@ -195,6 +206,14 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
               : <circle key={n} cx={cx} cy={cy} r={rCentre} vectorEffect="non-scaling-stroke" fill={fill === "rgba(255,255,255,.03)" ? "rgba(255,255,255,.55)" : fill} className={cls + " dark:fill-black/40"} strokeWidth={sw} strokeDasharray={dash} {...on} />;
           })}
         </g>
+        {layers.wealth && reading.residents[who] && (
+          <g clipPath={`url(#${clipId})`} className="pointer-events-none">
+            {wealthSpots(reading.residents[who]).map((w) => (
+              <polygon key={w.kind + w.m} points={poly([tj, ray(w.deg - 7.5, 160), ray(w.deg, 160), ray(w.deg + 7.5, 160)])} vectorEffect="non-scaling-stroke"
+                fill={WEALTH_FILL[w.kind]} stroke={WEALTH_STROKE[w.kind]} strokeWidth={1.2} strokeDasharray={w.kind === "库" && w.own ? "4 3" : undefined} />
+            ))}
+          </g>
+        )}
         {layers.dragon && reading.dragon.spots.length > 0 && (
           <g clipPath={`url(#${clipId})`} className="pointer-events-none">
             {reading.dragon.spots.map((d) => (
@@ -210,6 +229,11 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
         </g>)}
       </svg>
       {ring}
+      {layers.wealth && reading.residents[who] && wealthSpots(reading.residents[who]).map((w, i) => (
+        <span key={w.kind + w.m} className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow text-white"
+          style={{ ...at(ray(w.deg, Math.min(edge(w.deg) * (0.62 + (i % 2) * 0.12), 44))), background: WEALTH_STROKE[w.kind], opacity: w.kind === "库" && w.own ? 0.6 : 1 }}>
+          {tr(`${WEALTH_NAME[w.kind][0]}·${w.m}`, `${WEALTH_NAME[w.kind][1]} ${w.m}`)}</span>
+      ))}
       {layers.dragon && reading.dragon.spots.map((d) => (
         <span key={d.mountain} className={"absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow " + (d.ok ? "bg-[#1565c0] text-white" : "bg-white/90 text-ink/60 dark:bg-black/70 dark:text-paper/60 line-through")}
           style={at(ray(d.deg, Math.min(edge(d.deg) * 0.93, 46)))}>{d.ok ? "💧" : ""}{tr(d.kind === "大金龍" ? `大金龙·${d.mountain}` : `小金龙·${d.mountain}`, `${d.kind === "大金龍" ? "Big" : "Small"} dragon ${d.mountain}`)}</span>
@@ -254,6 +278,37 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
           <span key={i} onPointerDown={(e) => down(e, i)} className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#c9a24a] border-2 border-white shadow cursor-grab flex items-center justify-center text-[10px] font-bold text-white" style={at(p)}>{i + 1}</span>
         ))}
       </>)}
+    </div>,
+  );
+}
+
+// 本命財位 / 祿位 / 大財庫 per resident (owner 2027-01-01 「把财位和财库也加到我的房子」; same rules as the 八字 財庫 tile,
+// owner rulings 2026-12-30: pick 財位 OR 祿位, a safe or 聚寶盆, never water; place at the 大財庫 only if the chart has none)
+function WealthCard({ reading, who, setWho, onShow, shown }: { reading: HouseReading; who: number; setWho: (n: number) => void; onShow: () => void; shown: boolean }) {
+  const r = reading.residents[who];
+  const dirOf = (m: string) => (MT.indexOf(m) >= 0 ? reading.palaces.find((p) => p.n === TRI_OF[m])?.dir ?? "" : "");
+  const list = (ms: string[]) => ms.map((m) => `${m}（${dirOf(m)}）`).join("、");
+  const own = r.wealth.ownVault.length > 0;
+  return simplify(
+    <div className={card}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-semibold">{tr("财位・禄位・大财库", "Money spots")}</p>
+        {!shown && <button type="button" onClick={onShow} className="text-xs px-3 py-1 rounded-lg border border-[#a9781a] text-[#8a6d1f] dark:text-[#f0c75e]">{tr("在户型图上显示", "Show on plan")}</button>}
+      </div>
+      {reading.residents.length > 1 && (
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {reading.residents.map((x, i) => <button key={i} type="button" onClick={() => setWho(i)} className={"text-xs px-3 py-1 rounded-full border " + (i === who ? "bg-[#a9781a] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{x.name}</button>)}
+        </div>
+      )}
+      <div className="mt-2 space-y-1.5 text-sm">
+        <p><b className="text-[#a9781a] dark:text-[#f0c75e]">{tr("本命财位 · 帮钱进来", "Wealth spot · money coming in")}</b><br />{list(r.wealth.cai)}</p>
+        <p><b className="text-[#2e7d32] dark:text-[#81c784]">{tr("本命禄位 · 引动福气", "Blessing spot · good fortune")}</b><br />{list([r.wealth.lu])}</p>
+        <p className="text-xs opacity-80">{tr("财位或禄位选一个就好，放保险箱或聚宝盆；这里不是摆水的位置。", "Choose the wealth OR the blessing spot: a safe or a treasure bowl there; not a place for water.")}</p>
+        <p><b className="text-[#c62828] dark:text-[#ef9a9a]">{tr("大财库 · 守住钱", "Vault · keeping money")}</b><br />{list(r.wealth.vaults.map((v) => v.branch))}</p>
+        <p className="text-xs opacity-80">{own ? tr(`八字里已经有（${r.wealth.ownVault.join("、")}），不用再摆；这里保持整洁、不堆杂物就好。`, "Already in the birth chart: nothing to add; keep the spot tidy.") : tr(`八字里没有，可在那里放：${[...new Set(r.wealth.vaults.map((v) => v.object))].join("／")}。`, `Not in the birth chart: you can place ${[...new Set(r.wealth.vaults.map((v) => v.object))].join(" / ")} there.`)}</p>
+        <p className="text-xs opacity-70">{tr("摆放地方要整洁，不要在厕所；钱财角落放保险箱或聚宝盆，要放水就看飞星（向星）。", "Keep the spot clean and not in a toilet; water goes by the flying stars, not here.")}</p>
+      </div>
+      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：財位＝日主之財（${r.wealth.caiElement}）的24山；祿位＝日干祿；大財庫按日干（與八字全解的財庫卡同一規則）。`, "Terms: same rules as the 八字 vault tile.")}</p>
     </div>,
   );
 }
@@ -361,12 +416,13 @@ export default function MyHouse() {
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
   const [autoFit, setAutoFit] = useState(false);
-  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false });
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false });
   const [selected, setSelected] = useState<number | null>(null);
   // owner 2027-01-01: 九宫格 (follows the walls) or 八卦扇形 (45° wedges by the compass, matches the 24山); kept per browser
   const [split, setSplit] = useState<Split>(() => (localStorage.getItem("zgc_plan_split") === "fan" ? "fan" : "grid"));
   useEffect(() => { localStorage.setItem("zgc_plan_split", split); }, [split]);
   const [mark, setMark] = useState<LayoutPick | null>(null);
+  const [who, setWho] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const [year, setYear] = useState(currentLiuNianYear());
   const [busy, setBusy] = useState(false);
@@ -386,7 +442,7 @@ export default function MyHouse() {
     listHouses().then((hs) => { setHouses(hs); if (hs.length) setId(hs[0].id); else setEditing(true); }).catch((e) => setError(e.message));
   }, []);
 
-  useEffect(() => { setLevelId(0); }, [house?.id]);
+  useEffect(() => { setLevelId(0); setWho(0); }, [house?.id]);
   useEffect(() => {
     if (!house || !cur) { setReading(null); setPlanUrl(null); return; }
     setOverlay(cur.overlay ?? DEFAULT_OVERLAY);
@@ -520,9 +576,9 @@ export default function MyHouse() {
                 ))}
               </div>
               <div ref={stageRef} />
-              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} />
+              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} who={who} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
@@ -609,6 +665,7 @@ export default function MyHouse() {
               <p className="text-[11px] opacity-50 mt-2">{tr("格局按入伙那一运看；「现在最旺」按现在这一运看。", "The layout is judged for the period you moved in; \"strongest now\" uses the current period.")}</p>
             </div>
           )}
+          {reading && !editing && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
           {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
 
           {reading && (

@@ -10,6 +10,8 @@ import { calculateXuankong, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PA
 import { calculateAnnualFlyingStars } from "./annualFlyingStars";
 import { yearOverview } from "./yearOverview";
 import { calculatePersonalDirections } from "./personalDirections";
+import { calculateBaziChart } from "./baziChart";
+import { calculateWealthVault } from "./wealthBazi";
 
 /** Plain sentence per star pair (order-free), own words after 講義 pp.221-238. */
 const PAIR: Record<string, string> = {
@@ -124,7 +126,7 @@ export interface HouseInput {
   /** force 下卦 / 替卦 instead of the 4.5° rule */
   ti?: boolean;
   year: number;
-  residents?: { name: string; birthDatetime: string; isMale: boolean }[];
+  residents?: { name: string; birthDatetime: string; isMale: boolean; birthOrder?: number }[];
 }
 
 export function houseReading(h: HouseInput) {
@@ -151,7 +153,12 @@ export function houseReading(h: HouseInput) {
     // personalDirections keys are compass codes (N, NE …); map them to palaces (bug before 2027-01-01: every label fell into 中)
     const CODE: Record<string, string> = { N: "北", NE: "東北", E: "東", SE: "東南", S: "南", SW: "西南", W: "西", NW: "西北" };
     for (const [dir, label] of Object.entries(pd.directions)) by[dirPalace(CODE[dir] ?? dir)] = label;
-    return { name: r.name, gua: pd.gua, good: Object.keys(by).map(Number).filter((n) => good.includes(by[n])), bad: Object.keys(by).map(Number).filter((n) => bad.includes(by[n])), labels: by };
+    // 本命財位 / 祿位 / 大財庫 (owner 2027-01-01 「把财位和财库也加到我的房子」; one source: calculateWealthVault, owner ruling 2026-12-30)
+    const wv = calculateWealthVault(calculateBaziChart(new Date(r.birthDatetime), { birthOrder: r.birthOrder ?? 1 }));
+    const own = wv.presentVaultBranches.map((v) => v.branch).filter((b) => wv.majorVaultBranches.includes(b));
+    const wealth = { cai: wv.caiWei.mountains.map((m) => m.mountain), caiElement: wv.caiWei.element, lu: wv.luWei.mountain,
+      vaults: wv.remedies.map((v) => ({ branch: v.branch, object: v.object })), ownVault: own };
+    return { name: r.name, gua: pd.gua, wealth, good: Object.keys(by).map(Number).filter((n) => good.includes(by[n])), bad: Object.keys(by).map(Number).filter((n) => bad.includes(by[n])), labels: by };
   });
 
   const palaces = chart.palaces.map((p) => {
@@ -202,7 +209,7 @@ export function houseReading(h: HouseInput) {
     faceDeg: h.faceDeg, face: chart.face, sit: chart.sit, offset: Math.round(offset * 10) / 10, ti, period, nowPeriod: now, year: h.year,
     patterns: chart.patterns, mountainFlight: chart.mountainFlight, waterFlight: chart.waterFlight,
     bestMoney: best("water"), bestPeople: best("mountain"),
-    palaces, residents: residents.map((r) => ({ name: r.name, gua: r.gua, good: r.good, labels: r.labels })),
+    palaces, residents: residents.map((r) => ({ name: r.name, gua: r.gua, good: r.good, labels: r.labels, wealth: r.wealth })),
     // 九運大金龍 / 小金龍 by the CURRENT period (the 氣 follows the period, not the house's build year)
     dragon: goldenDragon(now, palaces),
     yearFacts: { taiSui: yo.taiSui, suiPo: yo.suiPo, sanSha: yo.sanSha, wuHuang: yo.wuHuang, annualCenter: annual.center },

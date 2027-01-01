@@ -317,6 +317,8 @@ every session.
   forward / even backward, the palace where 5 lands (頂級理氣 pp.222-225, 九運創富 pp.147-151; 8/8 periods match). 九運 lines (Day 2
   PM-2 recording, homework p.19): 子 = 大金龍, 卯 巳 未 = 小金龍. Use living water or open door/window; not in a bedroom; no water on a
   palace with 5 (never 5 with 3/7); opposite side quieter. Portal: layer 「九运金龙」 (15° wedges) + `DragonCard`; also in 问 AI facts.
+- **財位・祿位・大財庫 in 我的房子 (owner 2027-01-01):** each resident's `wealth` (house reading; `calculateWealthVault` with the member's
+  birth order, same rules as the 八字 財庫 tile) drawn on the 24 山 (layer 「财位・财库」, a picker per resident) + `WealthCard`; 问 AI facts too.
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,
   portal `MonthlyLayoutCard.tsx` under 我的房子 (📍 marks the palace on the plan). A short 奇門 布局 (about 2 weeks, set up inside the
   時辰, local time). Decoded rule (4/4 teacher samples: 2024-06-28 巳, 2025-01-19 午, 2025-01-22 辰, 2025-02-22 未): direction = the 時盤

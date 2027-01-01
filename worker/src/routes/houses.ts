@@ -9,6 +9,7 @@ import { generateWithQwen } from "../lib/ragGenerate";
 import { langOf, L, ENGLISH_ANSWER } from "../lib/lang";
 import { currentLiuNianYear } from "../lib/liuNian";
 import { monthlyLayout, type MonthlyLayout } from "../lib/monthlyLayout";
+import { memberBirthOrder } from "../lib/baziChart";
 
 type C = Context<{ Bindings: Bindings }>;
 const userOf = (c: C) => c.get("user" as never) as AuthedUser;
@@ -179,12 +180,12 @@ async function readingFor(c: C, b: ChartBody): Promise<{ reading: HouseReading; 
   }
   if (typeof face !== "number" || face < 0 || face >= 360) return { error: "face_deg must be 0-359.9", status: 400 };
   const year = b.year ?? currentLiuNianYear();
-  let residents: { name: string; birthDatetime: string; isMale: boolean }[] = [];
+  let residents: { name: string; birthDatetime: string; isMale: boolean; birthOrder: number }[] = [];
   if (ids?.length) {
     const q = ids.slice(0, 10).map(() => "?").join(",");
-    const { results } = await c.env.DB.prepare(`SELECT name, birth_datetime, is_male FROM family_members WHERE user_id = ? AND id IN (${q})`)
-      .bind(userOf(c).id, ...ids.slice(0, 10)).all<{ name: string; birth_datetime: string; is_male: number }>();
-    residents = results.map((r) => ({ name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male }));
+    const { results } = await c.env.DB.prepare(`SELECT name, birth_datetime, is_male, birth_order, is_twin_second FROM family_members WHERE user_id = ? AND id IN (${q})`)
+      .bind(userOf(c).id, ...ids.slice(0, 10)).all<{ name: string; birth_datetime: string; is_male: number; birth_order: number | null; is_twin_second: number | null }>();
+    residents = results.map((r) => ({ name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male, birthOrder: memberBirthOrder(r) }));
   }
   return { reading: houseReading({ faceDeg: face, moveInYear: moveIn, period, ti, year, residents }), name };
 }
@@ -212,7 +213,7 @@ function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayo
   }
   out.push(`${r.dragon.period}運大金龍在${r.dragon.name}宮（${r.dragon.dir}）；用活水或開門窗納氣引進來，主財，可用整個運。`
     + r.dragon.spots.map((d) => ` ${d.kind}${d.mountain}山（${d.dir}）：${d.noteZh}`).join(""));
-  for (const res of r.residents) out.push(`住戶 ${res.name}：命卦 ${res.gua}。`);
+  for (const res of r.residents) out.push(`住戶 ${res.name}：命卦 ${res.gua}；本命財位 ${res.wealth.cai.join("")}（擇一：財位或祿位，放保險箱或聚寶盆，不放水）；祿位 ${res.wealth.lu}；大財庫 ${res.wealth.vaults.map((v) => v.branch).join("")}${res.wealth.ownVault.length ? "（八字已有，不用再擺）" : "（八字沒有，可在那裡放 " + res.wealth.vaults.map((v) => v.object).join("／") + "）"}。`);
   if (ml.picks.length) {
     out.push(`本月（${ml.year}年${ml.month}月）好日子布局（奇門短期布局，放約兩星期；方位和物品已算好）：`);
     for (const p of ml.picks) out.push(`- ${p.date} ${String(p.hour).padStart(2, "0")}:00-${String(p.hour + 1).padStart(2, "0")}:59，方位 ${p.dir}；${p.purposeZh}；物品任選兩樣：${p.items.map((i) => i.zh).join("／")}。`);
