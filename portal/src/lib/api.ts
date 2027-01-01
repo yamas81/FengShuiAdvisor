@@ -1120,6 +1120,8 @@ export interface HousePalace {
   mountainStrength: string; waterStrength: string; tone: "good" | "bad" | "info"; lines: string[]; yearMarks: string[]; goodFor: string[]; terms: string;
   /** owner 2027-01-01: lines = long-term (the house itself), yearLines = this 流年 only */
   yearLines: string[]; yearTips: string[];
+  /** long-term 催 objects to put away this year because a year star here must be calmed */
+  yearPutAway: string[];
   /** 化解 / 催旺 per star (講義 pp.216-217: 生 for good stars, 泄 for bad, never 克) and special-pair advice (pp.140-152) */
   remedies: HouseRemedy[]; pairTips: string[];
 }
@@ -1132,7 +1134,7 @@ export interface HouseResident { name: string; gua: number; good: number[]; labe
 export interface HouseReading {
   dragon: GoldenDragon;
   faceDeg: number; face: string; sit: string; offset: number; ti: boolean; period: number; nowPeriod: number; year: number;
-  patterns: string[]; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
+  patterns: string[]; centreFive: { role: "向星" | "山星"; exempt: "合十" | "八運特別格局" | null } | null; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
   palaces: HousePalace[]; residents: HouseResident[];
   yearFacts: { taiSui: { branch: string; dir: string }; suiPo: { branch: string; dir: string }; sanSha: { dir: string }; wuHuang: { palace: string; dir: string }; annualCenter: number };
 }

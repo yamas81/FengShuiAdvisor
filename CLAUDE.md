@@ -312,6 +312,13 @@ every session.
   switch (localStorage `zgc_plan_split`): 九宫格 (by the walls, borders only near the compass) or 八卦扇形 (45° wedges from the 太極 by the
   real bearing, 3 mountains each, clipped to the house outline). 24山 ring/lines are indigo, the grid stays gold. 「问 AI」 =
   `/api/tools/house-chat` (`houseFacts` in `routes/houses.ts`: recomputed 宅盤 + remedies + this month's 好日子布局; explains, never calculates).
+- **5 入中宮 and conflicts (owner 2027-01-01):** 向星/山星 5 in the centre (伏吟/反吟) must be 化 with the teacher's fixed remedy: a 龍銀
+  plus 60 銅錢 buried at the 太極 centre, on a 庚 or 辛 day, permanent (理氣風水班 Day 4-3 recording). It is NOT needed when the chart
+  is 全盤合十 (every palace 向星 or 山星 + 運星 = 10: new patterns 向星合十 / 山星合十, Day 5-1 「他的五被合十了」), or for the 8運
+  艮坤 / 丑未 / 寅申 charts (「八運那幾個是特別格局，不用理」). `centreFive()` in `xuankongChart.ts`; reading field `centreFive`.
+  Long-term vs this year: a long-term 催 whose element feeds a year star that must be 化 stays in the long-term list and the year box
+  says to put it away until next 立春 (`yearPutAway`); a year 催 that clashes with a long-term 化 is dropped. Year star pairs
+  (`yearTips`) are shown under 「今年星组」, not as 今年摆放.
 - **九運大金龍 (owner 2027-01-01; 布局 order: 大金龍 → 城門訣/正零神 → 三元納氣 → 龍門八局/五鬼運財, then the 风水 PDF report):**
   `worker/src/lib/goldenDragon.ts`, returned as `dragon` by the house reading (by the CURRENT period). 金龍訣: period in the centre, odd
   forward / even backward, the palace where 5 lands (頂級理氣 pp.222-225, 九運創富 pp.147-151; 8/8 periods match). 九運 lines (Day 2

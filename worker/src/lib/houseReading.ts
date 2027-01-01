@@ -6,7 +6,7 @@
 //  - this year's 流年飛星, 太歲 / 歲破 / 三煞 / 五黃 (yearOverview.ts), and each resident's 八宅 directions (personalDirections.ts).
 // Everything here is computed; the AI is not involved. Sentences are 白話 for members; the star numbers go in the 術語 line.
 import { goldenDragon } from "./goldenDragon";
-import { calculateXuankong, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PALACE_NAME, type Mountain } from "./xuankongChart";
+import { calculateXuankong, centreFive, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PALACE_NAME, type Mountain } from "./xuankongChart";
 import { calculateAnnualFlyingStars } from "./annualFlyingStars";
 import { yearOverview } from "./yearOverview";
 import { calculatePersonalDirections } from "./personalDirections";
@@ -134,6 +134,7 @@ export function houseReading(h: HouseInput) {
   const period = h.period ?? periodOfYear(h.moveInYear ?? h.year);
   const ti = h.ti ?? needsTiGua(h.faceDeg);
   const chart = calculateXuankong(period, mountain as Mountain, ti);
+  const five = centreFive(chart);
   const now = periodOfYear(h.year);
   const annual = calculateAnnualFlyingStars(h.year);
   const yo = yearOverview(h.year);
@@ -165,7 +166,8 @@ export function houseReading(h: HouseInput) {
     const ms = strengthOf(p.mountain, now), ws = strengthOf(p.water, now);
     const score = (s: Strength) => (s === "旺" ? 2 : s === "生" ? 1 : s === "退" ? 0 : s === "衰" ? -0.5 : -2);
     const total = score(ms) + score(ws);
-    const tone: "good" | "bad" | "info" = total >= 1.5 ? "good" : total <= -1.5 || p.mountain === 5 || p.water === 5 ? "bad" : "info";
+    const fiveOk = p.n === 5 && !!five?.exempt; // centre 5 cancelled by 合十 / 8運 special chart
+    const tone: "good" | "bad" | "info" = total >= 1.5 ? "good" : !fiveOk && (total <= -1.5 || p.mountain === 5 || p.water === 5) ? "bad" : "info";
     // owner 2027-01-01 「更清楚说明永久和今年的说法」: long-term (the house's own 山星/向星, fixed until the period changes or a
     // major renovation) and this year (流年 star and marks, 立春 to 立春) are kept apart.
     const lines: string[] = [];
@@ -189,17 +191,52 @@ export function houseReading(h: HouseInput) {
       if (same) { same.zh = same.zh.replace(same.role, `${same.role}、${r.role}`); continue; }
       remedies.push({ ...r });
     }
-    const avoidHere = new Set(remedies.filter((r) => r.action === "化").map((r) => r.avoid));
-    for (let i = remedies.length - 1; i >= 0; i--) if (remedies[i].action === "催" && avoidHere.has(remedies[i].element)) remedies.splice(i, 1);
+    // Conflicts (owner 2027-01-01 「长期摆设不利于今年飞星，是不是需要收起或换？」): calming a bad star comes first.
+    // - a 催 whose element feeds a star being calmed here is dropped, EXCEPT a long-term 催 clashing only with this year's 化:
+    //   it stays in the long-term list and the year box says to put it away until next 立春 (yearPutAway);
+    // - a year 催 whose 忌 element is what a long-term 化 uses is dropped (the long-term 化 stays).
+    const yearPutAway: string[] = [];
+    const calms = remedies.filter((r) => r.action === "化");
+    for (let i = remedies.length - 1; i >= 0; i--) {
+      const r = remedies[i];
+      if (r.action !== "催") continue;
+      const feeds = calms.find((c) => c.avoid === r.element);
+      const hurts = r.role === "年星" ? calms.find((c) => c.role !== "年星" && c.element === r.avoid) : undefined;
+      if (!feeds && !hurts) continue;
+      if (feeds && r.role !== "年星" && feeds.role === "年星") {
+        yearPutAway.push(`今年先把长期催${r.star}的${r.element}（${r.objects}）收起来：今年年星${feeds.star}飞到这里要化，不能见${r.element}。明年立春后再放回去。`);
+        continue;
+      }
+      remedies.splice(i, 1);
+    }
+    // 5 in the centre (owner 2027-01-01 「5入中宫必须化煞」 / 「这个5入中宫就不需要化，因为这是局」): the teacher's fixed remedy
+    // replaces the generic 化 for that star, unless the chart is 合十 or an 8運 special chart
+    if (p.n === 5 && five) {
+      const i = remedies.findIndex((r) => r.star === 5 && r.role.startsWith(five.role));
+      // merged with the 年星 5 (「向星、年星」) → that part stays as this year's remedy
+      if (i >= 0 && remedies[i].role.includes("年星") && five.exempt) remedies[i] = { ...remedies[i], role: "年星", zh: remedies[i].zh.replace(/^[^5]*5/, "年星5") };
+      else if (i >= 0) remedies.splice(i, 1);
+      if (five.exempt) {
+        // the generic 「五黃 … 要化解」 pair wording would contradict the teacher here
+        for (let k = lines.length - 1; k >= 1; k--) if (lines[k] === pair) lines.splice(k, 1);
+        lines.push(five.exempt === "合十"
+          ? `这是合十局：中宫的${five.role} 5 被合十了，不用化。只有屋外有路冲、大水冲着房子时，才会引动一点。`
+          : `中宫虽然有${five.role} 5，但这是八运的特别格局，老师说不用理，不用化。`);
+      } else {
+        remedies.unshift({ star: 5, role: five.role, action: "化", element: "金", objects: "龙银一枚 + 铜钱 60 个", colours: "", avoid: "火",
+          zh: `${five.role}5 入中宫（${five.role === "向星" ? "钱财上的困扰、纠纷、官非" : "健康"}），必须化：在房子太极中心点起一片砖，中间埋一枚龙银，周围围上 60 个铜钱；选庚日或辛日（金旺的日子）做，永久有效。中心点是厕所就不要埋那里；租的房子不能挖地，效果会打折扣。` });
+      }
+    }
     const longKey = pairKey(p.mountain, p.water);
-    const pairTips = PAIR_ADVICE[longKey] ? [PAIR_ADVICE[longKey]] : [];
+    const pairTips = PAIR_ADVICE[longKey] && !(p.n === 5 && five?.exempt && longKey.includes("5")) ? [PAIR_ADVICE[longKey]] : [];
     const yearTips = [yearStar[p.n] ? pairKey(p.water, yearStar[p.n]) : "", yearStar[p.n] ? pairKey(p.mountain, yearStar[p.n]) : ""]
-      .filter((k, i, a) => k && k !== longKey && a.indexOf(k) === i && PAIR_ADVICE[k]).map((k) => PAIR_ADVICE[k]);
+      .filter((k, i, a) => k && k !== longKey && a.indexOf(k) === i && PAIR_ADVICE[k])
+      .map((k) => `年星${yearStar[p.n]}碰上${k === pairKey(p.water, yearStar[p.n]) ? `向星${p.water}` : `山星${p.mountain}`}，今年组成「${PAIR_ADVICE[k].replace(/：/, "」：")}`);
     return {
       n: p.n, name: PALACE_NAME[p.n], dir: PALACE_DIR[p.n], run: p.run, mountain: p.mountain, water: p.water, year: yearStar[p.n],
       mountainStrength: ms, waterStrength: ws, tone, lines, yearLines, yearMarks: y, goodFor: res,
       // a remedy for the 年星 only is for this year; one that also covers a 山星/向星 (merged) stays long-term
-      remedies: remedies.map((r) => ({ ...r, scope: (r.role === "年星" ? "year" : "long") as "year" | "long" })), pairTips, yearTips,
+      remedies: remedies.map((r) => ({ ...r, scope: (r.role === "年星" ? "year" : "long") as "year" | "long" })), pairTips, yearTips, yearPutAway,
       terms: `山星${p.mountain}（${ms}）向星${p.water}（${ws}）運星${p.run}；流年${yearStar[p.n]}；講義 pp.219-238`,
     };
   });
@@ -207,7 +244,7 @@ export function houseReading(h: HouseInput) {
   const best = (key: "mountain" | "water") => palaces.filter((p) => p[key] === now).map((p) => p.dir);
   return {
     faceDeg: h.faceDeg, face: chart.face, sit: chart.sit, offset: Math.round(offset * 10) / 10, ti, period, nowPeriod: now, year: h.year,
-    patterns: chart.patterns, mountainFlight: chart.mountainFlight, waterFlight: chart.waterFlight,
+    patterns: chart.patterns, centreFive: five, mountainFlight: chart.mountainFlight, waterFlight: chart.waterFlight,
     bestMoney: best("water"), bestPeople: best("mountain"),
     palaces, residents: residents.map((r) => ({ name: r.name, gua: r.gua, good: r.good, labels: r.labels, wealth: r.wealth })),
     // 九運大金龍 / 小金龍 by the CURRENT period (the 氣 follows the period, not the house's build year)

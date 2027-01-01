@@ -86,6 +86,21 @@ export interface XuankongChart {
   patterns: string[];
 }
 
+/**
+ * 5 in the centre (伏吟/反吟) and whether it must be 化 (理氣風水班 Day 4-3 / 5-1 recordings, own words):
+ * 向星 5 = money trouble, disputes, lawsuits; 山星 5 = health. The teacher: it must be 化 with a 龍銀 and 60 銅錢 buried at the
+ * 太極 centre, done on a 庚 or 辛 day, permanent. Not needed when the whole chart is 合十 (「他的五被合十了」), nor for the 8運
+ * 艮坤 / 丑未 / 寅申 charts (「八運那幾個是特別格局，不用理」). 巒頭 that hits it (路沖, big waterfall) still stirs it a little.
+ */
+export function centreFive(c: XuankongChart): { role: "向星" | "山星"; exempt: "合十" | "八運特別格局" | null } | null {
+  const mid = c.palaces.find((p) => p.n === 5)!;
+  const role = mid.water === 5 ? "向星" : mid.mountain === 5 ? "山星" : null;
+  if (!role) return null;
+  const heShi = c.patterns.includes("向星合十") || c.patterns.includes("山星合十");
+  const special = c.period === 8 && ["艮", "坤", "丑", "未", "寅", "申"].includes(c.face);
+  return { role, exempt: heShi ? "合十" : special ? "八運特別格局" : null };
+}
+
 export function calculateXuankong(period: number, face: Mountain, ti = false): XuankongChart {
   const sit = opposite(face);
   const run = fly(period, true);
@@ -103,5 +118,8 @@ export function calculateXuankong(period: number, face: Mountain, ti = false): X
   if (wc.centre === 5) pat.push(wc.forward ? "向星伏吟" : "向星反吟");
   if (mc.stars[5] === period) pat.push("山星入囚");
   if (wc.stars[5] === period) pat.push("向星入囚");
+  // 全盤合十 (理氣風水班 Day 5-1 recording): every palace's 向星 (or 山星) + 運星 = 10 → 向星合十 旺財 / 山星合十 人丁
+  if (palaces.every((p) => p.run + p.water === 10)) pat.push("向星合十");
+  if (palaces.every((p) => p.run + p.mountain === 10)) pat.push("山星合十");
   return { period, sit, face, ti, palaces, mountainFlight: mc.forward ? "順" : "逆", waterFlight: wc.forward ? "順" : "逆", patterns: pat };
 }

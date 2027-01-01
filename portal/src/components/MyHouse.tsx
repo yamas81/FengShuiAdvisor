@@ -33,10 +33,12 @@ const PATTERN_PLAIN: Record<string, [string, string]> = {
   上山下水: ["旺星的位置颠倒了：钱财和人丁都比较容易不顺，要靠屋外的山和水来补救。", "The strong stars are the wrong way round: money and people luck need help from the outside landscape."],
   雙星到向: ["两颗旺星都在门前：利钱财；门前宜开阔见水，也宜有高楼或山来补人丁。", "Both strong stars at the front: good for money; open space in front helps, and something tall there supports people luck."],
   雙星到坐: ["两颗旺星都在屋后：利人丁健康；屋后宜有靠山，也宜见水来补钱财。", "Both strong stars at the back: good for health and family; solid backing behind helps, and water there supports money."],
-  山星伏吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
-  山星反吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
-  向星伏吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
-  向星反吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
+  山星伏吟: ["五黄入中宫（山星）：对健康不利，必须化——在房子中心埋龙银加 60 个铜钱（看中宫的化解）。", "The 5 star (health) is in the centre: it must be neutralised with a dragon silver coin and 60 copper coins buried at the centre (see the centre palace)."],
+  山星反吟: ["五黄入中宫（山星）：对健康不利，必须化——在房子中心埋龙银加 60 个铜钱（看中宫的化解）。", "The 5 star (health) is in the centre: it must be neutralised with a dragon silver coin and 60 copper coins buried at the centre (see the centre palace)."],
+  向星伏吟: ["五黄入中宫（向星）：带来钱财上的困扰、纠纷、官非，必须化——在房子中心埋龙银加 60 个铜钱（看中宫的化解）。", "The 5 star (money) is in the centre: money trouble, disputes and lawsuits; it must be neutralised with a dragon silver coin and 60 copper coins buried at the centre (see the centre palace)."],
+  向星反吟: ["五黄入中宫（向星）：带来钱财上的困扰、纠纷、官非，必须化——在房子中心埋龙银加 60 个铜钱（看中宫的化解）。", "The 5 star (money) is in the centre: money trouble, disputes and lawsuits; it must be neutralised with a dragon silver coin and 60 copper coins buried at the centre (see the centre palace)."],
+  向星合十: ["全盘合十（向星）：旺财、家里和谐；就算中宫有 5 也不凶，因为 5 被合十了。", "Every palace adds up to ten (money side): good for wealth and harmony; even a 5 in the centre does no harm."],
+  山星合十: ["全盘合十（山星）：人丁健康、头脑清楚、一家和谐；就算中宫有 5 也不凶，因为 5 被合十了。", "Every palace adds up to ten (people side): good for health, clear thinking and family harmony; even a 5 in the centre does no harm."],
   山星入囚: ["当运的山星困在中宫：人丁健康方面要多留意。", "The period's people star is stuck in the centre: watch health and family matters."],
   向星入囚: ["当运的向星困在中宫：钱财方面会受影响。", "The period's money star is stuck in the centre: money is affected."],
 };
@@ -660,7 +662,11 @@ export default function MyHouse() {
                 <div className="rounded-xl bg-paper dark:bg-ink p-2"><span className="opacity-60">{tr("现在最旺", "Strongest now")}</span><b className="block text-sm leading-tight text-[#2e7d32] dark:text-[#81c784]">{tr("钱财", "Money")} {reading.bestMoney.join("、") || "—"}<br />{tr("人丁", "People")} {reading.bestPeople.join("、") || "—"}</b></div>
               </div>
               {reading.patterns.map((p) => PATTERN_PLAIN[p] && (
-                <p key={p} className="text-sm mt-2"><b className={p === "旺山旺向" ? "text-[#2e7d32] dark:text-[#81c784]" : p === "上山下水" ? "text-seal" : ""}>{p}</b>：{tr(...PATTERN_PLAIN[p])}</p>
+                <p key={p} className="text-sm mt-2"><b className={p === "旺山旺向" || p.endsWith("合十") ? "text-[#2e7d32] dark:text-[#81c784]" : p === "上山下水" || (/吟$/.test(p) && !reading.centreFive?.exempt) ? "text-seal" : ""}>{p}</b>：{/吟$/.test(p) && reading.centreFive?.exempt
+                  ? (reading.centreFive.exempt === "合十"
+                    ? tr("五黄入中宫，但这是合十局，5 被合十了，不用化（屋外有路冲、大水冲着房子时才会引动一点）。", "The 5 is in the centre, but the whole chart adds up to ten, so it is neutralised: no remedy needed (only a road or big water aimed at the house stirs it a little).")
+                    : tr("五黄入中宫，但这是八运的特别格局，老师说不用理，不用化。", "The 5 is in the centre, but this is a special period-8 layout: the teacher says to leave it, no remedy needed."))
+                  : tr(...PATTERN_PLAIN[p])}</p>
               ))}
               <p className="text-[11px] opacity-50 mt-2">{tr("格局按入伙那一运看；「现在最旺」按现在这一运看。", "The layout is judged for the period you moved in; \"strongest now\" uses the current period.")}</p>
             </div>
@@ -694,14 +700,20 @@ export default function MyHouse() {
                         </span>
                       )}
                     </span>
-                    {(p.yearLines.length > 0 || p.remedies.some((r) => r.scope === "year") || p.yearTips.length > 0) && (
+                    {(p.yearLines.length > 0 || p.remedies.some((r) => r.scope === "year") || p.yearTips.length > 0 || p.yearPutAway?.length > 0) && (
                       <span className="block mt-1.5 rounded-lg border border-[#6b2d5c]/30 dark:border-[#ce93d8]/30 bg-[#6b2d5c]/5 dark:bg-white/5 px-2 py-1.5">
                         <span className="block text-[11px] font-semibold text-[#6b2d5c] dark:text-[#ce93d8]">{tr(`今年 ${reading.year} · 流年（立春到明年立春，明年要重新看）`, `This year ${reading.year} only (立春 to next 立春; check again next year)`)}</span>
                         {p.yearLines.map((l, i) => <span key={i} className="block">{l}</span>)}
-                        {(p.remedies.some((r) => r.scope === "year") || p.yearTips.length > 0) && (
+                        {(p.remedies.some((r) => r.scope === "year") || p.yearPutAway?.length > 0) && (
                           <span className="block mt-1 text-[13px]">
                             <span className="block text-xs font-semibold opacity-80">{tr("今年摆放（明年立春后收起或换）：", "For this year (put away or change after next 立春):")}</span>
+                            {p.yearPutAway?.map((t, i) => <span key={"p" + i} className="block text-seal">{t}</span>)}
                             {p.remedies.filter((r) => r.scope === "year").map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
+                          </span>
+                        )}
+                        {p.yearTips.length > 0 && (
+                          <span className="block mt-1 text-[13px]">
+                            <span className="block text-xs font-semibold opacity-80">{tr("今年星组（年星碰上房子的星）：", "This year's star pairs (year star meets the house's star):")}</span>
                             {p.yearTips.map((t, i) => <span key={"y" + i} className="block">{t.replace(/（p\.\d+）/, "")}</span>)}
                           </span>
                         )}

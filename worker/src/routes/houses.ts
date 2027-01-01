@@ -203,12 +203,16 @@ function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayo
   const out: string[] = [];
   out.push(`房子：${name || "（未命名）"}；${r.period}運 ${r.sit}山${r.face}向（${r.faceDeg}°）；現在是${r.nowPeriod}運；查詢流年 ${year}。`);
   if (r.patterns.length) out.push(`格局：${r.patterns.join("、")}。`);
+  if (r.centreFive) out.push(r.centreFive.exempt
+    ? `中宮${r.centreFive.role}5：${r.centreFive.exempt}，不用化。`
+    : `中宮${r.centreFive.role}5（伏吟/反吟）：必須化，太極中心埋龍銀一枚加 60 個銅錢，庚日或辛日做，永久。`);
   out.push(`現在最旺：錢財在 ${r.bestMoney.join("、") || "無"}；人丁在 ${r.bestPeople.join("、") || "無"}。`);
   for (const p of r.palaces) {
     out.push(`【${p.name}宮 ${p.dir}】山星${p.mountain} 向星${p.water} 運星${p.run} 年星${p.year}；${p.tone === "good" ? "吉" : p.tone === "bad" ? "要化解" : "普通"}。長期：${p.lines.join(" ")}${p.yearLines.length ? " 今年：" + p.yearLines.join(" ") : ""}`
       + (p.goodFor.length ? ` 對 ${p.goodFor.join("、")} 是吉方。` : "")
       + (p.remedies.length ? ` 化解/催旺：${p.remedies.map((x) => (x.scope === "year" ? "（今年）" : "（長期）") + x.zh).join(" ")}` : "")
       + (p.yearTips.length ? ` 今年星組提醒：${p.yearTips.map((t) => t.replace(/（p\.\d+）/, "")).join(" ")}` : "")
+      + (p.yearPutAway.length ? ` 今年先收起：${p.yearPutAway.join(" ")}` : "")
       + (p.pairTips.length ? ` 星組提醒：${p.pairTips.map((t) => t.replace(/（p\.\d+）/, "")).join(" ")}` : ""));
   }
   out.push(`${r.dragon.period}運大金龍在${r.dragon.name}宮（${r.dragon.dir}）；用活水或開門窗納氣引進來，主財，可用整個運。`
