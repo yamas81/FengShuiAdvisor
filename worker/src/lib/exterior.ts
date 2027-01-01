@@ -3,7 +3,8 @@
 // Sources, all rewritten in our own words (no course text is stored): 一眼斷頂級巒頭學 講義 — 四獸 meanings pp.52-55 and 62-77,
 // 外局 ch.5 pp.88-162 (水局, 明堂, 玄武, 青龍, 白虎, the 龍虎 / 雀武 / 龍武 / 龍雀 combinations), 外巒頭 ch.6 pp.164-203 (山, 土地,
 // 風水五煞, 建築結構); 風水小貼士合集 居家外局 (2022) for most of the remedies (「化解」), page refs in `ref`.
-// Left / right: stand inside the home facing out through the front door; left hand = 青龍, right hand = 白虎 (小貼士 pp.7, 34).
+// Left / right: stand inside the home facing the way it faces (向: a house's main front; an apartment's balcony or main window,
+// 21天創造財富八字課程 讲义 p.12 「公寓的宅向…以陽台或主要大窗戶的納氣口為方向」); left hand = 青龍, right hand = 白虎 (小貼士 pp.7, 34).
 // Tone rule (owner: 白話, friendly): the book's harsh predictions (death, suicide, madness, affairs) are softened to health,
 // stress and relationship reminders. A remedy is given only where the course gives one; otherwise the item just says to avoid it.
 // The catalogue is data, so the portal and the AI fact sheet apply the same combination rules (`evalExterior`).
@@ -40,7 +41,7 @@ const SIDES: BeastSide[] = [
       { key: "ya", zh: "左边楼太高太近（压）", en: "Towering on the left", tone: "bad", effZh: "左边压力太大：男主人容易失眠、焦虑。", effEn: "Too much pressure on the left: the man of the house may sleep badly and worry.", ref: `${Y} p.131` },
       { key: "xian", x: "l", zh: "左边陷下去", en: "Drops away on the left", tone: "bad", effZh: "左边落空：想得多、用脑过度，身体容易透支。", effEn: "A drop on the left: overthinking, and the body wears out.", ref: `${Y} p.132` },
       { key: "lu", zh: "左边有路（龙带路）", en: "Road on the left", tone: "warn", effZh: "左边热闹：男主人闲不下来、爱往外跑；左边有靠的话是积极打拼。", effEn: "Busy left: the man of the house is always on the go; with backing it means hard work.", ref: `${Y} pp.73, 130, 133` },
-      { key: "guo", zh: "左边的楼或树包到门前（龙过堂）", en: "Left side wraps to the front", tone: "good", effZh: "左边包过来：男人在外有面子、肯出力。", effEn: "The left wraps round: the man of the house is respected and works hard outside.", ref: `${Y} pp.112, 129` },
+      { key: "guo", zh: "左边的楼或树包到前面（龙过堂）", en: "Left side wraps to the front", tone: "good", effZh: "左边包过来：男人在外有面子、肯出力。", effEn: "The left wraps round: the man of the house is respected and works hard outside.", ref: `${Y} pp.112, 129` },
       { key: "shui", zh: "左边的水或路往外流走", en: "Water or road drains away on the left", tone: "bad", effZh: "左边的水流走：开支大、为面子花钱，要防小偷。", effEn: "Water drains away on the left: big spending, money spent on appearances, watch for theft.", ref: `${Y} pp.89, 93, 133` },
     ] },
   { side: "right", zh: "白虎 · 右边", en: "Right (White Tiger)", whoZh: "女主人、母亲、孩子、员工；行为和情绪", whoEn: "The woman of the house, mother, children, staff; behaviour and moods",
@@ -51,21 +52,21 @@ const SIDES: BeastSide[] = [
       { key: "ya", zh: "右边楼太高太近（压）", en: "Towering on the right", tone: "bad", effZh: "右边压力大：家人容易紧张、情绪化，男主人较弱势。", effEn: "Pressure on the right: tension and moods; the man of the house feels overshadowed.", ref: `${Y} pp.76, 134, 139` },
       { key: "xian", x: "r", zh: "右边陷下去", en: "Drops away on the right", tone: "bad", effZh: "右边落空：女主人多留意身体；也要防小人。", effEn: "A drop on the right: the woman of the house should watch her health; beware of people who stir trouble.", ref: `${Y} p.140` },
       { key: "lu", zh: "右边有路、很吵（虎带路）", en: "Road or noise on the right", tone: "bad", effZh: "右边太吵：家人容易心浮气躁，孩子叛逆，钱难留住；员工难管。", effEn: "A noisy right: restless moods, rebellious children, money slips away, staff are hard to manage.", ref: `${Y} pp.55, 138` },
-      { key: "guo", zh: "右边的楼包到门前（虎过堂）", en: "Right side wraps to the front", tone: "warn", effZh: "右边包过来：女主人勤快当家，但夫妻容易各有主张。", effEn: "The right wraps round: a hard-working woman runs things, but the couple may clash.", ref: `${Y} pp.112, 136` },
+      { key: "guo", zh: "右边的楼包到前面（虎过堂）", en: "Right side wraps to the front", tone: "warn", effZh: "右边包过来：女主人勤快当家，但夫妻容易各有主张。", effEn: "The right wraps round: a hard-working woman runs things, but the couple may clash.", ref: `${Y} pp.112, 136` },
       { key: "taitou", zh: "右边比左边高（白虎抬头）", en: "Right higher than left", tone: "bad", effZh: "右边压过左边：家里容易不和、婆媳有摩擦，孩子较冲动，多口舌是非。", effEn: "Right higher than left: friction at home, in-law tension, impulsive children, gossip.", fixZh: "在右边种高大的树或建围墙缓和；也可以把左边的门柱立高一点，让左右平衡。", fixEn: "Tall trees or a wall on the right soften it; raising the left gatepost helps balance.", ref: `${Y} p.142；${T} p.34` },
       { key: "huitou", zh: "右边的楼转过来对着你家（白虎回头）", en: "Right-side building turns toward you", tone: "bad", effZh: "右边回头：家人多留意出行安全和脚伤；有孕妇的要特别小心。", effEn: "The right turns back on you: take care on the road and of the feet; extra care in pregnancy.", ref: `${Y} p.143` },
       { key: "shui", zh: "右边的水或路往外流走", en: "Water or road drains away on the right", tone: "bad", effZh: "右边的水流走：女性做生意特别辛苦；孩子容易不听话。", effEn: "Water drains away on the right: business is hard work for women; children may not listen.", ref: `${Y} pp.94, 141` },
     ] },
   { side: "front", zh: "朱雀 · 前面（明堂）", en: "Front (Red Phoenix, the forecourt)", whoZh: "女主人、孩子、前途、人缘和名声", whoEn: "The woman of the house, children, prospects, reputation",
     likeZh: "宜开阔、明亮、安静", likeEn: "Should be open, bright and calm", opts: [
-      { key: "kuo", x: "f", zh: "开阔明亮", en: "Open and bright", tone: "good", effZh: "门前开阔：心胸宽、人缘好，事业和孩子前途都看好。", effEn: "An open front: broad outlook, good relationships, bright prospects for work and children.", ref: `${Y} pp.53, 68-69, 111` },
-      { key: "zhai", x: "f", zh: "太窄、堆满东西", en: "Cramped or cluttered", tone: "bad", effZh: "门前太窄：钱容易周转不灵，做事施展不开。", effEn: "A cramped front: cash flow gets tight and there's no room to grow.", fixZh: "清掉杂物，保持门前干净宽敞。", fixEn: "Clear it and keep it clean and roomy.", ref: `${Y} p.122；${T} p.9` },
-      { key: "an", zh: "昏暗（大遮阳棚、树太密）", en: "Dark (big awning, dense trees)", tone: "bad", effZh: "门前昏暗潮湿：好气进不来，家人精神差。", effEn: "A dark, damp front: good energy can't come in and everyone feels low.", fixZh: "把过大的遮阳棚改小、修剪树木，让阳光照进来。", fixEn: "Shrink the awning and trim the trees to let the sun in.", ref: `${Y} p.123；${T} p.11` },
-      { key: "ya", zh: "门前 30 米内有大楼或土丘压着（压堂）", en: "Something big within 30 m in front", tone: "bad", effZh: "出门就碰壁：事业和财运多阻碍。", effEn: "You walk out into a wall: obstacles at work and with money.", ref: `${Y} pp.113, 154` },
+      { key: "kuo", x: "f", zh: "开阔明亮", en: "Open and bright", tone: "good", effZh: "前面开阔：心胸宽、人缘好，事业和孩子前途都看好。", effEn: "An open front: broad outlook, good relationships, bright prospects for work and children.", ref: `${Y} pp.53, 68-69, 111` },
+      { key: "zhai", x: "f", zh: "太窄、堆满东西", en: "Cramped or cluttered", tone: "bad", effZh: "前面太窄：钱容易周转不灵，做事施展不开。", effEn: "A cramped front: cash flow gets tight and there's no room to grow.", fixZh: "清掉杂物，保持前面干净宽敞。", fixEn: "Clear it and keep it clean and roomy.", ref: `${Y} p.122；${T} p.9` },
+      { key: "an", zh: "昏暗（大遮阳棚、树太密）", en: "Dark (big awning, dense trees)", tone: "bad", effZh: "前面昏暗潮湿：好气进不来，家人精神差。", effEn: "A dark, damp front: good energy can't come in and everyone feels low.", fixZh: "把过大的遮阳棚改小、修剪树木，让阳光照进来。", fixEn: "Shrink the awning and trim the trees to let the sun in.", ref: `${Y} p.123；${T} p.11` },
+      { key: "ya", zh: "前面 30 米内有大楼或土丘压着（压堂）", en: "Something big within 30 m in front", tone: "bad", effZh: "一出去就碰壁：事业和财运多阻碍。", effEn: "You walk out into a wall: obstacles at work and with money.", ref: `${Y} pp.113, 154` },
       { key: "bi", zh: "对面的楼比你家高很多、挡住阳光（暗堂）", en: "Much taller building opposite", tone: "bad", effZh: "前面被挡：前途不开展，心情容易闷。", effEn: "The view is blocked: prospects feel stuck and moods get heavy.", ref: `${Y} pp.119, 162；${T} p.10` },
-      { key: "xian", zh: "门前突然低下去（陷）", en: "Drops away in front", tone: "bad", effZh: "门前落空：钱财留不住，不宜冒险投资。", effEn: "A drop in front: money doesn't stay; avoid risky investments.", ref: `${Y} pp.119, 154` },
-      { key: "baitang", zh: "有水或路从前面迎向大门（拜堂水）", en: "Water or road comes toward the door", tone: "good", effZh: "前面有来水：财运稳定。", effEn: "Water comes toward the door: steady income.", ref: `${Y} pp.92, 115` },
-      { key: "chao", zh: "门前很吵、常有人车乱窜", en: "Noisy, busy front", tone: "bad", effZh: "门前太吵：家人心烦气躁，多口舌是非。", effEn: "A noisy front: irritable moods and quarrels.", ref: `${Y} pp.53, 69` },
+      { key: "xian", zh: "前面突然低下去（陷）", en: "Drops away in front", tone: "bad", effZh: "前面落空：钱财留不住，不宜冒险投资。", effEn: "A drop in front: money doesn't stay; avoid risky investments.", ref: `${Y} pp.119, 154` },
+      { key: "baitang", zh: "有水或路从前面迎过来（拜堂水）", en: "Water or road comes toward the front", tone: "good", effZh: "前面有来水：财运稳定。", effEn: "Water comes toward the door: steady income.", ref: `${Y} pp.92, 115` },
+      { key: "chao", zh: "前面很吵、常有人车乱窜", en: "Noisy, busy front", tone: "bad", effZh: "前面太吵：家人心烦气躁，多口舌是非。", effEn: "A noisy front: irritable moods and quarrels.", ref: `${Y} pp.53, 69` },
     ] },
 ];
 

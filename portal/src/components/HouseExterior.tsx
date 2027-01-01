@@ -69,7 +69,7 @@ export default function HouseExterior({ reading, env, setEnv }: { reading: House
         {/* ① 四兽 */}
         <div className={card}>
           <p className="text-base font-semibold">{tr("① 四兽：房子的前后左右", "① The four sides of your home")}</p>
-          <p className="text-sm opacity-75 mt-0.5">{tr("站在屋里，面向大门往外看：左手边是青龙，右手边是白虎，前面是朱雀（明堂），后面是玄武。每一边点一下最像的情况（可以点几个）。", "Stand inside facing out through the front door: your left hand is the Dragon side, your right the Tiger side, in front the forecourt, behind the backing. Tap what fits each side (more than one is fine).")}</p>
+          <p className="text-sm opacity-75 mt-0.5">{tr("站在屋里，面向房子的「向」往外看（有地房子看整体的正面；公寓看阳台或最大的窗，不一定是入口门）：左手边是青龙，右手边是白虎，前面是朱雀（明堂），后面是玄武。每一边点一下最像的情况（可以点几个）。", "Stand inside facing the way the home faces (a house: its main front; an apartment: the balcony or biggest window, not necessarily the entrance): your left hand is the Dragon side, your right the Tiger side, in front the forecourt, behind the backing. Tap what fits each side (more than one is fine).")}</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
             {cat.sides.map((s) => (
               <div key={s.side} className={"rounded-xl border border-black/10 dark:border-white/10 bg-paper/60 dark:bg-ink/60 p-2 " + GRID_AREA[s.side]}>
@@ -87,7 +87,7 @@ export default function HouseExterior({ reading, env, setEnv }: { reading: House
             <div className="hidden sm:flex sm:col-start-2 sm:row-start-2 rounded-xl border-2 border-dashed border-[#c9a24a] flex-col items-center justify-center text-sm font-semibold min-h-[120px]">
               🏠 {tr("你的房子", "Your home")}
               {reading && <span className="text-[11px] font-normal opacity-60">{tr(`坐${reading.sit}向${reading.face}`, `sits ${reading.sit}, faces ${reading.face}`)}</span>}
-              <span className="mt-1 text-xs px-2 rounded bg-[#c9a24a] text-white">{tr("大门 ↓", "Door ↓")}</span>
+              <span className="mt-1 text-xs px-2 rounded bg-[#c9a24a] text-white">{tr("向 · 前面 ↓", "Facing ↓")}</span>
             </div>
           </div>
           {(chosen.length > 0 || combos.length > 0) ? (
@@ -102,7 +102,7 @@ export default function HouseExterior({ reading, env, setEnv }: { reading: House
         {/* ② 清单 */}
         <div className={card}>
           <p className="text-base font-semibold">{tr("② 外面有没有这些？", "② Is any of this outside?")}</p>
-          <p className="text-sm opacity-75 mt-0.5">{tr("出门看一看，有的就打勾，系统会说明影响和怎么化解。不确定的可以先跳过。", "Have a look outside and tick what you see; each one explains its effect and what to do. Skip what you're unsure of.")}</p>
+          <p className="text-sm opacity-75 mt-0.5">{tr("出门看一看，有的就打勾，系统会说明影响和怎么化解。不确定的可以先跳过。公寓的话，对着入口门的和对着阳台、大窗的都要看。", "Have a look outside and tick what you see; each one explains its effect and what to do. Skip what you're unsure of. In an apartment, check what faces the entrance door and what faces the balcony or big windows.")}</p>
           {cat.groups.map((g) => {
             const n = g.items.filter((i) => ext.has(i.key)).length, isOpen = open[g.key] ?? false;
             const list = isOpen ? g.items : g.items.filter((i, k) => k < 4 || ext.has(i.key));
