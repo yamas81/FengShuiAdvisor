@@ -11,9 +11,11 @@ database_id = "1062ca2f-3a2d-435a-acbc-0f8fcf53e34e"
 binding = "VECTORIZE"
 index_name = "fengshui-advisor-chunks"
 
-[[r2_buckets]]
-binding = "FLOORPLANS"
-bucket_name = "fengshui-floorplans"
+# R2 is not enabled on the Cloudflare account yet (2027-01-01, code 10042): enable it in the dashboard,
+# run `npx wrangler r2 bucket create fengshui-floorplans`, then uncomment. Until then floor-plan upload returns 503.
+# [[r2_buckets]]
+# binding = "FLOORPLANS"
+# bucket_name = "fengshui-floorplans"
 
 [ai]
 binding = "AI"

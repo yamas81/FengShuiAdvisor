@@ -71,13 +71,15 @@ export async function handleUpdateHouse(c: C) {
 
 export async function handleDeleteHouse(c: C) {
   const row = await own(c, c.req.param("id")!); if (!row) return c.json({ error: "not found" }, 404);
-  if (row.plan_key) await c.env.FLOORPLANS.delete(row.plan_key);
+  if (row.plan_key && c.env.FLOORPLANS) await c.env.FLOORPLANS.delete(row.plan_key);
   await c.env.DB.prepare("DELETE FROM houses WHERE id = ? AND user_id = ?").bind(row.id, row.user_id).run();
   return c.json({ ok: true });
 }
 
 /** PUT raw image bytes (Content-Type image/png | image/jpeg | image/webp, at most 8 MB). */
+const noR2 = (c: C) => c.json({ error: "户型图上传暂未开通" }, 503);
 export async function handleUploadPlan(c: C) {
+  if (!c.env.FLOORPLANS) return noR2(c);
   const row = await own(c, c.req.param("id")!); if (!row) return c.json({ error: "not found" }, 404);
   const type = (c.req.header("Content-Type") ?? "").split(";")[0].trim();
   if (!TYPES.includes(type)) return c.json({ error: "请上传 PNG、JPG 或 WebP 图片" }, 400);
@@ -91,6 +93,7 @@ export async function handleUploadPlan(c: C) {
 
 export async function handleGetPlan(c: C) {
   const row = await own(c, c.req.param("id")!); if (!row?.plan_key) return c.json({ error: "not found" }, 404);
+  if (!c.env.FLOORPLANS) return noR2(c);
   const obj = await c.env.FLOORPLANS.get(row.plan_key);
   if (!obj) return c.json({ error: "not found" }, 404);
   return new Response(obj.body, { headers: { "Content-Type": row.plan_type ?? "image/png", "Cache-Control": "private, max-age=300" } });
