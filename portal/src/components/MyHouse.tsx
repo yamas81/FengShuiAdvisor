@@ -101,14 +101,15 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, lay
   return simplify(
     <div ref={boxRef} className="relative w-full aspect-square rounded-xl overflow-hidden bg-paper dark:bg-ink select-none touch-none"
       onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      {planUrl
-        ? <img src={planUrl} alt={tr("户型图", "Floor plan")} className="absolute inset-0 w-full h-full object-contain dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />
-        : <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
+      {!planUrl && <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
       {lines}
       {ring}
       <div className={"absolute " + (adjusting ? "cursor-move ring-2 ring-[#c9a24a]" : "")} style={{ left: `${overlay.x}%`, top: `${overlay.y}%`, width: `${overlay.w}%`, height: `${overlay.h}%` }}
         onPointerDown={(e) => down(e, "move")}>
-        <div className="grid grid-cols-3 grid-rows-3 w-full h-full">
+        {/* owner 2027-01-01: 「the floor plan should be within the 9宫格」: the plan fills the grid box, so moving or resizing the
+            grid moves the plan with it; the house's outer walls sit on the grid's edges */}
+        {planUrl && <img src={planUrl} alt={tr("户型图", "Floor plan")} className="absolute inset-0 w-full h-full object-fill pointer-events-none dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />}
+        <div className="relative grid grid-cols-3 grid-rows-3 w-full h-full">
           {Object.entries(place).map(([n, [cx, cy]]) => {
             const p = byN[Number(n)];
             const tint = p.tone === "good" ? "bg-[#2e7d32]/12" : p.tone === "bad" ? "bg-[#c62828]/12" : "bg-white/5";
@@ -169,11 +170,17 @@ export default function MyHouse() {
   useEffect(() => {
     if (!house) { setReading(null); setPlanUrl(null); return; }
     setOverlay(house.overlay ?? DEFAULT_OVERLAY);
-    getHouseChart({ house_id: house.id, year }).then(setReading).catch((e) => setError(e.message));
-    let url: string | null = null;
-    if (house.hasPlan) housePlanUrl(house.id).then((u) => { url = u; setPlanUrl(u); });
-    else setPlanUrl(null);
-    return () => { if (url) URL.revokeObjectURL(url); };
+    // swap the object URL only when the new one is ready (revoking in the cleanup broke the image on a re-run)
+    let live = true;
+    if (house.hasPlan) housePlanUrl(house.id).then((u) => {
+      if (!live) { if (u) URL.revokeObjectURL(u); return; }
+      setPlanUrl((old) => { if (old) URL.revokeObjectURL(old); return u; });
+    });
+    else setPlanUrl((old) => { if (old) URL.revokeObjectURL(old); return null; });
+    return () => { live = false; };
+  }, [house?.id, house?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (house) getHouseChart({ house_id: house.id, year }).then(setReading).catch((e) => setError(e.message));
   }, [house?.id, house?.updatedAt, year]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function startEdit(h: House | null) {
@@ -276,7 +283,7 @@ export default function MyHouse() {
                 </div>
               )}
               <p className="text-[11px] opacity-60 mt-2">
-                {adjusting ? tr("拖动九宫框移到房子外框上，拖右下角的圆点调整大小；再选大门在图的哪一边。", "Drag the grid onto the house outline and drag the corner dot to resize; then choose which side the door is on.")
+                {adjusting ? tr("户型图已放进九宫里：拖动可移动，拖右下角的圆点调整大小（长宽可以不同），再选大门在图的哪一边。图片四周如有空白，先裁到房子外墙再上传，九宫才会贴着外墙。", "The plan now fills the grid: drag to move, drag the corner dot to resize (width and height separately), then choose the door side. If the image has margins, crop it to the outer walls before uploading.")
                   : tr("每宫大字：左＝山星（人丁、健康），右＝向星（钱财），下面小字＝运星。绿色＝当旺，红色＝要化解。点一宫看白话说明。", "Big numbers: left = people & health star, right = money star; small = period star. Green = strong now, red = needs a remedy. Tap a palace for a plain explanation.")}
               </p>
               <p className="text-[11px] opacity-50 mt-0.5">{tr(`術語：${reading.period}运 ${reading.sit}山${reading.face}向（${reading.faceDeg}°，偏中线 ${reading.offset}°，${reading.ti ? "替卦" : "下卦"}）；山星${reading.mountainFlight}飞、向星${reading.waterFlight}飞；讲义 pp.89-95, 239。`, `Terms: ${reading.period}运 ${reading.sit}山${reading.face}向（${reading.faceDeg}°，${reading.ti ? "替卦" : "下卦"}）。`)}</p>
