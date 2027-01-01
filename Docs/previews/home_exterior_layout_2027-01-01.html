@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预览：我的房子 · 居家外局（2027-01-01）</title>
+<!-- Layout preview only (owner 2027-01-01). Sample text is our own words; the real items come from 一眼斷頂級巒頭學 ch.5-6 + 小貼士合集,
+     rewritten, with page refs in the 術語 line. No course text is copied here. -->
+<style>
+  :root { --ink:#1f2a24; --paper:#f4f1ea; --gold:#c9a24a; --jade:#2e6b4f; --seal:#b3261e; --blue:#1565c0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:#e9e5dc; color:var(--ink); font-size:14px; line-height:1.55; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 18px; }
+  .head { background: linear-gradient(90deg,#1d4a36,#2e6b4f 60%,#c9a24a); color:#fff; border-radius:18px; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; }
+  .head b { font-size:19px; }
+  .tabs { display:flex; gap:6px; margin:14px 0 10px; }
+  .tab { padding:7px 16px; border-radius:999px; border:1px solid #0002; background:#fff; font-weight:600; }
+  .tab.on { background:var(--jade); color:#fff; border-color:var(--jade); }
+  .note { font-size:12px; opacity:.65; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns: 1.05fr 1fr; gap:14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:#fff; border:1px solid #0001; border-radius:18px; padding:16px; }
+  .card h3 { margin:0 0 4px; font-size:16px; }
+  .sub { font-size:12.5px; opacity:.7; margin:0 0 10px; }
+  .step { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--jade); color:#fff; font-size:12px; align-items:center; justify-content:center; margin-right:6px; }
+  /* 四兽 diagram */
+  .beasts { display:grid; grid-template-columns: 1fr 1.1fr 1fr; grid-template-rows: auto auto auto; gap:8px; align-items:stretch; }
+  .side { border:1px solid #0002; border-radius:12px; padding:8px; background:#faf8f3; }
+  .side .nm { font-weight:700; }
+  .side .who { font-size:11px; opacity:.6; display:block; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .chip { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid #0002; background:#fff; }
+  .chip.on { background:var(--jade); color:#fff; border-color:var(--jade); }
+  .chip.bad.on { background:var(--seal); border-color:var(--seal); }
+  .house { grid-column:2; grid-row:2; border:2px dashed var(--gold); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:700; min-height:150px; background:repeating-linear-gradient(45deg,#c9a24a10 0 8px,#fff0 8px 16px); }
+  .house small { font-weight:400; font-size:11px; opacity:.65; }
+  .door { margin-top:6px; font-size:12px; background:var(--gold); color:#fff; padding:1px 8px; border-radius:6px; }
+  .s-front { grid-column:2; grid-row:3; }  .s-back { grid-column:2; grid-row:1; }
+  .s-left { grid-column:1; grid-row:2; }   .s-right { grid-column:3; grid-row:2; }
+  .res { margin-top:12px; }
+  .row { border-radius:10px; padding:7px 10px; margin-top:6px; border:1px solid; }
+  .ok { border-color:#2e7d3266; background:#2e7d3214; } .warn { border-color:#c9a24a88; background:#c9a24a1c; } .bad { border-color:#b3261e55; background:#b3261e12; }
+  .row b { display:block; } .row span { font-size:13px; }
+  .fix { font-size:12.5px; margin-top:3px; color:#1d4a36; }
+  .terms { font-size:10.5px; opacity:.45; margin-top:8px; }
+  /* checklist */
+  .grp { margin-top:10px; }
+  .grp-h { display:flex; justify-content:space-between; align-items:center; font-weight:700; padding:6px 0; border-bottom:1px solid #0001; }
+  .grp-h small { font-weight:400; opacity:.6; }
+  .item { display:flex; gap:8px; align-items:flex-start; padding:6px 2px; border-bottom:1px dashed #0001; }
+  .box { width:18px; height:18px; border-radius:5px; border:1.5px solid #0004; flex:none; margin-top:2px; display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; }
+  .box.on { background:var(--seal); border-color:var(--seal); }
+  .box.good.on { background:#2e7d32; border-color:#2e7d32; }
+  .item .t { font-weight:600; } .item .d { font-size:12.5px; opacity:.75; display:block; }
+  .item .x { font-size:12.5px; display:block; margin-top:2px; color:#1d4a36; }
+  .tap { font-size:11px; opacity:.55; }
+  .sum { margin-top:14px; }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; margin:2px 4px 2px 0; }
+  .p-ok { background:#2e7d3222; color:#1b5e20; } .p-bad { background:#b3261e1c; color:#8e1b14; } .p-warn { background:#c9a24a2a; color:#7a5a12; }
+  .ann { font-size:11.5px; color:var(--blue); background:#1565c00f; border:1px dashed #1565c066; border-radius:8px; padding:4px 8px; margin:6px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><div><b>风水 · 我的房子</b><br><span style="font-size:12px;opacity:.85">Sample flat</span></div><span style="font-size:12px;opacity:.9">样本房子（假资料）</span></div>
+
+  <div class="tabs"><span class="tab">户型 · 宅盘</span><span class="tab on">居家外局</span></div>
+  <p class="note">同一间房子的两个页签：左边是现在的户型图、飞星和布局；右边看房子外面（左右前后、路、水、煞）。两边的结果都会进「问 AI」和以后的风水报告。</p>
+  <div class="ann">预览说明：蓝色虚线框是给你看的说明，正式版不会出现。文字是示范，正式内容按一眼断第五、六章和小贴士合集，用我们自己的话重写。</div>
+
+  <div class="grid">
+    <!-- ① 四兽 -->
+    <div class="card">
+      <h3><span class="step">1</span>四兽：房子的前后左右</h3>
+      <p class="sub">站在屋里，面向大门往外看：左手边是青龙，右手边是白虎，前面是朱雀（明堂），后面是玄武。每一边点一下最像的情况。</p>
+      <div class="beasts">
+        <div class="side s-back"><span class="nm">玄武 · 后面</span><span class="who">靠山：家里的男丁、长辈的照顾、自信</span>
+          <div class="chips"><span class="chip on">有靠（后面较高较实）</span><span class="chip">平</span><span class="chip bad">后空（低陷）</span><span class="chip bad">后面有路或水</span><span class="chip bad">后面太高压</span></div></div>
+        <div class="side s-left"><span class="nm">青龙 · 左边</span><span class="who">男主人、父亲、老板</span>
+          <div class="chips"><span class="chip on">长 / 强</span><span class="chip bad">短 / 断</span><span class="chip bad">太高压</span><span class="chip bad">陷下去</span><span class="chip">有路</span><span class="chip">包过来（过堂）</span></div></div>
+        <div class="house">🏠 你的房子<small>坐丑向未</small><span class="door">大门 ↓</span></div>
+        <div class="side s-right"><span class="nm">白虎 · 右边</span><span class="who">女主人、母亲；喜欢安静</span>
+          <div class="chips"><span class="chip">长 / 强</span><span class="chip bad on">短 / 断</span><span class="chip bad">太高压</span><span class="chip bad">陷下去</span><span class="chip bad">有路（吵）</span><span class="chip">包过来（过堂）</span><span class="chip bad">抬头（比左边高）</span></div></div>
+        <div class="side s-front"><span class="nm">朱雀 · 前面（明堂）</span><span class="who">女口、孩子、前途；宜开阔</span>
+          <div class="chips"><span class="chip on">开阔明亮</span><span class="chip bad">太窄</span><span class="chip bad">昏暗</span><span class="chip bad">对面太高压（压堂）</span><span class="chip">有水或路朝门来</span></div></div>
+      </div>
+
+      <div class="res">
+        <div class="row ok"><b>✅ 玄武有靠</b><span>后面有依靠：家人做事有底气，长辈和贵人肯帮忙。</span></div>
+        <div class="row ok"><b>✅ 青龙强</b><span>左边有力：男主人有担当，事业上能扛事。</span></div>
+        <div class="row bad"><b>❌ 白虎短</b><span>右边太短、空：女主人容易累、精神不够，要多照顾身体。</span>
+          <span class="fix">可以这样补：右边种一排矮树或放实心的矮柜、花槽，补足右边，但不要比左边高。</span></div>
+        <div class="row warn"><b>⚠️ 组合：龙强虎弱</b><span>左强右弱：家里男方做主；女方的声音容易被忽略，夫妻说话多商量。</span></div>
+        <p class="terms">術語：玄武有靠、青龍強、白虎短、龍強虎弱（一眼斷 pp.52-55、124-152）。</p>
+      </div>
+    </div>
+
+    <!-- ② 清单 -->
+    <div class="card">
+      <h3><span class="step">2</span>外面有没有这些？</h3>
+      <p class="sub">出门看一看，有的就打勾；系统告诉你影响和怎么化解。<span class="tap">不确定的可以先跳过。</span></p>
+
+      <div class="grp"><div class="grp-h">路和水 <small>已勾 2 / 14</small></div>
+        <div class="item"><span class="box on">✓</span><div><span class="t">反弓煞：路弯向门口外弯</span><span class="d">弯路的凸面对着你家。</span><span class="x">影响：容易有意外、破财。化解：门口放一对大盆栽或矮墙挡住，门前保持明亮。</span></div></div>
+        <div class="item"><span class="box good on">✓</span><div><span class="t">玉带环腰：路温和地绕着房子</span><span class="d">好格局。</span><span class="x">好处：财来得稳，人缘好。保持门前干净就好。</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">路冲：门口正对直路</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">镰刀煞：弯的高架桥靠太近</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">剪刀水 / 开脚水：房子在路的分岔口</span></div></div>
+        <div class="item" style="opacity:.6"><span class="tap">＋ 另外 9 项（九曲水、无情水、死水、牵牛水…）</span></div>
+      </div>
+
+      <div class="grp"><div class="grp-h">明堂（门前） <small>已勾 0 / 10</small></div>
+        <div class="item"><span class="box"></span><div><span class="t">壁刀煞：别栋楼的墙角对着门</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">天斩煞：对面两栋楼之间有一道窄缝</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">穿心煞：门前正对电线杆、大树、柱子</span></div></div>
+        <div class="item" style="opacity:.6"><span class="tap">＋ 另外 7 项</span></div>
+      </div>
+
+      <div class="grp"><div class="grp-h">附近的建筑（五煞） <small>已勾 0 / 11</small></div>
+        <div class="item"><span class="box"></span><div><span class="t">电缆塔、变电站太近</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">庙、警局、法庭、医院太近</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">大门对着电梯</span></div></div>
+        <div class="item" style="opacity:.6"><span class="tap">＋ 另外 8 项</span></div>
+      </div>
+
+      <div class="grp"><div class="grp-h">房子本身的外形 <small>已勾 0 / 12</small></div>
+        <div class="item"><span class="box"></span><div><span class="t">缺角超过三分之一</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">天井在房子正中</span></div></div>
+        <div class="item"><span class="box"></span><div><span class="t">两个大门</span></div></div>
+        <div class="item" style="opacity:.6"><span class="tap">＋ 另外 9 项（投河屋、晒尸屋、探头屋…）</span></div>
+      </div>
+
+      <div class="grp"><div class="grp-h">山和土地 <small>已勾 0 / 8</small></div>
+        <div class="item" style="opacity:.6"><span class="tap">石山、孤山、开门见山、地形（方、长方、三角、梯形）…</span></div>
+      </div>
+      <p class="terms">術語：每一项会附出處（一眼斷 第五章 外局 pp.88-162、第六章 外巒頭 pp.164-203；風水小貼士合集）。</p>
+    </div>
+  </div>
+
+  <!-- ③ 总结 -->
+  <div class="card sum">
+    <h3><span class="step">3</span>外局总结</h3>
+    <div><span class="pill p-ok">✅ 玄武有靠</span><span class="pill p-ok">✅ 青龙强</span><span class="pill p-ok">✅ 玉带环腰</span><span class="pill p-bad">❌ 白虎短</span><span class="pill p-bad">❌ 反弓煞</span><span class="pill p-warn">⚠️ 龙强虎弱</span></div>
+    <p style="margin:8px 0 0">先处理 ❌ 的两项：<b>右边补实</b>（矮树、实心矮柜），<b>门口挡反弓</b>（一对大盆栽）。外局好，屋里的布局才容易起作用；外局有煞，先化煞再做「布局总览」里的加分布局。</p>
+    <div class="ann">这里也会和第一个页签连起来：例如五鬼运财和龙门八局问「外面的路从哪里来」，以后可以直接用这里填的答案，不用问两次。</div>
+  </div>
+</div>
+</body>
+</html>
