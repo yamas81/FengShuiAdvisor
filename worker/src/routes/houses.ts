@@ -210,6 +210,8 @@ function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayo
       + (p.yearTips.length ? ` 今年星組提醒：${p.yearTips.map((t) => t.replace(/（p\.\d+）/, "")).join(" ")}` : "")
       + (p.pairTips.length ? ` 星組提醒：${p.pairTips.map((t) => t.replace(/（p\.\d+）/, "")).join(" ")}` : ""));
   }
+  out.push(`${r.dragon.period}運大金龍在${r.dragon.name}宮（${r.dragon.dir}）；用活水或開門窗納氣引進來，主財，可用整個運。`
+    + r.dragon.spots.map((d) => ` ${d.kind}${d.mountain}山（${d.dir}）：${d.noteZh}`).join(""));
   for (const res of r.residents) out.push(`住戶 ${res.name}：命卦 ${res.gua}。`);
   if (ml.picks.length) {
     out.push(`本月（${ml.year}年${ml.month}月）好日子布局（奇門短期布局，放約兩星期；方位和物品已算好）：`);

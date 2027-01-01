@@ -1124,7 +1124,10 @@ export interface HousePalace {
   remedies: HouseRemedy[]; pairTips: string[];
 }
 export interface HouseRemedy { star: number; role: "向星" | "山星" | "年星"; action: "催" | "化"; element: string; objects: string; colours: string; avoid: string; zh: string; scope: "long" | "year" }
+export interface DragonSpot { kind: "大金龍" | "小金龍"; mountain: string; deg: number; palace: number; name: string; dir: string; ok: boolean; noteZh: string; noteEn: string; opposite: string }
+export interface GoldenDragon { period: number; palace: number; name: string; dir: string; spots: DragonSpot[] }
 export interface HouseReading {
+  dragon: GoldenDragon;
   faceDeg: number; face: string; sit: string; offset: number; ti: boolean; period: number; nowPeriod: number; year: number;
   patterns: string[]; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
   palaces: HousePalace[]; residents: { name: string; gua: number; good: number[]; labels: Record<number, string> }[];

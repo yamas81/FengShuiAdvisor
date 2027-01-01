@@ -46,7 +46,7 @@ const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border borde
 /** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
 const BAD_YEAR = new Set([2, 3, 5, 7]);
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean };
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean };
 
 type Pt = [number, number];
 /** the 4 house corners (screen order TL, TR, BR, BL, in % of the square stage); older overlays only have a rectangle */
@@ -195,6 +195,14 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
               : <circle key={n} cx={cx} cy={cy} r={rCentre} vectorEffect="non-scaling-stroke" fill={fill === "rgba(255,255,255,.03)" ? "rgba(255,255,255,.55)" : fill} className={cls + " dark:fill-black/40"} strokeWidth={sw} strokeDasharray={dash} {...on} />;
           })}
         </g>
+        {layers.dragon && reading.dragon.spots.length > 0 && (
+          <g clipPath={`url(#${clipId})`} className="pointer-events-none">
+            {reading.dragon.spots.map((d) => (
+              <polygon key={d.mountain} points={poly([tj, ray(d.deg - 7.5, 160), ray(d.deg, 160), ray(d.deg + 7.5, 160)])} vectorEffect="non-scaling-stroke"
+                fill={d.kind === "大金龍" ? "rgba(21,101,192,.30)" : "rgba(21,101,192,.15)"} stroke={d.ok ? "#1565c0" : "#9e9e9e"} strokeWidth={d.kind === "大金龍" ? 2 : 1.2} strokeDasharray={d.ok ? undefined : "4 3"} />
+            ))}
+          </g>
+        )}
         {split === "fan" && <polygon points={poly(C)} fill="none" vectorEffect="non-scaling-stroke" className="stroke-[#7a5c12] dark:stroke-[#e0c070] pointer-events-none" strokeWidth={1.5} />}
         {adjusting && (<g className="pointer-events-none">
           <line x1={C[0][0]} y1={C[0][1]} x2={C[2][0]} y2={C[2][1]} vectorEffect="non-scaling-stroke" className="stroke-[#c9a24a]" strokeWidth={1} />
@@ -202,6 +210,10 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
         </g>)}
       </svg>
       {ring}
+      {layers.dragon && reading.dragon.spots.map((d) => (
+        <span key={d.mountain} className={"absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow " + (d.ok ? "bg-[#1565c0] text-white" : "bg-white/90 text-ink/60 dark:bg-black/70 dark:text-paper/60 line-through")}
+          style={at(ray(d.deg, Math.min(edge(d.deg) * 0.93, 46)))}>{d.ok ? "💧" : ""}{tr(d.kind === "大金龍" ? `大金龙·${d.mountain}` : `小金龙·${d.mountain}`, `${d.kind === "大金龍" ? "Big" : "Small"} dragon ${d.mountain}`)}</span>
+      ))}
       {palaces.map((n) => {
         const p = byN[n], a = anchorsOf(n), ctr = a.centred ? " -translate-x-1/2 -translate-y-1/2" : "";
         return (
@@ -242,6 +254,40 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
           <span key={i} onPointerDown={(e) => down(e, i)} className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#c9a24a] border-2 border-white shadow cursor-grab flex items-center justify-center text-[10px] font-bold text-white" style={at(p)}>{i + 1}</span>
         ))}
       </>)}
+    </div>,
+  );
+}
+
+// 九运大金龙 (owner 2027-01-01; worker lib/goldenDragon.ts): where the period's 金龍 lines fall in this home and how to use them.
+function DragonCard({ reading, onShow, shown }: { reading: HouseReading; onShow: () => void; shown: boolean }) {
+  const d = reading.dragon;
+  return simplify(
+    <div className={card}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-semibold">{tr(`${d.period}运大金龙`, `Golden dragon, period ${d.period}`)}</p>
+        {!shown && d.spots.length > 0 && <button type="button" onClick={onShow} className="text-xs px-3 py-1 rounded-lg border border-[#1565c0] text-[#1565c0] dark:text-[#90caf9] dark:border-[#90caf9]">{tr("在户型图上显示", "Show on plan")}</button>}
+      </div>
+      <p className="text-sm mt-1">{tr(`现在这一运的旺财之气（金龙）在${d.name}宫（${d.dir}）。用水或纳气把它引进屋里，主财，可以用整个${d.period}运（二十年）。`, `This period's wealth energy (the golden dragon) sits in the ${d.dir}. Bringing it in with water or fresh air supports money for the whole period (20 years).`)}</p>
+      {d.spots.length > 0 ? (
+        <div className="mt-2 space-y-1.5">
+          {d.spots.map((s) => (
+            <div key={s.mountain} className={"rounded-lg px-2.5 py-1.5 text-sm " + (s.ok ? "bg-[#1565c0]/8 dark:bg-white/5" : "bg-paper dark:bg-ink opacity-80")}>
+              <b className={s.ok ? "text-[#1565c0] dark:text-[#90caf9]" : ""}>{tr(s.kind === "大金龍" ? "大金龙" : "小金龙", s.kind === "大金龍" ? "Big dragon" : "Small dragon")} · {s.mountain}{tr("山", "")}</b>
+              <span className="opacity-60"> （{s.name} {s.dir}，{s.deg}°）</span>
+              <span className="block">{tr(s.noteZh, s.noteEn)}</span>
+            </div>
+          ))}
+          <p className="text-xs opacity-70 mt-1">{tr("子山最旺；卯、巳、未是小金龙，收到哪一条都好。放水的那一条，对面（例如子对午）最好比较实、比较安静。", "子 is the strongest; 卯, 巳 and 未 are smaller dragons, any one helps. Opposite the water side (e.g. 午 opposite 子) should be quieter and more solid.")}</p>
+        </div>
+      ) : (
+        <p className="text-xs opacity-60 mt-2">{tr("课程只给了九运每一条金龙线；这一运只显示宫位。", "The course gives the exact lines only for period 9; here only the palace is shown.")}</p>
+      )}
+      <ul className="list-disc pl-5 text-xs opacity-80 mt-2 space-y-0.5">
+        <li>{tr("大门或常开的窗正好在金龙线上，就已经收到了。", "A front door or window that is often open on a dragon line already takes it in.")}</li>
+        <li>{tr("不要放在睡房；不要为了收金龙把屋子弄暗、封起来（先看屋子外形）。", "Not in a bedroom; never make the home dark or closed up just to catch it.")}</li>
+        <li>{tr("放水用活水、保持干净；开始的那天最好择日（可用「择日」页）。", "Use living, clean water; pick a good day to start (see the date-selection page).")}</li>
+      </ul>
+      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：玄空六法 金龍訣：${d.period}入中${d.period % 2 ? "順" : "逆"}飛，五到${d.name}＝大金龍；九運 子＝大金龍，卯巳未＝小金龍（頂級理氣 pp.222-225；九運創富 pp.147-151；作業參考 p.19）。`, `Terms: 玄空六法 金龍訣 (pp.222-225).`)}</p>
     </div>,
   );
 }
@@ -315,7 +361,7 @@ export default function MyHouse() {
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
   const [autoFit, setAutoFit] = useState(false);
-  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false });
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false });
   const [selected, setSelected] = useState<number | null>(null);
   // owner 2027-01-01: 九宫格 (follows the walls) or 八卦扇形 (45° wedges by the compass, matches the 24山); kept per browser
   const [split, setSplit] = useState<Split>(() => (localStorage.getItem("zgc_plan_split") === "fan" ? "fan" : "grid"));
@@ -476,7 +522,7 @@ export default function MyHouse() {
               <div ref={stageRef} />
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
@@ -563,6 +609,7 @@ export default function MyHouse() {
               <p className="text-[11px] opacity-50 mt-2">{tr("格局按入伙那一运看；「现在最旺」按现在这一运看。", "The layout is judged for the period you moved in; \"strongest now\" uses the current period.")}</p>
             </div>
           )}
+          {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
 
           {reading && (
             <div className={card}>

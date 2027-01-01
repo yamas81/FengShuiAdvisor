@@ -5,6 +5,7 @@
 //  - a plain sentence for the star pair, in our own words after the 講義 star-pair pages (pp.221-238; never the book's text),
 //  - this year's 流年飛星, 太歲 / 歲破 / 三煞 / 五黃 (yearOverview.ts), and each resident's 八宅 directions (personalDirections.ts).
 // Everything here is computed; the AI is not involved. Sentences are 白話 for members; the star numbers go in the 術語 line.
+import { goldenDragon } from "./goldenDragon";
 import { calculateXuankong, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PALACE_NAME, type Mountain } from "./xuankongChart";
 import { calculateAnnualFlyingStars } from "./annualFlyingStars";
 import { yearOverview } from "./yearOverview";
@@ -202,6 +203,8 @@ export function houseReading(h: HouseInput) {
     patterns: chart.patterns, mountainFlight: chart.mountainFlight, waterFlight: chart.waterFlight,
     bestMoney: best("water"), bestPeople: best("mountain"),
     palaces, residents: residents.map((r) => ({ name: r.name, gua: r.gua, good: r.good, labels: r.labels })),
+    // 九運大金龍 / 小金龍 by the CURRENT period (the 氣 follows the period, not the house's build year)
+    dragon: goldenDragon(now, palaces),
     yearFacts: { taiSui: yo.taiSui, suiPo: yo.suiPo, sanSha: yo.sanSha, wuHuang: yo.wuHuang, annualCenter: annual.center },
   };
 }

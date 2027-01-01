@@ -312,6 +312,11 @@ every session.
   switch (localStorage `zgc_plan_split`): 九宫格 (by the walls, borders only near the compass) or 八卦扇形 (45° wedges from the 太極 by the
   real bearing, 3 mountains each, clipped to the house outline). 24山 ring/lines are indigo, the grid stays gold. 「问 AI」 =
   `/api/tools/house-chat` (`houseFacts` in `routes/houses.ts`: recomputed 宅盤 + remedies + this month's 好日子布局; explains, never calculates).
+- **九運大金龍 (owner 2027-01-01; 布局 order: 大金龍 → 城門訣/正零神 → 三元納氣 → 龍門八局/五鬼運財, then the 风水 PDF report):**
+  `worker/src/lib/goldenDragon.ts`, returned as `dragon` by the house reading (by the CURRENT period). 金龍訣: period in the centre, odd
+  forward / even backward, the palace where 5 lands (頂級理氣 pp.222-225, 九運創富 pp.147-151; 8/8 periods match). 九運 lines (Day 2
+  PM-2 recording, homework p.19): 子 = 大金龍, 卯 巳 未 = 小金龍. Use living water or open door/window; not in a bedroom; no water on a
+  palace with 5 (never 5 with 3/7); opposite side quieter. Portal: layer 「九运金龙」 (15° wedges) + `DragonCard`; also in 问 AI facts.
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,
   portal `MonthlyLayoutCard.tsx` under 我的房子 (📍 marks the palace on the plan). A short 奇門 布局 (about 2 weeks, set up inside the
   時辰, local time). Decoded rule (4/4 teacher samples: 2024-06-28 巳, 2025-01-19 午, 2025-01-22 辰, 2025-02-22 未): direction = the 時盤
