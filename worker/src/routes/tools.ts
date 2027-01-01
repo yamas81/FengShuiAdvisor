@@ -6,7 +6,7 @@ import { calculatePersonalDirections, GUA_STAR_NAME, GUA_TRIGRAM_DISPLAY } from 
 import { calculateBaziChart, HIDDEN_STEMS, tenGod, lifeStage, mingGong, birthOrderOf } from "../lib/baziChart";
 import { TWENTY_FOUR_MOUNTAINS, DIRECTION_META, NINE_STARS } from "../lib/eightMansionsReference";
 import { calculateLuckCycles, yearBranchFor } from "../lib/luckCycles";
-import { ganzhiBirthYear, luckForYear, yearAtAge } from "../lib/ages";
+import { ganzhiBirthYear, luckForYear, xuAge, yearAtAge } from "../lib/ages";
 import { calculateLifeGrid } from "../lib/lifeGrid";
 import { calendarRange } from "../lib/dailyCalendar";
 import { benMingRow, buryHourOf, NEEDS_ZUO, selectDays, SELECTION_PURPOSES, type JikeEntry } from "../lib/dateSelection";
@@ -578,11 +578,12 @@ export async function handleQimenChat(c: Context<{ Bindings: Bindings }>) {
   const chart = calculateQimenChart(dt, mode, { ming });
   const reading = topic ? readQimen(chart, topic, { birth, scanFrom: dt, mode }) : null;
   const system = `你是奇門遁甲解盤助手。只根據下面「盤面事實」回答使用者關於這一張盤的問題，用親切的白話中文（簡體），先說結論，再說為什麼。
+若事實寫「這是命盤」，就從命宮和年齡段解讀這個人的底子和現在這十年，不要說沒有命盤資料。
 規則：不可改動或新增結論，不可自己重新排盤或引用其他流派的規則，不可提到講義、課程、老師或軟體名稱。事實裡沒有的就直說不知道。
 術語要先解釋成白話；吉凶的說法要溫和，提醒「僅供參考」。回答 150 到 400 字。` + (lang === "en" ? ENGLISH_ANSWER : "");
   const convo = msgs.map((m) => `${m.role === "user" ? "使用者" : "助手"}：${m.content.slice(0, 1500)}`).join("\n");
   const user = `盤面事實（系統計算）：
-${qimenFactSheet(chart, reading, lang)}
+${qimenFactSheet(chart, reading, lang, { age: chart.ming ? xuAge(currentLiuNianYear(), ganzhiBirthYear(dt)) : undefined })}
 
 對話：
 ${convo}

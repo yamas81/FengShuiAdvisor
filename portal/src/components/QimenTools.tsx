@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getQimenTools, qimenChat, type FamilyMember, type QimenRole, type QimenMode, type QimenQuery, type QimenToolsResponse } from "../lib/api";
 import { simplify } from "../lib/simplify";
+import { currentLiuNianYear } from "../lib/liuNian";
 import { pick, tr } from "../lib/i18n";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
 import QimenChartView, { el, roleShort, roleStyle, symKey, type Tap } from "./QimenChartView";
@@ -139,6 +140,38 @@ function Steps({ data, onPickTime }: { data: QimenToolsResponse; onPickTime: (dt
   );
 }
 
+/** 命宮分析 (owner 2027-01-01: 「how to have the 命宫分析」): computed, no AI. The 命 palace's star / door / spirit and the
+ *  palace of the current ten-year age band, with the symbols' own-words meanings. */
+function MingCard({ data, birth }: { data: QimenToolsResponse; birth: string }) {
+  const m = data.chart.ming!;
+  const by = Number(birth.slice(0, 4));
+  // 干支 birth year (立春): the calendar year or the one before, whichever has the chart's year stem
+  const gzYear = "甲乙丙丁戊己庚辛壬癸"[(by - 4) % 10] === data.chart.pillars.year[0] ? by : by - 1;
+  const age = currentLiuNianYear() - gzYear + 1;
+  const bandN = Number(Object.entries(m.ages).find(([, a]) => { const [lo, hi] = a.split("~").map(Number); return age >= lo && age <= hi; })?.[0] ?? 0);
+  const sym = (k: string) => data.symbols[k];
+  const block = (n: number, head: string) => {
+    const p = data.chart.palaces[n - 1];
+    return (
+      <div className="mt-2">
+        <p className="text-sm font-semibold">{head}</p>
+        <p className="text-xs opacity-60 mb-1">{p.star} · {p.door}{tr("门", " door")} · {p.god}</p>
+        {[p.star, p.door, p.god].map((k) => sym(k) && <p key={k} className="text-sm leading-relaxed">{pick(sym(k).zh, sym(k).en)}</p>)}
+      </div>
+    );
+  };
+  const mp = data.chart.palaces[m.palace - 1];
+  return simplify(
+    <div className="rounded-xl border-2 border-[#7b3a6c]/60 dark:border-[#d99ac8]/60 p-3 mb-4 relative">
+      <span className="absolute -top-2.5 left-3 px-2 text-xs font-semibold bg-white dark:bg-panel text-[#7b3a6c] dark:text-[#d99ac8]">{tr("命宫分析", "Your self palace")}</span>
+      {block(m.palace, tr(`命宫在${mp.name}宫（${mp.dir}）：这一宫代表你本人，看一生的底子`, `Your self palace is ${mp.dir}: it stands for you and your base`))}
+      {bandN > 0 && bandN !== m.palace && block(bandN, tr(`现在 ${age} 岁，走在${data.chart.palaces[bandN - 1].name}宫（${m.ages[bandN]} 岁）这十年`, `Now age ${age}: the ten years of the ${data.chart.palaces[bandN - 1].dir} palace`))}
+      {bandN === m.palace && <p className="text-sm mt-2">{tr(`现在 ${age} 岁，正好走在命宫这十年，上面说的特别明显。`, `At ${age} you are in your self palace's own ten years, so the above shows strongly.`)}</p>}
+      <p className="text-[11px] opacity-60 mt-2">{tr("想看今年：到「流年总览」看「命盘 vs 流年盘」。想问得更细：在下面「问 AI」问。", "For this year, see 'birth chart vs this year' in Year overview. For more, ask the AI below.")}</p>
+    </div>
+  );
+}
+
 function Chat({ query, data }: { query: QimenQuery; data: QimenToolsResponse }) {
   const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
   const [text, setText] = useState("");
@@ -149,7 +182,9 @@ function Chat({ query, data }: { query: QimenQuery; data: QimenToolsResponse }) 
   useEffect(() => { setMsgs([]); setErr(null); }, [key]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); }, [msgs, busy]);
   const topicName = data.reading ? pick(data.topics[data.reading.topic].zh, data.topics[data.reading.topic].en) : "";
-  const suggestions = data.reading
+  const suggestions = data.chart.ming && !data.reading
+    ? [tr("从命盘看，我的命宫说明什么？", "What does my self palace say on this birth chart?"), tr("我现在这十年走得怎样？", "How is my current ten-year stretch?"), tr("我的优点和要注意的地方？", "My strengths and what to watch?")]
+    : data.reading
     ? [tr(`这件${topicName}的事，最大的机会在哪里？`, `Where is the best chance in this ${topicName} matter?`), tr("我最该小心什么？", "What should I watch out for most?"), tr("什么时候行动比较好？", "When is a better time to act?")]
     : [tr("这个盘整体怎么样？", "How does this chart look overall?"), tr("哪个方位最好？", "Which direction is best?"), tr("有什么要注意的格局？", "Any patterns to watch out for?")];
   async function send(q: string) {
@@ -290,6 +325,7 @@ export default function QimenTools() {
 
           <div className={card + " self-start"}>
             <p className="text-base font-semibold mb-3">{tr("解盘", "Reading")}</p>
+            {data.chart.ming && query.datetime && <MingCard data={data} birth={query.datetime} />}
             {/* 问测者 frame */}
             <div className="rounded-xl border-2 border-[#7b3a6c]/60 dark:border-[#d99ac8]/60 p-3 relative">
               <span className="absolute -top-2.5 left-3 px-2 text-xs font-semibold bg-white dark:bg-panel text-[#7b3a6c] dark:text-[#d99ac8]">{tr("问测者", "Who is asking")}</span>

@@ -471,11 +471,23 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function localIso(d: Date) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 
 /** Plain fact sheet for the 奇門 AI chat (the model explains these facts only). */
-export function qimenFactSheet(c: QimenChart, r: QimenReading | null, lang: Lang): string {
+export function qimenFactSheet(c: QimenChart, r: QimenReading | null, lang: Lang, opts: { age?: number } = {}): string {
   const lines = [`盤：${c.mode} ${c.ju.yinYang}${c.ju.ju}局 ${c.ju.jieqi}${c.ju.yuan}`, `四柱：${c.pillars.year} ${c.pillars.month} ${c.pillars.day} ${c.pillars.hour}`,
     `值符 ${c.zhiFuStar}（${PALACE_DIR[c.zhiFuPalace]}），值使 ${c.zhiShiDoor}門（${PALACE_DIR[c.zhiShiPalace]}），空亡 ${c.kongWang}，驛馬 ${c.maXing}`,
     `格局：${c.geju.join("、") || "無"}`];
   for (const p of c.palaces) if (p.n !== 5) lines.push(`${p.name}宮（${p.dir}）：天盤${p.heaven}${p.heaven2 ?? ""} 地盤${p.earth} ${p.star} ${p.door}門 ${p.god}${p.marks.length ? " " + p.marks.join("、") : ""}${p.geju.length ? " 格局:" + p.geju.join("、") : ""}`);
+  if (c.ming) {
+    // 命盤 (owner 2027-01-01: 「how to have the 命宫分析」): tell the model what the 命 palace and age bands are
+    const m = c.palaces[c.ming.palace - 1], mean = (k: string) => QIMEN_SYMBOLS[k]?.zh ?? "";
+    lines.push("這是命盤：用出生那一刻排的盤，看這個人一生的底子（不是問一件事）。",
+      `命宮（代表這個人本人，出生日干所在）＝${m.name}宮（${m.dir}）：天盤${m.heaven}${m.heaven2 ?? ""} 地盤${m.earth} ${m.star} ${m.door}門 ${m.god}${m.marks.length ? " " + m.marks.join("、") : ""}`,
+      `命宮三樣的意思：${mean(m.star)}｜${mean(m.door)}｜${mean(m.god)}`,
+      `年齡段（每宮管十年，看某個年紀就看那一宮）：${Object.entries(c.ming.ages).map(([n, a]) => `${a}歲 ${c.palaces[+n - 1].name}宮`).join("、")}`);
+    if (opts.age) {
+      const band = Object.entries(c.ming.ages).find(([, a]) => { const [lo, hi] = a.split("~").map(Number); return opts.age! >= lo && opts.age! <= hi; });
+      if (band) { const b = c.palaces[+band[0] - 1]; lines.push(`現在虛歲 ${opts.age}，走在${b.name}宮（${band[1]}歲）這十年：${b.star} ${b.door}門 ${b.god}${b.marks.length ? " " + b.marks.join("、") : ""}；意思：${mean(b.star)}｜${mean(b.door)}｜${mean(b.god)}`); }
+    }
+  }
   if (r) {
     lines.push(`問測事件：${QIMEN_TOPICS[r.topic]?.zh}；結論（本站綜合）：${r.verdict.zh}`);
     for (const ro of r.roles) lines.push(`用神 ${ro.zh}：${PALACE_DIR[ro.palace]}`);
