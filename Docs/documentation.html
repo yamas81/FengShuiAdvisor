@@ -606,6 +606,7 @@
       <div class="ho-block">
         <h3>➡️ Next steps</h3>
         <ul>
+          <li><strong>Deployed 2027-01-01: worker aa041f07 + portal v1.0.150</strong> (居家外局 fixes: 四兽 front = the home's 向, apartment = balcony/main window per 21天八字 讲义 p.12, not the entrance door; 青龙 right / 白虎 left in the picker as seen from inside facing down; big 宅向 arrow).</li>
           <li><strong>Deployed 2027-01-01: worker a3601876 + portal v1.0.149</strong> (布局总览 + 居家外局).</li>
           <li><strong>居家外局 (owner 2027-01-01):</strong> new tab 「居家外局」 on 我的房子: ① pick each side's 四兽 situation (with combination readings such as 龙强虎弱), ② tick outside features (86 items in 7 groups, 缺角 by direction), ③ summary with what to fix first. Catalogue in <code>worker/src/lib/exterior.ts</code> (own words, page refs), endpoint <code>/api/tools/exterior-catalog</code>, answers in overlay <code>env</code>, also sent to 问 AI. Next: retire the 风水鉴定 tab (its 小贴士 now live here), then 第二期 内局, then the 风水 PDF report.</li>
           <li><strong>布局总览 (owner 2027-01-01):</strong> new first card in 我的房子: each 布局 marked ✅ 适合 / ⚠️ 部分 / ❌ 这家用不上 / ❓ 要先回答, with the reason; two questions about the outside (where the road/water comes from; road/water on the 巨門 line, in or out) stored in the house overlay <code>env</code>; plus the best water spots where several 布局 overlap without a conflict.</li>
