@@ -362,8 +362,8 @@ every session.
   **Round 2 (owner 2027-01-01, 5 more 2026 samples, 「完全和老师的 not match」):** given the teacher's date + 時辰 the rule is 9/9 (direction,
   objects, purpose); also skip 宮迫, any 時辰 incl. 亥/子 (子 = 00:00-00:59), objects as he chose them (九地 地球儀, 太陰 羽毛, 天任 大象,
   丁 蠟燭, 丙 鹽晶燈). His DAY choice is not decodable (150-200 candidates a month; 日盤/月盤/通書/weekday don't separate them;
-  `data/private/teacher_qimen/monthly7.ts`), so the card has 「老师给了日子？」 (`layoutAt`, request `{date, branch}`) and labels our own
-  dates as not his.
+  `data/private/teacher_qimen/monthly7.ts`), so the card has 「自己选日子」 (`layoutAt`, request `{date, branch}`) and labels our own
+  dates as not his. The owner's subscription ended (no more teacher dates). Later idea (owner, not now): 奇門陰盤 (于城道 单宫奇门 course).
 - **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
   `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023
   pp.346-372); 定局 by 置閏法 (the teacher: 「我们用的系统叫置闰法」, 預測班 Day 1). 冬至/夏至 上元 符頭 = 9 days before to 5 days

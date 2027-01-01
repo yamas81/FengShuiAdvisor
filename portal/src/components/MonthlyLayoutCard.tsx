@@ -71,7 +71,7 @@ function PickCard({ p, reading, marked, onMark, canMark }: { p: LayoutPick; read
   );
 }
 
-/** 「老师给的日子」: the member types the teacher's date + 時辰; the direction and objects follow the decoded rule (9/9) */
+/** 「自己选日子」 (owner 2027-01-01: no more teacher dates, the subscription ended): any date + 時辰; the direction and objects follow the decoded rule (9/9) */
 function TeacherDate({ reading, isMarked, toggle }: { reading: HouseReading | null; isMarked: (p: LayoutPick) => boolean; toggle: (p: LayoutPick) => void }) {
   const [date, setDate] = useState("");
   const [branch, setBranch] = useState(6);
@@ -85,8 +85,8 @@ function TeacherDate({ reading, isMarked, toggle }: { reading: HouseReading | nu
   };
   return simplify(
     <div className="mt-3 rounded-xl border border-[#c9a24a]/50 bg-[#c9a24a]/8 px-3 py-2.5">
-      <p className="text-sm font-semibold">{tr("老师给了日子？输入日期和时辰", "Got a date from the teacher? Enter it here")}</p>
-      <p className="text-xs opacity-70 mt-0.5">{tr("系统按同一套规则算出方位和三样东西，可以标在户型图上。", "The same rules give the direction and the three objects, and you can mark it on your plan.")}</p>
+      <p className="text-sm font-semibold">{tr("自己选日子：输入日期和时辰", "Choose your own date and hour")}</p>
+      <p className="text-xs opacity-70 mt-0.5">{tr("方便的时间不在上面？输入任何日期和时辰，系统按同一套奇门规则算出方位和三样东西，可以标在户型图上。", "None of the dates suit you? Enter any date and hour: the same Qi Men rules give the direction and the three objects, and you can mark it on your plan.")}</p>
       <div className="flex flex-wrap items-center gap-2 mt-2">
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1.5 text-sm" />
         <select value={branch} onChange={(e) => setBranch(Number(e.target.value))} className="bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1.5 text-sm">
@@ -95,7 +95,7 @@ function TeacherDate({ reading, isMarked, toggle }: { reading: HouseReading | nu
         <button type="button" onClick={go} disabled={!date || busy} className="text-sm px-3 py-1.5 rounded-lg bg-[#c9a24a] text-white disabled:opacity-40">{busy ? tr("排盘中…", "Working…") : tr("算方位", "Work it out")}</button>
       </div>
       {err && <p className="text-xs text-seal mt-2">{err}</p>}
-      {res && !res.at && <p className="text-sm mt-2">{tr("这个时辰盘里没有合适的宫位（可能是五不遇时，或吉门遇空亡、入墓）。请再核对老师给的日期和时辰。", "No palace qualifies in that hour. Please check the date and hour again.")}</p>}
+      {res && !res.at && <p className="text-sm mt-2">{tr("这个时辰盘里没有合适的宫位（可能是五不遇时，或吉门遇空亡、入墓）。换一个时辰试试。", "No palace qualifies in that hour. Try another hour.")}</p>}
       {res?.at && <div className="mt-2"><PickCard p={res.at} reading={reading} marked={isMarked(res.at)} onMark={() => toggle(res.at!)} canMark={!!reading} /></div>}
     </div>,
   );
