@@ -339,7 +339,12 @@ every session.
   问 AI facts. The member does not mark doors/windows yet, so the card explains how to check each room.
 - **門窗 on the plan (owner 2027-01-01):** 🚪/🪟 icons stored in the overlay JSON (`overlay.openings`: k door|window, out, x, y %;
   no migration); bearing from the 太極 → trigram → 三元納氣 good/weak, 雙龍之氣 check in `NaQiCard` (`openingInfo` in `MyHouse.tsx`).
-  Whole-house 立極 only; per-room 立極 (bed/desk point) not built yet. AI facts don't include the openings yet.
+  AI facts don't include the openings yet.
+- **房间标签 + 立极点 (owner 2027-01-01):** `overlay.rooms` {t, x, y} (主人房/卧室/孩子房/客厅/饭厅/厨房/厕所/书房) and `overlay.seats`
+  {t, x, y, ops} (床头/书桌/沙发主位/灶台/神台; `ops` = ids of the openings of its room, picked on the plan). A room's palace follows the
+  current 分宫 switch (九宫格 = the cell it sits in, inverse bilinear; 八卦扇形 = bearing from the 太極). `roomChecks` in `MyHouse.tsx`
+  (本站检查 from the rules already built: 25/5 in bedrooms, 69/24/79 kitchen, 財位/金龍 not in the toilet, 旺向星 for living rooms,
+  14/16 for kids/study, 流年 marks, residents' 八宅); a seat lists each linked opening's 三元納氣 seen from the seat (頂級理氣 pp.8, 12-14).
 - **龍門八局 + 五鬼運財 (owner 2027-01-01):** `worker/src/lib/longMen.ts`, reading fields `longMen` (by the 坐) / `wuGui` (by the 向),
   fixed for the house (not the period). 龍門 (頂級理氣 pp.18-25 table, columns 兌坤離巽震艮坎乾, each value checked against the text;
   輔卦 = opposite 地刑 per the text where the scan differs): 先天/後天/賓/客/地刑/輔卦 = water in; 天劫 = water out; 案劫 = 明堂; 庫池

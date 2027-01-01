@@ -1107,8 +1107,13 @@ export async function getAnnualFlyingStars(year: number): Promise<AnnualFlyingSt
 
 // 风水第1期 「我的房子」 (owner 2027-01-01) — worker routes/houses.ts, lib/houseReading.ts.
 /** a door or window the member placed on the plan (owner 2027-01-01, for 三元納氣); x/y in % of the square stage */
-export interface HouseOpening { k: "door" | "window"; out: boolean; x: number; y: number }
-export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3; /** 4 house corners TL TR BR BL in % (newer) */ pts?: number[][]; openings?: HouseOpening[] }
+export interface HouseOpening { k: "door" | "window"; out: boolean; x: number; y: number; id?: string }
+/** room labels and 立極 points (owner 2027-01-01): a room type at a spot; a seat (bed, desk…) with the doors/windows of its room */
+export type RoomType = "living" | "master" | "bedroom" | "kids" | "kitchen" | "toilet" | "study" | "altar" | "dining" | "store";
+export interface HouseRoom { t: RoomType; x: number; y: number }
+export type SeatType = "bed" | "desk" | "sofa" | "stove" | "altar";
+export interface HouseSeat { t: SeatType; x: number; y: number; ops: string[] }
+export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3; /** 4 house corners TL TR BR BL in % (newer) */ pts?: number[][]; openings?: HouseOpening[]; rooms?: HouseRoom[]; seats?: HouseSeat[] }
 export interface House {
   id: number; name: string; faceDeg: number; moveInYear: number | null; period: number | null; ti: boolean | null;
   residentIds: number[]; hasPlan: boolean; overlay: HouseOverlay | null; updatedAt: string;
