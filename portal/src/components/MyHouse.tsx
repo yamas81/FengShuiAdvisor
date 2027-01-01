@@ -48,7 +48,7 @@ const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border borde
 /** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
 const BAD_YEAR = new Set([2, 3, 5, 7]);
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean };
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean; naqi: boolean };
 
 type Pt = [number, number];
 /** the 4 house corners (screen order TL, TR, BR, BL, in % of the square stage); older overlays only have a rectangle */
@@ -256,7 +256,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
         const p = byN[n], a = anchorsOf(n), ctr = a.centred ? " -translate-x-1/2 -translate-y-1/2" : "";
         return (
           <div key={n} className="pointer-events-none">
-            <span className={"absolute text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1 whitespace-nowrap" + ctr} style={at(a.name)}>{p.name}{p.dir === "中" ? "" : " " + p.dir}{layers.gate && n === reading.zhengLing.zheng && <span className="ml-1 rounded px-1 text-white bg-[#6d4c41]">{tr("正神·宜实", "solid")}</span>}{layers.gate && n === reading.zhengLing.ling && <span className="ml-1 rounded px-1 text-white bg-[#1565c0]">{tr("零神·宜水", "water")}</span>}</span>
+            <span className={"absolute text-[10px] sm:text-[11px] font-semibold text-ink bg-white/95 shadow-sm dark:text-paper dark:bg-black/80 dark:shadow-none rounded px-1 whitespace-nowrap" + ctr} style={at(a.name)}>{p.name}{p.dir === "中" ? "" : " " + p.dir}{layers.gate && n === reading.zhengLing.zheng && <span className="ml-1 rounded px-1 text-white bg-[#6d4c41]">{tr("正神·宜实", "solid")}</span>}{layers.gate && n === reading.zhengLing.ling && <span className="ml-1 rounded px-1 text-white bg-[#1565c0]">{tr("零神·宜水", "water")}</span>}{layers.naqi && n !== 5 && (reading.naQi.good.includes(n) ? <span className="ml-1 rounded px-1 text-white bg-[#2e7d32]">{tr("旺气·宜开", "good air")}</span> : <span className="ml-1 rounded px-1 bg-black/10 dark:bg-white/15 opacity-80">{tr("衰气·少开", "weak air")}</span>)}</span>
             {layers.sha && p.yearMarks.length > 0 && (
               <span className={"absolute flex flex-col gap-0.5 " + (a.centred ? "-translate-x-1/2 -translate-y-1/2 items-center" : "-translate-x-full items-end")} style={at(a.marks)}>{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white whitespace-nowrap">{m}</span>)}</span>
             )}
@@ -323,6 +323,43 @@ function WealthCard({ reading, who, setWho, onShow, shown }: { reading: HouseRea
         <p className="text-xs opacity-70">{tr("摆放地方要整洁，不要在厕所；钱财角落放保险箱或聚宝盆，要放水就看飞星（向星）。", "Keep the spot clean and not in a toilet; water goes by the flying stars, not here.")}</p>
       </div>
       <p className="text-[10px] opacity-40 mt-2">{tr(`術語：財位＝日主之財（${r.wealth.caiElement}）的24山；祿位＝日干祿；大財庫按日干（與八字全解的財庫卡同一規則）。`, "Terms: same rules as the 八字 vault tile.")}</p>
+    </div>,
+  );
+}
+
+// 三元納氣 (owner 2027-01-01; worker lib/naQi.ts)
+function NaQiCard({ reading, onShow, shown }: { reading: HouseReading; onShow: () => void; shown: boolean }) {
+  const q = reading.naQi;
+  const pn = (n: number) => reading.palaces.find((p) => p.n === n);
+  const label = (n: number) => `${pn(n)?.name} ${pn(n)?.dir}`;
+  return simplify(
+    <div className={card}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-semibold">{tr("三元纳气 · 门窗收什么气", "Air intake · what your doors and windows let in")}</p>
+        {!shown && <button type="button" onClick={onShow} className="text-xs px-3 py-1 rounded-lg border border-[#2e7d32] text-[#2e7d32] dark:text-[#81c784] dark:border-[#81c784]">{tr("在户型图上显示", "Show on plan")}</button>}
+      </div>
+      <p className="text-sm mt-1">{tr(`门和窗就是房子吸气的口。现在是${q.period}运（${q.yuan}），从哪个方向进来的气决定好坏：`, `Doors and windows are how a home breathes. In period ${q.period}, the direction the air comes from decides whether it helps:`)}</p>
+      <div className="mt-2 grid sm:grid-cols-2 gap-2 text-sm">
+        <div className="rounded-lg px-2.5 py-1.5 bg-[#2e7d32]/10 dark:bg-white/5">
+          <b className="text-[#2e7d32] dark:text-[#81c784]">{tr("旺气方：门窗宜开", "Good side: open up")}</b>
+          <span className="block text-xs opacity-70">{tr("这些方向不宜放水（水会挡住好气）。", "No water on these sides (it blocks the good air).")}</span>
+          {q.dirs.filter((d) => d.good).map((d) => <span key={d.palace} className="block mt-0.5"><b>{label(d.palace)}</b>：{d.goodZh}</span>)}
+        </div>
+        <div className="rounded-lg px-2.5 py-1.5 bg-paper dark:bg-ink">
+          <b className="opacity-80">{tr("衰气方：门窗少开", "Weak side: keep it closed")}</b>
+          <span className="block text-xs opacity-70">{tr("这些方向放水反而好（水会挡住衰气）。", "Water here is good (it blocks the weak air).")}</span>
+          {q.dirs.filter((d) => !d.good).map((d) => <span key={d.palace} className="block mt-0.5"><b>{label(d.palace)}</b>：{tr("进气多了容易有", "Too much air from here brings ")}{d.badZh}</span>)}
+        </div>
+      </div>
+      <p className="text-sm mt-2"><b>{tr("双龙之气", "Double dragon")}</b>：{tr(`门和窗（或两个窗）同时收到 ${q.pairs.map(([a, b]) => `${label(a)} + ${label(b)}`).join("，或 ")} 的气，好上加好。`, `A door and a window (or two windows) taking in ${q.pairs.map(([a, b]) => `${pn(a)?.dir} + ${pn(b)?.dir}`).join(" or ")} at the same time is extra good.`)}</p>
+      <p className="text-xs font-semibold mt-2">{tr("怎么看每个房间：", "How to check a room:")}</p>
+      <ul className="list-disc pl-5 text-xs opacity-80 mt-0.5 space-y-0.5">
+        <li>{tr("整间房子：站在房子中心看大门和窗户在哪个方向。", "Whole home: stand at the centre and see which direction the front door and windows are.")}</li>
+        <li>{tr("一个房间：站在人常待的位置——床（心口的位置）、书桌、沙发主位、神像、灶头——看门窗落在哪个方向，就收那个方向的气。", "One room: stand where the person stays (bed at the heart, desk, main sofa seat, altar statue, stove); the direction of its door or window is the air it takes in.")}</li>
+        <li>{tr("通到屋外的门窗收「外气」：影响事业和钱财，力量大很多；通到屋里的房门收「内气」：影响家庭和婚姻。两种都影响健康。", "Doors and windows to the outside take in \"outer air\" (career and money, much stronger); doors to other rooms take in \"inner air\" (family and marriage). Both affect health.")}</li>
+        <li>{tr("想旺财，要收到旺的外气；只收到内气帮助不大。", "For money, it's the good outer air that counts; inner air alone does little.")}</li>
+      </ul>
+      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：三元納氣，${q.yuan}${q.good.join("")}得運、${q.bad.join("")}失運；得運方進氣吉、見水凶，失運方見水吉；雙龍之氣 ${q.pairs.map((p) => p.join("+")).join("、")}（頂級理氣 pp.4-17）。`, "Terms: 三元納氣 (頂級理氣 pp.4-17).")}</p>
     </div>,
   );
 }
@@ -473,7 +510,7 @@ export default function MyHouse() {
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
   const [autoFit, setAutoFit] = useState(false);
-  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false, gate: false });
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false, gate: false, naqi: false });
   const [selected, setSelected] = useState<number | null>(null);
   // owner 2027-01-01: 九宫格 (follows the walls) or 八卦扇形 (45° wedges by the compass, matches the 24山); kept per browser
   const [split, setSplit] = useState<Split>(() => (localStorage.getItem("zgc_plan_split") === "fan" ? "fan" : "grid"));
@@ -635,7 +672,7 @@ export default function MyHouse() {
               <div ref={stageRef} />
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} who={who} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["wealth", "财位・财库", "Money spots"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
@@ -729,6 +766,7 @@ export default function MyHouse() {
           {reading && !editing && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
           {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
           {reading && !editing && <GateCard reading={reading} onShow={() => setLayers((l) => ({ ...l, gate: true }))} shown={layers.gate} />}
+          {reading && !editing && <NaQiCard reading={reading} onShow={() => setLayers((l) => ({ ...l, naqi: true }))} shown={layers.naqi} />}
 
           {reading && (
             <div className={card}>

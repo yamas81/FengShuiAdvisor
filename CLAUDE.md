@@ -331,6 +331,12 @@ every session.
   p.178-179 (9 periods), p.180, p.182, p.183. 正零神 (九運創富 pp.127-129): 正神 = the period's palace (九運 離, solid/tall, no water),
   零神 = the opposite (九運 坎, water/open). A usable gate on the 正神 palace → door only, no water. Portal layer 「城门・正零神」 +
   `GateCard`; 问 AI facts.
+- **三元納氣 (owner 2027-01-01):** `worker/src/lib/naQi.ts`, reading field `naQi` (CURRENT period). 頂級理氣 pp.4-17: each direction
+  carries its trigram's 氣 (坎1 坤2 震3 巽4 乾6 兌7 艮8 離9); 下元 6789 得運 / 1234 失運 (上元 the reverse, 5運 split at 1954); 得運 side:
+  doors/windows open, no water; 失運 side: fewer openings, water good; 雙龍之氣 = 合十五 pairs 6+9, 7+8 (上元 合五 1+4, 2+3); 外氣
+  (to the outside: career, money, stronger) vs 內氣 (inner doors: family, marriage); a room's 立極 = bed (heart), desk, main sofa
+  seat, altar, stove. Meanings per 氣 from pp.15-16 in own words. Portal layer 「三元纳气」 (badge by each palace name) + `NaQiCard`;
+  问 AI facts. The member does not mark doors/windows yet, so the card explains how to check each room.
 - **財位・祿位・大財庫 in 我的房子 (owner 2027-01-01):** each resident's `wealth` (house reading; `calculateWealthVault` with the member's
   birth order, same rules as the 八字 財庫 tile) drawn on the 24 山 (layer 「财位・财库」, a picker per resident) + `WealthCard`; 问 AI facts too.
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,

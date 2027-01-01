@@ -1133,6 +1133,8 @@ export interface CityGate {
   ok: boolean; mountain: string; deg: number; houseFive: boolean; yearFive: boolean;
 }
 export interface ChengMen { period: number; face: string; yuan: string; gates: CityGate[] }
+export interface NaQiDir { palace: number; good: boolean; goodZh: string; badZh: string }
+export interface NaQi { period: number; yuan: "上元" | "下元"; good: number[]; bad: number[]; pairs: [number, number][]; dirs: NaQiDir[] }
 export interface ZhengLing { period: number; zheng: number; ling: number; zhengGroup: number[]; lingGroup: number[] }
 /** 本命財位 / 祿位 / 大財庫 per resident (worker calculateWealthVault; owner 2027-01-01) */
 export interface HouseResident { name: string; gua: number; good: number[]; labels: Record<number, string>;
@@ -1141,6 +1143,7 @@ export interface HouseReading {
   dragon: GoldenDragon;
   chengMen: ChengMen;
   zhengLing: ZhengLing;
+  naQi: NaQi;
   faceDeg: number; face: string; sit: string; offset: number; ti: boolean; period: number; nowPeriod: number; year: number;
   patterns: string[]; centreFive: { role: "向星" | "山星"; exempt: "合十" | "八運特別格局" | null } | null; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
   palaces: HousePalace[]; residents: HouseResident[];

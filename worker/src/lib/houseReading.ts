@@ -7,6 +7,7 @@
 // Everything here is computed; the AI is not involved. Sentences are 白話 for members; the star numbers go in the 術語 line.
 import { goldenDragon } from "./goldenDragon";
 import { chengMen, zhengLing } from "./chengMen";
+import { sanYuanNaQi } from "./naQi";
 import { calculateXuankong, centreFive, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PALACE_NAME, type Mountain } from "./xuankongChart";
 import { calculateAnnualFlyingStars } from "./annualFlyingStars";
 import { yearOverview } from "./yearOverview";
@@ -259,6 +260,8 @@ export function houseReading(h: HouseInput) {
       }) };
     })(),
     zhengLing: zhengLing(now),
+    // 三元納氣 by the CURRENT period (the 氣 of the time)
+    naQi: sanYuanNaQi(now, h.year),
     yearFacts: { taiSui: yo.taiSui, suiPo: yo.suiPo, sanSha: yo.sanSha, wuHuang: yo.wuHuang, annualCenter: annual.center },
   };
 }
