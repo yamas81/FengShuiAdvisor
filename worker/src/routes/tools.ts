@@ -62,7 +62,7 @@ import {
   STRATEGY_VIGNETTES,
 } from "../lib/qimenTools";
 import { calculateQimenChart, type QimenMode } from "../lib/qimenChart";
-import { readQimen, qimenFactSheet, QIMEN_TOPICS } from "../lib/qimenReading";
+import { readQimen, qimenFactSheet, natalOf, QIMEN_TOPICS } from "../lib/qimenReading";
 import { QIMEN_SYMBOLS } from "../lib/qimenSymbols";
 import { langOf, L, ENGLISH_ANSWER } from "../lib/lang";
 
@@ -528,22 +528,22 @@ export async function handleFengshuiTools(c: Context<{ Bindings: Bindings }>) {
 
 // 奇門排盤 — the full 時盤 (lib/qimenChart.ts, 置閏法, 講義 pp.346-372; checked on the book's two worked examples
 // and a teacher chart, 2027-01-01) plus the earlier reference tools from the 2026-07-28 corpus review.
-type QimenBody = { datetime?: string; mode?: string; topic?: string; birth_datetime?: string; messages?: { role: string; content: string }[] };
+type QimenBody = { datetime?: string; mode?: string; topic?: string; birth_datetime?: string; ming?: boolean; messages?: { role: string; content: string }[] };
 function qimenInput(body: QimenBody) {
   const dt = body.datetime ? new Date(body.datetime) : new Date();
   const mode = (["hour", "day", "month", "year"].includes(body.mode ?? "") ? body.mode : "hour") as QimenMode;
   const birth = body.birth_datetime ? new Date(body.birth_datetime) : undefined;
   const topic = body.topic && QIMEN_TOPICS[body.topic] ? body.topic : undefined;
-  return { dt, mode, birth: birth && !Number.isNaN(birth.getTime()) ? birth : undefined, topic };
+  return { dt, mode, birth: birth && !Number.isNaN(birth.getTime()) ? birth : undefined, topic, ming: body.ming === true };
 }
 
 export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<QimenBody>().catch(() => ({}) as QimenBody);
-  const { dt, mode, birth, topic } = qimenInput(body);
+  const { dt, mode, birth, topic, ming } = qimenInput(body);
   if (Number.isNaN(dt.getTime())) {
     return c.json({ error: "datetime is not a valid date" }, 400);
   }
-  const chart = calculateQimenChart(dt, mode);
+  const chart = calculateQimenChart(dt, mode, { ming });
 
   const solar = Solar.fromYmdHms(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), 0);
   const dayPillar: string = solar.getLunar().getEightChar().getDay();
@@ -554,6 +554,7 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
     dayPillar,
     chart,
     reading: topic ? readQimen(chart, topic, { birth, scanFrom: dt, mode }) : null,
+    natal: birth ? natalOf(chart, birth) : null,
     topics: QIMEN_TOPICS,
     symbols: QIMEN_SYMBOLS,
     yiMa: calculateQimenYiMa(dayBranch),
@@ -569,12 +570,12 @@ export async function handleQimenTools(c: Context<{ Bindings: Bindings }>) {
 // server-side and sends the model only that fact sheet; it explains, never adds rules or other schools.
 export async function handleQimenChat(c: Context<{ Bindings: Bindings }>) {
   const body = await c.req.json<QimenBody>().catch(() => ({}) as QimenBody);
-  const { dt, mode, birth, topic } = qimenInput(body);
+  const { dt, mode, birth, topic, ming } = qimenInput(body);
   const lang = langOf(c);
   if (Number.isNaN(dt.getTime())) return c.json({ error: "datetime is not a valid date" }, 400);
   const msgs = (body.messages ?? []).filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-12);
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return c.json({ error: "messages must end with a user question" }, 400);
-  const chart = calculateQimenChart(dt, mode);
+  const chart = calculateQimenChart(dt, mode, { ming });
   const reading = topic ? readQimen(chart, topic, { birth, scanFrom: dt, mode }) : null;
   const system = `你是奇門遁甲解盤助手。只根據下面「盤面事實」回答使用者關於這一張盤的問題，用親切的白話中文（簡體），先說結論，再說為什麼。
 規則：不可改動或新增結論，不可自己重新排盤或引用其他流派的規則，不可提到講義、課程、老師或軟體名稱。事實裡沒有的就直說不知道。

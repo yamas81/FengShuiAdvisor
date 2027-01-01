@@ -90,8 +90,10 @@ function Palace({ p, chart, roles, onTap, active }: {
   return simplify(
     <div className={base} onClick={() => onTap({ kind: "palace", n: p.n })}>
       <div className="flex justify-between items-start gap-1 text-xs">
-        <span className={"font-semibold whitespace-nowrap " + el(p.name)}>{p.name}<span className="opacity-60 font-normal ml-0.5">{p.dir}</span></span>
+        <span className={"font-semibold whitespace-nowrap " + el(p.name)}>{p.name}<span className="opacity-60 font-normal ml-0.5">{p.dir}</span>
+          {chart.ming?.ages[p.n] && <Sym k="年齡段" onTap={tapSym} className="ml-1 text-[10px] font-normal text-[#7b3a6c] dark:text-[#d99ac8]">{tr(`${chart.ming.ages[p.n]}岁`, `age ${chart.ming.ages[p.n].replace("~", "-")}`)}</Sym>}</span>
         <span className="flex flex-wrap justify-end gap-0.5">
+          {chart.ming?.palace === p.n && <Sym k="命宮" onTap={tapSym} className="text-[10px] leading-4 px-1.5 rounded-full bg-[#7b3a6c] text-white dark:bg-[#d99ac8] dark:text-ink font-bold">{tr("命", "You")}</Sym>}
           {p.marks.map((m) => (
             <Sym key={m} k={m} onTap={tapSym} className={"text-[10px] leading-4 px-1 rounded-full border border-current " + (MARK[m]?.[1] ?? "")}>{MARK[m]?.[0] ?? m}</Sym>
           ))}
@@ -287,7 +289,7 @@ export default function QimenChartView({ chart, datetime, symbols, roles = NO_RO
           "Each palace: left = star, middle = upper stem / door / lower stem, right = spirit; colour = element. Tap any symbol for a plain explanation.")}
       </p>
       <p className="text-[11px] opacity-50 mt-0.5">
-        {tr(`術語：转盘${["时", "日", "月", "年"][modeIdx]}盘，置闰法定局；${datetime.replace("T", " ")}；高级奇门策略 讲义 pp.346-372；驿马以时支（预测班 p.207）。`,
+        {tr(`術語：转盘${["时", "日", "月", "年"][modeIdx]}盘，置闰法定局；${datetime.replace("T", " ")}；高级奇门策略 讲义 pp.346-372；${chart.ming ? "命盘：空亡、驿马以日柱（p.358），命＝日干所在宫，年龄段从年支宫顺行（依老师命盘软件，16 份核对）" : "驿马以时支（预测班 p.207）"}。`,
           `Terms: 转盘${["时", "日", "月", "年"][modeIdx]}盘，置闰法定局；${datetime.replace("T", " ")}；高级奇门策略 讲义 pp.346-372。`)}
       </p>
     </div>,

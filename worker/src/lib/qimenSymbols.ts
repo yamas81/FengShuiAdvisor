@@ -56,6 +56,8 @@ export const QIMEN_SYMBOLS: Record<string, QimenSymbol> = {
   入墓: S("凶", "入墓：被困、没运气、施展不开。", "Tomb: stuck, out of luck, can't get going.", "預測 p.216"),
   擊刑: S("凶", "击刑：受损、受罚、劳累、脾气暴躁，事情不顺。", "Punishment: damage, penalties, exhaustion and short tempers; things go wrong.", "預測 p.218"),
   宮數: S("平", "宫数：这一宫的数字（局数入中宫顺飞）。可以用来联想问测事件里的数目，例如问卖房，这件事落在数字 2 的宫，价位就往 2 字头去想。", "Palace number: a number you can read into the question, e.g. selling a house whose palace shows 2 suggests a price starting with 2.", "老師課堂（owner 回憶）"),
+  命宮: S("平", "命：命盘里代表你本人的那一宫（出生时日干落在的宫）。看你一生的底子，就看这一宫的星、门、神；每年再拿流年盘的同一宫来比。", "You: on a birth chart, the palace that stands for you (where your day stem sits). Its star, door and spirit show your base; each year, compare the same palace on the year chart.", "老師命盤軟件（16 份命盤核對）"),
+  年齡段: S("平", "年龄段：命盘每一宫管十年。从出生年地支所在的宫算 1~10 岁，再顺时针（坎→艮→震→巽→离→坤→兑→乾）每宫十年。想看某个年纪的运，就看那一宫。", "Age band: each palace on a birth chart covers ten years, starting (ages 1-10) at the palace of your birth-year branch and going clockwise. To see an age, read that palace.", "老師命盤軟件（16 份命盤核對）"),
   門迫: S("凶", "门迫：门克宫。吉门被迫吉不成，凶门被迫凶更凶。", "Door under pressure: the door clashes with its palace. A good door loses its luck; a bad door gets worse.", "預測 p.145"),
 
   // 格局 (高级奇門策略 pp.185-225; paraphrased)

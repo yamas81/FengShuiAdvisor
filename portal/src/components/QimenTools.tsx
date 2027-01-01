@@ -2,8 +2,8 @@
 // options; 解盤 with 问测者 (member or typed birth) + one of 16 事件, walked through the teacher's 六步骤 (盘算 策划 清局 定神
 // 战略 出击); tap any symbol for a plain explanation; AI 问答 about this one chart. Every conclusion comes from the worker's
 // rules (lib/qimenReading.ts); the AI only explains them.
-import { useEffect, useRef, useState } from "react";
-import { getQimenTools, qimenChat, type FamilyMember, type QimenMode, type QimenQuery, type QimenToolsResponse } from "../lib/api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getQimenTools, qimenChat, type FamilyMember, type QimenRole, type QimenMode, type QimenQuery, type QimenToolsResponse } from "../lib/api";
 import { simplify } from "../lib/simplify";
 import { pick, tr } from "../lib/i18n";
 import MemberPicker, { splitBirthDatetime } from "./MemberPicker";
@@ -211,8 +211,9 @@ export default function QimenTools() {
 
   const birth = birthDate ? `${birthDate}T${birthTime || "12:00"}` : undefined;
 
-  async function load(over: Partial<{ datetime: string; mode: QimenMode; topic: string; keepOrigin: boolean }> = {}) {
-    const q: QimenQuery = { datetime: over.datetime ?? datetime, mode: over.mode ?? mode, topic: (over.topic ?? topic) || undefined, birth_datetime: birth };
+  async function load(over: Partial<{ datetime: string; mode: QimenMode; topic: string; keepOrigin: boolean; birth: string | null; ming: boolean }> = {}) {
+    const b = over.birth === undefined ? birth : over.birth ?? undefined;
+    const q: QimenQuery = { datetime: over.datetime ?? datetime, mode: over.mode ?? mode, topic: (over.topic ?? topic) || undefined, birth_datetime: b, ...(over.ming ? { ming: true } : {}) };
     setError(null); setLoading(true);
     try {
       const r = await getQimenTools(q);
@@ -224,6 +225,12 @@ export default function QimenTools() {
   }
 
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // a new 问测者 → redraw at once so their 年命 palace is marked (owner 2027-01-01: 「我不到我的命在哪个宫位」)
+  const firstBirth = useRef(true);
+  useEffect(() => {
+    if (firstBirth.current) { firstBirth.current = false; return; }
+    load({ birth: birth ?? null }); /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [birth]);
 
   function onMember(m: FamilyMember | null) {
     if (!m) { setMemberName(""); return; }
@@ -232,6 +239,13 @@ export default function QimenTools() {
   }
 
   const reading = data?.reading ?? null;
+  const natal = birth ? data?.natal ?? null : null;
+  const natalPalace = natal && data?.chart ? data.chart.palaces[natal.palace - 1] : null;
+  // before a topic is picked, still frame the asker's 年命 on the chart
+  // memoised: QimenChartView re-measures on every new roles array (a fresh [] each render looped, v1.0.136)
+  const chartRoles = useMemo<QimenRole[] | undefined>(() => reading?.roles
+    ?? (natal ? [{ key: "person", zh: "年命（你本人）", en: "You (birth-year stem)", palace: natal.palace, symbol: natal.stem }] : undefined),
+  [reading, natal]);
   const verdictTone = reading ? (reading.verdict.score >= 2 ? "good" : reading.verdict.score >= 0 ? "mid" : "bad") : "mid";
 
   return simplify(
@@ -258,7 +272,9 @@ export default function QimenTools() {
       {error && <p className="text-xs text-seal mt-3">{error}</p>}
       {origin && (
         <div className="mt-3 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#2e7d32]/10 border border-[#2e7d32]/30 text-sm">
-          <span>{tr(`你正在看「出击」推荐的时辰：${whenLabel(query.datetime ?? datetime)}。`, `You're looking at a suggested hour: ${whenLabel(query.datetime ?? datetime)}.`)}</span>
+          <span>{query.ming
+            ? tr("你正在看命盘（出生那一刻的盘）：「命」那一宫代表这个人；每宫左下角是它管的年龄段；空亡、驿马按出生的日柱看。命盘的「命」看出生的日干（和老师的命盘一样），问事时用的「年命」看出生年，两个不一定在同一宫。", "You're looking at a birth chart: the 'You' palace is this person; the bottom-left of each palace is the age band it covers.")
+            : tr(`你正在看「出击」推荐的时辰：${whenLabel(query.datetime ?? datetime)}。`, `You're looking at a suggested hour: ${whenLabel(query.datetime ?? datetime)}.`)}</span>
           <button type="button" onClick={() => { const o = origin; setOrigin(null); setDatetime(o); load({ datetime: o }); }}
             className="px-3 py-1 rounded-lg bg-[#2e7d32] text-white text-xs font-medium">{tr(`← 回到原来的盘（${o2(origin)}）`, `← Back to my chart (${o2(origin)})`)}</button>
         </div>
@@ -268,7 +284,7 @@ export default function QimenTools() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4 mt-4">
           <div>
             <QimenChartView chart={data.chart} datetime={query.datetime ?? datetime} symbols={data.symbols}
-              roles={reading?.roles} links={reading?.links} tap={tap} onTap={setTap} />
+              roles={chartRoles} links={reading?.links} tap={tap} onTap={setTap} />
             {tap && <TapPanel data={data} tap={tap} onClose={() => setTap(null)} />}
           </div>
 
@@ -282,6 +298,18 @@ export default function QimenTools() {
                 <input type="date" value={birthDate} onChange={(e) => { setBirthDate(e.target.value); setMemberName(""); }} className={input} aria-label={tr("生日", "Birth date")} />
                 <input type="time" value={birthTime} onChange={(e) => { setBirthTime(e.target.value); setMemberName(""); }} className={input + " w-[110px]"} aria-label={tr("出生时间", "Birth time")} />
               </div>
+              {natal && natalPalace && (
+                <div className="mt-2 rounded-lg bg-[#7b3a6c]/10 dark:bg-[#d99ac8]/10 px-3 py-2 text-sm">
+                  <button type="button" onClick={() => setTap({ kind: "palace", n: natal.palace })} className="text-left underline decoration-dotted underline-offset-4">
+                    {natal.hidden
+                      ? tr(`年命：${natal.yearGz}年生，甲不上盘，藏在「${natal.stem}」→ 在${natalPalace.name}宫（${natalPalace.dir}）`, `Birth-year stem: born in a ${natal.yearGz} year; Jia hides under ${natal.stem} → ${natalPalace.dir} palace`)
+                      : tr(`年命：${natal.yearGz}年生，看「${natal.stem}」→ 在${natalPalace.name}宫（${natalPalace.dir}）`, `Birth-year stem: born in a ${natal.yearGz} year, stem ${natal.stem} → ${natalPalace.dir} palace`)}
+                  </button>
+                  <p className="text-[11px] opacity-70 mt-0.5">{tr("图上框出「年命」的那一宫就是这个人。同一个盘，换一个人，年命就换一个宫。", "The framed 'You' palace on the chart is this person. Same chart, another person: another palace.")}</p>
+                  <button type="button" onClick={() => { const d = birth!.slice(0, 16); setOrigin(origin ?? datetime); setMode("hour"); setDatetime(d); load({ datetime: d, mode: "hour", ming: true, keepOrigin: true }); }}
+                    className="mt-1.5 text-xs px-2.5 py-1 rounded-lg border border-[#7b3a6c]/40 dark:border-[#d99ac8]/40">{tr("排这个人的命盘（用出生时间起时盘）", "Chart this person's birth moment")}</button>
+                </div>
+              )}
               <p className="text-[11px] opacity-60 mt-1.5">
                 {memberName ? tr(`用 ${memberName} 的生辰。`, `Using ${memberName}'s birth details.`) : tr("生辰可不填；填了会多看「你本人（年命）」和你的八字。", "Optional: with a birth date the reading also looks at you in person and your birth chart.")}
               </p>

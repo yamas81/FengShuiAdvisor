@@ -337,6 +337,14 @@ function gzYearStem(birth: Date): string {
   return c.pillars.year[0] === "甲" ? c.dunGan.year! : c.pillars.year[0];
 }
 
+/** The asker's 年命 on this chart (owner 2027-01-01: 「我不到我的命在哪个宫位」): birth-year 干支 by 立春, the stem used
+ *  (a 甲 year hides under its 旬首 儀: 甲子戊 甲戌己 甲申庚 甲午辛 甲辰壬 甲寅癸), and the palace where it sits. */
+export function natalOf(c: QimenChart, birth: Date) {
+  const b = calculateQimenChart(birth);
+  const yearGz = b.pillars.year, stem = gzYearStem(birth);
+  return { yearGz, stem, hidden: yearGz[0] === "甲", palace: heavenPalace(c, stem) };
+}
+
 function scoreOf(f: Finding[]) { return f.reduce((s, x) => s + (x.tone === "good" ? 1 : x.tone === "bad" ? -1 : 0), 0); }
 
 function core(c: QimenChart, topic: string, birth?: Date) {

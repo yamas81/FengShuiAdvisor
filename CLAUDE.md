@@ -313,6 +313,11 @@ every session.
   **解盤** `qimenReading.ts` (16 topics, 預測班 pp.198-288, walked through the 六步骤; verdict score is 本站综合, labelled) and symbol notes
   `qimenSymbols.ts` (own words + page refs, never 讲义 text). Always write 比合 / 合, never 比和 (owner). `/api/tools/qimen-chat` = AI about
   one chart from a fact sheet only.
+  **命盤 (owner 2027-01-01)** = `calculateQimenChart(birth, "hour", { ming: true })` (request `ming: true`; portal button 「排这个人的命盘」 in the
+  问测者 box): 空亡 and 驛馬 by the DAY pillar, 「命」 = the 日干's 天盤 palace (甲 → 遁干), ages 1~10 at the 年支 palace then clockwise
+  坎→艮→震→巽→離→坤→兌→乾, 10 years each. Decoded from the 16 teacher 命盤 PDFs: every palace matches (`data/private/teacher_qimen/mingcheck.ts`).
+  The 問事 年命 (asker's birth-year stem, 甲 → 遁干, by 立春) is a different thing: `natalOf()`, returned as `natal`, framed on the chart
+  as soon as a person is chosen. The teacher's 「命盤 vs 流年盤」 reads the 命 palace on the 流年 年盤 (= our 年盤; 2027 checked 9/9).
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
   新版 明亮 = new layout + classic light colours (owner): green colour overrides are scoped to `html.theme-green.dark`, `:not(.dark)` only sets `--g-*`;
   `html.theme-green` overrides in `index.css`, no per-component code). Layout per page via `g-page`/`g-shell`/`g-col`/`g-step`/`g-only` (`hidden` attr)/`c-only`

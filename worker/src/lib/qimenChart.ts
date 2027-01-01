@@ -126,6 +126,8 @@ export interface QimenChart {
   fuYin: { star: boolean; door: boolean; stem: boolean };
   fanYin: { star: boolean; door: boolean };
   geju: string[];      // the teacher's 格局 line (see GEJU below)
+  /** 命盤 only (the 時盤 of the birth moment, opts.ming) */
+  ming?: { palace: number; ages: Record<number, string> };
 }
 // 格局 line (owner 2027-01-01, named as the teacher's software prints them): 五不遇時 (時干 克 日干, same polarity;
 // 高级奇門策略 p.185), 時干入墓 (the lead pillar sits on its own 墓: 丙戌 丁丑 戊戌 己丑 壬辰 癸未; teacher's charts),
@@ -224,7 +226,11 @@ function fixedJu(mode: "month" | "year", yearGz: string, gzYear: number): JuResu
   return { yinYang: "陰遁", ju, jieqi: "", yuan: (["上元", "中元", "下元"] as const)[yuanIdx], futou: "", runJie: false };
 }
 
-export function calculateQimenChart(dt: Date, mode: QimenMode = "hour"): QimenChart {
+// 命盤 (owner 2027-01-01; decoded from the 16 teacher 命盤 PDFs in data/private/teacher_qimen, script ages2.ts / ming2.ts):
+//   the 時盤 of the birth moment, but 空亡 = the DAY's 旬空 and 驛馬 by the DAY branch (p.358; 16/16);
+//   「命」 = the palace of the 日干 on the 天盤 (甲 → its 遁干; 16/16, not the 年命 and not the 八字 命宮);
+//   ages 1~10 start at the palace of the 年支 and go clockwise 坎→艮→震→巽→離→坤→兌→乾, 10 years each (16/16).
+export function calculateQimenChart(dt: Date, mode: QimenMode = "hour", opts: { ming?: boolean } = {}): QimenChart {
   const solar = Solar.fromYmdHms(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), 0);
   const ec = solar.getLunar().getEightChar();
   const pillars = { year: ec.getYear() as string, month: ec.getMonth() as string, day: ec.getDay() as string, hour: ec.getTime() as string };
@@ -272,8 +278,9 @@ export function calculateQimenChart(dt: Date, mode: QimenMode = "hour"): QimenCh
   const door: Record<number, string> = {};
   for (const p of RING) door[RING[(RING.indexOf(p) + doorShift) % 8]] = DOOR_HOME[p];
 
-  const kongWang = kongOf(lead);
-  const maXing = MA[lead[1]];
+  const ming = !!opts.ming && mode === "hour";
+  const kongWang = kongOf(ming ? pillars.day : lead);
+  const maXing = MA[(ming ? pillars.day : lead)[1]];
   const maPalace = branchPalace(maXing);
   const palaces: QimenPalace[] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
     const marks: string[] = [];
@@ -308,5 +315,14 @@ export function calculateQimenChart(dt: Date, mode: QimenMode = "hour"): QimenCh
     fuYin: { star: starShift === 0, door: doorShift === 0, stem: starShift === 0 },
     fanYin: { star: starShift === 4, door: doorShift === 4 },
     geju,
+    ...(ming ? { ming: mingExtras(pillars, palaces, pillars.day[0] === "甲" ? XUN_YI[xunOf(pillars.day)[1]] : pillars.day[0]) } : {}),
   };
+}
+
+function mingExtras(pillars: QimenChart["pillars"], palaces: QimenPalace[], dayStem: string) {
+  const palace = at(palaces.find((p) => p.heaven === dayStem || p.heaven2 === dayStem)?.n ?? palaces.find((p) => p.earth === dayStem)!.n);
+  const start = branchPalace(pillars.year[1]);
+  const ages: Record<number, string> = {};
+  for (let i = 0; i < 8; i++) ages[RING[(RING.indexOf(start) + i) % 8]] = `${i * 10 + 1}~${i * 10 + 10}`;
+  return { palace, ages };
 }

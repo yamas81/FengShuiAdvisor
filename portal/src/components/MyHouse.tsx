@@ -42,7 +42,7 @@ const PATTERN_PLAIN: Record<string, [string, string]> = {
 const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
 const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#2e6b4f]";
 
-type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean };
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean };
 
 function PlanStage({ reading, planUrl, overlay, setOverlay, adjusting, layers, selected, onSelect }: {
   reading: HouseReading; planUrl: string | null; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
@@ -71,14 +71,30 @@ function PlanStage({ reading, planUrl, overlay, setOverlay, adjusting, layers, s
   }
   const up = () => (drag.current = null);
 
-  // 24 山 ring: the facing mountain sits at the middle of the door side
+  // 24 山 ring and lines, centred on the grid's centre (the house's 太極): the facing bearing points at the door side
   const sideAngle = [180, 270, 0, 90][overlay.side];
+  const cx = overlay.x + overlay.w / 2, cy = overlay.y + overlay.h / 2;
+  const rad = (deg: number) => ((deg - reading.faceDeg + sideAngle) * Math.PI) / 180;
+  const ray = (deg: number, r: number): [number, number] => [cx + r * Math.sin(rad(deg)), cy - r * Math.cos(rad(deg))];
+  // owner 2027-01-01: 「show 24山的虚线」: 24 dashed borders between mountains (every 15°, at ±7.5° of each mountain's
+  // centre), heavier on the 8 trigram borders (22.5° + 45°k), plus the measured 坐向 line in gold
+  const lines = layers.lines && (
+    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+      {MT.map((_, i) => {
+        const deg = i * 15 + 7.5, [x0, y0] = ray(deg, 7), [x, y] = ray(deg, 150), gua = (i + 2) % 3 === 0;
+        return <line key={i} x1={x0} y1={y0} x2={x} y2={y} vectorEffect="non-scaling-stroke"
+          className={gua ? "stroke-[#8a6d1f] dark:stroke-[#e0c070]" : "stroke-black/35 dark:stroke-white/35"} strokeWidth={gua ? 1.4 : 1} strokeDasharray={gua ? "6 4" : "3 4"} />;
+      })}
+      {[0, 180].map((d) => { const [x0, y0] = ray(reading.faceDeg + d, 7), [x1, y1] = ray(reading.faceDeg + d, 150);
+        return <line key={d} x1={x0} y1={y0} x2={x1} y2={y1} vectorEffect="non-scaling-stroke" className="stroke-[#c9a24a]" strokeWidth={2} />; })}
+    </svg>
+  );
   const ring = layers.ring && MT.map((m, i) => {
-    const a = ((i * 15 - reading.faceDeg + sideAngle) * Math.PI) / 180;
+    const [lx, ly] = ray(i * 15, 47);
     const isF = m === reading.face, isS = m === reading.sit;
     return (
       <span key={m} className={"absolute -translate-x-1/2 -translate-y-1/2 text-[11px] " + (isF ? "font-bold text-[#c9a24a]" : isS ? "font-bold text-[#2e6b4f] dark:text-[#81c784]" : "opacity-50")}
-        style={{ left: `${50 + 47 * Math.sin(a)}%`, top: `${50 - 47 * Math.cos(a)}%` }}>{m}</span>
+        style={{ left: `${lx}%`, top: `${ly}%` }}>{m}</span>
     );
   });
 
@@ -88,6 +104,7 @@ function PlanStage({ reading, planUrl, overlay, setOverlay, adjusting, layers, s
       {planUrl
         ? <img src={planUrl} alt={tr("户型图", "Floor plan")} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
         : <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
+      {lines}
       {ring}
       <div className={"absolute " + (adjusting ? "cursor-move ring-2 ring-[#c9a24a]" : "")} style={{ left: `${overlay.x}%`, top: `${overlay.y}%`, width: `${overlay.w}%`, height: `${overlay.h}%` }}
         onPointerDown={(e) => down(e, "move")}>
@@ -133,7 +150,7 @@ export default function MyHouse() {
   const [planUrl, setPlanUrl] = useState<string | null>(null);
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
-  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true });
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false });
   const [selected, setSelected] = useState<number | null>(null);
   const [year, setYear] = useState(currentLiuNianYear());
   const [busy, setBusy] = useState(false);
@@ -228,7 +245,7 @@ export default function MyHouse() {
               </div>
               <PlanStage reading={reading} planUrl={planUrl} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} layers={layers} selected={selected} onSelect={setSelected} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}

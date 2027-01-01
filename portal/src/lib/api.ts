@@ -880,6 +880,8 @@ export interface QimenSymbol { tone: "吉" | "凶" | "平"; zh: string; en: stri
 export interface QimenChart {
   mode: QimenMode;
   geju: string[];
+  /** 命盤 only: the 日干 palace 「命」 and the ten-year age band per palace */
+  ming?: { palace: number; ages: Record<number, string> };
   pillars: { year: string; month: string; day: string; hour: string };
   dunGan: { year?: string; month?: string; day?: string; hour?: string };
   ju: { yinYang: "陽遁" | "陰遁"; ju: number; jieqi: string; yuan: string; futou: string; runJie: boolean };
@@ -890,8 +892,11 @@ export interface QimenChart {
   fuYin: { star: boolean; door: boolean; stem: boolean };
   fanYin: { star: boolean; door: boolean };
 }
+export interface QimenNatal { yearGz: string; stem: string; hidden: boolean; palace: number }
 export interface QimenToolsResponse {
   datetime: string;
+  /** the asker's 年命 palace, when a birth date was sent */
+  natal?: QimenNatal | null;
   dayPillar: string;
   chart: QimenChart;
   yiMa: QimenYiMaResult;
@@ -905,7 +910,7 @@ export interface QimenToolsResponse {
   symbols: Record<string, QimenSymbol>;
 }
 
-export interface QimenQuery { datetime?: string; mode?: QimenMode; topic?: string; birth_datetime?: string }
+export interface QimenQuery { datetime?: string; mode?: QimenMode; topic?: string; birth_datetime?: string; /** 命盤: 空亡/驛馬 by the day, 命 palace, age bands */ ming?: boolean }
 export async function getQimenTools(q: QimenQuery = {}): Promise<QimenToolsResponse> {
   return authedFetch("/api/tools/qimen", "POST", q) as Promise<QimenToolsResponse>;
 }
