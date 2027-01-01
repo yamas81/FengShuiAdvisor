@@ -54,6 +54,17 @@ const LM_SHORT: Record<string, string> = { 先天水: "先天水", 後天水: "�
 const BAD_YEAR = new Set([2, 3, 5, 7]);
 
 type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean; dragon: boolean; wealth: boolean; gate: boolean; naqi: boolean; longmen: boolean; wugui: boolean; marks: boolean };
+/** right-column panels (owner 2027-01-01 「the right panel would only show when user click on the left hand option … collapse after unclick」) */
+type Panel = "fit" | "rooms" | "palace" | "dragon" | "gate" | "naqi" | "longmen" | "wugui" | "wealth";
+const DETAIL: Panel[] = ["dragon", "gate", "naqi", "longmen", "wugui", "wealth"];
+const LAYER_PANEL: Partial<Record<keyof Layers, Panel>> = { dragon: "dragon", gate: "gate", naqi: "naqi", longmen: "longmen", wugui: "wugui", wealth: "wealth", marks: "rooms", stars: "palace", fix: "palace", year: "palace", sha: "palace", people: "palace" };
+const PANEL_NAME: Record<Panel, [string, string]> = { fit: ["布局总览", "Overview"], rooms: ["房间检查", "Rooms"], palace: ["每一宫", "Each palace"], dragon: ["九运金龙", "Golden dragon"], gate: ["城门・正零神", "City gate"], naqi: ["三元纳气", "Air intake"], longmen: ["龙门八局", "Dragon gate"], wugui: ["五鬼运财", "Five ghosts"], wealth: ["财位・财库", "Money spots"] };
+function useIsLg() {
+  const q = "(min-width: 1024px)";
+  const [m, setM] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, []);
+  return m;
+}
 
 type Pt = [number, number];
 /** the 4 house corners (screen order TL, TR, BR, BL, in % of the square stage); older overlays only have a rectangle */
@@ -140,7 +151,36 @@ function seatView(reading: HouseReading, overlay: HouseOverlay, s: HouseSeat, o:
   const palace = Number(Object.entries(PAL_DEG).reduce((b, [n, d]) => { const x = Math.abs(((deg - d + 540) % 360) - 180); return x < b[1] ? [n, x] as [string, number] : b; }, ["1", 999] as [string, number])[0]);
   return { deg: Math.round(deg), palace, good: reading.naQi.good.includes(palace) };
 }
-type Check = { tone: "good" | "warn" | "bad" | "info"; zh: string; en: string };
+/** 龍過堂 / 虎過堂 of a 立極 point (owner 2027-01-01; 一眼斷 pp.226-227 沙發, 236-237 神位, 260 床, 270-271 灶, 282-283 書桌): looking out
+ *  from the seat, a door on the RIGHT (開虎門) leaves the left (青龍) wall longer = 龍過堂 (good); a door on the LEFT = 虎過堂.
+ *  A living room goes by its outer door when it has one (p.226: 一切俱以外氣為主). Needs the seat's facing (`f`). */
+type GuoTang = "龙" | "虎" | "front" | "back";
+function seatGuoTang(s: HouseSeat, all: HouseOpening[]): { kind: GuoTang; o: HouseOpening }[] {
+  if (s.f === undefined) return [];
+  const doors = all.filter((o) => o.k === "door" && o.id && s.ops.includes(o.id));
+  const use = s.t === "sofa" && doors.some((o) => o.out) ? doors.filter((o) => o.out) : doors;
+  return use.map((o) => {
+    const b = (Math.atan2(o.x - s.x, -(o.y - s.y)) * 180) / Math.PI, r = ((b - s.f! + 540) % 360) - 180;
+    return { o, kind: Math.abs(r) <= 20 ? "front" : Math.abs(r) >= 160 ? "back" : r > 0 ? "龙" : "虎" };
+  });
+}
+const GT_TEXT: Record<SeatType, { 龙: [string, string]; 虎: [string, string] }> = {
+  bed: { 龙: ["龙过堂：精神好，夫妻感情融洽，贵人多。", "Door on your right, so the left wall is the longer one (good): you rest well, the couple get along and helpers come."],
+    虎: ["虎过堂：女方比较强势，夫妻容易起争执，家里钱财较耗；虎边（右边）若有落地窗门，可以常开来平衡。", "Door on your left (less good): the wife tends to lead and arguments come easier, money drains a little; a glass door on the right side, kept open, balances it."] },
+  sofa: { 龙: ["龙过堂：男主人有担当，长幼有序，家人相处融洽。", "Door on your right (good): the man of the house takes charge, old and young respect each other, the family gets along."],
+    虎: ["虎过堂：女主人比较操劳持家，年轻人气势压过长辈，家里较易起争执。", "Door on your left (less good): the woman carries the household, the young outshine the elders, more quarrels at home."] },
+  stove: { 龙: ["龙过堂：下厨的人心情好、喜欢煮，家和，财气能聚。", "Door on the cook's right (good): cooking is a pleasure, the home is harmonious and money stays."],
+    虎: ["虎过堂：比较少下厨，家人不爱回家吃饭，钱财难聚，精神较差。", "Door on the cook's left (less good): less home cooking, family eats out, money slips away, less energy."] },
+  desk: { 龙: ["龙过堂：精神好、做事有方法，孩子读书得法。", "Door on your right (good): clear head and good methods; children study well."],
+    虎: ["虎过堂：坐不住，压力大、容易急躁。", "Door on your left (less good): hard to sit still, more pressure and impatience."] },
+  altar: { 龙: ["龙过堂：男主人心思稳定，出外贵人旺。", "Door on the altar's right (good): the man of the house is steady and meets helpers outside."],
+    虎: ["虎过堂：家中女人较强势，也比较容易生病。", "Door on the altar's left (less good): the women lead at home and fall ill more easily."] },
+};
+const GT_OTHER: Record<"front" | "back", [string, string]> = {
+  front: ["门在正前方：两边墙差不多长，看不出龙虎过堂。", "The door is straight ahead: both sides are about equal."],
+  back: ["门在背后：背后没有靠，坐着、睡着都不安稳（书桌、床头都宜背后有靠）。", "The door is behind you: no backing, hard to settle (a desk or bedhead should have a wall behind)."],
+};
+type Check ={ tone: "good" | "warn" | "bad" | "info"; zh: string; en: string };
 const BED: RoomType[] = ["master", "bedroom", "kids"];
 const has = (p: { mountain: number; water: number }, a: number, b: number) => (p.mountain === a && p.water === b) || (p.mountain === b && p.water === a);
 /** What the course rules already computed say about one room (own words; sources in the 術語 line of each card). */
@@ -183,7 +223,10 @@ function roomChecks(reading: HouseReading, room: HouseRoom, palace: number): Che
   if (room.t === "living" || room.t === "dining") {
     if (p.waterStrength === "旺" || p.waterStrength === "生") out.push({ tone: "good", zh: `钱财星（向星 ${p.water}）${p.waterStrength === "旺" ? "正当旺" : "快要旺"}：客厅多用、常开门窗，利财。`, en: "The money star is strong here: use the room a lot and let air in." });
     if (dragon.some((d) => d.ok)) out.push({ tone: "good", zh: "金龙线在这里：可以在那条线上放鱼缸或水景。", en: "A golden-dragon line is here: a fish tank on it works." });
-    if (gate) out.push({ tone: "good", zh: `城门在这里可以用：在${gate.mountain}山这条线放水或开门。`, en: `The city gate works here: water or a door on the ${gate.mountain} line.` });
+    // same water rule as the 布局总览 (正神 / 宅盘 5 / 三元纳气 得运 palace: door or window only)
+    if (gate) out.push(gate.palace === reading.zhengLing.zheng || gate.houseFive || reading.naQi.good.includes(gate.palace)
+      ? { tone: "info", zh: `城门线（${gate.mountain}山）经过这里：只宜开门开窗收气，不宜放水。`, en: `The city-gate line (${gate.mountain}) passes here: a door or window only, no water.` }
+      : { tone: "good", zh: `城门在这里可以用：在${gate.mountain}山这条线放水或开门。`, en: `The city gate works here: water or a door on the ${gate.mountain} line.` });
   }
   if (room.t === "study" && (has(p, 1, 4) || has(p, 1, 6))) out.push({ tone: "good", zh: "文昌星组（1、4 或 1、6）：利读书、升职，很适合书房。", en: "A study star pair: great for a study." });
   if (five && !fiveOk && !BED.includes(room.t)) out.push({ tone: "warn", zh: "这一宫有五黄：保持安静，照「化解」放金属，少在这里久待。", en: "A 5 star here: keep it calm and use the metal remedy." });
@@ -198,12 +241,14 @@ const PAL_OF_MT: Record<string, number> = Object.fromEntries(MT.map((m, i) => [m
 type Place = { kind: "door" | "window" } | { kind: "room"; t: RoomType } | { kind: "seat"; t: SeatType } | null;
 type Sel = { kind: "op" | "room" | "seat"; i: number } | null;
 
-function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who, placing, sel, setSel, linking, onCommit }: {
+function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who, placing, sel, setSel, linking, onCommit, locked }: {
   reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
   adjusting: boolean; autoFit: boolean; onFitted: () => void; layers: Layers; selected: number | null; onSelect: (n: number) => void;
   split: Split; mark: LayoutPick | null; who: number;
   /** doors/windows (owner 2027-01-01): tap the plan to place one; drag an icon to move it; onCommit saves the overlay */
   placing: Place; sel: Sel; setSel: (s: Sel) => void; linking: boolean; onCommit: () => void;
+  /** owner 2027-01-01 「lock those door/windows once confirmed」: locked marks can be tapped but not dragged, and the page scrolls over the plan */
+  locked: boolean;
 }) {
   const opDrag = useRef<{ kind: "op" | "room" | "seat"; i: number; moved: boolean } | null>(null);
   const pct = (e: React.PointerEvent | React.MouseEvent): Pt | null => {
@@ -260,6 +305,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
       onCommit();
       return;
     }
+    if (locked) { setSel({ kind, i }); return; }
     (e.target as Element).setPointerCapture?.(e.pointerId);
     opDrag.current = { kind, i, moved: false }; setSel({ kind, i });
   };
@@ -373,7 +419,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
   void tick;
 
   return simplify(
-    <div ref={boxRef} className="relative w-full aspect-square rounded-xl overflow-hidden bg-paper dark:bg-ink select-none touch-none"
+    <div ref={boxRef} className={"relative w-full aspect-square rounded-xl overflow-hidden bg-paper dark:bg-ink select-none" + (adjusting || placing || !locked ? " touch-none" : "")}
       onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={placeAt} style={placing ? { cursor: "crosshair" } : undefined}>
       {planUrl && <img src={planUrl} alt={tr("户型图", "Floor plan")} onLoad={onImg} className="absolute inset-0 w-full h-full object-contain pointer-events-none dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />}
       {!planUrl && <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
@@ -501,15 +547,16 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
         const pal = spotInfo(reading, overlay, r.x, r.y, split).palace, bad = roomChecks(reading, r, pal).some((c) => c.tone === "bad");
         return (
           <span key={"r" + i} data-obst role="button" tabIndex={0} onPointerDown={grab("room", i)}
-            className={"absolute -translate-x-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold shadow whitespace-nowrap cursor-grab border "
+            className={"absolute -translate-x-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold shadow whitespace-nowrap border " + (locked ? "cursor-pointer " : "cursor-grab ")
               + (bad ? "bg-[#fdecea] text-[#b71c1c] border-[#e57373] dark:bg-[#4a1c1c] dark:text-[#ffcdd2]" : "bg-white/95 text-ink border-black/15 dark:bg-black/80 dark:text-paper dark:border-white/20") + (sel?.kind === "room" && sel.i === i ? " outline outline-2 outline-[#c9a24a]" : "")}
             style={at([r.x, r.y])}>{ROOM_LABEL[r.t][0]} {tr(ROOM_LABEL[r.t][1], ROOM_LABEL[r.t][2])}</span>
         );
       })}
       {(layers.marks || placing) && !adjusting && seats.map((st, i) => (
         <span key={"s" + i} data-obst role="button" tabIndex={0} onPointerDown={grab("seat", i)} title={tr(SEAT_LABEL[st.t][1], SEAT_LABEL[st.t][2])}
-          className={"absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-sm shadow cursor-grab bg-[#fff8e1] border-2 border-[#c9a24a] dark:bg-[#3a2f12]" + (sel?.kind === "seat" && sel.i === i ? " outline outline-2 outline-offset-2 outline-[#c9a24a]" : "")}
-          style={at([st.x, st.y])}>{SEAT_LABEL[st.t][0]}</span>
+          className={"absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-sm shadow bg-[#fff8e1] " + (locked ? "cursor-pointer" : "cursor-grab") + " border-2 border-[#c9a24a] dark:bg-[#3a2f12]" + (sel?.kind === "seat" && sel.i === i ? " outline outline-2 outline-offset-2 outline-[#c9a24a]" : "")}
+          style={at([st.x, st.y])}>{SEAT_LABEL[st.t][0]}
+          {st.f !== undefined && <span className="absolute inset-0 pointer-events-none" style={{ transform: `rotate(${st.f}deg)` }}><span className="absolute left-1/2 -top-3 -translate-x-1/2 text-[11px] leading-none text-[#a9781a] dark:text-[#f0c75e]">▲</span></span>}</span>
       ))}
       {(layers.naqi || layers.marks || placing) && !adjusting && openings.map((o, i) => {
         const inf = openingInfo(reading, overlay, o);
@@ -517,7 +564,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
         return (
           <span key={i} data-obst role="button" tabIndex={0} title={tr(`${o.k === "door" ? "门" : "窗"}：${inf.mountain}山 ${inf.deg}°`, `${o.k}: ${inf.deg}°`)}
             onPointerDown={grab("op", i)}
-            className={"absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5 rounded-full pl-0.5 pr-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold shadow whitespace-nowrap cursor-grab "
+            className={"absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5 rounded-full pl-0.5 pr-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold shadow whitespace-nowrap " + (locked ? "cursor-pointer " : "cursor-grab ")
               + (inf.good ? "bg-[#2e7d32] text-white" : "bg-[#757575] text-white") + (o.out ? "" : " ring-2 ring-dashed ring-white/80 opacity-85") + ((sel?.kind === "op" && sel.i === i) || linked ? " outline outline-2 outline-[#c9a24a]" : "") + (linking && !linked ? " opacity-60" : "")}
             style={at([o.x, o.y])}>
             <span className="text-sm leading-none">{o.k === "door" ? "🚪" : "🪟"}</span>{o.out ? "" : tr("内", "in")}{inf.palace}{inf.good ? tr("旺", "✓") : tr("衰", "✗")}
@@ -613,11 +660,17 @@ function RoomCard({ reading, overlay, split, onPick }: { reading: HouseReading; 
                     : tr("这个房间只收到内气（门通屋里）：影响家庭、婚姻，力量比外气小。", "Only inner air (doors to other rooms): family matters, weaker than outer air.")}
                 </span>
               )}
+              {mine.some((x) => x.o.k === "door") && st.f === undefined && <span className="block text-xs opacity-70">{tr("要看龙过堂／虎过堂：点它，再按「朝向」把箭头转到人面对的方向（床＝脚那头；书桌、沙发＝坐着看出去；灶、神台＝它的正面）。", "To check which side the door is on: tap it and turn its arrow to the way the person faces.")}</span>}
+              {seatGuoTang(st, ops).map((g, k) => (
+                <span key={"g" + k} className={"block " + (g.kind === "龙" ? TONE.good : g.kind === "front" ? TONE.info : TONE.warn)}>
+                  {g.kind === "龙" ? "✓" : g.kind === "front" ? "·" : "⚠"} 🚪 {tr(...(g.kind === "龙" || g.kind === "虎" ? GT_TEXT[st.t][g.kind] : GT_OTHER[g.kind]))}
+                </span>
+              ))}
             </button>
           );
         })}
       </div>
-      <p className="text-[10px] opacity-40 mt-2">{tr("術語：房间按当前分宫归宫（九宫格按格子，八卦扇形按太极罗盘方位）；检查用宅盘星组（讲义 pp.140-152）、金龙（睡房不放水）、财位（不在厕所）、流年、八宅吉方；立极点按三元纳气（顶级理气 pp.8, 12-14）。", "Terms: palace by bearing from the centre; checks from the chart's star pairs, dragon, money spots, year, 八宅; spots by 三元納氣.")}</p>
+      <p className="text-[10px] opacity-40 mt-2">{tr("術語：房间按当前分宫归宫（九宫格按格子，八卦扇形按太极罗盘方位）；检查用宅盘星组（讲义 pp.140-152）、金龙（睡房不放水）、财位（不在厕所）、流年、八宅吉方；立极点按三元纳气（顶级理气 pp.8, 12-14）；龍過堂／虎過堂＝從立極點看出去，門在右（開虎門）則左牆長為龍過堂（一眼斷 pp.226-227, 236-237, 260, 270-271, 282-283）。", "Terms: palace by bearing from the centre; checks from the chart's star pairs, dragon, money spots, year, 八宅; spots by 三元納氣.")}</p>
     </div>,
   );
 }
@@ -669,15 +722,15 @@ function WuGuiCard({ reading, onShow, shown }: { reading: HouseReading; onShow: 
       <div className="mt-2 grid sm:grid-cols-2 gap-2 text-sm">
         <div className="rounded-lg px-2.5 py-1.5 bg-[#00838f]/10 dark:bg-white/5">
           <b className="text-[#00838f] dark:text-[#80deea]">{tr("巨门财水", "Money water")} · {w.juMen.map((m) => m.mountain).join("、")}</b>
-          <span className="block text-xs">{tr("路、走廊、电梯或水从这些方向「来」就是收到财；屋里也可以在这几条线上放鱼缸。水只许来，不许从这里流走，流走反而破财。", "A road, corridor, lift or water coming in from these lines brings money; a fish tank on them works too. Water must come in here, never drain out.")}</span>
+          <span className="block text-xs">{tr("摆水：路、走廊、电梯或大门从这些方向「来」就等于有水；屋里可以在这几条线上放会流动的水景或鱼缸（不放睡房）。水只许来，不许从这里流走，流走反而破财。", "Water: a road, corridor, lift or front door coming in from these lines counts as water; indoors, a flowing water feature or fish tank on them (not in a bedroom). Water must come in here, never drain out.")}</span>
         </div>
         <div className="rounded-lg px-2.5 py-1.5 bg-[#6d4c41]/10 dark:bg-white/5">
           <b className="text-[#6d4c41] dark:text-[#d7b77f]">{tr("五鬼来龙", "Backing")} · {w.dragon.map((m) => m.mountain).join("、")}</b>
-          <span className="block text-xs">{tr("这些方向有靠（较高的楼、地势、实墙）就是完整的五鬼运财；只收到巨门水算「半局」，也有帮助。", "Something higher and solid on these lines completes the pattern; money water alone is a half pattern, still helpful.")}</span>
+          <span className="block text-xs">{tr("摆灯或灶：这边屋外有较高的楼或山（约两三百尺内）最强；没有的话，屋里在这条线做灶，或放一盏会发热的灯（电视、微波炉不算；睡觉时可关）。只收到巨门水算「半局」，也有帮助。", "Light or stove: a taller building or hill on this side outside is strongest; otherwise a stove on this line, or a lamp that gives off heat (a TV or microwave does not count; switch it off at night). Money water alone is a half pattern, still helpful.")}</span>
         </div>
       </div>
-      <p className="text-xs opacity-70 mt-2">{tr("在商场、公寓里，看电梯、走廊从哪个方向过来最准。先照宅盘飞星布，拿不到当运的旺气时，能收到巨门水也很好。", "In malls and condos, look at where the lift and corridor come from. The flying-star chart still comes first; money water is a good extra.")}</p>
-      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：五鬼運財 納甲 ${w.group}卦（${w.pairName}）：立五鬼向收巨門水；巨門${w.juMen.map((m) => m.mountain).join("")}，來龍${w.dragon.map((m) => m.mountain).join("")}（五鬼運財講義 pp.3-9；頂級理氣 pp.55-60）。`, "Terms: 五鬼運財 (handout pp.3-9).")}</p>
+      <p className="text-xs opacity-70 mt-2">{tr("两个位置各自从房子中心量，不用互相对齐。避开宅盘有五黄的宫（水和灯都不放，火会生旺五黄）。在商场、公寓里，看电梯、走廊从哪个方向过来最准。先照宅盘飞星布，能收到巨门水是加分。也可以用一个房间的小太极（例如书桌），力量减半。", "Each spot is measured from the home's centre on its own; they don't need to line up. Skip any palace with a 5 in the house chart (no water and no lamp there: fire feeds the 5). In malls and condos, go by where the lift and corridor come from. The flying-star chart comes first; money water is an extra. A single room (e.g. from a desk) works too, at half strength.")}</p>
+      <p className="text-[10px] opacity-40 mt-2">{tr(`術語：五鬼運財 納甲 ${w.group}卦（${w.pairName}）：立五鬼向收巨門水；巨門${w.juMen.map((m) => m.mountain).join("")}，來龍${w.dragon.map((m) => m.mountain).join("")}（五鬼運財講義 pp.3-9，九星龍水法之運用；來龍＝山、灶或熱燈，巨門＝水或門，避二黑五黃：五鬼運財錄音 1-2；頂級理氣 pp.55-60）。`, "Terms: 五鬼運財 (handout pp.3-9; recordings 1-2).")}</p>
     </div>,
   );
 }
@@ -706,7 +759,7 @@ function NaQiCard({ reading, overlay, onShow, shown }: { reading: HouseReading; 
         </div>
         <div className="rounded-lg px-2.5 py-1.5 bg-paper dark:bg-ink">
           <b className="opacity-80">{tr("衰气方：门窗少开", "Weak side: keep it closed")}</b>
-          <span className="block text-xs opacity-70">{tr("这些方向放水反而好（水会挡住衰气）。", "Water here is good (it blocks the weak air).")}</span>
+          <span className="block text-xs opacity-70">{tr("三元纳气主要用气，不靠放水：这边的门窗少开就好。失运方见水不忌，要不要放水看宅盘和其他布局。", "This method works with air, not water: just open these less. Water is not harmful here, but whether to add any depends on the house chart and the other layouts.")}</span>
           {q.dirs.filter((d) => !d.good).map((d) => <span key={d.palace} className="block mt-0.5"><b>{label(d.palace)}</b>：{tr("进气多了容易有", "Too much air from here brings ")}{d.badZh}</span>)}
         </div>
       </div>
@@ -722,7 +775,7 @@ function NaQiCard({ reading, overlay, onShow, shown }: { reading: HouseReading; 
             {dragons.length > 0
               ? <b className="text-[#2e7d32] dark:text-[#81c784]">{tr(`✓ 有双龙之气：${dragons.map(([a, b]) => `${label(a)} + ${label(b)}`).join("、")}，好上加好。`, "✓ Double dragon: two good directions at once.")}</b>
               : tr("还没有双龙之气（通屋外的门窗同时在一对旺气方向）。", "No double dragon yet (outside openings on both of a good pair).")}
-            {outer.some((x) => !x.good) && <span className="block">{tr("通屋外又在衰气方的门窗：平时少开，或在那边放水来挡。", "Outside openings on the weak side: keep them closed more, or put water there to block it.")}</span>}
+            {outer.some((x) => !x.good) && <span className="block">{tr("通屋外又在衰气方的门窗：平时少开，多开旺气方的。", "Outside openings on the weak side: keep them closed more, open the good-side ones.")}</span>}
             {outer.length === 0 && <span className="block">{tr("还没有标「通屋外」的门窗：外气力量最大，记得标大门和外窗。", "No outside openings marked yet: outer air matters most, mark the front door and outer windows.")}</span>}
           </span>
         </div>
@@ -763,6 +816,7 @@ function GateCard({ reading, onShow, shown }: { reading: HouseReading; onShow: (
               : tr("这一运不旺，不用在这边特意放水或开门。", "Not active this period: no need for water or a door here.")}</span>
             {g.ok && g.palace === z.zheng && <span className="block text-xs text-[#6d4c41] dark:text-[#d7b77f]">{tr("这一宫也是正神方（宜实）：用门或外门收气就好，不要放水。", "This is also the solid side: use a door or gate here, not water.")}</span>}
             {g.ok && g.houseFive && <span className="block text-seal text-xs">{tr("宅盘这一宫有五黄：不宜放水，用门窗收气就好。", "The house chart has a 5 here: no water, just a door or window.")}</span>}
+            {g.ok && g.palace !== z.zheng && !g.houseFive && reading.naQi.good.includes(g.palace) && <span className="block text-xs text-[#6d4c41] dark:text-[#d7b77f]">{tr("这一宫是三元纳气的旺气方（当运方进气吉、见水则凶）：只用门窗收气，不放水。", "This side takes in this period's good air: use a door or window here, not water.")}</span>}
             {g.ok && g.yearFive && <span className="block text-seal text-xs">{tr("今年五黄飞到这里：今年先不要动工，明年立春后再做。", "This year's 5 is here: wait until after next 立春 to build anything.")}</span>}
           </div>
         ))}
@@ -848,9 +902,9 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
     dragon: ["用意：九运里气最旺的几条线（五黄帝星所到的方向）。好处：在这条线放活水或常开门窗，把整个九运的旺气带进家，主要催财运和做事的动力。", "Purpose: the strongest lines of this 20-year period. Benefit: living water or an open window there brings the period's best energy in, mainly for money and drive."],
     gate: ["用意：大门两旁的宫位里，这一运会旺的一个「气口」。好处：在那条线放水（住家多用水景）、开门或开外铁门，把外面的旺气收进来，催财；前面格局不好的房子特别有用。一过这个运就没效，换运要重新看。", "Purpose: an extra doorway for good energy beside the facing side, active this period. Benefit: water (usually a water feature at home), a door or an outer gate there draws money in; useful when the front is poor. It stops working when the period changes."],
     zl: ["用意：分出家里「要静」和「要动」的两边。正神方宜高、宜实、安静，稳住人丁和健康；零神方宜水、宜空、宜动，催财。好处：放对了两边都得益；放反了（正神见水、零神堵死）容易破财、伤身。", "Purpose: which side should be calm and which lively. The solid side (tall, quiet) keeps people healthy; the water side (open, water) brings money. Reversed, it costs money and health."],
-    naqi: ["用意：看每个门窗收进来的是哪一种气。好处：得运方向的门窗多开，收到旺气（通屋外的门窗管事业财运，屋里的门管家庭和感情）；失运方向少开，可以放水挡一挡。", "Purpose: what kind of air each door and window lets in. Benefit: open the ones on the strong side more (outer ones help work and money, inner ones family); keep weak-side ones quieter, water can help there."],
+    naqi: ["用意：看每个门窗收进来的是哪一种气。好处：得运方向的门窗多开，收到旺气（通屋外的门窗管事业财运，屋里的门管家庭和感情）；失运方向少开。整间房子看大太极（房子中心），每个房间看小太极（床头、书桌、沙发主位、灶、神台）。这个布局用气，不靠放水。", "Purpose: what kind of air each door and window lets in. Benefit: open the ones on the strong side more (outer ones help work and money, inner ones family); keep weak-side ones quieter. The whole home is read from its centre, each room from where the person stays (bed, desk, sofa, stove, altar). It works with air, not water."],
     longmen: ["用意：按房子的坐向，看屋外的路、水、走廊从哪一边来。好处：从好的方向来（先天水利人丁健康、后天水利财、宾客位和辅卦利贵人）就旺；天劫方只宜水流走。这个布局主要看外面，屋里能改的不多。", "Purpose: where the outside road, water or corridor comes from, by the house's sitting. Benefit: from a good side it helps health, money or helpers; one side should only see water leave. It depends mostly on the outside."],
-    wugui: ["用意：从「巨门方」收来水或来路，快速催生意和偏财。好处：力量快；但水只许来、不许去，水从那边流走反而破财，所以要外面的路或水配合才用。", "Purpose: water or a road coming in from one special side gives a fast boost to business income. Benefit: quick; but if the water flows away there it drains money, so use it only when the outside fits."],
+    wugui: ["用意：九星水法的一种用法：在「巨门方」收来水或来路（摆水），在「五鬼方」有来龙（高楼，或屋里摆灶、摆热灯），快速催生意和偏财。好处：力量快；但水只许来、不许去，水从那边流走反而破财。", "Purpose: water or a road coming in from one special side gives a fast boost to business income. Benefit: quick; but if the water flows away there it drains money, so use it only when the outside fits."],
     wealth: ["用意：按每位家人的八字算出的招财位置。好处：财位、禄位放聚宝盆或保险箱（不放水），帮你守财、招财；本命八字没有大财库的人才需要补大财库。", "Purpose: money corners worked out from each person's birth chart. Benefit: a money bowl or safe there (not water) helps keep and attract money; only someone without a natal vault needs one placed."],
   };
 
@@ -902,15 +956,29 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
     if (bad) lines.push([`零神这一宫宅盘有五黄：屋里不要放水，开窗、留空就好。`, "The water side has a 5 in the house chart: no water indoors, just keep it open."]);
     rows.push({ key: "zl", title: ["正零神", "Water / solid sides"], fit: bad ? "part" : "ok", layer: "gate", lines });
   }
-  // 三元纳气
+  // 三元纳气: the whole home from the 大太極, each 立極 point from its own 小太極 (owner 2027-01-01 「我用的是小太极」), plus 龍/虎過堂
   {
     const outer = ops.filter((x) => x.o.out), main = outer.find((x) => x.o.k === "door");
+    const seats = (overlay.seats ?? []).filter((st) => st.ops.length);
     if (!ops.length) rows.push({ key: "naqi", title: ["三元纳气", "Air intake"], fit: "ask", layer: "naqi", lines: [["先在户型图下面按「🚪 放门」「🪟 放窗」把门窗标出来，才知道这家收到什么气。", "Mark the doors and windows on the plan first."]] });
     else {
       const good = outer.filter((x) => x.good).length;
-      const lines: [string, string][] = [[`通屋外的门窗 ${outer.length} 个，其中 ${good} 个收到旺气。`, `${good} of ${outer.length} outside openings take in good air.`]];
-      if (main) lines.push(main.good ? [`大门在${pname(main.palace)}，收到旺气。`, "The front door takes in good air."] : [`大门在${pname(main.palace)}，收到衰气：平时多开旺气方的窗，大门这边可以放水挡一挡。`, "The front door takes in weak air: open the good-side windows more."]);
-      rows.push({ key: "naqi", title: ["三元纳气", "Air intake"], fit: main ? (main.good ? "ok" : "part") : good ? "ok" : "part", layer: "naqi", lines });
+      const lines: [string, string][] = [[`整间房子（大太极）：通屋外的门窗 ${outer.length} 个，其中 ${good} 个收到旺气。`, `Whole home: ${good} of ${outer.length} outside openings take in good air.`]];
+      if (main) lines.push(main.good ? [`大门在${pname(main.palace)}，收到旺气。`, "The front door takes in good air."] : [`大门在${pname(main.palace)}，收到衰气：平时多开旺气方的门窗。`, "The front door takes in weak air: open the good-side doors and windows more."]);
+      let roomsGood = 0, roomsWeak = 0;
+      for (const st of seats) {
+        const mine = ops.filter((x) => x.o.id && st.ops.includes(x.o.id)).map((x) => ({ x, v: seatView(reading, overlay, st, x.o) }));
+        const out = mine.filter((m) => m.x.o.out), g = out.filter((m) => m.v.good).length;
+        const gt = seatGuoTang(st, overlay.openings ?? []).filter((t) => t.kind === "龙" || t.kind === "虎");
+        const gtZh = gt.length ? `；${gt.some((t) => t.kind === "虎") ? "⚠ 虎过堂" : "✓ 龙过堂"}` : "";
+        const gtEn = gt.length ? (gt.some((t) => t.kind === "虎") ? "; door on the left (less good)" : "; door on the right (good)") : "";
+        if (out.length) { if (g === out.length) roomsGood++; else roomsWeak++; }
+        lines.push([`${SEAT_LABEL[st.t][0]} ${SEAT_LABEL[st.t][1]}（小太极）：` + (out.length ? `外气 ${out.length} 个，${g} 个旺、${out.length - g} 个衰` : "只有内气（门通屋里），管家庭和感情") + gtZh + "。",
+          `${SEAT_LABEL[st.t][0]} ${SEAT_LABEL[st.t][2]}: ` + (out.length ? `${g} of ${out.length} outside openings good` : "inner air only") + gtEn + "."]);
+      }
+      if (!seats.length) lines.push(["每个房间要看小太极：在图上放「◎ 立极点」（床头、书桌、沙发主位、灶、神台），再选它房间的门窗。", "For each room, add a spot (bed, desk, sofa, stove, altar) and pick its doors and windows."]);
+      const houseFit: Fit = main ? (main.good ? "ok" : "part") : good ? "ok" : "part";
+      rows.push({ key: "naqi", title: ["三元纳气", "Air intake"], fit: houseFit === "ok" && roomsWeak > roomsGood ? "part" : houseFit, layer: "naqi", lines });
     }
   }
   // 龙门八局 (needs the outside water / road)
@@ -935,7 +1003,21 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
     if (env.wg === undefined || env.wg === "unk") lines.push([`要看巨门方（${jm}）外面有没有路、走廊、电梯或水，请在下面选。`, `Tell us about the road or water on the ${jm} lines.`]);
     else if (env.wg === "in") { fit = "ok"; lines.push([`巨门方有路或水朝你家来：收到巨门财水，适合。`, "Road or water comes toward you on the money line: it fits."]); }
     else if (env.wg === "out") { fit = "no"; lines.push([`巨门方的路或水是从你家流走的：这样是「五鬼带财去」，这家不要做五鬼运财，也不要在这个方位放水。`, "It drains away on the money line: don't use this layout, and no water there."]); }
-    else { fit = "part"; lines.push([`巨门方外面没有路或水：收不到街道的来气，只能在屋里这条线上放鱼缸，力量小（半局）。`, "Nothing outside on the money line: only a small indoor fish tank (half pattern)."]); }
+    else { fit = "part"; lines.push([`巨门方外面没有路或水：收不到街道的来气，只能在屋里这条线上放流动的水景，力量小（半局）。`, "Nothing outside on the money line: only a small indoor water feature (half pattern)."]); }
+    // each indoor spot: no water / lamp on a palace with the house chart's 5 (老师：避开二黑五黄), not in a toilet, water not in a bedroom
+    const spotNote = (m: string, what: "水" | "灯") => {
+      const n = PAL_OF_MT[m], rs = roomsIn(n), why: string[] = [];
+      if (five(n)) why.push(what === "灯" ? "宅盘这一宫有五黄，灯（火）会生旺五黄" : "宅盘这一宫有五黄");
+      if (rs.includes("toilet")) why.push("这一宫有厕所，不放在厕所里");
+      if (what === "水" && rs.some((t) => BED.includes(t))) why.push("这一宫有睡房，水放在睡房外面");
+      return why;
+    };
+    if (env.wg !== "out") {
+      const wz = w.juMen.map((m) => ({ m: m.mountain, why: spotNote(m.mountain, "水") })), dz = w.dragon.map((m) => ({ m: m.mountain, why: spotNote(m.mountain, "灯") }));
+      const fmt = (xs: { m: string; why: string[] }[]) => xs.map((x) => `${x.m}（${pname(PAL_OF_MT[x.m])}）${x.why.length ? "：" + x.why.join("；") : "：可以"}`).join("；");
+      lines.push([`屋里摆水（巨门）：${fmt(wz)}。`, `Indoor water (money line): ${w.juMen.map((m) => m.mountain).join(", ")}.`]);
+      lines.push([`屋里摆灯或灶（五鬼来龙）：${fmt(dz)}。${dz.every((x) => x.why.some((y) => y.includes("五黄"))) ? "两条线都不宜放灯，只能靠屋外的高楼。" : ""}`, `Indoor lamp or stove (backing): ${w.dragon.map((m) => m.mountain).join(", ")}.`]);
+    }
     rows.push({ key: "wugui", title: ["五鬼运财", "Five-ghost wealth"], fit, layer: "wugui", lines });
   }
   // 财位・禄位・大财库
@@ -969,20 +1051,33 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
   const best = spots.filter((x) => !x.con.length);
 
   const sel = "bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1 text-sm";
+  return simplify(<FitList rows={rows} WHY={WHY} sel={sel} reading={reading} env={env} setEnv={setEnv} onShow={onShow} pname={pname} spots={spots} best={best} />);
+}
+
+// one row per 布局, folded to its verdict and first line; tap to open the purpose and the rest (owner 2027-01-01: no endless scrolling)
+function FitList({ rows, WHY, sel, reading, env, setEnv, onShow, pname, spots, best }: {
+  rows: FitRow[]; WHY: Record<string, [string, string]>; sel: string; reading: HouseReading; env: HouseEnv; setEnv: (e: HouseEnv) => void;
+  onShow: (l: keyof Layers) => void; pname: (n: number) => string; spots: { n: number; pro: string[]; con: string[]; bed: boolean }[]; best: { n: number; pro: string[]; con: string[]; bed: boolean }[];
+}) {
+  const [open, setOpen] = useState<string | null>(null);
   return simplify(
     <div className={card}>
       <p className="text-base font-semibold">{tr("布局总览 · 这间房子适合哪些", "Layouts at a glance · which suit this home")}</p>
       <p className="text-sm mt-1">{tr("怎么用：先照宅盘飞星做「化解・催旺」（房子本身最重要）；下面的布局是加分，只做标 ✅ 的，❌ 的不要硬做。几个布局都要水的同一个位置，就是最好的放水点。", "How to use: do the flying-star remedies first (the house itself matters most); the layouts below are extras. Only do the ✅ ones and skip the ❌ ones. A spot several layouts want water in is the best place for water.")}</p>
       <div className="mt-2 space-y-1.5">
-        {rows.map((r) => (
+        {rows.map((r) => { const on = open === r.key; return (
           <div key={r.key} className={"rounded-lg border px-2.5 py-1.5 text-sm " + FIT_CLS[r.fit]}>
             <div className="flex items-center justify-between gap-2">
-              <b>{FIT_ICON[r.fit]} {tr(r.title[0], r.title[1])} <span className="text-xs font-normal opacity-70">· {tr(...FIT_WORD[r.fit])}</span></b>
-              {r.layer && <button type="button" onClick={() => onShow(r.layer!)} className="text-[11px] underline decoration-dotted opacity-70 shrink-0">{tr("图上看", "On plan")}</button>}
+              <button type="button" onClick={() => setOpen(on ? null : r.key)} className="text-left flex-1 min-w-0" aria-expanded={on}>
+                <b>{FIT_ICON[r.fit]} {tr(r.title[0], r.title[1])} <span className="text-xs font-normal opacity-70">· {tr(...FIT_WORD[r.fit])}</span></b>
+                <span className="ml-1 text-[11px] opacity-60">{on ? "▲" : "▼"}</span>
+              </button>
+              {r.layer && <button type="button" onClick={() => onShow(r.layer!)} className="text-[11px] underline decoration-dotted opacity-70 shrink-0">{tr("详解 · 图上看", "Details · on plan")}</button>}
             </div>
-            {WHY[r.key] && <span className="block text-[12px] mt-0.5 opacity-70">{tr(...WHY[r.key])}</span>}
-            {r.lines.map((x, i) => <span key={i} className="block text-[13px] mt-0.5">{tr(x[0], x[1])}</span>)}
-            {r.key === "longmen" && (
+            {on && WHY[r.key] && <span className="block text-[12px] mt-0.5 opacity-70">{tr(...WHY[r.key])}</span>}
+            {(on ? r.lines : r.lines.slice(0, 1)).map((x, i) => <span key={i} className={"block text-[13px] mt-0.5" + (on ? "" : " line-clamp-2")}>{tr(x[0], x[1])}</span>)}
+            {!on && (r.lines.length > 1 || WHY[r.key]) && <button type="button" onClick={() => setOpen(r.key)} className="text-[11px] opacity-60 underline decoration-dotted">{tr("展开：用意、好处和全部说明", "More: purpose and details")}</button>}
+            {r.key === "longmen" && (on || r.fit === "ask") && (
               <label className="flex flex-wrap items-center gap-1.5 mt-1 text-xs">{tr("屋外的路、河或走廊主要从哪一边来？", "Where does the outside road, river or corridor come from?")}
                 <select value={env.lm === undefined ? "unk" : String(env.lm)} onChange={(e) => { const v = e.target.value; setEnv({ ...env, lm: v === "none" || v === "unk" ? v : Number(v) }); }} className={sel}>
                   <option value="unk">{tr("不知道／还没看", "Not sure")}</option>
@@ -991,7 +1086,7 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
                 </select>
               </label>
             )}
-            {r.key === "wugui" && (
+            {r.key === "wugui" && (on || r.fit === "ask") && (
               <label className="flex flex-wrap items-center gap-1.5 mt-1 text-xs">{tr(`巨门方（${reading.wuGui.juMen.map((m) => m.mountain).join("、")}）外面：`, "On the money line outside:")}
                 <select value={env.wg ?? "unk"} onChange={(e) => setEnv({ ...env, wg: e.target.value as HouseEnv["wg"] })} className={sel}>
                   <option value="unk">{tr("不知道／还没看", "Not sure")}</option>
@@ -1002,7 +1097,7 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
               </label>
             )}
           </div>
-        ))}
+        ); })}
       </div>
       {spots.length > 0 && (
         <div className="mt-3 rounded-lg border border-[#1565c0]/30 px-2.5 py-2 text-sm">
@@ -1112,8 +1207,12 @@ export default function MyHouse() {
   const [who, setWho] = useState(0);
   // owner 2027-01-01: two tabs, 「户型 · 宅盘」 and 「居家外局」 (kept per browser)
   // right column split into tabs (owner 2027-01-01: 「右边一直往下拉，UI不友好」)
-  const [rtab, setRtabS] = useState<"fit" | "rooms" | "detail" | "palace">(() => { const v = localStorage.getItem("zgc_house_rtab"); return v === "rooms" || v === "detail" || v === "palace" ? v : "fit"; });
-  const setRtab = (v: "fit" | "rooms" | "detail" | "palace") => { setRtabS(v); localStorage.setItem("zgc_house_rtab", v); };
+  const [rtab, setRtabS] = useState<Panel>(() => { const v = localStorage.getItem("zgc_house_rtab"); return v === "rooms" || v === "palace" ? v : "fit"; });
+  const setRtab = (v: Panel) => { setRtabS(v); if (v === "fit" || v === "rooms" || v === "palace") localStorage.setItem("zgc_house_rtab", v); };
+  const isLg = useIsLg();
+  // owner 2027-01-01 「lock those door/windows once confirmed」 (kept per browser; placing unlocks, ✓ 完成 locks again)
+  const [locked, setLockedS] = useState(() => localStorage.getItem("zgc_marks_lock") !== "0");
+  const setLocked = (v: boolean) => { setLockedS(v); localStorage.setItem("zgc_marks_lock", v ? "1" : "0"); };
   const [view, setView] = useState<"plan" | "ext">(() => (localStorage.getItem("zgc_house_view") === "ext" ? "ext" : "plan"));
   useEffect(() => { localStorage.setItem("zgc_house_view", view); }, [view]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -1251,7 +1350,85 @@ export default function MyHouse() {
   }
 
   const sel = reading?.palaces.find((p) => p.n === selected) ?? null;
+  const toLayers = () => { if (!isLg) stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  /** a layer chip: on = show it on the plan and open its explanation on the right; off = hide both */
+  const toggleLayer = (k: keyof Layers) => {
+    const on = !layers[k], p = LAYER_PANEL[k];
+    setLayers({ ...layers, [k]: on });
+    if (on && p) setRtab(p); else if (!on && p && rtab === p) { setRtab("fit"); setSelected(null); }
+  };
+  const showLayer = (k: keyof Layers) => { setLayers((x) => ({ ...x, [k]: true })); const p = LAYER_PANEL[k]; if (p) setRtab(p); toLayers(); };
+  const detailOpen = DETAIL.includes(rtab);
+  /** phones: the opened explanation sits right under the layer chips instead of far below */
+  const inline = !isLg && (detailOpen || (rtab === "palace" && selected != null));
   const order = reading ? [...reading.palaces].sort((a, b) => ({ good: 0, bad: 1, info: 2 }[a.tone] - { good: 0, bad: 1, info: 2 }[b.tone])) : [];
+  /** the explanation shown on the right (or under the chips on a phone) for the chosen panel */
+  const palaceList = reading && (
+            <div className={card}>
+              <p className="text-base font-semibold mb-1">{sel ? `${sel.name}${sel.dir === "中" ? "" : " · " + sel.dir}` : tr("每一宫", "Each palace")}</p>
+              {sel && <button type="button" onClick={() => setSelected(null)} className="text-xs opacity-60 mb-2">{tr("← 看全部", "← Show all")}</button>}
+              {(sel ? [sel] : order).map((p) => (
+                <button key={p.n} type="button" onClick={() => setSelected(p.n)} className="w-full text-left grid grid-cols-[64px_1fr] gap-3 py-3 border-t border-black/5 dark:border-white/10 first:border-t-0">
+                  <span className={"rounded-xl text-center py-1.5 " + (p.tone === "good" ? "bg-[#2e7d32]/10" : p.tone === "bad" ? "bg-seal/10" : "bg-paper dark:bg-ink")}>
+                    <b className="block text-xl font-extrabold">{p.mountain}{p.water}</b><span className="text-[10px] opacity-60">{tr("运", "P")} {p.run} · {tr("年", "Y")} {p.year}</span>
+                  </span>
+                  <span className="text-sm leading-relaxed">
+                    <b>{p.name}{p.dir === "中" ? "" : " · " + p.dir}</b>
+                    {p.tone === "good" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-[#2e7d32] dark:text-[#81c784]">{tr("吉", "good")}</span>}
+                    {p.tone === "bad" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-seal">{tr("要化解", "needs a remedy")}</span>}
+                    {p.yearMarks.map((m) => <span key={m} className="ml-1 text-[10px] px-1.5 rounded-full bg-seal text-white">{m}</span>)}
+                    <span className="block mt-1 rounded-lg border border-[#2e6b4f]/25 dark:border-[#a5d6a7]/25 px-2 py-1.5">
+                      <span className="block text-[11px] font-semibold text-[#2e6b4f] dark:text-[#a5d6a7]">{tr("长期 · 房子本身（换运或大装修之前都不变）", "Long-term · the house itself (until the period changes or a big renovation)")}</span>
+                      {p.lines.map((l, i) => <span key={i} className="block">{l}</span>)}
+                      {p.goodFor.length > 0 && <span className="block text-[#00897b] dark:text-[#4db6ac] text-xs">{tr(`对 ${p.goodFor.join("、")} 是吉方（适合睡房、书桌）`, `A good direction for ${p.goodFor.join(", ")} (bedroom, desk)`)}</span>}
+                      {(p.remedies.some((r) => r.scope === "long") || p.pairTips.length > 0) && (
+                        <span className="block mt-1 text-[13px]">
+                          <span className="block text-xs font-semibold opacity-80">{tr("长期摆放：", "Keep in place:")}</span>
+                          {p.remedies.filter((r) => r.scope === "long").map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
+                          {p.pairTips.map((t, i) => <span key={"t" + i} className="block">{t.replace(/（p\.\d+）/, "")}</span>)}
+                        </span>
+                      )}
+                    </span>
+                    {(p.yearLines.length > 0 || p.remedies.some((r) => r.scope === "year") || p.yearTips.length > 0 || p.yearPutAway?.length > 0) && (
+                      <span className="block mt-1.5 rounded-lg border border-[#6b2d5c]/30 dark:border-[#ce93d8]/30 bg-[#6b2d5c]/5 dark:bg-white/5 px-2 py-1.5">
+                        <span className="block text-[11px] font-semibold text-[#6b2d5c] dark:text-[#ce93d8]">{tr(`今年 ${reading.year} · 流年（立春到明年立春，明年要重新看）`, `This year ${reading.year} only (立春 to next 立春; check again next year)`)}</span>
+                        {p.yearLines.map((l, i) => <span key={i} className="block">{l}</span>)}
+                        {(p.remedies.some((r) => r.scope === "year") || p.yearPutAway?.length > 0) && (
+                          <span className="block mt-1 text-[13px]">
+                            <span className="block text-xs font-semibold opacity-80">{tr("今年摆放（明年立春后收起或换）：", "For this year (put away or change after next 立春):")}</span>
+                            {p.yearPutAway?.map((t, i) => <span key={"p" + i} className="block text-seal">{t}</span>)}
+                            {p.remedies.filter((r) => r.scope === "year").map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
+                          </span>
+                        )}
+                        {p.yearTips.length > 0 && (
+                          <span className="block mt-1 text-[13px]">
+                            <span className="block text-xs font-semibold opacity-80">{tr("今年星组（年星碰上房子的星）：", "This year's star pairs (year star meets the house's star):")}</span>
+                            {p.yearTips.map((t, i) => <span key={"y" + i} className="block">{t.replace(/（p\.\d+）/, "")}</span>)}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    <span className="block text-[10px] opacity-40">{tr("術語：", "Terms: ")}{p.terms}{p.remedies.length ? tr("；化解只用相生、相泄，不用相克（讲义 pp.216-217）", "") : ""}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+  );
+  const panelBody = reading && (
+    <>
+      {rtab === "fit" && <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={showLayer} />}
+      {rtab === "rooms" && <RoomCard reading={reading} overlay={overlay} split={split} onPick={(x) => { setMk(x); setLayers((l) => ({ ...l, marks: true })); toLayers(); }} />}
+      {rtab === "wealth" && (reading.residents.length > 0
+        ? <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => showLayer("wealth")} shown={layers.wealth} />
+        : <div className={card}><p className="text-sm opacity-70">{tr("先在「修改」里选住在这里的家人，才算得出财位。", "Choose who lives here (Edit) to see the money spots.")}</p></div>)}
+      {rtab === "dragon" && <DragonCard reading={reading} onShow={() => showLayer("dragon")} shown={layers.dragon} />}
+      {rtab === "gate" && <GateCard reading={reading} onShow={() => showLayer("gate")} shown={layers.gate} />}
+      {rtab === "naqi" && <NaQiCard reading={reading} overlay={overlay} onShow={() => showLayer("naqi")} shown={layers.naqi} />}
+      {rtab === "longmen" && <LongMenCard reading={reading} onShow={() => showLayer("longmen")} shown={layers.longmen} />}
+      {rtab === "wugui" && <WuGuiCard reading={reading} onShow={() => showLayer("wugui")} shown={layers.wugui} />}
+      {rtab === "palace" && palaceList}
+    </>
+  );
   const facePreview = form.faceDeg !== "" && !Number.isNaN(Number(form.faceDeg)) ? mountainOf(Number(form.faceDeg)) : "";
 
   return simplify(
@@ -1281,7 +1458,7 @@ export default function MyHouse() {
       {house && !editing && view === "ext" && <HouseExterior reading={reading} env={env} setEnv={setEnv} />}
 
       <div className={(house && !editing && view === "ext" ? "hidden " : "grid ") + "grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 mt-4"}>
-        <div className="space-y-4 lg:sticky lg:top-2 lg:self-start lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto lg:pr-1">
+        <div className="space-y-4 min-w-0">
         <div className={card}>
           {reading ? (
             <>
@@ -1310,18 +1487,25 @@ export default function MyHouse() {
                 ))}
               </div>
               <div ref={stageRef} />
-              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={(n) => { setSelected(n); if (n != null) setRtab("palace"); }} split={split} mark={mark} who={who}
-                placing={placing} sel={mk} setSel={setMk} linking={linking} onCommit={() => setOpenDirty((n) => n + 1)} />
+              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={(n) => { if (n === selected) { setSelected(null); if (rtab === "palace") setRtab("fit"); } else { setSelected(n); setRtab("palace"); } }} split={split} mark={mark} who={who}
+                placing={placing} sel={mk} setSel={setMk} linking={linking} onCommit={() => setOpenDirty((n) => n + 1)} locked={locked} />
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["longmen", "龙门八局", "Dragon gate"], ["wugui", "五鬼运财", "Five ghosts"], ["wealth", "财位・财库", "Money spots"], ["marks", "房间・门窗", "Rooms & openings"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
-                  <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
+                  <button key={k} type="button" onClick={() => toggleLayer(k)}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
               </div>
+              {inline && (
+                <div className="mt-3 rounded-xl border border-[#2e6b4f]/30 dark:border-[#a5d6a7]/30">
+                  <div className="flex items-center justify-between px-3 pt-2 text-xs"><b>{tr(...PANEL_NAME[rtab])}</b>
+                    <button type="button" onClick={() => { setRtab("fit"); setSelected(null); }} className="px-2 py-0.5 rounded-full border border-black/10 dark:border-white/15">{tr("✕ 收起", "✕ Close")}</button></div>
+                  {panelBody}
+                </div>
+              )}
               {house && reading && !adjusting && (() => {
                 const btn = (on: boolean) => "px-3 py-1.5 rounded-lg border " + (on ? "bg-[#2e7d32] text-white border-transparent" : "border-black/10 dark:border-white/15");
                 const selCls = "bg-paper dark:bg-ink border border-black/10 dark:border-white/15 rounded-lg px-2 py-1.5";
-                const start = (p: Place) => { setPlacing(p); setMk(null); setLayers((l) => ({ ...l, marks: true })); };
+                const start = (p: Place) => { setPlacing(p); setMk(null); setLocked(false); setLayers((l) => ({ ...l, marks: true })); };
                 const o = mk?.kind === "op" ? overlay.openings?.[mk.i] : undefined;
                 const r = mk?.kind === "room" ? overlay.rooms?.[mk.i] : undefined;
                 const st = mk?.kind === "seat" ? overlay.seats?.[mk.i] : undefined;
@@ -1331,9 +1515,13 @@ export default function MyHouse() {
                       <div className="flex flex-wrap gap-2 items-center">
                         <span className="font-semibold">{placing.kind === "room" ? `${ROOM_LABEL[placing.t][0]} ${tr(ROOM_LABEL[placing.t][1], ROOM_LABEL[placing.t][2])}` : placing.kind === "seat" ? `${SEAT_LABEL[placing.t][0]} ${tr(SEAT_LABEL[placing.t][1], SEAT_LABEL[placing.t][2])}` : placing.kind === "door" ? tr("🚪 门", "🚪 Door") : tr("🪟 窗", "🪟 Window")}</span>
                         <span className="opacity-70">{tr("在户型图上点一下位置就放好；可以连续放。", "Tap the plan to place; you can add several.")}</span>
-                        <button type="button" onClick={() => setPlacing(null)} className={btn(true)}>{tr("✓ 完成", "✓ Done")}</button>
+                        <button type="button" onClick={() => { setPlacing(null); setLocked(true); }} className={btn(true)}>{tr("✓ 完成并锁定", "✓ Done (lock)")}</button>
                       </div>
                     ) : (<>
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <button type="button" onClick={() => setLocked(!locked)} className={"px-3 py-1.5 rounded-lg border font-semibold " + (locked ? "border-[#2e6b4f]/40 text-[#2e6b4f] dark:text-[#a5d6a7]" : "bg-[#c9a24a] text-white border-transparent")}>
+                          {locked ? tr("🔒 已锁定（滑动不会拖到）· 点这里解锁", "🔒 Locked (scrolling won't move them) · tap to unlock") : tr("🔓 可以拖动 · 调好后点这里锁定", "🔓 Movable · tap to lock when done")}</button>
+                      </div>
                       <div className="flex flex-wrap gap-2 items-center">
                         <span className="font-semibold w-14">{tr("门窗：", "Openings:")}</span>
                         <button type="button" onClick={() => { start({ kind: "door" }); setLayers((l) => ({ ...l, naqi: true })); }} className={btn(false)}>{tr("🚪 放门", "🚪 Add door")}</button>
@@ -1359,7 +1547,7 @@ export default function MyHouse() {
                         <span className="opacity-70">{tr(`这${o.k === "door" ? "扇门" : "个窗"}通到：`, "Opens to:")}</span>
                         <button type="button" onClick={() => setOpening(mk!.i, { out: true })} className={"px-2 py-1 rounded-lg border " + (o.out ? "bg-[#2e6b4f] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{tr("屋外（外气）", "Outside")}</button>
                         <button type="button" onClick={() => setOpening(mk!.i, { out: false })} className={"px-2 py-1 rounded-lg border " + (!o.out ? "bg-[#2e6b4f] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{tr("屋里（内气）", "Inside")}</button>
-                        <button type="button" onClick={() => setOpening(mk!.i, null)} className="px-2 py-1 rounded-lg border border-seal/50 text-seal">{tr("删除", "Delete")}</button>
+                        {locked ? <span className="opacity-50">{tr("（解锁后可删除）", "(unlock to delete)")}</span> : <button type="button" onClick={() => setOpening(mk!.i, null)} className="px-2 py-1 rounded-lg border border-seal/50 text-seal">{tr("删除", "Delete")}</button>}
                       </div>
                     )}
                     {!placing && r && (
@@ -1368,19 +1556,23 @@ export default function MyHouse() {
                         <select value={r.t} onChange={(e) => editMark("rooms", mk!.i, { t: e.target.value as RoomType })} className={selCls}>
                           {(Object.keys(ROOM_LABEL) as RoomType[]).map((k) => <option key={k} value={k}>{ROOM_LABEL[k][0]} {tr(ROOM_LABEL[k][1], ROOM_LABEL[k][2])}</option>)}
                         </select>
-                        <button type="button" onClick={() => editMark("rooms", mk!.i, null)} className="px-2 py-1 rounded-lg border border-seal/50 text-seal">{tr("删除", "Delete")}</button>
+                        {locked ? <span className="opacity-50">{tr("（解锁后可删除）", "(unlock to delete)")}</span> : <button type="button" onClick={() => editMark("rooms", mk!.i, null)} className="px-2 py-1 rounded-lg border border-seal/50 text-seal">{tr("删除", "Delete")}</button>}
                       </div>
                     )}
                     {!placing && st && (
                       <div className="flex flex-wrap gap-1.5 items-center rounded-lg bg-paper dark:bg-ink px-2 py-1.5">
                         <span className="opacity-70">{SEAT_LABEL[st.t][0]} {tr(SEAT_LABEL[st.t][1], SEAT_LABEL[st.t][2])}：</span>
+                        <span className="opacity-70">{tr("朝向", "Facing")}</span>
+                        <button type="button" onClick={() => editMark("seats", mk!.i, { f: ((((st.f ?? 0) - 45) % 360) + 360) % 360 })} className="px-2 py-1 rounded-lg border border-[#c9a24a]/60" aria-label={tr("向左转", "Turn left")}>↺</button>
+                        <button type="button" onClick={() => editMark("seats", mk!.i, { f: ((st.f ?? -45) + 45) % 360 })} className="px-2 py-1 rounded-lg border border-[#c9a24a]/60" aria-label={tr("向右转", "Turn right")}>↻</button>
+                        {st.f === undefined && <span className="basis-full opacity-70">{tr("按 ↻ 把 ▲ 转到人面对的方向（床＝脚那头；书桌、沙发＝坐着看出去；灶、神台＝它的正面），就能看龙过堂／虎过堂。", "Turn the ▲ to the way the person faces (bed: toward the feet; desk, sofa: looking out; stove, altar: its front) to check which side the door is on.")}</span>}
                         <button type="button" onClick={() => setLinking(!linking)} className={"px-2 py-1 rounded-lg border " + (linking ? "bg-[#c9a24a] text-white border-transparent" : "border-[#c9a24a]/60")}>
                           {linking ? tr("✓ 选好了", "✓ Done") : tr(`选这个房间的门窗（已选 ${st.ops.length}）`, `Pick this room's doors/windows (${st.ops.length})`)}</button>
-                        <button type="button" onClick={() => editMark("seats", mk!.i, null)} className="px-2 py-1 rounded-lg border border-seal/50 text-seal">{tr("删除", "Delete")}</button>
+                        {locked ? <span className="opacity-50">{tr("（解锁后可删除）", "(unlock to delete)")}</span> : <button type="button" onClick={() => editMark("seats", mk!.i, null)} className="px-2 py-1 rounded-lg border border-seal/50 text-seal">{tr("删除", "Delete")}</button>}
                         {linking && <span className="basis-full opacity-70">{tr("点图上的门窗，把这个房间的门和窗连到这个位置（再点一次取消）。", "Tap the doors and windows of this room on the plan (tap again to remove).")}</span>}
                       </div>
                     )}
-                    {!placing && !mk && <p className="opacity-60">{tr("放好后可以拖动微调；点一下标记可以修改或删除。门窗：绿色＝收到旺气，灰色＝衰气。立极点（床头、书桌、灶头…）要再选它房间的门窗，才能算这个房间收什么气。", "Drag to adjust; tap a mark to change or delete it. Green opening = good air. For a spot (bed, desk, stove…), pick its room's doors and windows to see that room's air.")}</p>}
+                    {!placing && !mk && <p className="opacity-60">{tr("放好后解锁可以拖动微调，调好就锁定（手机上滑动就不会拖到）；点一下标记可以修改。门窗：绿色＝收到旺气，灰色＝衰气。立极点（床头、书桌、灶头…）要再选它房间的门窗，才能算这个房间收什么气。", "Unlock to drag marks, lock again when done; tap a mark to change it. Green opening = good air. For a spot (bed, desk, stove…), pick its room's doors and windows to see that room's air.")}</p>}
                   </div>
                 );
               })()}
@@ -1419,7 +1611,7 @@ export default function MyHouse() {
         {house && reading && <HouseChat houseId={house.id} year={year} />}
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0 lg:sticky lg:top-2 lg:self-start lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto lg:pr-1">
           {(editing || !house) ? (
             <div className={card}>
               <p className="text-base font-semibold mb-2">{house ? tr("修改房子资料", "Edit home") : tr("新增房子", "Add a home")}</p>
@@ -1472,71 +1664,16 @@ export default function MyHouse() {
           )}
           {reading && !editing && (
             <div className="flex flex-wrap gap-1.5 sticky top-0 z-10 py-1 bg-paper/90 dark:bg-ink/90 backdrop-blur rounded-xl">
-              {([["fit", "布局总览", "Overview"], ["rooms", "房间检查", "Rooms"], ["detail", "各布局详解", "Each layout"], ["palace", "每一宫", "Each palace"]] as const).map(([k, zh, en]) => (
-                <button key={k} type="button" onClick={() => setRtab(k)} className={"text-xs px-3 py-1 rounded-full border font-semibold " + (rtab === k ? "bg-[#2e6b4f] text-white border-[#2e6b4f]" : "bg-white dark:bg-panel border-black/15 dark:border-white/20")}>{tr(zh, en)}</button>
-              ))}
+              {(["fit", "rooms", "palace"] as const).map((k) => { const on = rtab === k || (inline && k === "fit"); return (
+                <button key={k} type="button" onClick={() => { setRtab(k); if (k !== "palace") setSelected(null); }} className={"text-xs px-3 py-1 rounded-full border font-semibold " + (on ? "bg-[#2e6b4f] text-white border-[#2e6b4f]" : "bg-white dark:bg-panel border-black/15 dark:border-white/20")}>{tr(...PANEL_NAME[k])}</button>); })}
+              {detailOpen && isLg && (
+                <span className="text-xs pl-3 pr-1 py-1 rounded-full font-semibold bg-[#2e6b4f] text-white inline-flex items-center gap-1">{tr(...PANEL_NAME[rtab])}
+                  <button type="button" onClick={() => setRtab("fit")} className="px-1.5 rounded-full hover:bg-white/20" aria-label={tr("收起", "Close")}>✕</button></span>
+              )}
             </div>
           )}
-          {reading && !editing && rtab === "fit" && <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={(l) => { setLayers((x) => ({ ...x, [l]: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
-          {reading && !editing && rtab === "rooms" && <RoomCard reading={reading} overlay={overlay} split={split} onPick={(x) => { setMk(x); setLayers((l) => ({ ...l, marks: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
-          {reading && !editing && rtab === "detail" && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
-          {reading && !editing && rtab === "detail" && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
-          {reading && !editing && rtab === "detail" && <GateCard reading={reading} onShow={() => setLayers((l) => ({ ...l, gate: true }))} shown={layers.gate} />}
-          {reading && !editing && rtab === "detail" && <NaQiCard reading={reading} overlay={overlay} onShow={() => setLayers((l) => ({ ...l, naqi: true }))} shown={layers.naqi} />}
-          {reading && !editing && rtab === "detail" && <LongMenCard reading={reading} onShow={() => setLayers((l) => ({ ...l, longmen: true }))} shown={layers.longmen} />}
-          {reading && !editing && rtab === "detail" && <WuGuiCard reading={reading} onShow={() => setLayers((l) => ({ ...l, wugui: true }))} shown={layers.wugui} />}
-
-          {reading && (editing || rtab === "palace") && (
-            <div className={card}>
-              <p className="text-base font-semibold mb-1">{sel ? `${sel.name}${sel.dir === "中" ? "" : " · " + sel.dir}` : tr("每一宫", "Each palace")}</p>
-              {sel && <button type="button" onClick={() => setSelected(null)} className="text-xs opacity-60 mb-2">{tr("← 看全部", "← Show all")}</button>}
-              {(sel ? [sel] : order).map((p) => (
-                <button key={p.n} type="button" onClick={() => setSelected(p.n)} className="w-full text-left grid grid-cols-[64px_1fr] gap-3 py-3 border-t border-black/5 dark:border-white/10 first:border-t-0">
-                  <span className={"rounded-xl text-center py-1.5 " + (p.tone === "good" ? "bg-[#2e7d32]/10" : p.tone === "bad" ? "bg-seal/10" : "bg-paper dark:bg-ink")}>
-                    <b className="block text-xl font-extrabold">{p.mountain}{p.water}</b><span className="text-[10px] opacity-60">{tr("运", "P")} {p.run} · {tr("年", "Y")} {p.year}</span>
-                  </span>
-                  <span className="text-sm leading-relaxed">
-                    <b>{p.name}{p.dir === "中" ? "" : " · " + p.dir}</b>
-                    {p.tone === "good" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-[#2e7d32] dark:text-[#81c784]">{tr("吉", "good")}</span>}
-                    {p.tone === "bad" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-seal">{tr("要化解", "needs a remedy")}</span>}
-                    {p.yearMarks.map((m) => <span key={m} className="ml-1 text-[10px] px-1.5 rounded-full bg-seal text-white">{m}</span>)}
-                    <span className="block mt-1 rounded-lg border border-[#2e6b4f]/25 dark:border-[#a5d6a7]/25 px-2 py-1.5">
-                      <span className="block text-[11px] font-semibold text-[#2e6b4f] dark:text-[#a5d6a7]">{tr("长期 · 房子本身（换运或大装修之前都不变）", "Long-term · the house itself (until the period changes or a big renovation)")}</span>
-                      {p.lines.map((l, i) => <span key={i} className="block">{l}</span>)}
-                      {p.goodFor.length > 0 && <span className="block text-[#00897b] dark:text-[#4db6ac] text-xs">{tr(`对 ${p.goodFor.join("、")} 是吉方（适合睡房、书桌）`, `A good direction for ${p.goodFor.join(", ")} (bedroom, desk)`)}</span>}
-                      {(p.remedies.some((r) => r.scope === "long") || p.pairTips.length > 0) && (
-                        <span className="block mt-1 text-[13px]">
-                          <span className="block text-xs font-semibold opacity-80">{tr("长期摆放：", "Keep in place:")}</span>
-                          {p.remedies.filter((r) => r.scope === "long").map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
-                          {p.pairTips.map((t, i) => <span key={"t" + i} className="block">{t.replace(/（p\.\d+）/, "")}</span>)}
-                        </span>
-                      )}
-                    </span>
-                    {(p.yearLines.length > 0 || p.remedies.some((r) => r.scope === "year") || p.yearTips.length > 0 || p.yearPutAway?.length > 0) && (
-                      <span className="block mt-1.5 rounded-lg border border-[#6b2d5c]/30 dark:border-[#ce93d8]/30 bg-[#6b2d5c]/5 dark:bg-white/5 px-2 py-1.5">
-                        <span className="block text-[11px] font-semibold text-[#6b2d5c] dark:text-[#ce93d8]">{tr(`今年 ${reading.year} · 流年（立春到明年立春，明年要重新看）`, `This year ${reading.year} only (立春 to next 立春; check again next year)`)}</span>
-                        {p.yearLines.map((l, i) => <span key={i} className="block">{l}</span>)}
-                        {(p.remedies.some((r) => r.scope === "year") || p.yearPutAway?.length > 0) && (
-                          <span className="block mt-1 text-[13px]">
-                            <span className="block text-xs font-semibold opacity-80">{tr("今年摆放（明年立春后收起或换）：", "For this year (put away or change after next 立春):")}</span>
-                            {p.yearPutAway?.map((t, i) => <span key={"p" + i} className="block text-seal">{t}</span>)}
-                            {p.remedies.filter((r) => r.scope === "year").map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
-                          </span>
-                        )}
-                        {p.yearTips.length > 0 && (
-                          <span className="block mt-1 text-[13px]">
-                            <span className="block text-xs font-semibold opacity-80">{tr("今年星组（年星碰上房子的星）：", "This year's star pairs (year star meets the house's star):")}</span>
-                            {p.yearTips.map((t, i) => <span key={"y" + i} className="block">{t.replace(/（p\.\d+）/, "")}</span>)}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    <span className="block text-[10px] opacity-40">{tr("術語：", "Terms: ")}{p.terms}{p.remedies.length ? tr("；化解只用相生、相泄，不用相克（讲义 pp.216-217）", "") : ""}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+          {reading && !editing && (inline ? <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={showLayer} /> : panelBody)}
+          {reading && editing && palaceList}
         </div>
       </div>
       <div className={"mt-4" + (house && !editing && view === "ext" ? " hidden" : "")}>

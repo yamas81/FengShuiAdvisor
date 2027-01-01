@@ -1112,7 +1112,7 @@ export interface HouseOpening { k: "door" | "window"; out: boolean; x: number; y
 export type RoomType = "living" | "master" | "bedroom" | "kids" | "kitchen" | "toilet" | "study" | "altar" | "dining" | "store";
 export interface HouseRoom { t: RoomType; x: number; y: number }
 export type SeatType = "bed" | "desk" | "sofa" | "stove" | "altar";
-export interface HouseSeat { t: SeatType; x: number; y: number; ops: string[] }
+export interface HouseSeat { t: SeatType; x: number; y: number; ops: string[]; /** facing on the plan, screen degrees (0 = up, clockwise), for 龍過堂 / 虎過堂 */ f?: number }
 export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3; /** 4 house corners TL TR BR BL in % (newer) */ pts?: number[][]; openings?: HouseOpening[]; rooms?: HouseRoom[]; seats?: HouseSeat[];
   /** 屋外 answers for the 布局总览 (house-level, kept on the first floor's overlay): lm = palace the outside water/road comes from, wg = road/water on the 巨門 line */
   env?: HouseEnv }
