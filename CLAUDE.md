@@ -337,6 +337,15 @@ every session.
   (to the outside: career, money, stronger) vs 內氣 (inner doors: family, marriage); a room's 立極 = bed (heart), desk, main sofa
   seat, altar, stove. Meanings per 氣 from pp.15-16 in own words. Portal layer 「三元纳气」 (badge by each palace name) + `NaQiCard`;
   问 AI facts. The member does not mark doors/windows yet, so the card explains how to check each room.
+- **門窗 on the plan (owner 2027-01-01):** 🚪/🪟 icons stored in the overlay JSON (`overlay.openings`: k door|window, out, x, y %;
+  no migration); bearing from the 太極 → trigram → 三元納氣 good/weak, 雙龍之氣 check in `NaQiCard` (`openingInfo` in `MyHouse.tsx`).
+  Whole-house 立極 only; per-room 立極 (bed/desk point) not built yet. AI facts don't include the openings yet.
+- **龍門八局 + 五鬼運財 (owner 2027-01-01):** `worker/src/lib/longMen.ts`, reading fields `longMen` (by the 坐) / `wuGui` (by the 向),
+  fixed for the house (not the period). 龍門 (頂級理氣 pp.18-25 table, columns 兌坤離巽震艮坎乾, each value checked against the text;
+  輔卦 = opposite 地刑 per the text where the scan differs): 先天/後天/賓/客/地刑/輔卦 = water in; 天劫 = water out; 案劫 = 明堂; 庫池
+  mountain (聚寶盆 or water, Day 2 AM-1); 水口; 正/天/地曜煞 mountains (nothing sharp/odd). 五鬼 (五鬼運財講義 pp.3-9): 納甲 groups;
+  巨門水 = the 向 group's 先天 partner group, 來龍 per the handout's 8 diagrams (向午 → 巨門 癸申子辰 matches the recording). Layers
+  「龙门八局」 / 「五鬼运财」 + cards + 问 AI facts. The recording's 「庫池放癸」 for a 午向 home differs from the book (坎 → 坤); the book is used.
 - **財位・祿位・大財庫 in 我的房子 (owner 2027-01-01):** each resident's `wealth` (house reading; `calculateWealthVault` with the member's
   birth order, same rules as the 八字 財庫 tile) drawn on the 24 山 (layer 「财位・财库」, a picker per resident) + `WealthCard`; 问 AI facts too.
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,
