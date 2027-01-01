@@ -94,8 +94,17 @@ function remedyOf(star: number, role: Remedy["role"], s: Strength): Remedy | nul
   const wx = STAR_WX[star];
   if (s === "旺" || s === "生") {
     const el = MADE_BY[wx];
-    return { star, role, action: "催", element: el, objects: WX_OBJ[el], colours: WX_COLOUR[el], avoid: KE_BY[wx],
-      zh: `${role}${star}（属${wx}，${s === "旺" ? "当旺" : "快旺"}）要催：用${el}生${wx}，放${WX_OBJ[el]}，或用${WX_COLOUR[el]}色；不要放${KE_BY[wx]}的东西。` };
+    // a strong 向星 is stirred by real water, an open door and activity (講義 p.117 引动向星; p.155 當旺向星的地方必須見水), so water
+    // is never "avoid" for a 向星 (owner 2027-01-01, the 坎 69 question); a strong 山星 wants 山 (見真山), so water stays out there.
+    if (role === "向星") {
+      const avoid = KE_BY[wx] === "水" ? "" : KE_BY[wx];
+      return { star, role, action: "催", element: el, objects: WX_OBJ[el], colours: WX_COLOUR[el], avoid,
+        zh: `${role}${star}（属${wx}，${s === "旺" ? "当旺" : "快旺"}）要催：最有效是见水（流动的水景、鱼缸）、开门开窗、多在这里走动；也可以用${el}生${wx}，放${WX_OBJ[el]}，或用${WX_COLOUR[el]}色${avoid ? `；不要放${avoid}的东西` : ""}。` };
+    }
+    const ke = KE_BY[wx];
+    const tail = role === "山星" ? `；山星要靠山（高柜、实墙），不要放水${ke === "水" ? "" : `，也不要放${ke}的东西`}` : `；不要放${ke}的东西`;
+    return { star, role, action: "催", element: el, objects: WX_OBJ[el], colours: WX_COLOUR[el], avoid: ke,
+      zh: `${role}${star}（属${wx}，${s === "旺" ? "当旺" : "快旺"}）要催：用${el}生${wx}，放${WX_OBJ[el]}，或用${WX_COLOUR[el]}色${tail}。` };
   }
   if (s === "五黃" || (s === "衰" && [2, 3, 5, 7].includes(star))) {
     const el = MAKES[wx];

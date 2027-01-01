@@ -365,6 +365,17 @@ every session.
   wall longer) = 龍過堂 (good), on the LEFT = 虎過堂; a sofa goes by its outer door (一眼斷 pp.226-227 沙發, 236-237 神位, 260 床, 270-271 灶,
   282-283 書桌; meanings in own words, `GT_TEXT`). 布局总览 三元纳气 lists the whole home (大太極) and each seat's 小太極 + 龍/虎過堂. 鎖龍 /
   鎖虎 (which side touches a wall) is not built (we don't know the walls).
+- **居家外局 layout + 问 AI (owner 2027-01-01, round 2):** same pattern as the plan tab: left = ① 四兽 picker + ② checklist (inputs only);
+  right (sticky) = the explanation of what was just tapped (ON opens it, OFF closes it; summary chips open it too), ③ summary, and
+  「问 AI：房子外面的格局」 (`HouseChat kind="ext"`, same `/api/tools/house-chat`, whose facts already include `exteriorFacts`). On phones
+  the explanation floats at the bottom of the screen (max 45vh).
+- **分宫 default = 八卦扇形 (owner 2027-01-01 「应该是以八卦为准是吗？」):** the course draws both (九宫格 as a square, used for 缺角 > 1/3,
+  高级风水补习班; and 放射 from the 太極 with the 24 山, which the homework asks for). Anything placed on a mountain line (water, lamp,
+  door, 金龍, 城門, 五鬼, 三元納氣) is measured by 放射, so the fan is the default; 九宫格 stays as an option.
+- **Water and the 宅盘 stars (owner 2027-01-01):** a 旺/生 向星 is stirred by water, an open door and activity (講義 p.117, p.155): its
+  催 text leads with water and never says 「不要放水」 (was: avoid the element that 克s the star, so 向星9 said no water). A 旺/生 山星
+  wants 山 (高柜、实墙), so no water there: 布局总览 blocks 金龍 / 城門 / 巨門 / best-water spots on such a palace (`mtStrong`), as it does
+  for 正神, 宅盘 5 and a 三元納氣 得運 palace.
 - **五鬼運財 objects (owner 2027-01-01):** it is an application of 九星(龍)水法 (講義 p.3; p.4 = the owner's 輔星翻卦 table). 巨門 = water
   (a road, lift, corridor or the entrance door counts; indoors a flowing water feature, not in a bedroom); 五鬼 來龍 = a real hill/tall
   building (~200-300 ft), else a stove, else a lamp that gives off heat (TV / microwave don't count) (五鬼運財 recordings 1-2). Avoid palaces

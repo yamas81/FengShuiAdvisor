@@ -890,6 +890,8 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
   const pal = (n: number) => reading.palaces.find((p) => p.n === n);
   const pname = (n: number) => `${pal(n)?.name ?? PALACE_ZH[n]} ${pal(n)?.dir ?? ""}`.trim();
   const five = (n: number) => { const p = pal(n); return !!p && (p.mountain === 5 || p.water === 5); };
+  /** a strong 山星 wants 山 (solid), not water: water there hurts health and family (山星下水; the 宅盘 remedy says 不要放水 too) */
+  const mtStrong = (n: number) => { const p = pal(n); return !!p && n !== 5 && (p.mountainStrength === "旺" || p.mountainStrength === "生"); };
   const rooms = (overlay.rooms ?? []).map((r) => ({ r, palace: spotInfo(reading, overlay, r.x, r.y, split).palace }));
   const roomsIn = (n: number) => rooms.filter((x) => x.palace === n).map((x) => x.r.t);
   const ops = (overlay.openings ?? []).map((o) => ({ o, ...openingInfo(reading, overlay, o) }));
@@ -917,7 +919,7 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
       const use = d.spots.filter((s) => s.ok), lines: [string, string][] = [];
       for (const s of use) {
         const bed = roomsIn(s.palace).filter((t) => BED.includes(t)).length > 0, wc = roomsIn(s.palace).includes("toilet"), o = opOn(s.mountain);
-        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ops.length ? (q.good.includes(s.palace) ? "；但你家这条线上现在没有门窗，这里又是三元纳气的旺气方（见水则凶），不宜放水，要用只能以后在这条线开窗" : "；你家这条线上现在没有门窗，要用就在这个方向放活水") : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}。`,
+        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ops.length ? (q.good.includes(s.palace) || mtStrong(s.palace) ? `；但你家这条线上现在没有门窗，这里又${q.good.includes(s.palace) ? "是三元纳气的旺气方（见水则凶）" : `是山星${pal(s.palace)?.mountain}当旺（见水伤人丁）`}，不宜放水，要用只能以后在这条线开窗` : "；你家这条线上现在没有门窗，要用就在这个方向放活水") : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}。`,
           `${s.mountain} line (${pal(s.palace)?.dir}) is usable${o ? "; your " + opWord(o)[1] + " is already on it" : ops.length ? "; no door or window there yet, so place living water in that direction" : ""}${bed ? "; keep water out of the bedroom" : ""}.`]);
       }
       for (const s of d.spots.filter((x) => !x.ok)) lines.push([`${s.mountain}山不能用：${s.noteZh}`, `${s.mountain} can't be used: ${s.noteEn}`]);
@@ -928,9 +930,9 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
   {
     const g = reading.chengMen.gates.filter((x) => x.ok);
     // 门窗 marked on the plan decide whether a usable gate is actually in use (owner 2027-01-01: 「庚山没有窗户呀」)
-    const st = g.map((x) => { const o = opOn(x.mountain); const qiGood = q.good.includes(x.palace), noWater = x.palace === z.zheng || x.houseFive || qiGood;
+    const st = g.map((x) => { const o = opOn(x.mountain); const qiGood = q.good.includes(x.palace), noWater = x.palace === z.zheng || x.houseFive || qiGood || mtStrong(x.palace);
       // why water is not allowed here (owner 2027-01-01: 三元纳气 当运方见水则凶, so a 得运 palace takes doors/windows only)
-      const whyNo = x.palace === z.zheng ? "这里是正神方" : x.houseFive ? "宅盘这里有五黄" : qiGood ? "这里是三元纳气的旺气方（当运方进气吉、见水则凶）" : "";
+      const whyNo = x.palace === z.zheng ? "这里是正神方" : x.houseFive ? "宅盘这里有五黄" : qiGood ? "这里是三元纳气的旺气方（当运方进气吉、见水则凶）" : mtStrong(x.palace) ? `宅盘这里山星${pal(x.palace)?.mountain}当旺（山星要靠山，见水伤人丁健康）` : "";
       return { x, o, noWater, whyNo, state: o ? "has" : !ops.length ? "unk" : noWater ? "none" : "water" }; });
     const lines: [string, string][] = st.length
       ? st.map(({ x, o, state, whyNo }) => [
@@ -1008,6 +1010,8 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
     const spotNote = (m: string, what: "水" | "灯") => {
       const n = PAL_OF_MT[m], rs = roomsIn(n), why: string[] = [];
       if (five(n)) why.push(what === "灯" ? "宅盘这一宫有五黄，灯（火）会生旺五黄" : "宅盘这一宫有五黄");
+      if (what === "水" && q.good.includes(n)) why.push("这里是三元纳气的旺气方，见水则凶");
+      if (what === "水" && mtStrong(n)) why.push(`宅盘山星${pal(n)?.mountain}当旺，见水伤人丁健康`);
       if (rs.includes("toilet")) why.push("这一宫有厕所，不放在厕所里");
       if (what === "水" && rs.some((t) => BED.includes(t))) why.push("这一宫有睡房，水放在睡房外面");
       return why;
@@ -1044,6 +1048,7 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
   add(against, z.zheng, "正神宜实");
   reading.palaces.forEach((p) => { if (p.n !== 5 && five(p.n)) add(against, p.n, "宅盘五黄"); });
   q.good.forEach((n) => add(against, n, "旺气方宜开不宜水"));
+  reading.palaces.forEach((p) => { if (mtStrong(p.n)) add(against, p.n, `山星${p.mountain}当旺不宜水`); });
   if (env.wg === "out") reading.wuGui.juMen.forEach((m) => add(against, PAL_OF_MT[m.mountain], "巨门水流走"));
   const spots = Object.keys(want).map(Number).filter((n) => n !== 5)
     .map((n) => ({ n, pro: want[n], con: against[n] ?? [], bed: roomsIn(n).some((t) => BED.includes(t)) }))
@@ -1116,7 +1121,7 @@ function FitList({ rows, WHY, sel, reading, env, setEnv, onShow, pname, spots, b
 }
 
 // 问 AI (owner 2027-01-01): chat about this house; the worker recomputes the chart and sends the model only computed facts.
-function HouseChat({ houseId, year }: { houseId: number; year: number }) {
+function HouseChat({ houseId, year, kind = "plan" }: { houseId: number; year: number; kind?: "plan" | "ext" }) {
   const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1124,7 +1129,15 @@ function HouseChat({ houseId, year }: { houseId: number; year: number }) {
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setMsgs([]); setErr(null); }, [houseId, year]);
   useEffect(() => { if (msgs.length) endRef.current?.scrollIntoView({ block: "nearest" }); }, [msgs, busy]);
-  const suggestions = [
+  // 居家外局 tab (owner 2027-01-01 「居家外局设ai问答」): same endpoint (its facts include the 外局 answers), other starter questions
+  const suggestions = kind === "ext" ? [
+    tr("我家外局最要先处理的是什么？", "What should I deal with first outside my home?"),
+    tr("我家的青龙、白虎是什么情况？对家人有什么影响？", "What do my left and right sides mean for the family?"),
+    tr("门前的马路算路冲还是来水？", "Is the road in front a road clash or incoming water?"),
+    tr("外局不好，屋里可以怎么补？", "If the outside is poor, what can I do inside?"),
+    tr("外局和屋里的布局，哪个先做？", "Which comes first, the outside or the indoor layouts?"),
+    tr("缺角要怎么补？", "How do I make up a missing corner?"),
+  ] : [
     tr("我家哪里最旺财？应该怎么摆？", "Where is the money spot in my home, and what should I put there?"),
     tr("今年要特别小心哪个方位？", "Which direction needs the most care this year?"),
     tr("睡房和书桌放哪里比较好？", "Where are the best spots for bedrooms and a desk?"),
@@ -1149,7 +1162,7 @@ function HouseChat({ houseId, year }: { houseId: number; year: number }) {
   }
   return simplify(
     <div className={card}>
-      <p className="text-base font-semibold">{tr("问 AI：就这间房子聊聊", "Ask the AI about this home")}</p>
+      <p className="text-base font-semibold">{kind === "ext" ? tr("问 AI：房子外面的格局", "Ask the AI about the outside") : tr("问 AI：就这间房子聊聊", "Ask the AI about this home")}</p>
       <p className="text-[11px] opacity-60 mb-3">{tr("AI 只解释上面已经算出来的宅盘、化解和本月布局，不会自己加新的判断。换房子或年份会重新开始。", "The AI only explains the chart, remedies and this month's layout worked out above; it adds no verdicts of its own. Changing home or year starts a new chat.")}</p>
       {msgs.length > 0 && (
         <div className="space-y-2 mb-3 max-h-[420px] overflow-y-auto pr-1">
@@ -1201,7 +1214,7 @@ export default function MyHouse() {
   const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false, fix: false, dragon: false, wealth: false, gate: false, naqi: false, longmen: false, wugui: false, marks: true });
   const [selected, setSelected] = useState<number | null>(null);
   // owner 2027-01-01: 九宫格 (follows the walls) or 八卦扇形 (45° wedges by the compass, matches the 24山); kept per browser
-  const [split, setSplit] = useState<Split>(() => (localStorage.getItem("zgc_plan_split") === "fan" ? "fan" : "grid"));
+  const [split, setSplit] = useState<Split>(() => (localStorage.getItem("zgc_plan_split") === "grid" ? "grid" : "fan"));
   useEffect(() => { localStorage.setItem("zgc_plan_split", split); }, [split]);
   const [mark, setMark] = useState<LayoutPick | null>(null);
   const [who, setWho] = useState(0);
@@ -1455,7 +1468,7 @@ export default function MyHouse() {
           ))}
         </div>
       )}
-      {house && !editing && view === "ext" && <HouseExterior reading={reading} env={env} setEnv={setEnv} />}
+      {house && !editing && view === "ext" && <HouseExterior reading={reading} env={env} setEnv={setEnv} chat={reading ? <HouseChat houseId={house.id} year={year} kind="ext" /> : undefined} />}
 
       <div className={(house && !editing && view === "ext" ? "hidden " : "grid ") + "grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 mt-4"}>
         <div className="space-y-4 min-w-0">
