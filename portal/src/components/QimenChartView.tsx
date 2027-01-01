@@ -183,7 +183,10 @@ function Links({ links, roles, box }: { links: QimenLink[]; roles: QimenRole[]; 
   );
 }
 
-export default function QimenChartView({ chart, datetime, symbols, roles = [], links = [], tap, onTap }: {
+const NO_ROLES: QimenRole[] = [];
+const NO_LINKS: QimenLink[] = [];
+
+export default function QimenChartView({ chart, datetime, symbols, roles = NO_ROLES, links = NO_LINKS, tap, onTap }: {
   chart: QimenChart; datetime: string; symbols: Record<string, QimenSymbol>;
   roles?: QimenRole[]; links?: QimenLink[]; tap: Tap | null; onTap: (t: Tap | null) => void;
 }) {
