@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>奇门排盘 + 解盘 — layout preview (2027-01-01)</title>
+<style>
+  :root {
+    --bg: #faf7f2; --card: #fff; --ink: #2b2522; --mute: #8a7f76; --line: #e7ded3;
+    --fire: #b3261e; --purple: #6b2d5c; --gold: #b8862b;
+    --wood: #2e7d32; --firec: #c62828; --earth: #8d6e3f; --metal: #b8860b; --water: #1565c0;
+  }
+  .dark { --bg: #17131a; --card: #221c25; --ink: #efe7ee; --mute: #a596a3; --line: #3a3040;
+    --wood: #81c784; --firec: #ef9a9a; --earth: #d7b77f; --metal: #f0c75e; --water: #90caf9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans SC", "PingFang SC", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+  .note { font-size: 12px; color: var(--mute); background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
+  .hero { background: linear-gradient(135deg, #4a1838 0%, #8e2a2a 55%, #c9822e 100%); color: #fff; border-radius: 18px; padding: 18px 22px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  .hero h1 { margin: 0; font-size: 22px; letter-spacing: 2px; }
+  .hero small { opacity: .8; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.15); border-radius: 999px; padding: 4px; gap: 4px; }
+  .seg b { padding: 6px 16px; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer; }
+  .seg b.on { background: #fff; color: #6b2d5c; }
+  .seg b.off { opacity: .55; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .meta { display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; align-items: center; margin-bottom: 14px; }
+  .pillars { display: flex; gap: 10px; }
+  .pl { text-align: center; background: var(--bg); border-radius: 12px; padding: 6px 10px; min-width: 52px; }
+  .pl i { display: block; font-style: normal; font-size: 11px; color: var(--mute); }
+  .pl span { display: block; font-size: 26px; font-weight: 700; line-height: 1.15; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+  .chip b { color: var(--purple); font-weight: 600; }
+  .dark .chip b { color: #e7a6d6; }
+  .board { position: relative; padding: 26px; border-radius: 18px; background: radial-gradient(circle at 50% 50%, rgba(201,130,46,.10), transparent 65%), var(--bg); }
+  .ring { position: absolute; font-size: 12px; color: var(--mute); }
+  .ring.n { bottom: 4px; left: 0; right: 0; text-align: center; } .ring.s { top: 4px; left: 0; right: 0; text-align: center; }
+  .ring.e { left: 4px; top: 0; bottom: 0; display: flex; align-items: center; writing-mode: vertical-rl; }
+  .ring.w { right: 4px; top: 0; bottom: 0; display: flex; align-items: center; writing-mode: vertical-rl; }
+  .nine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pal { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; min-height: 142px; box-shadow: 0 1px 0 rgba(0,0,0,.03); }
+  .pal.hl { outline: 2px solid var(--gold); }
+  .pal .top { display: flex; justify-content: space-between; font-size: 12px; }
+  .pal .top .nm { font-weight: 600; }
+  .badges span { font-size: 10px; border-radius: 999px; padding: 1px 6px; margin-left: 3px; border: 1px solid currentColor; }
+  .b-kong { color: #1565c0; } .b-ma { color: #2e7d32; } .b-xing { color: #b3261e; } .b-mu { color: #6d4c41; }
+  .pal .mid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 6px; }
+  .star { writing-mode: vertical-rl; font-size: 15px; font-weight: 600; justify-self: start; }
+  .god { writing-mode: vertical-rl; font-size: 15px; font-weight: 700; justify-self: end; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .stem { font-size: 20px; font-weight: 700; line-height: 1; }
+  .stem sub { font-size: 12px; font-weight: 500; }
+  .door { font-size: 30px; font-weight: 800; border: 2px solid currentColor; border-radius: 10px; padding: 0 8px; line-height: 1.25; }
+  .num { position: absolute; right: 8px; bottom: 4px; font-size: 11px; color: var(--mute); }
+  .tag { position: absolute; left: 8px; bottom: 4px; font-size: 10px; color: var(--gold); }
+  .center .big { font-size: 26px; font-weight: 700; text-align: center; margin-top: 30px; }
+  .wood { color: var(--wood); } .fire { color: var(--firec); } .earth { color: var(--earth); } .metal { color: var(--metal); } .water { color: var(--water); }
+  .legend { font-size: 11px; color: var(--mute); margin-top: 10px; }
+  .terms { font-size: 11px; color: var(--mute); opacity: .8; margin-top: 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  label { display: block; font-size: 12px; color: var(--mute); margin: 10px 0 4px; }
+  .in { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 14px; }
+  .topics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .topics b { font-weight: 500; font-size: 13px; text-align: center; padding: 7px 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+  .topics b.on { background: linear-gradient(135deg, #6b2d5c, #b3261e); color: #fff; border-color: transparent; }
+  .verdict { margin-top: 14px; border-radius: 14px; padding: 14px; background: linear-gradient(135deg, rgba(46,125,50,.10), rgba(201,130,46,.10)); border: 1px solid var(--line); }
+  .verdict .v { font-size: 20px; font-weight: 700; color: var(--wood); }
+  .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .who div { background: var(--bg); border-radius: 12px; padding: 8px; font-size: 12px; }
+  .who div b { display: block; font-size: 14px; }
+  ul.find { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+  .ok { color: var(--wood); } .warn { color: var(--firec); }
+  .row { display: flex; gap: 8px; } .row > * { flex: 1; }
+  .btn { margin-top: 12px; width: 100%; padding: 10px; border: 0; border-radius: 12px; font-size: 15px; color: #fff; background: linear-gradient(135deg, #6b2d5c, #b3261e, #c9822e); }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="note">
+    Layout preview only (static data: 2027-01-01 11:17, 陽二局). Not the live page. Two themes: the toggle at the bottom switches light/dark.
+    The 時盤 palaces below are our real calculation, identical to the teacher's chart for this time. 日/月/年盤 stay greyed until their 定局 rule is checked against teacher samples.
+  </div>
+
+  <div class="hero">
+    <div><h1>奇门遁甲 · 排盘</h1><small>转盘时盘 · 置闰法 · 南在上</small></div>
+    <div class="seg"><b class="on">时盘</b><b class="off">日盘</b><b class="off">月盘</b><b class="off">年盘</b></div>
+    <input class="in" style="max-width:230px" value="2027-01-01 11:17" aria-label="time">
+  </div>
+
+  <div class="grid2">
+    <!-- chart -->
+    <div class="card">
+      <div class="meta">
+        <div class="pillars">
+          <div class="pl"><i>时</i><span class="water">壬</span><span class="fire">午</span></div>
+          <div class="pl"><i>日</i><span class="metal">庚</span><span class="earth">辰</span></div>
+          <div class="pl"><i>月</i><span class="metal">庚</span><span class="water">子</span></div>
+          <div class="pl"><i>年</i><span class="fire">丙</span><span class="fire">午</span></div>
+        </div>
+        <div class="chips">
+          <span class="chip"><b>阳遁二局</b> 小寒上元</span>
+          <span class="chip">值符 <b>天冲</b> · 西北</span>
+          <span class="chip">值使 <b>伤门</b> · 西南</span>
+          <span class="chip">符首 <b>甲戌己</b></span>
+          <span class="chip">空亡 <b>申酉</b></span>
+          <span class="chip">驿马 <b>申</b> · 西南</span>
+          <span class="chip">格局 <b>无</b></span>
+        </div>
+      </div>
+
+      <div class="board">
+        <div class="ring s">巳 · 南 9 午 · 未</div><div class="ring n">丑 · 北 1 子 · 亥</div>
+        <div class="ring e">东 3 卯</div><div class="ring w">西 7 酉</div>
+        <div class="nine">
+          <div class="pal"><div class="top"><span class="nm wood">巽 东南</span><span class="badges"><span class="b-xing">刑</span></span></div>
+            <div class="mid"><span class="star metal">天柱</span><span class="col"><span class="stem water">癸</span><span class="door water">休</span><span class="stem metal">庚</span></span><span class="god">勾陈</span></div><span class="num">4</span></div>
+          <div class="pal"><div class="top"><span class="nm fire">离 南</span><span class="badges"></span></div>
+            <div class="mid"><span class="star metal">天心</span><span class="col"><span class="stem water">壬</span><span class="door earth">生</span><span class="stem fire">丙</span></span><span class="god">朱雀</span></div><span class="num">9</span><span class="tag">时干 · 生门</span></div>
+          <div class="pal hl"><div class="top"><span class="nm earth">坤 西南</span><span class="badges"><span class="b-kong">空</span><span class="b-ma">马</span></span></div>
+            <div class="mid"><span class="star water">天蓬</span><span class="col"><span class="stem wood">乙</span><span class="door wood">伤</span><span class="stem earth">戊</span></span><span class="god">九地</span></div><span class="num">2</span><span class="tag">值使</span></div>
+          <div class="pal"><div class="top"><span class="nm wood">震 东</span><span class="badges"><span class="b-xing">刑</span></span></div>
+            <div class="mid"><span class="star earth">天芮<br>天禽</span><span class="col"><span class="stem earth">戊<sub class="metal">辛</sub></span><span class="door metal">开</span><span class="stem earth">己</span></span><span class="god">六合</span></div><span class="num">3</span><span class="tag">戊 · 资本</span></div>
+          <div class="pal center"><div class="top"><span class="nm earth">中宫</span><span style="font-size:10px;color:var(--mute)">寄坤</span></div>
+            <div class="big"><span class="metal">辛</span></div><div style="text-align:center" class="metal">辛</div><span class="num">5</span></div>
+          <div class="pal"><div class="top"><span class="nm metal">兑 西</span><span class="badges"><span class="b-kong">空</span></span></div>
+            <div class="mid"><span class="star earth">天任</span><span class="col"><span class="stem fire">丁</span><span class="door wood">杜</span><span class="stem water">癸</span></span><span class="god">九天</span></div><span class="num">7</span></div>
+          <div class="pal"><div class="top"><span class="nm earth">艮 东北</span><span class="badges"></span></div>
+            <div class="mid"><span class="star fire">天英</span><span class="col"><span class="stem fire">丙</span><span class="door metal">惊</span><span class="stem fire">丁</span></span><span class="god">太阴</span></div><span class="num">8</span></div>
+          <div class="pal"><div class="top"><span class="nm water">坎 北</span><span class="badges"></span></div>
+            <div class="mid"><span class="star wood">天辅</span><span class="col"><span class="stem metal">庚</span><span class="door earth">死</span><span class="stem wood">乙</span></span><span class="god">腾蛇</span></div><span class="num">1</span><span class="tag">日干 · 你</span></div>
+          <div class="pal hl"><div class="top"><span class="nm metal">乾 西北</span><span class="badges"></span></div>
+            <div class="mid"><span class="star wood">天冲</span><span class="col"><span class="stem earth">己</span><span class="door fire">景</span><span class="stem water">壬</span></span><span class="god">值符</span></div><span class="num">6</span><span class="tag">值符</span></div>
+        </div>
+      </div>
+      <div class="legend">每宫：左＝九星，中＝天盘干 / 八门 / 地盘干，右＝八神；金框＝值符、值使宫；颜色＝五行。点一宫看白话解释。</div>
+      <div class="terms">術語：转盘时盘，置闰法定局；高级奇门策略 讲义 pp.346-372；驿马以时支（预测班 p.207）。</div>
+    </div>
+
+    <!-- reading -->
+    <div class="card">
+      <h2>解盘</h2>
+      <label>问测者</label>
+      <div class="row"><select class="in"><option>这是我（家庭成员）</option><option>自己输入生辰</option></select></div>
+      <div class="row"><input class="in" value="生日：年 / 月 / 日" aria-label="birth"><input class="in" value="时辰" aria-label="hour"></div>
+      <label>问测事件</label>
+      <div class="topics">
+        <b>事业</b><b class="on">生意求财</b><b>买卖</b><b>收账放账</b>
+        <b>股票</b><b>官司</b><b>寻人</b><b>合伙</b>
+        <b>健康</b><b>感情</b><b>怀孕</b><b>失物</b>
+        <b>学业</b><b>比赛</b><b>出行</b><b>天气</b>
+      </div>
+      <button class="btn">起盘解读（用现在的时间）</button>
+
+      <div class="verdict">
+        <div style="font-size:12px;color:var(--mute)">生意求财 · 结论</div>
+        <div class="v">努力可得，利润看好</div>
+        <div class="who">
+          <div>你（日干）<b class="metal">庚 · 北</b>死门 腾蛇</div>
+          <div>这件事（时干）<b class="water">壬 · 南</b>生门 朱雀</div>
+          <div>你本人（年命）<b>—</b>按生年干</div>
+        </div>
+        <ul class="find">
+          <li class="ok">你克这件事：努力去做，能达到期望。</li>
+          <li class="ok">这件事和利润（生门）在同一宫：一定可以获利。</li>
+          <li class="warn">资本（戊）所在的宫受刑：本钱方面容易有损耗，别一次投太多。</li>
+          <li>你所在的宫是死门：近期精力偏低，宜稳，不宜冒进。</li>
+        </ul>
+        <div class="terms">術語：日干坎1 水 克 时干离9 火（预测 p.238）；时干与生门同宫比和（p.235）；戊落震3 击刑（p.218）。</div>
+      </div>
+      <div class="terms" style="margin-top:8px">每条结论只来自讲义规则（预测班 pp.223-288），不由 AI 自己判断。AI 只把结论讲成白话。</div>
+    </div>
+  </div>
+  <p style="text-align:center;margin-top:18px"><button class="in" style="max-width:200px" onclick="document.getElementById('root').classList.toggle('dark');document.body.style.background=getComputedStyle(document.getElementById('root')).getPropertyValue('--bg')">light / dark</button></p>
+</div>
+</body>
+</html>

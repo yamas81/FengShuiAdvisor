@@ -17,7 +17,8 @@
 //   八神: 值符 at the same palace; 陽遁 符蛇陰合勾雀地天, 陰遁 符天地武虎合陰蛇, both clockwise (pp.355, 368).
 //   八門: from 值使's original palace count 洛書 numbers (5 included) from the 旬首 to the hour: 陽遁 forward,
 //     陰遁 backward; landing on 5 → 坤2; the other doors follow clockwise (pp.357, 370).
-//   驛馬: by the day branch (p.358; teacher's chart: 丑日 → 亥 乾). 空亡: the hour's 旬空 (teacher's chart).
+//   驛馬: 時盤 by the HOUR branch (預測班 奇門預測2022 p.207 「以時支計算」; the teacher's software agrees on 4 時盤,
+//     2027-01-01). p.358 keys it by the day: that is the 命盤 (the teacher's 命盤 use the day). 空亡: the hour's 旬空 (p.204).
 //   擊刑 (六儀擊刑) and 入墓 are marked on the 天盤干 (teacher's chart marks both in 巽 for 天盤 壬).
 // Clockwise ring (south at the top): 坎1 艮8 震3 巽4 離9 坤2 兌7 乾6.
 import { Solar } from "lunar-javascript";
@@ -180,7 +181,7 @@ export function calculateQimenChart(dt: Date): QimenChart {
   for (const p of RING) door[RING[(RING.indexOf(p) + doorShift) % 8]] = DOOR_HOME[p];
 
   const kongWang = kongOf(pillars.hour);
-  const maXing = MA[pillars.day[1]];
+  const maXing = MA[pillars.hour[1]];
   const maPalace = branchPalace(maXing);
   const palaces: QimenPalace[] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
     const marks: string[] = [];

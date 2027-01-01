@@ -297,8 +297,8 @@ every session.
 - **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
   `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023
   pp.346-372); 定局 by 置閏法 (the teacher: 「我们用的系统叫置闰法」, 預測班 Day 1). 冬至/夏至 上元 符頭 = 9 days before to 5 days
-  after the solstice, otherwise 芒種/大雪 repeat (閏). 驛馬 by the day branch (p.358), 空亡 = the hour's 旬空, 擊刑/入墓 on the 天盤干.
-  Checked: both worked examples in the 講義 and one teacher 命盤 (陰八局), every palace. Not yet: the teacher's 命盤 extras (命宮,
+  after the solstice, otherwise 芒種/大雪 repeat (閏). 驛馬 by the hour branch for the 時盤 (預測班 奇門預測2022 p.207 「以時支計算」; p.358's day branch is for the 命盤), 空亡 = the hour's 旬空, 擊刑/入墓 on the 天盤干.
+  Checked: both worked examples in the 講義, 16 teacher 命盤 PDFs (128/128 palaces) and 7 teacher 時盤 screenshots incl. the 置閏 case 2025-06-23 (芒種下元 after 夏至); scripts in `data/private/teacher_qimen/` (`compare.js`, `palaces.js`, `pro.js`). 解盤 rules: 預測班 奇門預測2022 pp.223-288 (用神 per topic). Not yet: the teacher's 命盤 extras (命宮,
   年齡段 per palace, 六親 labels, 納甲卦 ring, 格局 names beyond 伏吟/反吟) — find the course rule first. The portal sends the
   datetime-local string (wall-clock time), like the 八字 tools.
 - **Two looks (owner 2026-12-20):** classic (light/dark, default) and the opt-in 「✦ 新版」 green look, each with its own 明亮/暗黑 (`lib/theme.ts` `zgc_style`, `zgc_green_theme`;
