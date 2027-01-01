@@ -348,7 +348,7 @@ every session.
 - **居家外局 (owner 2027-01-01, preview `Docs/previews/home_exterior_layout_2027-01-01.html`):** second tab on 我的房子 (「户型 · 宅盘」 /
   「居家外局」, localStorage `zgc_house_view`). `worker/src/lib/exterior.ts` = the catalogue (四獸 options per side, 20 combinations, 7 groups /
   86 outside items; 一眼斷頂級巒頭學 pp.52-77, 88-162, 164-203; remedies from 風水小貼士合集 居家外局), served by `/api/tools/exterior-catalog`;
-  portal `HouseExterior.tsx` (① 四獸 picker, ② checklist, ③ summary). Left/right = standing inside facing the home's 向 (apartment: balcony or main window, 21天八字 讲义 p.12; 青龍 left); front options say 前面, not 门前. Door 煞 items: in an apartment check both the entrance door and the balcony/windows.
+  portal `HouseExterior.tsx` (① 四獸 picker, ② checklist, ③ summary). Left/right = standing inside facing the home's 向 (apartment: balcony or main window, 21天八字 讲义 p.12; 青龍 left); front options say 前面, not 门前. The 四獸 picker has 玄武 on top and 朱雀 below (big 宅向 arrow pointing down), so 青龍 sits in the RIGHT column and 白虎 in the left (owner 2027-01-01). Door 煞 items: in an apartment check both the entrance door and the balcony/windows.
   Answers in the house overlay `env` (`beasts`, `ext`, `que` = 缺角 palaces); `exteriorFacts` feeds 问 AI. Texts are own words, harsh
   predictions softened, a fix only where the course gives one; member text never says 课程/老师 (sources go in the 術語 line).
 - **房间标签 + 立极点 (owner 2027-01-01):** `overlay.rooms` {t, x, y} (主人房/卧室/孩子房/客厅/饭厅/厨房/厕所/书房) and `overlay.seats`

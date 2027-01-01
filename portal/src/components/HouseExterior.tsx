@@ -20,7 +20,7 @@ const QUE_WHO: Record<number, [string, string]> = {
   8: ["小儿子", "the youngest son"], 4: ["长女", "the eldest daughter"], 9: ["次女", "the middle daughter"], 7: ["小女儿", "the youngest daughter"],
 };
 const COMPASS = [1, 8, 3, 4, 9, 2, 7, 6];
-const GRID_AREA: Record<ExtSide, string> = { back: "sm:col-start-2 sm:row-start-1", left: "sm:col-start-1 sm:row-start-2", right: "sm:col-start-3 sm:row-start-2", front: "sm:col-start-2 sm:row-start-3" };
+const GRID_AREA: Record<ExtSide, string> = { back: "sm:col-start-2 sm:row-start-1", left: "sm:col-start-3 sm:row-start-2", right: "sm:col-start-1 sm:row-start-2", front: "sm:col-start-2 sm:row-start-3" };
 
 function Row({ tone, title, eff, fix, tag }: { tone: ExtTone; title: string; eff: string; fix?: string; tag?: string }) {
   return (
@@ -87,7 +87,9 @@ export default function HouseExterior({ reading, env, setEnv }: { reading: House
             <div className="hidden sm:flex sm:col-start-2 sm:row-start-2 rounded-xl border-2 border-dashed border-[#c9a24a] flex-col items-center justify-center text-sm font-semibold min-h-[120px]">
               🏠 {tr("你的房子", "Your home")}
               {reading && <span className="text-[11px] font-normal opacity-60">{tr(`坐${reading.sit}向${reading.face}`, `sits ${reading.sit}, faces ${reading.face}`)}</span>}
-              <span className="mt-1 text-xs px-2 rounded bg-[#c9a24a] text-white">{tr("向 · 前面 ↓", "Facing ↓")}</span>
+              <span className="mt-1 text-[11px] font-normal opacity-60 text-center px-2">{tr("人在屋里面朝下方：青龙在你左手（图的右边），白虎在右手（图的左边）", "Inside, facing down the picture: the Dragon is on your left (the picture's right), the Tiger on your right")}</span>
+              <span className="mt-2 text-sm px-3 py-0.5 rounded bg-[#c9a24a] text-white">{tr("宅向 · 前面", "Facing")}</span>
+              <svg aria-hidden viewBox="0 0 40 56" className="w-10 h-14 mt-1 fill-[#c9a24a]"><path d="M13 0h14v32h13L20 56 0 32h13z" /></svg>
             </div>
           </div>
           {(chosen.length > 0 || combos.length > 0) ? (
