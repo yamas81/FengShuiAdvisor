@@ -70,6 +70,16 @@ function TapPanel({ data, tap, onClose }: { data: QimenToolsResponse; tap: Tap; 
   );
 }
 
+const ZHI_HOURS = ["子", "丑", "丑", "寅", "寅", "卯", "卯", "辰", "辰", "巳", "巳", "午", "午", "未", "未", "申", "申", "酉", "酉", "戌", "戌", "亥", "亥", "子"];
+/** "今天 / 明天 06:59（卯时）" */
+function whenLabel(dt: string): string {
+  const d = new Date(dt), now = new Date();
+  const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day0) / 86400000);
+  const day = diff === 0 ? tr("今天", "Today") : diff === 1 ? tr("明天", "Tomorrow") : dt.slice(5, 10);
+  return `${day} ${dt.slice(11, 16)}${tr(`（${ZHI_HOURS[d.getHours()]}时）`, "")}`;
+}
+
 function Steps({ data, onPickTime }: { data: QimenToolsResponse; onPickTime: (dt: string) => void }) {
   const r = data.reading!;
   const [open, setOpen] = useState(0);
@@ -95,6 +105,7 @@ function Steps({ data, onPickTime }: { data: QimenToolsResponse; onPickTime: (dt
           );
         })}
       </div>
+      <p className="text-xs mb-3 px-3 py-2 rounded-lg bg-paper dark:bg-ink border border-black/5 dark:border-white/10"><b>{tr("这一步：", "This step: ")}</b>{pick(step.introZh, step.introEn)}</p>
       {step.findings.length === 0 ? (
         <p className="text-sm opacity-60">{tr("这一步没有特别要注意的。", "Nothing special to note at this step.")}</p>
       ) : (
@@ -109,14 +120,15 @@ function Steps({ data, onPickTime }: { data: QimenToolsResponse; onPickTime: (dt
       )}
       {step.key === "chuji" && r.times && r.times.length > 0 && (
         <div className="mt-4">
-          <p className="text-xs opacity-60 mb-2">{tr("接下来 24 小时里较好的时辰（点一下看那个时辰的盘）", "Better hours in the next 24 hours (tap to see that chart)")}</p>
+          <p className="text-xs opacity-60 mb-2">{tr("接下来 24 小时里较好的时辰。想看那个时辰的盘可以点一下，上方会出现「回到原来的盘」。", "Better hours in the next 24 hours. Tap one to see its chart; a \"back to my chart\" button appears at the top.")}</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {r.times.map((t, i) => (
               <button key={t.datetime} type="button" onClick={() => onPickTime(t.datetime)}
                 className="text-left rounded-xl p-3 bg-gradient-to-br from-[#2e7d32]/10 to-[#c9822e]/10 border border-black/10 dark:border-white/10 hover:border-[#2e7d32]/50">
                 <span className="text-[10px] opacity-60">{["①", "②", "③"][i]} {tr("推荐", "pick")}</span>
-                <span className="block text-base font-semibold">{t.datetime.slice(5).replace("T", " ")}</span>
+                <span className="block text-base font-semibold">{whenLabel(t.datetime)}</span>
                 <span className="block text-xs opacity-70">{pick(t.zh, t.en)}</span>
+                <span className="block text-[11px] text-[#2e7d32] dark:text-[#81c784] mt-1">{tr("看这个时辰的盘 ›", "See this hour's chart ›")}</span>
               </button>
             ))}
           </div>
@@ -180,6 +192,8 @@ function Chat({ query, data }: { query: QimenQuery; data: QimenToolsResponse }) 
   );
 }
 
+const o2 = (dt: string) => dt.slice(5, 16).replace("T", " ");
+
 export default function QimenTools() {
   const [datetime, setDatetime] = useState(nowLocal());
   const [mode, setMode] = useState<QimenMode>("hour");
@@ -192,15 +206,18 @@ export default function QimenTools() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [tap, setTap] = useState<Tap | null>(null);
+  /** the question's own time while the user looks at a 出擊 hour (owner: 「how can I go back to original 盘」) */
+  const [origin, setOrigin] = useState<string | null>(null);
 
   const birth = birthDate ? `${birthDate}T${birthTime || "12:00"}` : undefined;
 
-  async function load(over: Partial<{ datetime: string; mode: QimenMode; topic: string }> = {}) {
+  async function load(over: Partial<{ datetime: string; mode: QimenMode; topic: string; keepOrigin: boolean }> = {}) {
     const q: QimenQuery = { datetime: over.datetime ?? datetime, mode: over.mode ?? mode, topic: (over.topic ?? topic) || undefined, birth_datetime: birth };
     setError(null); setLoading(true);
     try {
       const r = await getQimenTools(q);
       setData(r); setQuery(q); setTap(null);
+      if (!over.keepOrigin) setOrigin(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : tr("查询失败", "Lookup failed"));
     } finally { setLoading(false); }
@@ -239,6 +256,13 @@ export default function QimenTools() {
         </div>
       </div>
       {error && <p className="text-xs text-seal mt-3">{error}</p>}
+      {origin && (
+        <div className="mt-3 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#2e7d32]/10 border border-[#2e7d32]/30 text-sm">
+          <span>{tr(`你正在看「出击」推荐的时辰：${whenLabel(query.datetime ?? datetime)}。`, `You're looking at a suggested hour: ${whenLabel(query.datetime ?? datetime)}.`)}</span>
+          <button type="button" onClick={() => { const o = origin; setOrigin(null); setDatetime(o); load({ datetime: o }); }}
+            className="px-3 py-1 rounded-lg bg-[#2e7d32] text-white text-xs font-medium">{tr(`← 回到原来的盘（${o2(origin)}）`, `← Back to my chart (${o2(origin)})`)}</button>
+        </div>
+      )}
 
       {data?.chart && (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4 mt-4">
@@ -303,7 +327,7 @@ export default function QimenTools() {
       )}
 
       {data && reading && (
-        <div className="mt-4"><Steps data={data} onPickTime={(dt) => { setDatetime(dt); load({ datetime: dt }); }} /></div>
+        <div className="mt-4"><Steps data={data} onPickTime={(dt) => { setOrigin(origin ?? query.datetime ?? datetime); setDatetime(dt); load({ datetime: dt, keepOrigin: true }); window.scrollTo({ top: 0, behavior: "smooth" }); }} /></div>
       )}
       {data && <div className="mt-4"><Chat query={query} data={data} /></div>}
       <p className="text-[11px] opacity-50 mt-4">{tr("每条结论只来自课程规则，由程序计算；AI 只把结论讲成白话。仅供参考。", "Every conclusion comes from the course rules, computed by the site; the AI only puts them into plain words. For reference only.")}</p>

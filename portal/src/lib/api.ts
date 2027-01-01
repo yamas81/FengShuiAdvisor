@@ -873,7 +873,7 @@ export interface QimenLink { from: string; to: string; rel: "比合" | "生" | "
 export interface QimenReading {
   topic: string; roles: QimenRole[]; links: QimenLink[];
   verdict: { score: number; zh: string; en: string };
-  steps: { key: string; zh: string; en: string; findings: QimenFinding[] }[];
+  steps: { key: string; zh: string; en: string; introZh: string; introEn: string; findings: QimenFinding[] }[];
   times?: { datetime: string; score: number; zh: string; en: string }[];
 }
 export interface QimenSymbol { tone: "吉" | "凶" | "平"; zh: string; en: string; src: string }

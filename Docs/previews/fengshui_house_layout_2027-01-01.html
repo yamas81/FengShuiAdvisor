@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>风水第1期 · 宅盘布局 — layout preview (2027-01-01)</title>
+<style>
+  :root { --bg:#faf7f2; --card:#fff; --ink:#2b2522; --mute:#8a7f76; --line:#e7ded3; --seal:#b3261e;
+    --wood:#2e7d32; --fire:#c62828; --earth:#8d6e3f; --metal:#a87a05; --water:#1565c0; --good:#2e7d32; --bad:#c62828; }
+  .dark { --bg:#17131a; --card:#221c25; --ink:#efe7ee; --mute:#a596a3; --line:#3a3040;
+    --wood:#81c784; --fire:#ef9a9a; --earth:#d7b77f; --metal:#f0c75e; --water:#90caf9; --good:#81c784; --bad:#ef9a9a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans SC","PingFang SC",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1200px; margin:0 auto; padding:20px; }
+  .note { font-size:12px; color:var(--mute); background:var(--card); border:1px dashed var(--line); border-radius:10px; padding:10px 14px; margin-bottom:16px; line-height:1.6; }
+  .hero { background:linear-gradient(135deg,#123c2f 0%,#2e6b4f 50%,#c9a24a 100%); color:#fff; border-radius:18px; padding:18px 22px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between; }
+  .hero h1 { margin:0; font-size:22px; letter-spacing:2px; } .hero small { opacity:.85; }
+  .seg { display:inline-flex; background:rgba(255,255,255,.15); border-radius:999px; padding:4px; gap:4px; }
+  .seg b { padding:6px 14px; border-radius:999px; font-weight:500; font-size:13px; cursor:pointer; }
+  .seg b.on { background:#fff; color:#1d5a43; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:18px; margin-top:18px; }
+  @media (max-width:920px) { .grid2 { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px; }
+  .steps div { text-align:center; font-size:12px; padding:8px 4px; border-radius:10px; background:var(--bg); border:1px solid var(--line); }
+  .steps div.on { background:linear-gradient(135deg,#1d5a43,#c9a24a); color:#fff; border-color:transparent; }
+  .steps i { display:block; font-style:normal; font-size:10px; opacity:.7; }
+  .plan { position:relative; border-radius:14px; overflow:hidden; background:var(--bg); aspect-ratio: 1 / 1; }
+  .plan svg { position:absolute; inset:0; width:100%; height:100%; }
+  .layers { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; }
+  .layers label { font-size:12px; padding:5px 10px; border-radius:999px; border:1px solid var(--line); background:var(--bg); cursor:pointer; user-select:none; }
+  .layers input { margin-right:4px; vertical-align:-1px; }
+  .legend { font-size:11px; color:var(--mute); margin-top:8px; line-height:1.6; }
+  .terms { font-size:11px; color:var(--mute); opacity:.8; margin-top:4px; }
+  label.f { display:block; font-size:12px; color:var(--mute); margin:10px 0 4px; }
+  .in { width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font-size:14px; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:14px; text-align:center; font-size:13px; color:var(--mute); }
+  .sum { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .sum div { background:var(--bg); border-radius:12px; padding:8px 10px; font-size:12px; }
+  .sum b { display:block; font-size:16px; }
+  .pal { display:grid; grid-template-columns:auto 1fr; gap:10px; padding:10px 0; border-top:1px solid var(--line); font-size:13px; line-height:1.6; }
+  .pal .num { font-size:22px; font-weight:800; min-width:64px; text-align:center; border-radius:12px; padding:4px 0; background:var(--bg); }
+  .pal .num small { display:block; font-size:10px; font-weight:400; color:var(--mute); }
+  .tag { display:inline-block; font-size:10px; padding:0 6px; border-radius:999px; margin-right:4px; border:1px solid currentColor; }
+  .good { color:var(--good); } .bad { color:var(--bad); }
+  .wood { color:var(--wood); } .fire { color:var(--fire); } .earth { color:var(--earth); } .metal { color:var(--metal); } .water { color:var(--water); }
+  .dial { display:flex; gap:10px; align-items:center; }
+  .dial input[type=range] { flex:1; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="note">
+    Layout preview only, not the live page. Made-up sample: an invented 2-bedroom apartment, 八运入伙, 丑山未向 (facing 212°). The stars are our real calculation
+    (checked against the handout's 六运下卦 table 23/24 — the 24th is a misprint in the book — and the 九运兼盘 table 16/16, plus both homework examples).
+    Drag the facing slider to see the compass and the grid turn with the house. The toggle at the bottom switches light / dark.
+  </div>
+
+  <div class="hero">
+    <div><h1>风水 · 我的房子</h1><small>玄空飞星宅盘 · 画在你自己的户型图上</small></div>
+    <div class="seg"><b class="on">宅盘</b><b>今年飞星</b><b>合起来看</b><b>每月好日子</b></div>
+    <select class="in" style="max-width:220px"><option>我的公寓（八运 · 丑山未向）</option><option>＋ 新增房子</option></select>
+  </div>
+
+  <div class="grid2">
+    <!-- plan -->
+    <div class="card">
+      <div class="steps">
+        <div class="on"><i>①</i>上传户型图</div><div class="on"><i>②</i>定北方和坐向</div><div class="on"><i>③</i>对齐九宫</div><div><i>④</i>看每一宫</div>
+      </div>
+      <div class="plan" id="plan">
+        <svg viewBox="0 0 600 600" id="svg">
+          <defs>
+            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(0,0,0,.08)" stroke-width="3"/></pattern>
+          </defs>
+          <!-- invented floor plan -->
+          <g id="floor" stroke="currentColor" stroke-width="4" fill="none" style="color:var(--ink);opacity:.75">
+            <rect x="70" y="80" width="460" height="440" rx="4"/>
+            <line x1="70" y1="250" x2="260" y2="250"/><line x1="260" y1="80" x2="260" y2="330"/>
+            <line x1="380" y1="80" x2="380" y2="230"/><line x1="380" y1="230" x2="530" y2="230"/>
+            <line x1="70" y1="380" x2="200" y2="380"/><line x1="200" y1="380" x2="200" y2="520"/>
+          </g>
+          <g font-size="15" fill="currentColor" style="color:var(--mute)" text-anchor="middle">
+            <text x="165" y="165">主卧</text><text x="320" y="150">浴室</text><text x="455" y="155">次卧</text>
+            <text x="135" y="320">书房</text><text x="390" y="360">客厅</text><text x="135" y="455">厨房</text><text x="390" y="470">饭厅</text>
+            <text x="300" y="545" font-size="13">▲ 大门</text>
+          </g>
+          <g id="grid"></g>
+          <g id="ring"></g>
+        </svg>
+      </div>
+      <div class="layers" id="layers">
+        <label><input type="checkbox" data-l="grid9" checked>九宫线</label>
+        <label><input type="checkbox" data-l="ring" checked>24山</label>
+        <label><input type="checkbox" data-l="stars" checked>宅盘飞星</label>
+        <label><input type="checkbox" data-l="year">2027 流年飞星</label>
+        <label><input type="checkbox" data-l="sha" checked>太岁 · 岁破 · 三煞 · 五黄</label>
+        <label><input type="checkbox" data-l="people">家人命卦吉方</label>
+      </div>
+      <div class="dial" style="margin-top:10px">
+        <span style="font-size:12px;color:var(--mute)">坐向（向的度数）</span>
+        <input type="range" min="0" max="359" value="212" id="deg"><b id="degv" style="font-size:13px;min-width:110px"></b>
+      </div>
+      <div class="legend">每宫大字：左上＝山星（人丁、健康），右上＝向星（钱财），下面小字＝运星。绿色＝当运旺星或好组合，红色＝要化解。点任何一宫，右边会跳到那一宫的说明。
+        户型图可以拖动、缩放、旋转，让九宫对准房子的外框。</div>
+      <div class="terms">術語：玄空飞星下卦（人生赢家理气风水班 讲义 pp.89-95），兼向时用替卦（p.239）；八运丑山未向＝旺山旺向；流年飞星 2027 九紫入中。</div>
+    </div>
+
+    <!-- right: inputs + reading -->
+    <div class="card" style="align-self:start">
+      <h2>房子资料</h2>
+      <div class="drop">📐 户型图已上传：my-apartment.png（只存在你的账户里）<br><span style="font-size:11px">点这里换一张 · 支持 JPG / PNG / PDF 第一页</span></div>
+      <label class="f">向（大门或主要采光面对着的方向）</label>
+      <div class="row"><input class="in" value="212°" aria-label="deg"><select class="in"><option>未向（西南）</option></select></div>
+      <label class="f">入伙 / 装修完成的年份（决定几运）</label>
+      <div class="row"><input class="in" value="2015" aria-label="year"><input class="in" value="八运（2004-2023）" aria-label="period"></div>
+      <label class="f">住在这里的人</label>
+      <div class="row"><select class="in"><option>这是我 · 家人 A · 家人 B</option></select></div>
+
+      <div class="sum">
+        <div>格局<b class="good">旺山旺向</b>山星 8 到坐、向星 8 到向</div>
+        <div>现在是<b>九运</b>八白已退气，九紫当旺</div>
+        <div>九运最旺<b class="good">北 · 西</b>北＝向星 9（钱财）<br>西＝山星 9（人丁）</div>
+      </div>
+      <p class="terms" style="margin-top:6px">格局是入伙时（八运）的；「现在」的旺衰按九运看。两者都列出来，术语另放。</p>
+
+      <h2 style="margin-top:16px">每一宫（点户型图上的宫位也会跳到这里）</h2>
+      <div id="pals"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>第1期做什么、之后做什么</h2>
+    <ul style="font-size:13px;line-height:1.8;margin:0;padding-left:18px">
+      <li><b>第1期</b>：上传户型图（存在 R2，只有你看得到）→ 拖动让北方、九宫对准 → 填向的度数和入伙年份 → 自动排出宅盘，叠上 2027 流年飞星、太岁 / 岁破 / 三煞 / 五黄、家人的命卦吉方；每一宫一句白话说明（吉凶、适合做什么房间、要怎么化解）。</li>
+      <li><b>之后</b>：每月好日子布局（在这张图上标出这个月某天某时辰、哪个方位、摆什么、为什么）、城门诀、零神正神水位、大门 / 床位 / 书桌的小太极。</li>
+    </ul>
+  </div>
+
+  <p style="text-align:center;margin-top:18px"><button class="in" style="max-width:200px" onclick="document.getElementById('root').classList.toggle('dark');document.body.style.background=getComputedStyle(document.getElementById('root')).getPropertyValue('--bg')">light / dark</button></p>
+</div>
+
+<script>
+// made-up sample: 八运 丑山未向 (our calculation). palace → [山星, 向星, 运星]
+const CHART = { 4:[3,6,7], 9:[7,1,3], 2:[5,8,5], 3:[4,7,6], 5:[2,5,8], 7:[9,3,1], 8:[8,2,2], 1:[6,9,4], 6:[1,4,9] };
+const YEAR = { 5:9, 6:1, 7:2, 8:3, 9:4, 1:5, 2:6, 3:7, 4:8 }; // 2027 流年
+const NAME = {1:"坎 北",2:"坤 西南",3:"震 东",4:"巽 东南",5:"中宫",6:"乾 西北",7:"兑 西",8:"艮 东北",9:"离 南"};
+const ROOM = {1:"主卧",8:"浴室",3:"次卧",4:"客厅",5:"客厅",9:"饭厅",2:"大门 · 饭厅",7:"厨房",6:"书房"};
+const SHA = { 2:"太岁", 8:"岁破", 7:"三煞", 1:"五黄" };
+const EL = {1:"water",2:"earth",3:"wood",4:"wood",5:"earth",6:"metal",7:"metal",8:"earth",9:"fire"};
+const MT = ["子","癸","丑","艮","寅","甲","卯","乙","辰","巽","巳","丙","午","丁","未","坤","申","庚","酉","辛","戌","乾","亥","壬"];
+const NOTE = { // sample wording only; the real texts come from the handout's star-pair pages (pp.229-238), in our own words
+  2:["good","向星 8 到向：入伙时（八运）最旺的财位，大门正好在这里。九运 8 已退气但仍属吉，门口保持明亮、进出畅通。"],
+  8:["good","山星 8 到坐：八运的旺丁位，主健康和人缘。浴室压在这里比较可惜，保持干爽通风。"],
+  1:["good","向星 9：九运当旺的财星，落在主卧。主卧宜明亮，白天多开窗引气。今年五黄也飞到这里，床头别动工。"],
+  7:["good","山星 9：九运当旺的人丁星，厨房在这里。今年三煞在西，这一区今年不要动土装修。"],
+  4:["bad","36：金木相战，容易口角、小伤。客厅在这里，可以用一点红色、暖色系摆设来化解。"],
+  9:["bad","71：7 是退气星，留意口舌和破财。饭厅在这里，保持整洁即可。"],
+  3:["","47：4 是文昌星，适合读书；次卧给孩子用很合适。"],
+  6:["good","14：一白、四绿文昌组合，利读书、考试，书房在这里正好。"],
+  5:["bad","25：病符和五黄同在中宫，容易生病。中宫保持空旷，不要堆杂物。"],
+};
+const svg = document.getElementById("svg"), gG = document.getElementById("grid"), gR = document.getElementById("ring");
+const deg = document.getElementById("deg"), degv = document.getElementById("degv");
+const on = (k) => document.querySelector(`[data-l=${k}]`).checked;
+function mountainOf(d){ return MT[Math.floor(((d+7.5)%360)/15)]; }
+function draw(){
+  const d = +deg.value, face = mountainOf(d);
+  degv.textContent = `${d}° · ${face}向`;
+  // the plan's "up" is the facing side reversed: the grid turns so that the sit/face axis follows the house
+  let g = "";
+  const x0=70,y0=80,w=460,h=440, cw=w/3, ch=h/3;
+  // palace layout on screen depends on rotation; for the preview we snap to the nearest 45°
+  const order = [4,9,2,7,6,1,8,3]; // clockwise from top-left when south is up
+  const steps = (8 - Math.round(((d - 212) % 360 + 360) % 360 / 45) % 8) % 8; // the house turns, so the palaces move the other way on screen
+  const cells = [[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1]];
+  const place = {5:[1,1]};
+  // at 212° (未向) the door side (bottom of the plan) faces SW → SW palace sits at the bottom-middle
+  const base = { 1:0, 8:1, 3:2, 4:3, 9:4, 2:5, 7:6, 6:7 }; // at 212° the facing palace (坤) is bottom-middle, by the door
+  for (const p of order) place[p] = cells[(base[p] + steps) % 8];
+  for (const [p,[cx,cy]] of Object.entries(place)) {
+    const x = x0+cx*cw, y = y0+cy*ch, n = +p, [m,wv,r] = CHART[n];
+    const tone = NOTE[n][0];
+    if (on("grid9")) g += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${tone==="good"?"rgba(46,125,50,.07)":tone==="bad"?"rgba(198,40,40,.07)":"transparent"}" stroke="rgba(201,162,74,.9)" stroke-width="2" stroke-dasharray="6 5" style="cursor:pointer" onclick="jump(${n})"/>`;
+    g += `<text x="${x+8}" y="${y+18}" font-size="12" fill="currentColor" style="color:var(--mute)">${NAME[n]}</text>`;
+    if (on("stars")) {
+      g += `<text x="${x+cw/2-16}" y="${y+ch/2+6}" font-size="30" font-weight="800" text-anchor="middle" stroke="var(--bg)" stroke-width="6" paint-order="stroke" class="${m===9||m===8?"good":m===5||m===2?"bad":""}" fill="currentColor">${m}</text>`;
+      g += `<text x="${x+cw/2+16}" y="${y+ch/2+6}" font-size="30" font-weight="800" text-anchor="middle" stroke="var(--bg)" stroke-width="6" paint-order="stroke" class="${wv===9||wv===8?"good":wv===5||wv===2?"bad":""}" fill="currentColor">${wv}</text>`;
+      g += `<text x="${x+cw/2}" y="${y+ch/2+28}" font-size="14" text-anchor="middle" fill="currentColor" style="color:var(--mute)">${r}</text>`;
+    }
+    if (on("year")) g += `<circle cx="${x+cw-20}" cy="${y+ch-20}" r="13" fill="#6b2d5c"/><text x="${x+cw-20}" y="${y+ch-15}" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">${YEAR[n]}</text>`;
+    if (on("sha") && SHA[n]) g += `<rect x="${x+cw-58}" y="${y+6}" width="50" height="18" rx="9" fill="#c62828"/><text x="${x+cw-33}" y="${y+19}" font-size="11" text-anchor="middle" fill="#fff">${SHA[n]}</text>`;
+    if (on("people") && (n===1||n===3||n===4||n===9)) g += `<text x="${x+8}" y="${y+ch-10}" font-size="11" fill="#00897b">★ 家人A 吉方</text>`;
+  }
+  gG.innerHTML = g;
+  // 24 山 ring
+  let r = "";
+  if (on("ring")) {
+    r += `<circle cx="300" cy="300" r="290" fill="none" stroke="rgba(201,162,74,.5)" stroke-width="1.5"/>`;
+    MT.forEach((m,i) => {
+      const a = (i*15 - d + 180) * Math.PI/180; // screen angle: 0 = up; the facing is at the bottom (door side)
+      const x = 300 + 278*Math.sin(a), y = 300 - 278*Math.cos(a);
+      const main = "子午卯酉".includes(m), isFace = m===face, isSit = m===MT[(MT.indexOf(face)+12)%24];
+      r += `<text x="${x}" y="${y+5}" font-size="${main?15:12}" font-weight="${isFace||isSit?800:500}" text-anchor="middle" fill="${isFace?"#c9a24a":isSit?"#2e6b4f":"currentColor"}" style="color:var(--mute)">${m}</text>`;
+    });
+    const a = (180 - d) * Math.PI/180;
+    r += `<text x="${300+250*Math.sin(a)}" y="${300-250*Math.cos(a)+5}" font-size="12" text-anchor="middle" fill="#c62828" font-weight="700">北</text>`;
+  }
+  gR.innerHTML = r;
+}
+function jump(n){ document.getElementById("pal"+n)?.scrollIntoView({behavior:"smooth",block:"center"}); document.querySelectorAll(".pal").forEach(e=>e.style.background=""); const e=document.getElementById("pal"+n); if(e) e.style.background="rgba(201,162,74,.12)"; }
+document.getElementById("pals").innerHTML = [2,8,1,7,4,9,3,6,5].map(n => {
+  const [m,w,r] = CHART[n], [tone,text] = NOTE[n];
+  return `<div class="pal" id="pal${n}"><div class="num"><span class="${EL[n]}">${m}${w}</span><small>运 ${r}${YEAR[n]?` · 年 ${YEAR[n]}`:""}</small></div>
+    <div><b>${NAME[n]}</b> · ${ROOM[n]} ${SHA[n]?`<span class="tag bad">${SHA[n]}</span>`:""}${tone==="good"?'<span class="tag good">吉</span>':tone==="bad"?'<span class="tag bad">要化解</span>':""}<br>${text}
+    <div class="terms">術語：山星${m} 向星${w} 运星${r}</div></div></div>`;
+}).join("");
+deg.oninput = draw; document.querySelectorAll("[data-l]").forEach(e => e.onchange = draw); draw();
+</script>
+</body>
+</html>

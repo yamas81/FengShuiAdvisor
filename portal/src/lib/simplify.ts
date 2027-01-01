@@ -15,7 +15,9 @@ const cache = new Map<string, string>();
 export function zh(text: string): string {
   const cached = cache.get(text);
   if (cached !== undefined) return cached;
-  const converted = convert(text);
+  // 乾 on this site is always the trigram / palace (乾宮, 乾山, 乾卦), never 乾燥: opencc turns a lone 乾 into 干
+  // (owner 2027-01-01: 「"干"宫应该是"乾"宫」), so convert around it and keep it as written.
+  const converted = text.includes("乾") ? text.split("乾").map((t) => convert(t)).join("乾") : convert(text);
   cache.set(text, converted);
   return converted;
 }

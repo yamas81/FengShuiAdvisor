@@ -1,3 +1,4 @@
+import { QIMEN_SYMBOLS } from "./qimenSymbols";
 // 奇門解盤 (owner 2027-01-01): 問測者 + 問測事件, walked through the teacher's six steps (盤算 策劃 清局 定神 戰略 出擊;
 // QIMEN_SIX_STEPS in qimenTools.ts). Every finding comes from a rule in the 預測班 handout 奇門預測2022 (page in `src`);
 // the verdict and the 出擊 ranking are this site's own summary (labelled 本站綜合). AI only explains, never adds rules.
@@ -9,7 +10,7 @@ export type Rel = "比合" | "生" | "泄" | "克" | "被克"; // from the first
 export interface Finding { tone: "good" | "bad" | "info"; zh: string; en: string; src: string }
 export interface Role { key: string; zh: string; en: string; palace: number; symbol: string }
 export interface Link { from: string; to: string; rel: Rel }
-export interface ReadingStep { key: string; zh: string; en: string; findings: Finding[] }
+export interface ReadingStep { key: string; zh: string; en: string; introZh: string; introEn: string; findings: Finding[] }
 export interface QimenReading {
   topic: string; roles: Role[]; links: Link[];
   verdict: { score: number; zh: string; en: string };
@@ -46,7 +47,9 @@ const doorPalace = (c: QimenChart, d: string) => c.palaces.find((x) => x.door ==
 const godPalace = (c: QimenChart, g: string) => c.palaces.find((x) => x.god === g)?.n ?? 2;
 const starPalace = (c: QimenChart, s: string) => c.palaces.find((x) => x.star === s || (s === "天禽" && x.heaven2))?.n ?? 2;
 const BAD = ["空亡", "入墓", "擊刑", "門迫"] as const;
-const BAD_EN: Record<string, string> = { 空亡: "empty (Void)", 入墓: "stuck (Tomb)", 擊刑: "under punishment", 門迫: "door under pressure" };
+const BAD_EN: Record<string, string> = { 空亡: "comes to nothing (what is promised may not happen)", 入墓: "stuck, can't get going", 擊刑: "hurt or set back", 門迫: "under heavy pressure" };
+/** 白話 for the four afflictions (owner 2027-01-01: 「add 大白话 to all explanation」); the term goes into the 術語 line. */
+const BAD_ZH: Record<string, string> = { 空亡: "落空（说好的不一定兑现）", 入墓: "被困住，施展不开", 擊刑: "容易受挫、受伤", 門迫: "压力大、被逼着走" };
 const badOf = (c: QimenChart, p: number) => c.palaces[p - 1].marks.filter((m) => (BAD as readonly string[]).includes(m));
 const inner = (c: QimenChart, p: number) => (c.ju.yinYang === "陽遁" ? [1, 8, 3, 4] : [9, 2, 7, 6]).includes(p);
 const F = (tone: Finding["tone"], zh: string, en: string, src: string): Finding => ({ tone, zh, en, src });
@@ -60,7 +63,7 @@ function relFinding(c: QimenChart, a: number, b: number, t: RelText, src: string
 function badFinding(c: QimenChart, p: number, whoZh: string, whoEn: string, src: string, tone: Finding["tone"] = "bad"): Finding[] {
   const b = badOf(c, p);
   if (!b.length) return [];
-  return [F(tone, `${whoZh}所在的宫有${b.join("、")}：力量打折，事情不顺。`, `${whoEn}'s palace is ${b.map((x) => BAD_EN[x]).join(", ")}: its strength is reduced and things don't run smoothly.`, src)];
+  return [F(tone, `${whoZh}这一宫${b.map((x) => BAD_ZH[x]).join("，又")}：力量打折，事情不会太顺。`, `${whoEn}: ${b.map((x) => BAD_EN[x]).join("; ")}. Its strength is reduced and things won't run smoothly.`, `${src}；${b.join("、")}`)];
 }
 
 const ASK_THING: RelText = {
@@ -359,13 +362,34 @@ export function readQimen(c: QimenChart, topic: string, opts: { birth?: Date; sc
   const score = scoreOf(x.f);
   const verdict = score >= 2 ? { zh: "有利，可以去做", en: "Favourable: go ahead" } : score >= 0 ? { zh: "可以做，但要留意不利之处", en: "Possible, but mind the weak spots" } : { zh: "暂时不利，宜等待或换方法", en: "Not favourable for now: wait or change approach" };
 
-  // ② 策劃
-  const plan: Finding[] = [F(score >= 2 ? "good" : score >= 0 ? "info" : "bad", `根据盘算：${verdict.zh}。`, `From step one: ${verdict.en}.`, "本站綜合")];
+  // ② 策劃 (plain words; 伏吟/反吟 read layer by layer so mixed charts don't contradict themselves)
+  const plan: Finding[] = [F(score >= 2 ? "good" : score >= 0 ? "info" : "bad", `第一步的结论：${verdict.zh}。`, `From step one: ${verdict.en}.`, "本站綜合")];
   const hs = c.pillars[opts.mode ?? "hour"][0];
-  plan.push("甲乙丙丁戊".includes(hs) ? F("info", "五阳时，利为客：宜主动出击、先发制人。", "A yang hour favours the one who acts first: take the initiative.", "預測 p.199") : F("info", "五阴时，利为主：宜以静制动，等对方先动。", "A yin hour favours the one who waits: hold back and let the other side move first.", "預測 p.199"));
-  if (c.fuYin.star || c.fuYin.door) plan.push(F("info", "伏吟：事情慢，变化小，宜守。", "Standstill: things move slowly; hold your ground.", "預測 pp.202, 209"));
-  if (c.fanYin.star || c.fanYin.door) plan.push(F("info", "反吟：事情快，反复多，宜马上去做。", "Reversal: things move fast and flip often; act right away.", "預測 pp.202, 209"));
-  plan.push(inner(c, x.A) && inner(c, x.B) ? F("info", "你和这件事都在内盘：近、快、在本地。", "You and the matter are both in the inner ring: near, quick, local.", "預測 p.202") : !inner(c, x.A) && !inner(c, x.B) ? F("info", "你和这件事都在外盘：远、慢。", "Both in the outer ring: far and slow.", "預測 p.202") : F("info", "一内一外：远、慢。", "One inner, one outer: far and slow.", "預測 p.202"));
+  plan.push("甲乙丙丁戊".includes(hs)
+    ? F("info", "这个时辰对「先出手」的一方有利：有想法就主动去谈、去做，不要等。", "This hour favours whoever moves first: if you have a plan, go and make the first move.", "預測 p.199；五陽時利客")
+    : F("info", "这个时辰对「先按兵不动」的一方有利：先别急，等对方先开口或先出招，你再回应。", "This hour favours whoever waits: don't rush; let the other side speak or act first, then respond.", "預測 p.199；五陰時利主"));
+  // 九星 = the big picture (大環境), 八門 = people and the matter itself (人事), 天干 = the matter's own details (預測 p.209)
+  const starStill = c.fuYin.star, starFast = c.fanYin.star, doorStill = c.fuYin.door, doorFast = c.fanYin.door;
+  const layers: string[] = [], layersEn: string[] = [], terms: string[] = [];
+  if (starStill) { layers.push("外面的大环境稳定，变化慢"); layersEn.push("the wider situation is steady and slow to change"); terms.push("九星伏吟"); }
+  if (starFast) { layers.push("外面的大环境变化很快"); layersEn.push("the wider situation is changing fast"); terms.push("九星反吟"); }
+  if (doorStill) { layers.push("跟这件事有关的人和位置不会变动"); layersEn.push("the people and positions involved won't change"); terms.push("八門伏吟"); }
+  if (doorFast) { layers.push("跟这件事有关的人和位置会有变动"); layersEn.push("the people and positions involved are going to change"); terms.push("八門反吟"); }
+  if (c.geju.includes("天干伏吟")) terms.push("天干伏吟"); if (c.geju.includes("天干反吟")) terms.push("天干反吟");
+  if (layers.length) {
+    // what you do follows the doors (人事); with no door signal, follow the stars
+    const hold = doorStill || (!doorFast && starStill), move = doorFast || (!doorStill && starFast);
+    const adviceZh = hold ? (starFast ? "外面再乱，你这边先守住现有的，别急着换人、换位置；等局势明朗再动。" : "宜守：事情会慢慢来，不必急着改变。")
+      : move ? (starStill ? "大环境不变，但人事会动：机会来了要马上抓住。" : "宜快：事情来得快、变得也快，想做就马上去做。") : "";
+    const adviceEn = hold ? (starFast ? "However unsettled things get outside, hold on to what you have; don't rush to change people or positions until the picture is clear." : "Hold steady: things will take their time; no need to force a change.")
+      : move ? (starStill ? "The big picture stays, but people and roles will shift: when the chance comes, take it at once." : "Move quickly: things come fast and change fast; if you want to do it, do it now.") : "";
+    plan.push(F(hold ? "info" : move ? "good" : "info", `${layers.join("；")}。${adviceZh}`, `${layersEn.join("; ")}. ${adviceEn}`, `預測 pp.202, 209；${terms.join("、")}；結論按八門（人事）為主，本站綜合`));
+  }
+  plan.push(inner(c, x.A) && inner(c, x.B)
+    ? F("info", "你和这件事都在「内盘」：事情就在身边，进展会比较快。", "You and the matter are both in the inner ring: it's close at hand and will move fairly quickly.", "預測 p.202；內盤")
+    : !inner(c, x.A) && !inner(c, x.B)
+      ? F("info", "你和这件事都在「外盘」：事情离你比较远，需要比较长的时间。", "Both are in the outer ring: the matter is further away and will take longer.", "預測 p.202；外盤")
+      : F("info", "你和这件事一个在内、一个在外：中间有距离，需要多一点时间和沟通。", "One is in the inner ring, one in the outer: there's distance between you, so allow more time and talking.", "預測 p.202；一內一外"));
 
   // ③ 清局: the role palaces that carry trouble, at most three (the teacher: move at most 3 palaces at once)
   const clear: Finding[] = [];
@@ -373,10 +397,10 @@ export function readQimen(c: QimenChart, topic: string, opts: { birth?: Date; sc
   for (const r of x.roles) {
     if (seen.has(r.palace)) continue;
     const b = badOf(c, r.palace);
-    if (b.length && clear.length < 3) { seen.add(r.palace); clear.push(F("bad", `${r.zh}在${PALACE_DIR[r.palace]}（${c.palaces[r.palace - 1].name}宫），有${b.join("、")}。`, `${r.en} sits in ${dirEn(r.palace)} with ${b.map((m) => BAD_EN[m]).join(", ")}.`, "預測 p.224")); }
+    if (b.length && clear.length < 3) { seen.add(r.palace); clear.push(F("bad", `${r.zh.replace(/（.*）/, "")}（${PALACE_DIR[r.palace]}方）${b.map((m) => BAD_ZH[m]).join("，又")}。这是要先处理的地方。`, `${r.en} (${dirEn(r.palace)}): ${b.map((m) => BAD_EN[m]).join("; ")}. Sort this out first.`, `預測 p.224；${c.palaces[r.palace - 1].name}宮 ${b.join("、")}`)); }
   }
-  if (!clear.length) clear.push(F("good", "相关宫位没有空亡、入墓、击刑、门迫：不需要清局。", "None of the key palaces is afflicted: no clearing needed.", "預測 p.224"));
-  clear.push(F("info", "清局一次最多动 3 个宫位；具体的化解摆设按奇门风水讲义另行补上。", "Clear at most 3 palaces at a time; the exact remedies will be added from the Qimen feng shui handout.", "六步驟 · 清局"));
+  if (!clear.length) clear.push(F("good", "相关的宫位都没有卡住的地方，不需要先处理，可以直接进行。", "Nothing in the key palaces is blocked: no need to clear anything first.", "預測 p.224；無空亡、入墓、擊刑、門迫"));
+  clear.push(F("info", "一次最多处理 3 个地方。用什么摆设去化解，之后会按奇门风水的规则补上。", "Deal with at most 3 spots at a time. Which objects to use as remedies will be added later from the Qimen feng shui rules.", "六步驟 · 清局"));
 
   // ④ 定神
   const natal: Finding[] = [];
@@ -387,16 +411,22 @@ export function readQimen(c: QimenChart, topic: string, opts: { birth?: Date; sc
     natal.push(...badFinding(c, x.person, "你本人（年命）", "You (birth-year stem)", "預測 p.224"));
     const n = calculateQimenChart(opts.birth);
     const np = n.palaces[heavenPalace(n, lead(n, n.pillars.day)) - 1];
-    natal.push(F("info", `你的命盘：日干落${np.name}宫，${np.star}、${np.door}门、${np.god}${np.geju.length ? "，" + np.geju.join("、") : ""}。`, `Your birth chart: your day stem sits in ${dirEn(np.n)} with the ${np.door} door.`, "奇門命理"));
+    natal.push(F("info", `你自己的命盘里，代表你的位置在${PALACE_DIR[np.n]}方，带${np.door}门：${(QIMEN_SYMBOLS[np.door]?.zh ?? "").replace(/^[^：]*：/, "")}`, `In your own birth chart, your position is in ${dirEn(np.n)} with the ${np.door} door: ${QIMEN_SYMBOLS[np.door]?.en ?? ""}`, `奇門命理；日干落${np.name}宮，${np.star}、${np.door}門、${np.god}${np.geju.length ? "、" + np.geju.join("、") : ""}`));
   } else natal.push(F("info", "填上问测者的生辰，就能把这件事和你的命盘连起来看。", "Add the person's birth date to link this question to their own birth chart.", "六步驟 · 定神"));
 
   // ⑤ 戰略
   const strat: Finding[] = [];
   for (const r of x.roles) {
     const g = c.palaces[r.palace - 1].geju.filter((y) => !["門迫", "宮迫"].includes(y));
-    if (g.length) strat.push(F(GOOD_GEJU.has(g[0]) ? "good" : "info", `${r.zh}的宫有格局：${g.join("、")}。`, `${r.en}'s palace has these patterns: ${g.join(", ")}.`, "策略 pp.194-225"));
+    for (const y of g) {
+      const sym = QIMEN_SYMBOLS[y];
+      const who = r.zh.replace(/（.*）/, "");
+      strat.push(F(GOOD_GEJU.has(y) ? "good" : sym?.tone === "凶" ? "bad" : "info",
+        `${who}这边：${sym ? sym.zh.replace(/^[^：]*：/, "") : y}`, `${r.en}: ${sym?.en ?? y}`, `策略 pp.194-225；${y}`));
+    }
   }
-  if (!strat.length) strat.push(F("info", "相关宫位没有特别的吉格或凶格，按盘算和策划去做。", "No special patterns in the key palaces: follow steps one and two.", "策略 pp.194-225"));
+  if (!strat.length) strat.push(F("info", "相关的宫位没有特别的好运或陷阱，照第一、二步的结论去做就好。", "No special luck or traps in the key palaces: just follow steps one and two.", "策略 pp.194-225"));
+  strat.push(F("info", "兵家奇门的具体招数（怎么谈、怎么布局）之后会补上。", "The specific tactics from military Qimen will be added later.", "六步驟 · 戰略"));
 
   // ⑥ 出擊: the next 12 two-hour slots (24 hours), same question, best three (never a 五不遇時)
   const times: QimenReading["times"] = [];
@@ -408,21 +438,21 @@ export function readQimen(c: QimenChart, topic: string, opts: { birth?: Date; sc
     const y = core(cc, topic, opts.birth);
     const s = scoreOf(y.f);
     const p = y.roles.find((r) => r.key === "thing")!.palace;
-    times.push({ datetime: localIso(t), score: s, zh: `事在${PALACE_DIR[p]}方`, en: `the matter in ${dirEn(p)}` });
+    times.push({ datetime: localIso(t), score: s, zh: `往${PALACE_DIR[p]}方去办最顺`, en: `best done towards ${dirEn(p)}` });
   }
   times.sort((a, b) => b.score - a.score || a.datetime.localeCompare(b.datetime));
   const best = times.slice(0, 3);
-  const go: Finding[] = best.map((t) => F(t.score >= 1 ? "good" : "info", `${t.datetime.replace("T", " ")}：${t.zh}（${t.score >= 0 ? "+" : ""}${t.score}）`, `${t.datetime.replace("T", " ")}: ${t.en} (${t.score >= 0 ? "+" : ""}${t.score})`, "本站綜合"));
+  const go: Finding[] = [F("info", "如果这件事可以挑时间，下面三个时辰做最顺；方向是那个时辰里「这件事」所在的方位，可以往那边去办，或坐着面向那边谈。", "If you can choose when to do it, these three hours go most smoothly; the direction is where the matter sits in that hour, so go that way or sit facing it.", `本站綜合：未來 24 小時逐時辰重算，按同樣規則計分（${best.map((t) => `${t.datetime.slice(11)} ${t.score >= 0 ? "+" : ""}${t.score}`).join("、")}）`)];
 
   return {
     topic, roles: x.roles, links: x.links, verdict: { score, ...verdict },
     steps: [
-      { key: "pansuan", zh: "盘算", en: "Assess the odds", findings: x.f },
-      { key: "cehua", zh: "策划", en: "Plan", findings: plan },
-      { key: "qingju", zh: "清局", en: "Clear the pattern", findings: clear },
-      { key: "dingshen", zh: "定神", en: "Ground in the birth chart", findings: natal },
-      { key: "zhanlue", zh: "战略", en: "Strategy", findings: strat },
-      { key: "chuji", zh: "出击", en: "Execute", findings: go },
+      { key: "pansuan", zh: "盘算", en: "Assess the odds", introZh: "先看这件事成不成、顺不顺。", introEn: "First: will it work out, and how smoothly?", findings: x.f },
+      { key: "cehua", zh: "策划", en: "Plan", introZh: "决定怎么做：主动还是等待，快还是慢，远还是近。", introEn: "Decide how: move first or wait, fast or slow, near or far.", findings: plan },
+      { key: "qingju", zh: "清局", en: "Clear the pattern", introZh: "找出卡住的地方，先处理掉再行动。", introEn: "Find what's blocking you and deal with it before you act.", findings: clear },
+      { key: "dingshen", zh: "定神", en: "Ground in the birth chart", introZh: "把这件事和你自己连起来看：对你本人好不好。", introEn: "Link the matter to you personally: is it good for you?", findings: natal },
+      { key: "zhanlue", zh: "战略", en: "Strategy", introZh: "看盘里有没有特别的好运或陷阱，决定用什么方法。", introEn: "Look for special luck or traps in the chart and choose your approach.", findings: strat },
+      { key: "chuji", zh: "出击", en: "Execute", introZh: "挑一个更好的时间和方向去办。", introEn: "Pick a better time and direction to do it.", findings: go },
     ],
     times: best,
   };
