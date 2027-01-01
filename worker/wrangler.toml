@@ -11,6 +11,10 @@ database_id = "1062ca2f-3a2d-435a-acbc-0f8fcf53e34e"
 binding = "VECTORIZE"
 index_name = "fengshui-advisor-chunks"
 
+[[r2_buckets]]
+binding = "FLOORPLANS"
+bucket_name = "fengshui-floorplans"
+
 [ai]
 binding = "AI"
 # Chat generation runs on Workers AI's Qwen model (see worker/src/routes/chat.ts) —

@@ -1091,3 +1091,46 @@ export async function getYearOverview(year?: number): Promise<YearOverviewRespon
 export async function getAnnualFlyingStars(year: number): Promise<AnnualFlyingStars> {
   return authedFetch("/api/tools/annual-flying-stars", "POST", { year }) as Promise<AnnualFlyingStars>;
 }
+
+// 风水第1期 「我的房子」 (owner 2027-01-01) — worker routes/houses.ts, lib/houseReading.ts.
+export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3 }
+export interface House {
+  id: number; name: string; faceDeg: number; moveInYear: number | null; period: number | null; ti: boolean | null;
+  residentIds: number[]; hasPlan: boolean; overlay: HouseOverlay | null; updatedAt: string;
+}
+export interface HousePalace {
+  n: number; name: string; dir: string; run: number; mountain: number; water: number; year: number;
+  mountainStrength: string; waterStrength: string; tone: "good" | "bad" | "info"; lines: string[]; yearMarks: string[]; goodFor: string[]; terms: string;
+}
+export interface HouseReading {
+  faceDeg: number; face: string; sit: string; offset: number; ti: boolean; period: number; nowPeriod: number; year: number;
+  patterns: string[]; mountainFlight: string; waterFlight: string; bestMoney: string[]; bestPeople: string[];
+  palaces: HousePalace[]; residents: { name: string; gua: number; good: number[]; labels: Record<number, string> }[];
+  yearFacts: { taiSui: { branch: string; dir: string }; suiPo: { branch: string; dir: string }; sanSha: { dir: string }; wuHuang: { palace: string; dir: string }; annualCenter: number };
+}
+export interface HouseBody { name?: string; face_deg?: number; move_in_year?: number | null; period?: number | null; ti?: boolean | null; resident_ids?: number[]; overlay?: HouseOverlay | null }
+export async function listHouses(): Promise<House[]> {
+  return ((await authedFetch("/api/houses", "GET")) as { houses: House[] }).houses;
+}
+export async function createHouse(b: HouseBody): Promise<House> {
+  return ((await authedFetch("/api/houses", "POST", b)) as { house: House }).house;
+}
+export async function updateHouse(id: number, b: HouseBody): Promise<House> {
+  return ((await authedFetch(`/api/houses/${id}`, "PATCH", b)) as { house: House }).house;
+}
+export async function deleteHouse(id: number): Promise<void> {
+  await authedFetch(`/api/houses/${id}`, "DELETE");
+}
+export async function uploadHousePlan(id: number, file: File): Promise<void> {
+  const res = await fetch(`/api/houses/${id}/plan`, { method: "PUT", headers: { "Content-Type": file.type, Authorization: `Bearer ${getToken()}`, "X-Lang": LANG }, body: file });
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Upload failed: ${res.status}`);
+}
+/** The plan image as an object URL (the image is private, so it's fetched with the login token). */
+export async function housePlanUrl(id: number): Promise<string | null> {
+  const res = await fetch(`/api/houses/${id}/plan`, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) return null;
+  return URL.createObjectURL(await res.blob());
+}
+export async function getHouseChart(q: { house_id?: number; face_deg?: number; move_in_year?: number; period?: number; ti?: boolean | null; year?: number; resident_ids?: number[] }): Promise<HouseReading> {
+  return authedFetch("/api/tools/house-chart", "POST", q) as Promise<HouseReading>;
+}

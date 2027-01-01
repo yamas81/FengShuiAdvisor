@@ -2,6 +2,7 @@ import { handleYearReading, handleYearPerson } from "./routes/yearReading";
 import { handleBaziExplain } from "./routes/baziExplain";
 import { Hono } from "hono";
 import type { Bindings } from "./types";
+import { handleListHouses, handleCreateHouse, handleUpdateHouse, handleDeleteHouse, handleUploadPlan, handleGetPlan, handleHouseChart } from "./routes/houses";
 import { handleChat, handleChatHome, handleListThreads, handleGetThread, handleUpdateThread, handleDeleteThread } from "./routes/chat";
 import { handleSetup, handleInvite, handleRegister, handleLogin, handleMe } from "./routes/auth";
 import { handleListUsers, handleUpdateUser, handleDeleteUser, handleCreateUser, handleResetPassword } from "./routes/admin";
@@ -79,6 +80,14 @@ app.post("/api/tools/bazi-report", requireAuth, requireFeature("bazi-comprehensi
 app.post("/api/tools/bazi-report-ai", requireAuth, requireFeature("bazi-comprehensive"), handleBaziReportAi);
 app.post("/api/tools/compatibility", requireAuth, requireFeature("compatibility"), handleCompatibility);
 app.post("/api/tools/fengshui", requireAuth, requireFeature("fengshui"), handleFengshuiTools);
+// 风水第1期 「我的房子」 (owner 2027-01-01): houses in D1, floor plans in R2, 玄空飛星 宅盤 reading.
+app.get("/api/houses", requireAuth, requireFeature("fengshui"), handleListHouses);
+app.post("/api/houses", requireAuth, requireFeature("fengshui"), handleCreateHouse);
+app.patch("/api/houses/:id", requireAuth, requireFeature("fengshui"), handleUpdateHouse);
+app.delete("/api/houses/:id", requireAuth, requireFeature("fengshui"), handleDeleteHouse);
+app.put("/api/houses/:id/plan", requireAuth, requireFeature("fengshui"), handleUploadPlan);
+app.get("/api/houses/:id/plan", requireAuth, requireFeature("fengshui"), handleGetPlan);
+app.post("/api/tools/house-chart", requireAuth, requireFeature("fengshui"), handleHouseChart);
 app.post("/api/tools/qimen", requireAuth, requireFeature("qimen"), handleQimenTools);
 app.post("/api/tools/qimen-chat", requireAuth, requireFeature("qimen"), handleQimenChat);
 app.post("/api/tools/daily-calendar", requireAuth, requireFeature("daily-calendar", "date-selection"), handleDailyCalendar);

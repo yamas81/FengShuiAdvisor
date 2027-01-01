@@ -294,6 +294,12 @@ every session.
   **大財庫 placement (owner OK 2026-12-30, course 辅导班 Q&A):** place something at the 大財庫 only if the natal chart has none (`ownVaults`);
   otherwise the 財位 (or 祿位) alone is enough. The money corner takes a safe or 聚寶盆, never water: water goes by the house's 飛星 (向星).
 - **命宮:** month by 中氣, 15 − 月 − 時, stem by 五虎遁 (`baziChart.mingGong`, 31/31 teacher reports).
+- **玄空飛星 宅盤 / 我的房子 (风水第1期, owner 2027-01-01):** `worker/src/lib/xuankongChart.ts` (人生贏家理氣風水班 2023 講義: 運盤 p.89,
+  山/向星 pp.90-95, 逢五 p.93, 替星訣 p.239; a 5 is never replaced, p.249). Checked: p.240 六運 table 23/24 (1 book misprint), p.249 九運 兼盤
+  16/16, both homework examples. 替卦 when the facing is more than 4.5° off the mountain's centre line (九六分法, owner ruling; the course is silent).
+  `houseReading.ts` = per palace 白話 (strength p.219, star pairs in own words after pp.221-238, 流年 marks, residents' 八宅). Portal tab 「我的房子」
+  (`MyHouse.tsx`): the 九宫 follows the floor plan with the 向 palace on the door side. Floor plans sit in the private R2 bucket `fengshui-floorplans`
+  (binding `FLOORPLANS`, key plans/<user>/<house>) and are served only through the worker. D1 table `houses`.
 - **奇門排盤 (owner 2027-01-01):** `worker/src/lib/qimenChart.ts` (`calculateQimenChart`, `qimenJu`), returned as `chart` by
   `/api/tools/qimen`; portal `QimenChartView.tsx` on the 奇門排盤 tab. 轉盤 時盤 by the 講義 「奇門排盤8大步驟」 (高级奇門策略2023
   pp.346-372); 定局 by 置閏法 (the teacher: 「我们用的系统叫置闰法」, 預測班 Day 1). 冬至/夏至 上元 符頭 = 9 days before to 5 days

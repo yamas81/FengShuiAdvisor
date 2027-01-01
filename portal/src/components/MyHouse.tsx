@@ -1,0 +1,338 @@
+// 风水第1期 「我的房子」 (owner 2027-01-01; layout preview Docs/previews/fengshui_house_layout_2027-01-01.html, owner OK).
+// Upload a floor plan (R2, private), set the facing degrees + 入伙 year + residents, line the nine palaces up with the plan,
+// and read every palace in plain words. All numbers come from the worker (lib/xuankongChart.ts, lib/houseReading.ts).
+// The nine-palace grid follows the house (九宮格 on the house outline): the facing palace sits on the door side.
+import { useEffect, useRef, useState } from "react";
+import {
+  createHouse, deleteHouse, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, uploadHousePlan,
+  type FamilyMember, type House, type HouseOverlay, type HouseReading,
+} from "../lib/api";
+import { simplify } from "../lib/simplify";
+import { tr } from "../lib/i18n";
+import { currentLiuNianYear } from "../lib/liuNian";
+import YearPicker from "./YearPicker";
+
+const MT = ["子", "癸", "丑", "艮", "寅", "甲", "卯", "乙", "辰", "巽", "巳", "丙", "午", "丁", "未", "坤", "申", "庚", "酉", "辛", "戌", "乾", "亥", "壬"];
+const TRI_OF: Record<string, number> = { 壬: 1, 子: 1, 癸: 1, 丑: 8, 艮: 8, 寅: 8, 甲: 3, 卯: 3, 乙: 3, 辰: 4, 巽: 4, 巳: 4, 丙: 9, 午: 9, 丁: 9, 未: 2, 坤: 2, 申: 2, 庚: 7, 酉: 7, 辛: 7, 戌: 6, 乾: 6, 亥: 6 };
+const mountainOf = (d: number) => MT[Math.floor((((d % 360) + 360 + 7.5) % 360) / 15)];
+/** compass order (clockwise from north) and the screen cells clockwise from top-left */
+const COMPASS = [1, 8, 3, 4, 9, 2, 7, 6];
+const CELLS: [number, number][] = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+const SIDE_CELL = [5, 7, 1, 3]; // facing side: bottom, left, top, right
+const SIDE_LABEL: [string, string][] = [["下", "bottom"], ["左", "left"], ["上", "top"], ["右", "right"]];
+const DEFAULT_OVERLAY: HouseOverlay = { x: 10, y: 10, w: 80, h: 80, side: 0 };
+const STAR_EL: Record<number, string> = { 1: "water", 2: "earth", 3: "wood", 4: "wood", 5: "earth", 6: "metal", 7: "metal", 8: "earth", 9: "fire" };
+const EL_CLS: Record<string, string> = {
+  wood: "text-[#2e7d32] dark:text-[#81c784]", fire: "text-[#c62828] dark:text-[#ef9a9a]", earth: "text-[#8d6e3f] dark:text-[#d7b77f]",
+  metal: "text-[#a87a05] dark:text-[#f0c75e]", water: "text-[#1565c0] dark:text-[#90caf9]",
+};
+const STRONG = (s: string) => (s === "旺" ? "text-[#2e7d32] dark:text-[#81c784]" : s === "生" ? "text-[#558b2f] dark:text-[#aed581]" : s === "五黃" ? "text-seal" : "");
+const PATTERN_PLAIN: Record<string, [string, string]> = {
+  旺山旺向: ["最好的格局：旺的山星在屋后（坐）、旺的向星在门前（向），人丁和钱财都好。", "The best layout: the strong people star sits at the back and the strong money star at the front."],
+  上山下水: ["旺星的位置颠倒了：钱财和人丁都比较容易不顺，要靠屋外的山和水来补救。", "The strong stars are the wrong way round: money and people luck need help from the outside landscape."],
+  雙星到向: ["两颗旺星都在门前：利钱财；门前宜开阔见水，也宜有高楼或山来补人丁。", "Both strong stars at the front: good for money; open space in front helps, and something tall there supports people luck."],
+  雙星到坐: ["两颗旺星都在屋后：利人丁健康；屋后宜有靠山，也宜见水来补钱财。", "Both strong stars at the back: good for health and family; solid backing behind helps, and water there supports money."],
+  山星伏吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
+  山星反吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
+  向星伏吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
+  向星反吟: ["五黄入中宫：中宫保持安静整洁；屋外山水位置对、没有形煞时影响不大。", "The 5 star is in the centre: keep the centre calm and tidy; with a good setting outside it does little harm."],
+  山星入囚: ["当运的山星困在中宫：人丁健康方面要多留意。", "The period's people star is stuck in the centre: watch health and family matters."],
+  向星入囚: ["当运的向星困在中宫：钱财方面会受影响。", "The period's money star is stuck in the centre: money is affected."],
+};
+const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
+const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#2e6b4f]";
+
+type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean };
+
+function PlanStage({ reading, planUrl, overlay, setOverlay, adjusting, layers, selected, onSelect }: {
+  reading: HouseReading; planUrl: string | null; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
+  adjusting: boolean; layers: Layers; selected: number | null; onSelect: (n: number) => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ mode: "move" | "resize"; sx: number; sy: number; o: HouseOverlay } | null>(null);
+  const kFace = COMPASS.indexOf(TRI_OF[reading.face]);
+  const place: Record<number, [number, number]> = { 5: [1, 1] };
+  COMPASS.forEach((p, k) => (place[p] = CELLS[(SIDE_CELL[overlay.side] + k - kFace + 16) % 8]));
+  const byN = Object.fromEntries(reading.palaces.map((p) => [p.n, p]));
+
+  function down(e: React.PointerEvent, mode: "move" | "resize") {
+    if (!adjusting) return;
+    e.preventDefault(); e.stopPropagation();
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { mode, sx: e.clientX, sy: e.clientY, o: overlay };
+  }
+  function move(e: React.PointerEvent) {
+    const d = drag.current, box = boxRef.current?.getBoundingClientRect();
+    if (!d || !box) return;
+    const dx = ((e.clientX - d.sx) / box.width) * 100, dy = ((e.clientY - d.sy) / box.height) * 100;
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    if (d.mode === "move") setOverlay({ ...d.o, x: clamp(d.o.x + dx, -20, 100 - d.o.w + 20), y: clamp(d.o.y + dy, -20, 100 - d.o.h + 20) });
+    else setOverlay({ ...d.o, w: clamp(d.o.w + dx, 15, 140), h: clamp(d.o.h + dy, 15, 140) });
+  }
+  const up = () => (drag.current = null);
+
+  // 24 山 ring: the facing mountain sits at the middle of the door side
+  const sideAngle = [180, 270, 0, 90][overlay.side];
+  const ring = layers.ring && MT.map((m, i) => {
+    const a = ((i * 15 - reading.faceDeg + sideAngle) * Math.PI) / 180;
+    const isF = m === reading.face, isS = m === reading.sit;
+    return (
+      <span key={m} className={"absolute -translate-x-1/2 -translate-y-1/2 text-[11px] " + (isF ? "font-bold text-[#c9a24a]" : isS ? "font-bold text-[#2e6b4f] dark:text-[#81c784]" : "opacity-50")}
+        style={{ left: `${50 + 47 * Math.sin(a)}%`, top: `${50 - 47 * Math.cos(a)}%` }}>{m}</span>
+    );
+  });
+
+  return simplify(
+    <div ref={boxRef} className="relative w-full aspect-square rounded-xl overflow-hidden bg-paper dark:bg-ink select-none touch-none"
+      onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {planUrl
+        ? <img src={planUrl} alt={tr("户型图", "Floor plan")} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+        : <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
+      {ring}
+      <div className={"absolute " + (adjusting ? "cursor-move ring-2 ring-[#c9a24a]" : "")} style={{ left: `${overlay.x}%`, top: `${overlay.y}%`, width: `${overlay.w}%`, height: `${overlay.h}%` }}
+        onPointerDown={(e) => down(e, "move")}>
+        <div className="grid grid-cols-3 grid-rows-3 w-full h-full">
+          {Object.entries(place).map(([n, [cx, cy]]) => {
+            const p = byN[Number(n)];
+            const tint = p.tone === "good" ? "bg-[#2e7d32]/12" : p.tone === "bad" ? "bg-[#c62828]/12" : "bg-white/5";
+            return (
+              <button key={n} type="button" onClick={() => !adjusting && onSelect(p.n)} style={{ gridColumn: cx + 1, gridRow: cy + 1 }}
+                className={"relative border border-dashed border-[#c9a24a]/90 " + tint + (selected === p.n ? " outline outline-[3px] outline-[#c9a24a] z-10" : "")}>
+                <span className="absolute left-1 top-0.5 text-[10px] sm:text-[11px] font-medium bg-white/70 dark:bg-black/50 rounded px-1">{p.name}{p.dir === "中" ? "" : " " + p.dir}</span>
+                {layers.sha && p.yearMarks.length > 0 && (
+                  <span className="absolute right-0.5 top-0.5 flex flex-col items-end gap-0.5">{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white">{m}</span>)}</span>
+                )}
+                {layers.stars && (
+                  <span className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="flex gap-1.5 sm:gap-3 text-xl sm:text-3xl font-extrabold leading-none [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.7)]">
+                      <span className={STRONG(p.mountainStrength) || EL_CLS[STAR_EL[p.mountain]]}>{p.mountain}</span>
+                      <span className={STRONG(p.waterStrength) || EL_CLS[STAR_EL[p.water]]}>{p.water}</span>
+                    </span>
+                    <span className="text-[10px] sm:text-xs opacity-70 mt-0.5 bg-white/60 dark:bg-black/40 rounded px-1">{p.run}</span>
+                  </span>
+                )}
+                {layers.year && <span className="absolute right-1 bottom-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#6b2d5c] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center">{p.year}</span>}
+                {layers.people && p.goodFor.length > 0 && <span className="absolute left-1 bottom-1 text-[9px] sm:text-[10px] text-[#00897b] dark:text-[#4db6ac] font-medium bg-white/70 dark:bg-black/50 rounded px-1">★ {p.goodFor.join("、")}</span>}
+              </button>
+            );
+          })}
+        </div>
+        {adjusting && <span onPointerDown={(e) => down(e, "resize")} className="absolute -right-2 -bottom-2 w-5 h-5 rounded-full bg-[#c9a24a] border-2 border-white cursor-nwse-resize" />}
+      </div>
+    </div>,
+  );
+}
+
+export default function MyHouse() {
+  const [houses, setHouses] = useState<House[]>([]);
+  const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [id, setId] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ name: "", faceDeg: "", moveInYear: "", residentIds: [] as number[] });
+  const [reading, setReading] = useState<HouseReading | null>(null);
+  const [planUrl, setPlanUrl] = useState<string | null>(null);
+  const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
+  const [adjusting, setAdjusting] = useState(false);
+  const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true });
+  const [selected, setSelected] = useState<number | null>(null);
+  const [year, setYear] = useState(currentLiuNianYear());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const house = houses.find((h) => h.id === id) ?? null;
+
+  useEffect(() => {
+    listMembers().then(setMembers).catch(() => setMembers([]));
+    listHouses().then((hs) => { setHouses(hs); if (hs.length) setId(hs[0].id); else setEditing(true); }).catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (!house) { setReading(null); setPlanUrl(null); return; }
+    setOverlay(house.overlay ?? DEFAULT_OVERLAY);
+    getHouseChart({ house_id: house.id, year }).then(setReading).catch((e) => setError(e.message));
+    let url: string | null = null;
+    if (house.hasPlan) housePlanUrl(house.id).then((u) => { url = u; setPlanUrl(u); });
+    else setPlanUrl(null);
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [house?.id, house?.updatedAt, year]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function startEdit(h: House | null) {
+    setForm(h ? { name: h.name, faceDeg: String(h.faceDeg), moveInYear: h.moveInYear ? String(h.moveInYear) : "", residentIds: h.residentIds }
+      : { name: "", faceDeg: "", moveInYear: "", residentIds: members.filter((m) => m.isSelf).map((m) => m.id) });
+    setEditing(true);
+    if (!h) setId(null);
+  }
+  async function save() {
+    const deg = Number(form.faceDeg), yr = form.moveInYear ? Number(form.moveInYear) : null;
+    if (!form.name.trim() || Number.isNaN(deg) || deg < 0 || deg >= 360) { setError(tr("请填房子名称和 0-359 之间的度数。", "Enter a name and a bearing between 0 and 359.")); return; }
+    setBusy(true); setError(null);
+    try {
+      const body = { name: form.name.trim(), face_deg: deg, move_in_year: yr, resident_ids: form.residentIds };
+      const h = house && editing ? await updateHouse(house.id, body) : await createHouse(body);
+      setHouses((hs) => [...hs.filter((x) => x.id !== h.id), h].sort((a, b) => a.id - b.id));
+      setId(h.id); setEditing(false);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  }
+  async function upload(f: File) {
+    if (!house) return;
+    setBusy(true); setError(null);
+    try {
+      await uploadHousePlan(house.id, f);
+      const h = await updateHouse(house.id, { overlay: overlay });
+      setHouses((hs) => hs.map((x) => (x.id === h.id ? { ...h, hasPlan: true } : x)));
+      setAdjusting(true);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  }
+  async function saveOverlay() {
+    if (!house) return;
+    const h = await updateHouse(house.id, { overlay });
+    setHouses((hs) => hs.map((x) => (x.id === h.id ? h : x)));
+    setAdjusting(false);
+  }
+  async function remove() {
+    if (!house || !window.confirm(tr(`删除「${house.name}」和它的户型图？`, `Delete "${house.name}" and its floor plan?`))) return;
+    await deleteHouse(house.id);
+    const rest = houses.filter((x) => x.id !== house.id);
+    setHouses(rest); setId(rest[0]?.id ?? null); if (!rest.length) startEdit(null);
+  }
+
+  const sel = reading?.palaces.find((p) => p.n === selected) ?? null;
+  const order = reading ? [...reading.palaces].sort((a, b) => ({ good: 0, bad: 1, info: 2 }[a.tone] - { good: 0, bad: 1, info: 2 }[b.tone])) : [];
+  const facePreview = form.faceDeg !== "" && !Number.isNaN(Number(form.faceDeg)) ? mountainOf(Number(form.faceDeg)) : "";
+
+  return simplify(
+    <div className="max-w-6xl mx-auto w-full px-3 sm:px-6 py-5">
+      <div className="rounded-2xl px-5 py-4 text-white bg-gradient-to-br from-[#123c2f] via-[#2e6b4f] to-[#c9a24a] flex flex-wrap gap-3 items-center justify-between">
+        <div>
+          <h2 className="text-xl font-semibold tracking-widest">{tr("风水 · 我的房子", "Feng Shui · My Home")}</h2>
+          <p className="text-xs opacity-85">{tr("玄空飞星宅盘 · 画在你自己的户型图上", "Flying-star chart, drawn on your own floor plan")}</p>
+        </div>
+        <div className="flex gap-2 items-center flex-wrap">
+          {houses.length > 0 && (
+            <select value={id ?? ""} onChange={(e) => { setId(Number(e.target.value)); setEditing(false); setSelected(null); }} className="bg-white/90 text-ink rounded-lg px-3 py-1.5 text-sm outline-none">
+              {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+          )}
+          <button type="button" onClick={() => startEdit(null)} className="text-sm px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25">{tr("＋ 新增房子", "+ Add a home")}</button>
+        </div>
+      </div>
+      {error && <p className="text-xs text-seal mt-3">{error}</p>}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 mt-4">
+        <div className={card}>
+          {reading ? (
+            <>
+              <div className="flex flex-wrap gap-2 items-center justify-between mb-3">
+                <span className="text-xs opacity-70">{tr("流年", "Year")}</span>
+                <YearPicker value={year} onPick={(y) => setYear(Number(y))} />
+              </div>
+              <PlanStage reading={reading} planUrl={planUrl} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} layers={layers} selected={selected} onSelect={setSelected} />
+              <div className="flex flex-wrap gap-1.5 mt-3">
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                  <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
+                    className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
+                ))}
+              </div>
+              {house && (
+                <div className="flex flex-wrap gap-2 items-center mt-3 text-xs">
+                  <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+                  <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15">{house.hasPlan ? tr("换户型图", "Replace plan") : tr("📐 上传户型图", "📐 Upload floor plan")}</button>
+                  {adjusting ? (
+                    <>
+                      <span className="opacity-70">{tr("大门在图的：", "Door side:")}</span>
+                      {SIDE_LABEL.map(([zh, en], i) => (
+                        <button key={i} type="button" onClick={() => setOverlay({ ...overlay, side: i as HouseOverlay["side"] })} className={"px-2.5 py-1 rounded-lg border " + (overlay.side === i ? "bg-[#c9a24a] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
+                      ))}
+                      <button type="button" onClick={saveOverlay} className="px-3 py-1.5 rounded-lg bg-[#2e6b4f] text-white">{tr("完成对齐", "Done")}</button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setAdjusting(true)} className="px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15">{tr("调整九宫位置", "Line up the grid")}</button>
+                  )}
+                </div>
+              )}
+              <p className="text-[11px] opacity-60 mt-2">
+                {adjusting ? tr("拖动九宫框移到房子外框上，拖右下角的圆点调整大小；再选大门在图的哪一边。", "Drag the grid onto the house outline and drag the corner dot to resize; then choose which side the door is on.")
+                  : tr("每宫大字：左＝山星（人丁、健康），右＝向星（钱财），下面小字＝运星。绿色＝当旺，红色＝要化解。点一宫看白话说明。", "Big numbers: left = people & health star, right = money star; small = period star. Green = strong now, red = needs a remedy. Tap a palace for a plain explanation.")}
+              </p>
+              <p className="text-[11px] opacity-50 mt-0.5">{tr(`術語：${reading.period}运 ${reading.sit}山${reading.face}向（${reading.faceDeg}°，偏中线 ${reading.offset}°，${reading.ti ? "替卦" : "下卦"}）；山星${reading.mountainFlight}飞、向星${reading.waterFlight}飞；讲义 pp.89-95, 239。`, `Terms: ${reading.period}运 ${reading.sit}山${reading.face}向（${reading.faceDeg}°，${reading.ti ? "替卦" : "下卦"}）。`)}</p>
+            </>
+          ) : (
+            <p className="text-sm opacity-60">{tr("先在右边填房子的资料。", "Fill in your home's details on the right first.")}</p>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          {(editing || !house) ? (
+            <div className={card}>
+              <p className="text-base font-semibold mb-2">{house ? tr("修改房子资料", "Edit home") : tr("新增房子", "Add a home")}</p>
+              <label className="block text-xs opacity-60 mt-2 mb-1">{tr("名称", "Name")}</label>
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={tr("例如：我的公寓", "e.g. My flat")} className={input} />
+              <label className="block text-xs opacity-60 mt-3 mb-1">{tr("向的度数（站在大门口往外看，用手机指南针量）", "Facing bearing (stand at the front door looking out; use a phone compass)")}</label>
+              <div className="flex gap-2 items-center">
+                <input value={form.faceDeg} onChange={(e) => setForm({ ...form, faceDeg: e.target.value })} inputMode="decimal" placeholder="212" className={input} />
+                <span className="text-sm whitespace-nowrap min-w-[70px]">{facePreview && tr(`${facePreview}向`, `${facePreview} facing`)}</span>
+              </div>
+              <label className="block text-xs opacity-60 mt-3 mb-1">{tr("入伙或大装修完成的年份（决定是几运的房子）", "Year you moved in or finished a major renovation (sets the period)")}</label>
+              <input value={form.moveInYear} onChange={(e) => setForm({ ...form, moveInYear: e.target.value })} inputMode="numeric" placeholder="2015" className={input} />
+              {members.length > 0 && (
+                <>
+                  <label className="block text-xs opacity-60 mt-3 mb-1">{tr("住在这里的人", "Who lives here")}</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {members.map((m) => {
+                      const on = form.residentIds.includes(m.id);
+                      return <button key={m.id} type="button" onClick={() => setForm({ ...form, residentIds: on ? form.residentIds.filter((x) => x !== m.id) : [...form.residentIds, m.id] })}
+                        className={"text-xs px-3 py-1.5 rounded-full border " + (on ? "bg-[#2e6b4f] text-white border-transparent" : "border-black/10 dark:border-white/15")}>{m.name}</button>;
+                    })}
+                  </div>
+                </>
+              )}
+              <div className="flex gap-2 mt-4">
+                <button type="button" onClick={save} disabled={busy} className="flex-1 py-2 rounded-xl text-white font-medium bg-gradient-to-r from-[#1d5a43] to-[#c9a24a] disabled:opacity-50">{busy ? tr("保存中…", "Saving…") : tr("保存并排盘", "Save and chart")}</button>
+                {house && <button type="button" onClick={() => setEditing(false)} className="px-4 rounded-xl border border-black/10 dark:border-white/15 text-sm">{tr("取消", "Cancel")}</button>}
+              </div>
+            </div>
+          ) : reading && (
+            <div className={card}>
+              <div className="flex justify-between items-start">
+                <p className="text-base font-semibold">{house.name}</p>
+                <span className="flex gap-2 text-xs"><button type="button" onClick={() => startEdit(house)} className="opacity-70 hover:opacity-100">{tr("修改", "Edit")}</button><button type="button" onClick={remove} className="text-seal opacity-70 hover:opacity-100">{tr("删除", "Delete")}</button></span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 mt-3 text-xs">
+                <div className="rounded-xl bg-paper dark:bg-ink p-2"><span className="opacity-60">{tr("房子", "Home")}</span><b className="block text-base">{reading.period}{tr("运", "")} · {reading.face}{tr("向", "")}</b></div>
+                <div className="rounded-xl bg-paper dark:bg-ink p-2"><span className="opacity-60">{tr("现在", "Now")}</span><b className="block text-base">{reading.nowPeriod}{tr("运", " period")}</b></div>
+                <div className="rounded-xl bg-paper dark:bg-ink p-2"><span className="opacity-60">{tr("现在最旺", "Strongest now")}</span><b className="block text-sm leading-tight text-[#2e7d32] dark:text-[#81c784]">{tr("钱财", "Money")} {reading.bestMoney.join("、") || "—"}<br />{tr("人丁", "People")} {reading.bestPeople.join("、") || "—"}</b></div>
+              </div>
+              {reading.patterns.map((p) => PATTERN_PLAIN[p] && (
+                <p key={p} className="text-sm mt-2"><b className={p === "旺山旺向" ? "text-[#2e7d32] dark:text-[#81c784]" : p === "上山下水" ? "text-seal" : ""}>{p}</b>：{tr(...PATTERN_PLAIN[p])}</p>
+              ))}
+              <p className="text-[11px] opacity-50 mt-2">{tr("格局按入伙那一运看；「现在最旺」按现在这一运看。", "The layout is judged for the period you moved in; \"strongest now\" uses the current period.")}</p>
+            </div>
+          )}
+
+          {reading && (
+            <div className={card}>
+              <p className="text-base font-semibold mb-1">{sel ? `${sel.name}${sel.dir === "中" ? "" : " · " + sel.dir}` : tr("每一宫", "Each palace")}</p>
+              {sel && <button type="button" onClick={() => setSelected(null)} className="text-xs opacity-60 mb-2">{tr("← 看全部", "← Show all")}</button>}
+              {(sel ? [sel] : order).map((p) => (
+                <button key={p.n} type="button" onClick={() => setSelected(p.n)} className="w-full text-left grid grid-cols-[64px_1fr] gap-3 py-3 border-t border-black/5 dark:border-white/10 first:border-t-0">
+                  <span className={"rounded-xl text-center py-1.5 " + (p.tone === "good" ? "bg-[#2e7d32]/10" : p.tone === "bad" ? "bg-seal/10" : "bg-paper dark:bg-ink")}>
+                    <b className="block text-xl font-extrabold">{p.mountain}{p.water}</b><span className="text-[10px] opacity-60">{tr("运", "P")} {p.run} · {tr("年", "Y")} {p.year}</span>
+                  </span>
+                  <span className="text-sm leading-relaxed">
+                    <b>{p.name}{p.dir === "中" ? "" : " · " + p.dir}</b>
+                    {p.tone === "good" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-[#2e7d32] dark:text-[#81c784]">{tr("吉", "good")}</span>}
+                    {p.tone === "bad" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-seal">{tr("要化解", "needs a remedy")}</span>}
+                    {p.yearMarks.map((m) => <span key={m} className="ml-1 text-[10px] px-1.5 rounded-full bg-seal text-white">{m}</span>)}
+                    {p.lines.map((l, i) => <span key={i} className="block">{l}</span>)}
+                    {p.goodFor.length > 0 && <span className="block text-[#00897b] dark:text-[#4db6ac] text-xs">{tr(`对 ${p.goodFor.join("、")} 是吉方（适合睡房、书桌）`, `A good direction for ${p.goodFor.join(", ")} (bedroom, desk)`)}</span>}
+                    <span className="block text-[10px] opacity-40">{tr("術語：", "Terms: ")}{p.terms}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>,
+  );
+}

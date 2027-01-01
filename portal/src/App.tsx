@@ -8,6 +8,7 @@ import BaziComprehensive from "./components/BaziComprehensive";
 import Compatibility from "./components/Compatibility";
 import FengShuiDivination from "./components/FengShuiDivination";
 import QimenTools from "./components/QimenTools";
+import MyHouse from "./components/MyHouse";
 import DailyCalendar from "./components/DailyCalendar";
 import DateSelection from "./components/DateSelection";
 import YearOverview from "./components/YearOverview";
@@ -31,6 +32,7 @@ type Tab =
   | "bazi-comprehensive"
   | "compatibility"
   | "fengshui"
+  | "house"
   | "qimen"
   | "daily-calendar"
   | "date-selection"
@@ -134,7 +136,7 @@ export default function App() {
   const allGroups: { title: string; items: { tab: Tab; label: string }[] }[] = [
     { title: tr("常用", "Everyday"), items: [{ tab: "chat", label: tr("问答", "Ask") }, { tab: "year-overview", label: tr("流年总览", "Year Ahead") }, { tab: "members", label: tr("家庭成员", "My People") }, ...(user.is_admin ? [{ tab: "admin" as Tab, label: tr("管理", "Admin") }] : [])] },
     { title: tr("八字命理", "Birth Chart"), items: [{ tab: "bazi-comprehensive", label: tr("八字全解", "Full Reading") }, { tab: "compatibility", label: tr("合婚判斷法", "Couple Match") }, { tab: "daily-calendar", label: tr("每日通勝", "Daily Guide") }] },
-    { title: tr("風水", "Feng Shui"), items: [{ tab: "personal-directions", label: tr("個人吉方", "Best Directions") }, { tab: "fengshui", label: tr("風水鑑定", "Home Check") }, { tab: "date-selection", label: tr("擇日", "Pick a Date") }] },
+    { title: tr("風水", "Feng Shui"), items: [{ tab: "personal-directions", label: tr("個人吉方", "Best Directions") }, { tab: "house", label: tr("我的房子", "My Home") }, { tab: "fengshui", label: tr("風水鑑定", "Home Check") }, { tab: "date-selection", label: tr("擇日", "Pick a Date") }] },
     { title: tr("占卜", "Divination"), items: [{ tab: "hexagram", label: tr("易經起卦", "I Ching") }, { tab: "qimen", label: tr("奇門排盤", "Qi Men Chart") }] },
   ];
   // Only the tools this member may use (admin: all); empty groups drop out of the phone menu.
@@ -184,6 +186,8 @@ export default function App() {
         return <Compatibility />;
       case "fengshui":
         return <FengShuiDivination />;
+      case "house":
+        return <MyHouse />;
       case "qimen":
         return <QimenTools />;
       case "daily-calendar":

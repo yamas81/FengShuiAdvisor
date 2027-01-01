@@ -17,5 +17,6 @@ const ALWAYS = new Set(["members", "admin"]);
 export function canUse(user: SessionUser | null, key: string): boolean {
   if (!user) return false;
   if (ALWAYS.has(key) || user.is_admin || !user.features) return true;
-  return user.features.includes(key);
+  // 我的房子 (风水第1期) shares the 风水 feature switch
+  return user.features.includes(key === "house" ? "fengshui" : key);
 }

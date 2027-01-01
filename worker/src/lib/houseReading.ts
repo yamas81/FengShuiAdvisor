@@ -1,0 +1,138 @@
+// 风水第1期 宅盤解讀 (owner 2027-01-01). Puts together, per palace:
+//  - the 宅盤 (xuankongChart.ts: 山星 = people & health, 向星 = money; 人生贏家理氣風水班 講義 pp.89-95, 239),
+//  - each star's strength in the CURRENT period (旺 / 生 / 退 / 衰; 講義 p.219 table: 旺 = the period star, 生 = the next
+//    two, 退 = the one before; 5 is always 五黃 except in period 5),
+//  - a plain sentence for the star pair, in our own words after the 講義 star-pair pages (pp.221-238; never the book's text),
+//  - this year's 流年飛星, 太歲 / 歲破 / 三煞 / 五黃 (yearOverview.ts), and each resident's 八宅 directions (personalDirections.ts).
+// Everything here is computed; the AI is not involved. Sentences are 白話 for members; the star numbers go in the 術語 line.
+import { calculateXuankong, mountainOf, needsTiGua, periodOfYear, PALACE_DIR, PALACE_NAME, type Mountain } from "./xuankongChart";
+import { calculateAnnualFlyingStars } from "./annualFlyingStars";
+import { yearOverview } from "./yearOverview";
+import { calculatePersonalDirections } from "./personalDirections";
+
+/** Plain sentence per star pair (order-free), own words after 講義 pp.221-238. */
+const PAIR: Record<string, string> = {
+  "11": "水气很重：留意肾、耳朵和血液方面的毛病，屋外环境险恶时更要小心。",
+  "12": "留意肠胃和腹部的毛病。",
+  "13": "有利事业，做事顺利。",
+  "14": "利读书、考试、升职；屋外若有尖角或直冲的路，要留意感情问题。",
+  "15": "五黄带来病气：留意肠胃、泌尿和妇科方面的健康，这一宫需要化解。",
+  "16": "利公职、军警、体育，有升职的机会；留意被尖锐物品碰伤头部。",
+  "17": "容易有感情纠缠，要提防甜言蜜语；也常有出国、外出的机会。",
+  "18": "利读书写作，也利财运；小孩和长辈留意耳朵、肾。",
+  "19": "水火相济：利升职、掌权；留意心脏和眼睛。",
+  "22": "土气很重：对家中女主人不利，留意肠胃。",
+  "23": "容易吵架（斗牛煞）：家人之间多争执，留意母亲的健康和脚。",
+  "24": "留意风湿、气管方面的毛病，婆媳容易不和。",
+  "25": "病符和五黄同宫：最容易生病的一宫，要化解，不宜长时间待在这里。",
+  "26": "利房地产和积累财富；人容易变得计较，留意盲肠。",
+  "27": "有财运，但花钱要节制；夫妻感情容易不稳。",
+  "28": "财运很好的组合。",
+  "29": "利人丁和富贵；男主人容易常常离家外出，留意眼睛。",
+  "33": "容易受伤，留意肝和脚。",
+  "34": "有利财富和名声；不利时留意肝胆、腿脚。",
+  "35": "容易破财（尤其和赌有关）和意外受伤，需要化解。",
+  "36": "容易头痛，也容易跌伤、碰伤，出入小心。",
+  "37": "防盗、防骗、防小人和官司。",
+  "38": "家中男性之间容易不和；留意手和肠胃。",
+  "39": "聪明、利升职；留意火和烫伤。",
+  "44": "利才华和文艺；女性留意妇科和风湿。",
+  "45": "留意乳腺和呼吸道方面的毛病。",
+  "46": "感情难长久，留意眼睛和耳朵；屋外环境差时问题更多。",
+  "47": "利感情和人缘，但女性之间容易有摩擦。",
+  "48": "利房地产，肯努力的人有回报；留意风湿关节。",
+  "49": "才智过人，利读书和文职工作。",
+  "55": "五黄叠加：最凶的组合，不宜动土，不宜久待。",
+  "56": "财运尚可，但要留意严重的疾病，男性事业容易受阻。",
+  "57": "容易有口舌是非，留意口腔和饮食卫生。",
+  "58": "财运不错，但留意中风、精神压力和鼻子。",
+  "59": "九紫把五黄的凶性放大：脾气暴躁、财运难升，留意眼睛和肠胃。",
+  "66": "留意肺部，家中容易不够和谐。",
+  "67": "兄弟、同事之间容易争吵和恶性竞争，也要防盗（交剑煞）。",
+  "68": "有贵人，利房地产、名声和事业。",
+  "69": "孩子（尤其儿子）比较难管教，留意头部和血压（火烧天门）。",
+  "77": "能聚财，但要防盗，也要提防被甜言蜜语所骗。",
+  "78": "爱情和金钱都有收获，偏财运不错。",
+  "79": "留意心脏和人际关系，也要小心火灾。",
+  "88": "大吉的组合，财运出色，要好好利用。",
+  "89": "喜事的象征：结婚、升职、庆祝；夫妻感情好。",
+  "99": "利美容、服装等行业，财运不错；留意眼睛和用火安全。",
+};
+const pairKey = (a: number, b: number) => [a, b].sort().join("");
+
+export type Strength = "旺" | "生" | "退" | "衰" | "五黃";
+export function strengthOf(star: number, period: number): Strength {
+  if (star === 5 && period !== 5) return "五黃";
+  if (star === period) return "旺";
+  if (star === (period % 9) + 1 || star === ((period + 1) % 9) + 1) return "生";
+  if (star === ((period + 7) % 9) + 1) return "退";
+  return "衰";
+}
+const STRENGTH_ZH: Record<Strength, string> = { 旺: "正当旺", 生: "快要旺起来", 退: "已经退气", 衰: "力量弱", 五黃: "是五黄（病气、灾气）" };
+
+export interface HouseInput {
+  faceDeg: number;
+  /** 入伙 / renovation year; decides the chart's period */
+  moveInYear?: number;
+  period?: number;
+  /** force 下卦 / 替卦 instead of the 4.5° rule */
+  ti?: boolean;
+  year: number;
+  residents?: { name: string; birthDatetime: string; isMale: boolean }[];
+}
+
+export function houseReading(h: HouseInput) {
+  const { mountain, offset } = mountainOf(h.faceDeg);
+  const period = h.period ?? periodOfYear(h.moveInYear ?? h.year);
+  const ti = h.ti ?? needsTiGua(h.faceDeg);
+  const chart = calculateXuankong(period, mountain as Mountain, ti);
+  const now = periodOfYear(h.year);
+  const annual = calculateAnnualFlyingStars(h.year);
+  const yo = yearOverview(h.year);
+  const yearStar: Record<number, number> = { 5: annual.center };
+  const NUM: Record<string, number> = { 坎: 1, 坤: 2, 震: 3, 巽: 4, 乾: 6, 兌: 7, 艮: 8, 離: 9 };
+  for (const [name, s] of Object.entries(annual.palaces)) yearStar[NUM[name]] = s.number;
+  const dirPalace = (dir: string) => Number(Object.entries(PALACE_DIR).find(([, d]) => d === dir)?.[0] ?? 5);
+  const yearMarks: Record<number, string[]> = {};
+  const mark = (n: number, m: string) => (yearMarks[n] ??= []).push(m);
+  mark(dirPalace(yo.taiSui.dir), "太歲"); mark(dirPalace(yo.suiPo.dir), "歲破"); mark(dirPalace(yo.sanSha.dir), "三煞");
+  mark(yo.wuHuang.palace === "中宮" ? 5 : dirPalace(yo.wuHuang.dir), "五黃");
+
+  const residents = (h.residents ?? []).map((r) => {
+    const pd = calculatePersonalDirections(new Date(r.birthDatetime), r.isMale);
+    const good = ["生氣", "天醫", "延年", "伏位"], bad = ["絕命", "五鬼", "六煞", "禍害"];
+    const by: Record<number, string> = {};
+    for (const [dir, label] of Object.entries(pd.directions)) by[dirPalace(dir)] = label;
+    return { name: r.name, gua: pd.gua, good: Object.keys(by).map(Number).filter((n) => good.includes(by[n])), bad: Object.keys(by).map(Number).filter((n) => bad.includes(by[n])), labels: by };
+  });
+
+  const palaces = chart.palaces.map((p) => {
+    const ms = strengthOf(p.mountain, now), ws = strengthOf(p.water, now);
+    const score = (s: Strength) => (s === "旺" ? 2 : s === "生" ? 1 : s === "退" ? 0 : s === "衰" ? -0.5 : -2);
+    const total = score(ms) + score(ws);
+    const tone: "good" | "bad" | "info" = total >= 1.5 ? "good" : total <= -1.5 || p.mountain === 5 || p.water === 5 ? "bad" : "info";
+    const lines: string[] = [];
+    lines.push(`钱财（向星 ${p.water}）${STRENGTH_ZH[ws]}；人丁健康（山星 ${p.mountain}）${STRENGTH_ZH[ms]}。`);
+    const pair = PAIR[pairKey(p.mountain, p.water)];
+    if (pair) lines.push(pair);
+    const y = yearMarks[p.n] ?? [];
+    if (y.length) lines.push(`今年${y.join("、")}在这里：这一年不要在这一区动土、装修或大搬动。`);
+    if (yearStar[p.n] === 5 && !y.includes("五黃")) lines.push("今年五黄飞到这里：留意健康，避免动工。");
+    const res = residents.filter((r) => r.good.includes(p.n)).map((r) => r.name);
+    return {
+      n: p.n, name: PALACE_NAME[p.n], dir: PALACE_DIR[p.n], run: p.run, mountain: p.mountain, water: p.water, year: yearStar[p.n],
+      mountainStrength: ms, waterStrength: ws, tone, lines, yearMarks: y, goodFor: res,
+      terms: `山星${p.mountain}（${ms}）向星${p.water}（${ws}）運星${p.run}；流年${yearStar[p.n]}；講義 pp.219-238`,
+    };
+  });
+
+  const best = (key: "mountain" | "water") => palaces.filter((p) => p[key] === now).map((p) => p.dir);
+  return {
+    faceDeg: h.faceDeg, face: chart.face, sit: chart.sit, offset: Math.round(offset * 10) / 10, ti, period, nowPeriod: now, year: h.year,
+    patterns: chart.patterns, mountainFlight: chart.mountainFlight, waterFlight: chart.waterFlight,
+    bestMoney: best("water"), bestPeople: best("mountain"),
+    palaces, residents: residents.map((r) => ({ name: r.name, gua: r.gua, good: r.good, labels: r.labels })),
+    yearFacts: { taiSui: yo.taiSui, suiPo: yo.suiPo, sanSha: yo.sanSha, wuHuang: yo.wuHuang, annualCenter: annual.center },
+  };
+}
+export type HouseReading = ReturnType<typeof houseReading>;
