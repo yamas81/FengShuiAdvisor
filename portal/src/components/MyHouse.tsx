@@ -93,7 +93,8 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
   const up = () => (drag.current = null);
   // a new plan: put the corners on the picture's own edges (its proportions inside the square stage)
   function onImg(e: React.SyntheticEvent<HTMLImageElement>) {
-    if (!autoFit) return;
+    // also for a plan saved before the 4-corner outline (no pts): its old rectangle doesn't match the picture (owner 2027-01-01)
+    if (!autoFit && overlay.pts) return;
     const im = e.currentTarget, k = im.naturalWidth / im.naturalHeight;
     const w = k >= 1 ? 100 : 100 * k, h = k >= 1 ? 100 / k : 100, x = (100 - w) / 2, y = (100 - h) / 2;
     setOverlay({ ...overlay, pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] });
