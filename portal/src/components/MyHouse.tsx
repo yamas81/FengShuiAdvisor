@@ -4,7 +4,7 @@
 // The nine-palace grid follows the house (九宮格 on the house outline): the facing palace sits on the door side.
 import { useEffect, useRef, useState } from "react";
 import {
-  createHouse, createHouseLevel, houseChat, deleteHouse, deleteHouseLevel, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, updateHouseLevel, uploadHousePlan,
+  createHouse, type HouseEnv, createHouseLevel, houseChat, deleteHouse, deleteHouseLevel, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, updateHouseLevel, uploadHousePlan,
   type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOpening, type HouseOverlay, type HouseRoom, type HouseSeat, type RoomType, type SeatType, type HouseReading, type HouseResident, type LayoutPick,
 } from "../lib/api";
 import MonthlyLayoutCard from "./MonthlyLayoutCard";
@@ -785,6 +785,180 @@ function DragonCard({ reading, onShow, shown }: { reading: HouseReading; onShow:
   );
 }
 
+// 布局总览 (owner 2027-01-01: 「不是每个布局都适合每个家。如果这家不行，可以清楚标记吗？」). Each 布局 gets ✅ / ⚠ / ✖ / ❓ for THIS home from
+// what is already computed (宅盘 5, 城門 usable, 金龍 spots, rooms, doors/windows) plus two questions about the outside. Course rules used:
+// 五鬼運財 講義 p.3 (巨門水 只許來不許去: water leaving there takes the money away), p.6 (陽宅 needs the street's approach);
+// 龍門八局 頂級理氣 pp.18-25 (來 palaces vs 天劫 = water out); 城門 理氣班 pp.176-183; 金龍 Day 2 PM-2 (not in a bedroom, no water on 5);
+// 正零神 九運創富 pp.127-129 (正神 no water); 三元納氣 頂級理氣 pp.4-17 (得運 side: open, no water). The water-spot ranking is 本站综合.
+type Fit = "ok" | "part" | "no" | "ask";
+const FIT_ICON: Record<Fit, string> = { ok: "✅", part: "⚠️", no: "❌", ask: "❓" };
+const FIT_CLS: Record<Fit, string> = {
+  ok: "border-[#2e7d32]/40 bg-[#2e7d32]/8", part: "border-[#c9a24a]/50 bg-[#c9a24a]/10",
+  no: "border-black/10 dark:border-white/10 bg-paper dark:bg-ink opacity-80", ask: "border-[#1565c0]/40 bg-[#1565c0]/8",
+};
+const FIT_WORD: Record<Fit, [string, string]> = { ok: ["适合", "Fits"], part: ["部分适合", "Partly"], no: ["这家用不上", "Not for this home"], ask: ["要先回答", "Answer first"] };
+interface FitRow { key: string; title: [string, string]; fit: Fit; lines: [string, string][]; layer?: keyof Layers }
+
+function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: HouseReading; overlay: HouseOverlay; split: Split; env: HouseEnv; setEnv: (e: HouseEnv) => void; onShow: (l: keyof Layers) => void }) {
+  const pal = (n: number) => reading.palaces.find((p) => p.n === n);
+  const pname = (n: number) => `${pal(n)?.name ?? PALACE_ZH[n]} ${pal(n)?.dir ?? ""}`.trim();
+  const five = (n: number) => { const p = pal(n); return !!p && (p.mountain === 5 || p.water === 5); };
+  const rooms = (overlay.rooms ?? []).map((r) => ({ r, palace: spotInfo(reading, overlay, r.x, r.y, split).palace }));
+  const roomsIn = (n: number) => rooms.filter((x) => x.palace === n).map((x) => x.r.t);
+  const ops = (overlay.openings ?? []).map((o) => ({ o, ...openingInfo(reading, overlay, o) }));
+  const opOn = (mt: string) => ops.find((x) => x.mountain === mt);
+  const opWord = (x: { o: HouseOpening }): [string, string] => (x.o.k === "door" ? ["门", "door"] : ["窗", "window"]);
+  const z = reading.zhengLing, q = reading.naQi;
+  const rows: FitRow[] = [];
+
+  // 九运金龙
+  {
+    const d = reading.dragon;
+    if (!d.spots.length) rows.push({ key: "dragon", title: ["九运金龙", "Golden dragon"], fit: five(d.palace) ? "part" : "ok", layer: "dragon",
+      lines: [[`金龙在${pname(d.palace)}：放活水或常开门窗。`, `The dragon is in the ${pal(d.palace)?.dir}: living water or an open window there.`]] });
+    else {
+      const use = d.spots.filter((s) => s.ok), lines: [string, string][] = [];
+      for (const s of use) {
+        const bed = roomsIn(s.palace).filter((t) => BED.includes(t)).length > 0, wc = roomsIn(s.palace).includes("toilet"), o = opOn(s.mountain);
+        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}。`,
+          `${s.mountain} line (${pal(s.palace)?.dir}) is usable${o ? "; your " + opWord(o)[1] + " is already on it" : ""}${bed ? "; keep water out of the bedroom" : ""}.`]);
+      }
+      for (const s of d.spots.filter((x) => !x.ok)) lines.push([`${s.mountain}山不能用：${s.noteZh}`, `${s.mountain} can't be used: ${s.noteEn}`]);
+      rows.push({ key: "dragon", title: ["九运金龙", "Golden dragon"], fit: use.length ? "ok" : "no", layer: "dragon", lines });
+    }
+  }
+  // 城门诀
+  {
+    const g = reading.chengMen.gates.filter((x) => x.ok);
+    const lines: [string, string][] = g.length
+      ? g.map((x) => { const o = opOn(x.mountain); return [`${x.name}宫城门可以用：在${x.mountain}山（${x.deg}°）开门、开窗或放水${o ? `；你家的${opWord(o)[0]}已经在这条线上` : ""}${x.palace === z.zheng ? "；这里也是正神，只用门窗，不放水" : ""}${x.houseFive ? "；宅盘有五黄，不放水" : ""}${x.yearFive ? "；今年五黄到，明年立春后再动工" : ""}。`,
+          `The ${pal(x.palace)?.dir} gate works: a door, window or water on the ${x.mountain} line${o ? " (you already have one)" : ""}.`] as [string, string]; })
+      : [["这一运两边的城门都不旺：这间房子不用做城门诀，照宅盘布局就好。", "Neither gate is active this period: skip it for this home."]];
+    rows.push({ key: "gate", title: ["城门诀", "City gate"], fit: g.length ? "ok" : "no", layer: "gate", lines });
+  }
+  // 正零神
+  {
+    const lines: [string, string][] = [[`零神 ${pname(z.ling)} 宜水、宜空；正神 ${pname(z.zheng)} 宜高、宜实，不放水。`, `Water side ${pal(z.ling)?.dir}, solid side ${pal(z.zheng)?.dir}.`]];
+    const bad = five(z.ling);
+    if (bad) lines.push([`零神这一宫宅盘有五黄：屋里不要放水，开窗、留空就好。`, "The water side has a 5 in the house chart: no water indoors, just keep it open."]);
+    rows.push({ key: "zl", title: ["正零神", "Water / solid sides"], fit: bad ? "part" : "ok", layer: "gate", lines });
+  }
+  // 三元纳气
+  {
+    const outer = ops.filter((x) => x.o.out), main = outer.find((x) => x.o.k === "door");
+    if (!ops.length) rows.push({ key: "naqi", title: ["三元纳气", "Air intake"], fit: "ask", layer: "naqi", lines: [["先在户型图下面按「🚪 放门」「🪟 放窗」把门窗标出来，才知道这家收到什么气。", "Mark the doors and windows on the plan first."]] });
+    else {
+      const good = outer.filter((x) => x.good).length;
+      const lines: [string, string][] = [[`通屋外的门窗 ${outer.length} 个，其中 ${good} 个收到旺气。`, `${good} of ${outer.length} outside openings take in good air.`]];
+      if (main) lines.push(main.good ? [`大门在${pname(main.palace)}，收到旺气。`, "The front door takes in good air."] : [`大门在${pname(main.palace)}，收到衰气：平时多开旺气方的窗，大门这边可以放水挡一挡。`, "The front door takes in weak air: open the good-side windows more."]);
+      rows.push({ key: "naqi", title: ["三元纳气", "Air intake"], fit: main ? (main.good ? "ok" : "part") : good ? "ok" : "part", layer: "naqi", lines });
+    }
+  }
+  // 龙门八局 (needs the outside water / road)
+  {
+    const l = reading.longMen;
+    let fit: Fit = "ask"; const lines: [string, string][] = [];
+    if (env.lm === undefined || env.lm === "unk") lines.push(["要看屋外的水或路从哪一边来，请在下面选。", "Tell us where the outside water or road comes from."]);
+    else if (env.lm === "none") { fit = "part"; lines.push([`屋外看不到明显的水路：外局用不上，只在库池 ${l.kuChi.mountain}山 放聚宝盆就好。`, `No clear water or road outside: just a treasure bowl on the ${l.kuChi.mountain} line.`]); }
+    else {
+      const hit = l.palaces.find((x) => x.palace === env.lm);
+      if (hit?.want === "來") { fit = "ok"; lines.push([`水路从${pname(env.lm)}来，正是「${LM_SHORT[hit.key]}」：${hit.zh}`, `It comes from a good side: ${hit.key}.`]); }
+      else if (hit?.key === "天劫") { fit = "no"; lines.push([`水路从${pname(env.lm)}来，这是「天劫」方：水应该从这里流走，不宜迎来，这家不宜做龙门收水；门前保持干净，多留意健康。`, "It comes from the side where water should leave: don't use this layout here."]); }
+      else { fit = "part"; lines.push([`水路从${pname(env.lm)}来，不在收水的方位：外局帮助不大，库池 ${l.kuChi.mountain}山 放聚宝盆就好。`, "Not a water-receiving side: a treasure bowl is enough."]); }
+    }
+    rows.push({ key: "longmen", title: ["龙门八局", "Dragon gate"], fit, layer: "longmen", lines });
+  }
+  // 五鬼运财 (needs the road/water on the 巨門 line)
+  {
+    const w = reading.wuGui, jm = w.juMen.map((m) => m.mountain).join("、");
+    let fit: Fit = "ask"; const lines: [string, string][] = [];
+    if (env.wg === undefined || env.wg === "unk") lines.push([`要看巨门方（${jm}）外面有没有路、走廊、电梯或水，请在下面选。`, `Tell us about the road or water on the ${jm} lines.`]);
+    else if (env.wg === "in") { fit = "ok"; lines.push([`巨门方有路或水朝你家来：收到巨门财水，适合。`, "Road or water comes toward you on the money line: it fits."]); }
+    else if (env.wg === "out") { fit = "no"; lines.push([`巨门方的路或水是从你家流走的：这样是「五鬼带财去」，这家不要做五鬼运财，也不要在这个方位放水。`, "It drains away on the money line: don't use this layout, and no water there."]); }
+    else { fit = "part"; lines.push([`巨门方外面没有路或水：收不到街道的来气，只能在屋里这条线上放鱼缸，力量小（半局）。`, "Nothing outside on the money line: only a small indoor fish tank (half pattern)."]); }
+    rows.push({ key: "wugui", title: ["五鬼运财", "Five-ghost wealth"], fit, layer: "wugui", lines });
+  }
+  // 财位・禄位・大财库
+  if (reading.residents.length) {
+    const lines: [string, string][] = [];
+    let warn = false;
+    for (const r of reading.residents) {
+      const ps = [...new Set(r.wealth.cai.map((m) => PAL_OF_MT[m]).concat(PAL_OF_MT[r.wealth.lu]))];
+      const wc = ps.filter((n) => roomsIn(n).includes("toilet"));
+      if (wc.length) warn = true;
+      lines.push([`${r.name}：财位 ${r.wealth.cai.join("")}、禄位 ${r.wealth.lu}${wc.length ? `（${wc.map(pname).join("、")}有厕所：放在厕所外面）` : ""}。`, `${r.name}: wealth ${r.wealth.cai.join("")}, blessing ${r.wealth.lu}.`]);
+    }
+    rows.push({ key: "wealth", title: ["财位・禄位・大财库", "Wealth spots"], fit: warn ? "part" : "ok", layer: "wealth", lines });
+  }
+
+  // where water helps most: each palace + the 布局 that want water there, minus the reasons against (本站综合)
+  const want: Record<number, string[]> = {}, against: Record<number, string[]> = {};
+  const add = (m: Record<number, string[]>, n: number, why: string) => { (m[n] ??= []).includes(why) || m[n].push(why); };
+  reading.dragon.spots.filter((s) => s.ok).forEach((s) => add(want, s.palace, "金龙"));
+  reading.chengMen.gates.filter((g) => g.ok).forEach((g) => add(want, g.palace, "城门"));
+  add(want, z.ling, "零神");
+  if (env.lm !== "none") reading.longMen.palaces.filter((x) => x.want === "來").forEach((x) => add(want, x.palace, LM_SHORT[x.key]));
+  if (env.wg !== "out") reading.wuGui.juMen.forEach((m) => add(want, PAL_OF_MT[m.mountain], "巨门水"));
+  add(against, z.zheng, "正神宜实");
+  reading.palaces.forEach((p) => { if (p.n !== 5 && five(p.n)) add(against, p.n, "宅盘五黄"); });
+  q.good.forEach((n) => add(against, n, "旺气方宜开不宜水"));
+  if (env.wg === "out") reading.wuGui.juMen.forEach((m) => add(against, PAL_OF_MT[m.mountain], "巨门水流走"));
+  const spots = Object.keys(want).map(Number).filter((n) => n !== 5)
+    .map((n) => ({ n, pro: want[n], con: against[n] ?? [], bed: roomsIn(n).some((t) => BED.includes(t)) }))
+    .sort((a, b) => (b.pro.length - b.con.length * 2) - (a.pro.length - a.con.length * 2));
+  const best = spots.filter((x) => !x.con.length);
+
+  const sel = "bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1 text-sm";
+  return simplify(
+    <div className={card}>
+      <p className="text-base font-semibold">{tr("布局总览 · 这间房子适合哪些", "Layouts at a glance · which suit this home")}</p>
+      <p className="text-sm mt-1">{tr("怎么用：先照宅盘飞星做「化解・催旺」（房子本身最重要）；下面的布局是加分，只做标 ✅ 的，❌ 的不要硬做。几个布局都要水的同一个位置，就是最好的放水点。", "How to use: do the flying-star remedies first (the house itself matters most); the layouts below are extras. Only do the ✅ ones and skip the ❌ ones. A spot several layouts want water in is the best place for water.")}</p>
+      <div className="mt-2 space-y-1.5">
+        {rows.map((r) => (
+          <div key={r.key} className={"rounded-lg border px-2.5 py-1.5 text-sm " + FIT_CLS[r.fit]}>
+            <div className="flex items-center justify-between gap-2">
+              <b>{FIT_ICON[r.fit]} {tr(r.title[0], r.title[1])} <span className="text-xs font-normal opacity-70">· {tr(...FIT_WORD[r.fit])}</span></b>
+              {r.layer && <button type="button" onClick={() => onShow(r.layer!)} className="text-[11px] underline decoration-dotted opacity-70 shrink-0">{tr("图上看", "On plan")}</button>}
+            </div>
+            {r.lines.map((x, i) => <span key={i} className="block text-[13px] mt-0.5">{tr(x[0], x[1])}</span>)}
+            {r.key === "longmen" && (
+              <label className="flex flex-wrap items-center gap-1.5 mt-1 text-xs">{tr("屋外的路、河或走廊主要从哪一边来？", "Where does the outside road, river or corridor come from?")}
+                <select value={env.lm === undefined ? "unk" : String(env.lm)} onChange={(e) => { const v = e.target.value; setEnv({ ...env, lm: v === "none" || v === "unk" ? v : Number(v) }); }} className={sel}>
+                  <option value="unk">{tr("不知道／还没看", "Not sure")}</option>
+                  {COMPASS.map((n) => <option key={n} value={n}>{pname(n)}</option>)}
+                  <option value="none">{tr("没有明显的水路", "Nothing obvious")}</option>
+                </select>
+              </label>
+            )}
+            {r.key === "wugui" && (
+              <label className="flex flex-wrap items-center gap-1.5 mt-1 text-xs">{tr(`巨门方（${reading.wuGui.juMen.map((m) => m.mountain).join("、")}）外面：`, "On the money line outside:")}
+                <select value={env.wg ?? "unk"} onChange={(e) => setEnv({ ...env, wg: e.target.value as HouseEnv["wg"] })} className={sel}>
+                  <option value="unk">{tr("不知道／还没看", "Not sure")}</option>
+                  <option value="in">{tr("有路或水朝我家来", "Comes toward us")}</option>
+                  <option value="out">{tr("路或水从我家流走", "Drains away from us")}</option>
+                  <option value="none">{tr("没有路也没有水", "Nothing there")}</option>
+                </select>
+              </label>
+            )}
+          </div>
+        ))}
+      </div>
+      {spots.length > 0 && (
+        <div className="mt-3 rounded-lg border border-[#1565c0]/30 px-2.5 py-2 text-sm">
+          <b>{tr("放水（鱼缸、水景）最好的位置", "Best places for water")}</b>
+          {best.length ? best.slice(0, 3).map((x) => (
+            <span key={x.n} className="block mt-0.5">💧 <b>{pname(x.n)}</b>：{tr(`同时是 ${x.pro.join("、")}`, `wanted by ${x.pro.length} layouts`)}{x.pro.length > 1 ? tr("，一举几得", "") : ""}{x.bed ? tr("（这一宫有睡房：放在睡房外面）", " (not in the bedroom)") : ""}</span>
+          )) : <span className="block mt-0.5">{tr("没有完全没冲突的位置：先照宅盘，不放水也可以。", "No spot without a conflict: follow the house chart; water is optional.")}</span>}
+          {spots.filter((x) => x.con.length).map((x) => (
+            <span key={x.n} className="block mt-0.5 text-xs opacity-80">❌ {pname(x.n)}：{tr(`虽然 ${x.pro.join("、")} 要水，但${x.con.join("、")}，这里不放水`, "wanted, but blocked here")}</span>
+          ))}
+        </div>
+      )}
+      <p className="text-[10px] opacity-40 mt-2">{tr("術語：五鬼運財 巨門水只許來不許去（講義 pp.3、6）；龍門八局 來水／天劫（頂級理氣 pp.18-25）；城門訣（理氣班 pp.176-183）；金龍（Day 2 PM-2）；正零神（九運創富 pp.127-129）；三元納氣 得運方不宜見水（頂級理氣 pp.4-17）。放水位置排序為本站綜合。", "Terms: course rules per layout; the water-spot ranking is this site's own.")}</p>
+    </div>,
+  );
+}
+
 // 问 AI (owner 2027-01-01): chat about this house; the worker recomputes the chart and sends the model only computed facts.
 function HouseChat({ houseId, year }: { houseId: number; year: number }) {
   const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
@@ -887,6 +1061,15 @@ export default function MyHouse() {
   const cur = level ?? (house ? { hasPlan: house.hasPlan, overlay: house.overlay } : null);
   /** updateHouse answers without the floors: keep them */
   const putHouse = (h: House) => setHouses((hs) => hs.map((x) => (x.id === h.id ? { ...h, levels: x.levels } : x)));
+  // 屋外 answers for the 布局总览: one set per house, kept on the first floor's overlay
+  const env: HouseEnv = house?.overlay?.env ?? {};
+  const setEnv = (e: HouseEnv) => {
+    if (!house) return;
+    const o = { ...(house.overlay ?? DEFAULT_OVERLAY), ...(levelId ? {} : overlay), env: e };
+    if (!levelId) setOverlay(o);
+    setHouses((hs) => hs.map((x) => (x.id === house.id ? { ...x, overlay: o } : x)));
+    updateHouse(house.id, { overlay: o }).catch((err) => setError(err instanceof Error ? err.message : String(err)));
+  };
   const putLevel = (hid: number, l: HouseLevelT) => setHouses((hs) => hs.map((x) => (x.id === hid ? { ...x, levels: x.levels.map((y) => (y.id === l.id ? l : y)) } : x)));
 
   useEffect(() => {
@@ -1212,6 +1395,7 @@ export default function MyHouse() {
               <p className="text-[11px] opacity-50 mt-2">{tr("格局按入伙那一运看；「现在最旺」按现在这一运看。", "The layout is judged for the period you moved in; \"strongest now\" uses the current period.")}</p>
             </div>
           )}
+          {reading && !editing && <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={(l) => { setLayers((x) => ({ ...x, [l]: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
           {reading && !editing && <RoomCard reading={reading} overlay={overlay} split={split} onPick={(x) => { setMk(x); setLayers((l) => ({ ...l, marks: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
           {reading && !editing && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
           {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}

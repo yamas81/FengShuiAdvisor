@@ -340,6 +340,11 @@ every session.
 - **門窗 on the plan (owner 2027-01-01):** 🚪/🪟 icons stored in the overlay JSON (`overlay.openings`: k door|window, out, x, y %;
   no migration); bearing from the 太極 → trigram → 三元納氣 good/weak, 雙龍之氣 check in `NaQiCard` (`openingInfo` in `MyHouse.tsx`).
   AI facts don't include the openings yet.
+- **布局总览 (owner 2027-01-01: 「不是每个布局都适合每个家…可以清楚标记吗？」):** `FitCard` in `MyHouse.tsx`, first card under the plan:
+  ✅ / ⚠️ / ❌ / ❓ per 布局 for THIS home (金龍 spots + rooms, 城門 usable, 正零神 vs 宅盘 5, 三元納氣 by the marked doors, 龍門 / 五鬼 by two
+  questions about the outside stored as `overlay.env` {lm, wg} on the house row). 五鬼 巨門水 flowing away = ❌ (講義 p.3 只許來不許去);
+  龍門 water from 天劫 = ❌. Plus 「放水最好的位置」: palaces several 布局 want water in, minus 正神 / 宅盘 5 / 三元納氣 得運 / 巨門水流走
+  (本站综合, labelled).
 - **房间标签 + 立极点 (owner 2027-01-01):** `overlay.rooms` {t, x, y} (主人房/卧室/孩子房/客厅/饭厅/厨房/厕所/书房) and `overlay.seats`
   {t, x, y, ops} (床头/书桌/沙发主位/灶台/神台; `ops` = ids of the openings of its room, picked on the plan). A room's palace follows the
   current 分宫 switch (九宫格 = the cell it sits in, inverse bilinear; 八卦扇形 = bearing from the 太極). `roomChecks` in `MyHouse.tsx`

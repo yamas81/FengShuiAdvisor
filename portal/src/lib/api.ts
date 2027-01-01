@@ -1113,7 +1113,10 @@ export type RoomType = "living" | "master" | "bedroom" | "kids" | "kitchen" | "t
 export interface HouseRoom { t: RoomType; x: number; y: number }
 export type SeatType = "bed" | "desk" | "sofa" | "stove" | "altar";
 export interface HouseSeat { t: SeatType; x: number; y: number; ops: string[] }
-export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3; /** 4 house corners TL TR BR BL in % (newer) */ pts?: number[][]; openings?: HouseOpening[]; rooms?: HouseRoom[]; seats?: HouseSeat[] }
+export interface HouseOverlay { x: number; y: number; w: number; h: number; side: 0 | 1 | 2 | 3; /** 4 house corners TL TR BR BL in % (newer) */ pts?: number[][]; openings?: HouseOpening[]; rooms?: HouseRoom[]; seats?: HouseSeat[];
+  /** 屋外 answers for the 布局总览 (house-level, kept on the first floor's overlay): lm = palace the outside water/road comes from, wg = road/water on the 巨門 line */
+  env?: HouseEnv }
+export interface HouseEnv { lm?: number | "none" | "unk"; wg?: "in" | "out" | "none" | "unk" }
 export interface House {
   id: number; name: string; faceDeg: number; moveInYear: number | null; period: number | null; ti: boolean | null;
   residentIds: number[]; hasPlan: boolean; overlay: HouseOverlay | null; updatedAt: string;
