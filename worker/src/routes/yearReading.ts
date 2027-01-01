@@ -58,6 +58,7 @@ export function personFacts(me: PersonYear): string[] {
     `太歲：${me.hits.length ? me.hits.map((h) => `${h.level}（${h.pillar}柱・${h.area}，${h.kind}）`).join("、") : "今年沒有犯太歲"}`,
     `吉方今年的飛星：${me.goodDirs.map((d) => `${d.dir}${d.label}・${d.star}`).join("、")}`,
     `凶方今年的飛星：${me.badDirs.map((d) => `${d.dir}${d.label}・${d.star}`).join("、")}`,
+    `奇門命宮（${me.qimen.name}宮）在今年流年盤上：${me.qimen.year.star}、${me.qimen.year.door}門、${me.qimen.year.god}（命盤原本是 ${me.qimen.natal.star}、${me.qimen.natal.door}門、${me.qimen.natal.god}）`,
     `今年引動（特別有感應）的八宅方位：${[...me.goodDirs, ...me.badDirs].filter((d) => d.active).map((d) => `${d.dir}${d.label}`).join("、") || "無"}（吉方今年好處更明顯，凶方今年麻煩更明顯）`,
   ];
 }

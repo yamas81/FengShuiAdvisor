@@ -1077,7 +1077,15 @@ export interface PersonYear {
   badDirs: { label: string; dir: string; star: number; active: boolean }[];
   /** 八宅 應期: the 八宅 stars this 流年 引動 (stem 五行, branch 五行 by 三合). */
   yingQi: { stemEl: string; branchEl: string; labels: string[] };
+  /** 奇門 命盤 vs 流年盤: the 命 palace (日干 on the 命盤) read on this year's 年盤 */
+  qimen: {
+    palace: number; name: string; dir: string; yearJu: string;
+    natal: QimenCell; year: QimenCell;
+    meanings: Record<"star" | "door" | "god", { tone: string; zh: string; en: string } | null>;
+    age: number; agePalace: (QimenCell & { n: number; name: string; band: string }) | null;
+  };
 }
+export interface QimenCell { heaven: string; earth: string; star: string; door: string; god: string; marks: string[] }
 export async function getYearPerson(year: number, memberId: number): Promise<PersonYear> {
   return authedFetch("/api/tools/year-person", "POST", { year, member_id: memberId }) as Promise<PersonYear>;
 }

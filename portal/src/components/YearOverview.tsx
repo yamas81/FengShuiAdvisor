@@ -259,12 +259,53 @@ function Overview({ r, sel, setSel }: { r: YearOverviewResponse; sel: string | n
 
       {personId && !me && <p className="text-xs opacity-50">{tr("载入中…", "Loading…")}</p>}
       {me && <PersonCard r={r} me={me} who={who} personId={personId!} />}
+      {me?.qimen && <QimenYearCard me={me} who={who} />}
       <DirectionsCard r={r} me={me} who={who} sel={sel} setSel={setSel} n={me ? 2 : 1} />
       <TaiSuiCard r={r} n={me ? 3 : 2} />
       <SceneCard r={r} n={me ? 4 : 3} />
       <AiReading year={r.year} part="world" n={me ? 5 : 4} title={tr("大白话：世界局势、经济、投资、个人发展", "In plain words: the world, the economy, investing and personal growth")}
         sub={tr("AI 根据今年的五行、九运趋势和课程内容联想，只供参考。", "Written by AI from this year's elements and the long-term cycle. For reference only.")} />
     </>
+  );
+}
+
+/** 奇門 命盤 vs 流年盤 (owner 2027-01-01, after the teacher's yearly report): the 命 palace on this year's 年盤. */
+function QimenYearCard({ me, who }: { me: PersonYear; who: string }) {
+  const q = me.qimen;
+  const TONE: Record<string, string> = { 吉: "border-jade text-jade dark:border-jadeDark dark:text-jadeDark", 凶: "border-seal text-seal", 平: "border-gold text-[#8a6d1f] dark:text-gold" };
+  const items: [keyof typeof q.meanings, string, string, string][] = [
+    ["star", q.year.star, "星", "Star"], ["door", q.year.door + (q.year.door ? "門" : ""), "门", "Door"], ["god", q.year.god, "神", "Spirit"]];
+  const c = (x: { star: string; door: string; god: string }) => `${x.star}・${x.door}門・${x.god}`;
+  return simplify(
+    <div className={CARD}>
+      <p className="text-sm font-medium mb-1">{tr(`奇门：${who}的命盘 vs ${me.year} 流年盘`, `Qi Men: ${me.name}'s birth chart vs ${me.year}`)}</p>
+      <p className="text-xs opacity-60 mb-3">{tr(`${who}的「命」在${q.name}宫（${q.dir}）。今年的流年盘，这一宫来了这三样：`, `Your 'self' palace is ${dirEn(q.dir)}. On this year's chart, that palace holds these three:`)}</p>
+      <div className="grid grid-cols-3 gap-2 max-w-sm mx-auto">
+        {items.map(([k, name, zh, en]) => (
+          <div key={k} className={"rounded-lg border-2 text-center py-2 " + (TONE[q.meanings[k]?.tone ?? "平"] ?? "")}>
+            <div className="text-[10px] opacity-70">{tr(zh, en)}</div>
+            <div className="text-xl font-bold tracking-widest">{name}</div>
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-center -mt-1 mb-3">
+        <span className="mt-2 px-3 py-0.5 rounded-full bg-[#7b3a6c] text-white dark:bg-[#d99ac8] dark:text-ink text-sm font-bold">{tr(`${q.name}宫 · 命`, `${dirEn(q.dir)} · you`)}</span>
+      </div>
+      <div className="space-y-2">
+        {items.map(([k]) => q.meanings[k] && (
+          <p key={k} className="text-sm leading-relaxed">{tr(q.meanings[k]!.zh, q.meanings[k]!.en)}</p>
+        ))}
+      </div>
+      <p className="text-sm mt-3 pt-2 border-t border-dashed border-black/10 dark:border-white/10">
+        {tr(`命盘原本是「${c(q.natal)}」，今年换成「${c(q.year)}」：原本的是${who}的底子，今年这三样是这一年加在${who}身上的气氛。`,
+          `Your birth chart has ${c(q.natal)} here; this year brings ${c(q.year)}. The first is your base, the second is this year's mood on top of it.`)}
+      </p>
+      {q.agePalace && (
+        <p className="text-sm mt-2">{tr(`今年${who} ${q.age} 岁，走在${q.agePalace.name}宫（${q.agePalace.band} 岁）这十年：命盘上这一宫是「${c(q.agePalace)}」。`,
+          `This year you are ${q.age} (Chinese count), in the ten-year stretch of the ${q.agePalace.band.replace("~", "-")} palace: ${c(q.agePalace)} on your birth chart.`)}</p>
+      )}
+      <p className="text-[11px] opacity-50 mt-2">{tr(`術語：命＝命盘日干所在宫；流年盘＝${me.year}年盘（${q.yearJu}）；命宫对流年盘同一宫；年龄段从年支宫顺行；星门神解释见奇门排盘。`, `Terms: 命 = 日干 palace on the 命盤; 流年盤 = ${me.year} 年盤 (${q.yearJu}).`)}</p>
+    </div>
   );
 }
 

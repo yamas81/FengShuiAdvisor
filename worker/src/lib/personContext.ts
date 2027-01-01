@@ -18,6 +18,8 @@ import { personalityTypes } from "./wuxingScore";
 import { isChong } from "./branchRelations";
 import { STEM_EL, BRANCH_EL } from "./yongShen";
 import { Solar } from "lunar-javascript";
+import { calculateQimenChart, type QimenChart } from "./qimenChart";
+import { QIMEN_SYMBOLS } from "./qimenSymbols";
 import type { Lang } from "./lang";
 import { ANIMAL_EN, COLOUR_EN, DIR_EN, ELEMENT_EN, WEALTH_WAY_EN, MANSION_EN, PERSONALITY_EN, PILLAR_AREA_EN, STAR_NAME_EN, TAI_SUI_LEVEL_EN, TEN_GOD_EN, TRIGRAM_EN, dayLabelEn } from "./glossary";
 
@@ -209,6 +211,27 @@ export function personYear(p: PersonInput, year: number) {
     badDirs: dirs.filter((d) => ["絕命", "五鬼", "六煞", "禍害"].includes(d.label)),
     // 應期: which 八宅 stars this 流年 引動, and by which 五行 (stem / branch by 三合).
     yingQi: yq,
+    qimen: qimenYear(birthDt, year),
+  };
+}
+
+/** 奇門 命盤 vs 流年盤 (owner 2027-01-01, the teacher's yearly report): the 命 palace (日干 on the 命盤, see qimenChart.ts)
+ *  read on this 流年's 年盤. Star / door / spirit meanings are our own words (qimenSymbols.ts). Also the palace whose
+ *  ten-year age band holds this year's 虛歲. Twins: the 奇門 chart follows the real birth moment (no 胎次 shift). */
+export function qimenYear(birthDt: Date, year: number) {
+  const natal = calculateQimenChart(birthDt, "hour", { ming: true });
+  const yc = calculateQimenChart(new Date(year, 5, 15, 12, 0), "year");
+  const n = natal.ming!.palace;
+  const cell = (c: QimenChart, k: number) => { const p = c.palaces[k - 1]; return { heaven: p.heaven, earth: p.earth, star: p.star, door: p.door, god: p.god, marks: p.marks }; };
+  const mean = (k: string) => { const m = QIMEN_SYMBOLS[k]; return m ? { tone: m.tone, zh: m.zh, en: m.en } : null; };
+  const y = cell(yc, n);
+  const age = xuAge(year, ganzhiBirthYear(birthDt));
+  const band = Object.entries(natal.ming!.ages).find(([, a]) => { const [lo, hi] = a.split("~").map(Number); return age >= lo && age <= hi; });
+  return {
+    palace: n, name: natal.palaces[n - 1].name, dir: natal.palaces[n - 1].dir,
+    natal: cell(natal, n), year: y, yearJu: `${yc.ju.yinYang}${yc.ju.ju}局`,
+    meanings: { star: mean(y.star), door: mean(y.door), god: mean(y.god) },
+    age, agePalace: band ? { n: Number(band[0]), name: natal.palaces[Number(band[0]) - 1].name, band: band[1], ...cell(natal, Number(band[0])) } : null,
   };
 }
 export type PersonYear = ReturnType<typeof personYear>;
