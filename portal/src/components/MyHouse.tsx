@@ -43,6 +43,9 @@ const PATTERN_PLAIN: Record<string, [string, string]> = {
 const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
 const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#2e6b4f]";
 
+/** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
+const BAD_YEAR = new Set([2, 3, 5, 7]);
+
 type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean; fix: boolean };
 
 type Pt = [number, number];
@@ -227,7 +230,7 @@ function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, aut
                 )}
               </span>
             )}
-            {layers.year && <span className={"absolute w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#6b2d5c] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center " + (a.centred ? "-translate-x-1/2 -translate-y-1/2" : "-translate-x-full -translate-y-full")} style={at(a.year)}>{p.year}</span>}
+            {layers.year && <span title={BAD_YEAR.has(p.year) ? tr("凶的年星", "Unlucky year star") : tr("年星", "Year star")} className={"absolute w-5 h-5 sm:w-6 sm:h-6 rounded-full text-white ring-1 ring-white/70 " + (BAD_YEAR.has(p.year) ? "bg-[#d32f2f]" : "bg-[#6b2d5c]") + " text-[11px] sm:text-xs font-bold flex items-center justify-center " + (a.centred ? "-translate-x-1/2 -translate-y-1/2" : "-translate-x-full -translate-y-full")} style={at(a.year)}>{p.year}</span>}
             {layers.people && p.goodFor.length > 0 && <span className={"absolute text-[9px] sm:text-[10px] text-[#00695c] dark:text-[#80cbc4] font-semibold bg-white/95 dark:bg-black/80 rounded px-1 whitespace-nowrap " + (a.centred ? "-translate-x-1/2 -translate-y-1/2" : "-translate-y-full")} style={at(a.people)}>★ {p.goodFor.join("、")}</span>}
             {mark?.palace === n && <span className="absolute -translate-x-1/2 -translate-y-full text-[10px] sm:text-[11px] font-bold text-white bg-[#c9a24a] rounded-full px-2 py-0.5 whitespace-nowrap shadow" style={at(a.pin)}>📍 {tr(`${Number(mark.date.slice(5, 7))}/${Number(mark.date.slice(8))} 布局`, "Layout")}</span>}
           </div>
@@ -473,7 +476,7 @@ export default function MyHouse() {
               <div ref={stageRef} />
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} />
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
+                {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
                     className={"text-xs px-3 py-1.5 rounded-full border " + (layers[k] ? "bg-[#2e6b4f] text-white border-transparent" : "bg-paper dark:bg-ink border-black/10 dark:border-white/15")}>{tr(zh, en)}</button>
                 ))}
