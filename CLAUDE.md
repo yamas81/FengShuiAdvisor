@@ -351,6 +351,11 @@ every session.
   portal `HouseExterior.tsx` (① 四獸 picker, ② checklist, ③ summary). Left/right = standing inside facing the home's 向 (apartment: balcony or main window, 21天八字 讲义 p.12; 青龍 left); front options say 前面, not 门前. The 四獸 picker has 玄武 on top and 朱雀 below (big 宅向 arrow pointing down), so 青龍 sits in the RIGHT column and 白虎 in the left (owner 2027-01-01). Door 煞 items: in an apartment check both the entrance door and the balcony/windows.
   Answers in the house overlay `env` (`beasts`, `ext`, `que` = 缺角 palaces); `exteriorFacts` feeds 问 AI. Texts are own words, harsh
   predictions softened, a fix only where the course gives one; member text never says 课程/老师 (sources go in the 術語 line).
+- **我的房子 page layout + water rule (owner 2027-01-01):** the plan column is sticky on desktop; the right column is split into tabs
+  布局总览 / 房间检查 / 各布局详解 / 每一宫 (localStorage `zgc_house_rtab`; tapping a palace on the plan opens 每一宫). Plan labels are
+  de-cluttered after layout (`data-lbl` moved, `data-obst` = member-placed icons stay). 城门 / 金龙 water is NOT allowed on a 三元纳气
+  得运 palace (「当运方进气吉，见水则凶」, owner's notes, 頂級理氣 pp.4-17), nor on 正神 / 宅盘 5: with no door/window on the line there,
+  the gate is ❌ 这家用不上. 城门 water feature without an opening is otherwise fine (理氣班 p.182; Day 6 recording 「放一个 water feature」).
 - **房间标签 + 立极点 (owner 2027-01-01):** `overlay.rooms` {t, x, y} (主人房/卧室/孩子房/客厅/饭厅/厨房/厕所/书房) and `overlay.seats`
   {t, x, y, ops} (床头/书桌/沙发主位/灶台/神台; `ops` = ids of the openings of its room, picked on the plan). A room's palace follows the
   current 分宫 switch (九宫格 = the cell it sits in, inverse bilinear; 八卦扇形 = bearing from the 太極). `roomChecks` in `MyHouse.tsx`

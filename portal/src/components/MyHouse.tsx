@@ -863,7 +863,7 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
       const use = d.spots.filter((s) => s.ok), lines: [string, string][] = [];
       for (const s of use) {
         const bed = roomsIn(s.palace).filter((t) => BED.includes(t)).length > 0, wc = roomsIn(s.palace).includes("toilet"), o = opOn(s.mountain);
-        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ops.length ? "；你家这条线上现在没有门窗，要用就在这个方向放活水" : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}。`,
+        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ops.length ? (q.good.includes(s.palace) ? "；但你家这条线上现在没有门窗，这里又是三元纳气的旺气方（见水则凶），不宜放水，要用只能以后在这条线开窗" : "；你家这条线上现在没有门窗，要用就在这个方向放活水") : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}。`,
           `${s.mountain} line (${pal(s.palace)?.dir}) is usable${o ? "; your " + opWord(o)[1] + " is already on it" : ops.length ? "; no door or window there yet, so place living water in that direction" : ""}${bed ? "; keep water out of the bedroom" : ""}.`]);
       }
       for (const s of d.spots.filter((x) => !x.ok)) lines.push([`${s.mountain}山不能用：${s.noteZh}`, `${s.mountain} can't be used: ${s.noteEn}`]);
@@ -874,15 +874,18 @@ function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: Ho
   {
     const g = reading.chengMen.gates.filter((x) => x.ok);
     // 门窗 marked on the plan decide whether a usable gate is actually in use (owner 2027-01-01: 「庚山没有窗户呀」)
-    const st = g.map((x) => { const o = opOn(x.mountain); const noWater = x.palace === z.zheng || x.houseFive; return { x, o, noWater, state: o ? "has" : !ops.length ? "unk" : noWater ? "none" : "water" }; });
+    const st = g.map((x) => { const o = opOn(x.mountain); const qiGood = q.good.includes(x.palace), noWater = x.palace === z.zheng || x.houseFive || qiGood;
+      // why water is not allowed here (owner 2027-01-01: 三元纳气 当运方见水则凶, so a 得运 palace takes doors/windows only)
+      const whyNo = x.palace === z.zheng ? "这里是正神方" : x.houseFive ? "宅盘这里有五黄" : qiGood ? "这里是三元纳气的旺气方（当运方进气吉、见水则凶）" : "";
+      return { x, o, noWater, whyNo, state: o ? "has" : !ops.length ? "unk" : noWater ? "none" : "water" }; });
     const lines: [string, string][] = st.length
-      ? st.map(({ x, o, state }) => [
+      ? st.map(({ x, o, state, whyNo }) => [
           `${x.name}宫城门在${x.mountain}山（${x.deg}°）这条线可以用` + (
             state === "has" ? `：你家的${opWord(o!)[0]}已经在这条线上，已经收到了` :
             state === "unk" ? `：在这条线开门、开窗或放水（先在户型图上标出门窗，才知道你家这条线上有没有）` :
-            state === "none" ? `，但你家这条线上现在没有门窗，这里又不宜放水，所以暂时用不上（以后装修可考虑在这条线开窗）` :
+            state === "none" ? `，但你家这条线上现在没有门窗；${whyNo}，不宜放水，所以这家暂时用不上（以后装修可考虑在这条线开窗）` :
             `，但你家这条线上现在没有门窗：要用就在这个方向放水，或以后装修时在这条线开窗`) +
-          `${o && x.palace === z.zheng ? "；这里也是正神，只用门窗，不放水" : ""}${o && x.houseFive ? "；宅盘有五黄，不放水" : ""}${x.yearFive ? "；今年五黄到，明年立春后再动工" : ""}。`,
+          `${o && whyNo ? `；${whyNo}，只用门窗，不放水` : ""}${x.yearFive ? "；今年五黄到，明年立春后再动工" : ""}。`,
           `The ${pal(x.palace)?.dir} gate works on the ${x.mountain} line (${x.deg}°)` + (
             state === "has" ? `: you already have a ${opWord(o!)[1]} there.` :
             state === "unk" ? `: mark your doors and windows on the plan to see whether you have one there.` :
@@ -1108,6 +1111,9 @@ export default function MyHouse() {
   const [mark, setMark] = useState<LayoutPick | null>(null);
   const [who, setWho] = useState(0);
   // owner 2027-01-01: two tabs, 「户型 · 宅盘」 and 「居家外局」 (kept per browser)
+  // right column split into tabs (owner 2027-01-01: 「右边一直往下拉，UI不友好」)
+  const [rtab, setRtabS] = useState<"fit" | "rooms" | "detail" | "palace">(() => { const v = localStorage.getItem("zgc_house_rtab"); return v === "rooms" || v === "detail" || v === "palace" ? v : "fit"; });
+  const setRtab = (v: "fit" | "rooms" | "detail" | "palace") => { setRtabS(v); localStorage.setItem("zgc_house_rtab", v); };
   const [view, setView] = useState<"plan" | "ext">(() => (localStorage.getItem("zgc_house_view") === "ext" ? "ext" : "plan"));
   useEffect(() => { localStorage.setItem("zgc_house_view", view); }, [view]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -1275,7 +1281,7 @@ export default function MyHouse() {
       {house && !editing && view === "ext" && <HouseExterior reading={reading} env={env} setEnv={setEnv} />}
 
       <div className={(house && !editing && view === "ext" ? "hidden " : "grid ") + "grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 mt-4"}>
-        <div className="space-y-4">
+        <div className="space-y-4 lg:sticky lg:top-2 lg:self-start lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto lg:pr-1">
         <div className={card}>
           {reading ? (
             <>
@@ -1304,7 +1310,7 @@ export default function MyHouse() {
                 ))}
               </div>
               <div ref={stageRef} />
-              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={setSelected} split={split} mark={mark} who={who}
+              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={(n) => { setSelected(n); if (n != null) setRtab("palace"); }} split={split} mark={mark} who={who}
                 placing={placing} sel={mk} setSel={setMk} linking={linking} onCommit={() => setOpenDirty((n) => n + 1)} />
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["longmen", "龙门八局", "Dragon gate"], ["wugui", "五鬼运财", "Five ghosts"], ["wealth", "财位・财库", "Money spots"], ["marks", "房间・门窗", "Rooms & openings"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
@@ -1464,16 +1470,23 @@ export default function MyHouse() {
               <p className="text-[11px] opacity-50 mt-2">{tr("格局按入伙那一运看；「现在最旺」按现在这一运看。", "The layout is judged for the period you moved in; \"strongest now\" uses the current period.")}</p>
             </div>
           )}
-          {reading && !editing && <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={(l) => { setLayers((x) => ({ ...x, [l]: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
-          {reading && !editing && <RoomCard reading={reading} overlay={overlay} split={split} onPick={(x) => { setMk(x); setLayers((l) => ({ ...l, marks: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
-          {reading && !editing && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
-          {reading && !editing && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
-          {reading && !editing && <GateCard reading={reading} onShow={() => setLayers((l) => ({ ...l, gate: true }))} shown={layers.gate} />}
-          {reading && !editing && <NaQiCard reading={reading} overlay={overlay} onShow={() => setLayers((l) => ({ ...l, naqi: true }))} shown={layers.naqi} />}
-          {reading && !editing && <LongMenCard reading={reading} onShow={() => setLayers((l) => ({ ...l, longmen: true }))} shown={layers.longmen} />}
-          {reading && !editing && <WuGuiCard reading={reading} onShow={() => setLayers((l) => ({ ...l, wugui: true }))} shown={layers.wugui} />}
+          {reading && !editing && (
+            <div className="flex flex-wrap gap-1.5 sticky top-0 z-10 py-1 bg-paper/90 dark:bg-ink/90 backdrop-blur rounded-xl">
+              {([["fit", "布局总览", "Overview"], ["rooms", "房间检查", "Rooms"], ["detail", "各布局详解", "Each layout"], ["palace", "每一宫", "Each palace"]] as const).map(([k, zh, en]) => (
+                <button key={k} type="button" onClick={() => setRtab(k)} className={"text-xs px-3 py-1 rounded-full border font-semibold " + (rtab === k ? "bg-[#2e6b4f] text-white border-[#2e6b4f]" : "bg-white dark:bg-panel border-black/15 dark:border-white/20")}>{tr(zh, en)}</button>
+              ))}
+            </div>
+          )}
+          {reading && !editing && rtab === "fit" && <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={(l) => { setLayers((x) => ({ ...x, [l]: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
+          {reading && !editing && rtab === "rooms" && <RoomCard reading={reading} overlay={overlay} split={split} onPick={(x) => { setMk(x); setLayers((l) => ({ ...l, marks: true })); stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
+          {reading && !editing && rtab === "detail" && reading.residents.length > 0 && <WealthCard reading={reading} who={Math.min(who, reading.residents.length - 1)} setWho={setWho} onShow={() => setLayers((l) => ({ ...l, wealth: true }))} shown={layers.wealth} />}
+          {reading && !editing && rtab === "detail" && <DragonCard reading={reading} onShow={() => setLayers((l) => ({ ...l, dragon: true }))} shown={layers.dragon} />}
+          {reading && !editing && rtab === "detail" && <GateCard reading={reading} onShow={() => setLayers((l) => ({ ...l, gate: true }))} shown={layers.gate} />}
+          {reading && !editing && rtab === "detail" && <NaQiCard reading={reading} overlay={overlay} onShow={() => setLayers((l) => ({ ...l, naqi: true }))} shown={layers.naqi} />}
+          {reading && !editing && rtab === "detail" && <LongMenCard reading={reading} onShow={() => setLayers((l) => ({ ...l, longmen: true }))} shown={layers.longmen} />}
+          {reading && !editing && rtab === "detail" && <WuGuiCard reading={reading} onShow={() => setLayers((l) => ({ ...l, wugui: true }))} shown={layers.wugui} />}
 
-          {reading && (
+          {reading && (editing || rtab === "palace") && (
             <div className={card}>
               <p className="text-base font-semibold mb-1">{sel ? `${sel.name}${sel.dir === "中" ? "" : " · " + sel.dir}` : tr("每一宫", "Each palace")}</p>
               {sel && <button type="button" onClick={() => setSelected(null)} className="text-xs opacity-60 mb-2">{tr("← 看全部", "← Show all")}</button>}
