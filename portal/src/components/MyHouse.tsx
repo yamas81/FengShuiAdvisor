@@ -44,8 +44,8 @@ const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border borde
 
 type Layers = { stars: boolean; year: boolean; sha: boolean; people: boolean; ring: boolean; lines: boolean };
 
-function PlanStage({ reading, planUrl, overlay, setOverlay, adjusting, layers, selected, onSelect }: {
-  reading: HouseReading; planUrl: string | null; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
+function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, layers, selected, onSelect }: {
+  reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
   adjusting: boolean; layers: Layers; selected: number | null; onSelect: (n: number) => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -102,7 +102,7 @@ function PlanStage({ reading, planUrl, overlay, setOverlay, adjusting, layers, s
     <div ref={boxRef} className="relative w-full aspect-square rounded-xl overflow-hidden bg-paper dark:bg-ink select-none touch-none"
       onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {planUrl
-        ? <img src={planUrl} alt={tr("户型图", "Floor plan")} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+        ? <img src={planUrl} alt={tr("户型图", "Floor plan")} className="absolute inset-0 w-full h-full object-contain dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />
         : <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
       {lines}
       {ring}
@@ -148,6 +148,9 @@ export default function MyHouse() {
   const [form, setForm] = useState({ name: "", faceDeg: "", moveInYear: "", residentIds: [] as number[] });
   const [reading, setReading] = useState<HouseReading | null>(null);
   const [planUrl, setPlanUrl] = useState<string | null>(null);
+  // owner 2027-01-01: 「make the floor plan faded, so we could see other info clearer」 (kept per browser)
+  const [fade, setFade] = useState(() => Number(localStorage.getItem("zgc_plan_fade") ?? 0.4));
+  useEffect(() => { localStorage.setItem("zgc_plan_fade", String(fade)); }, [fade]);
   const [overlay, setOverlay] = useState<HouseOverlay>(DEFAULT_OVERLAY);
   const [adjusting, setAdjusting] = useState(false);
   const [layers, setLayers] = useState<Layers>({ stars: true, year: false, sha: true, people: false, ring: true, lines: false });
@@ -243,7 +246,7 @@ export default function MyHouse() {
                 <span className="text-xs opacity-70">{tr("流年", "Year")}</span>
                 <YearPicker value={year} onPick={(y) => setYear(Number(y))} />
               </div>
-              <PlanStage reading={reading} planUrl={planUrl} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} layers={layers} selected={selected} onSelect={setSelected} />
+              <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} layers={layers} selected={selected} onSelect={setSelected} />
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星`, `${year} year stars`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => setLayers({ ...layers, [k]: !layers[k] })}
@@ -254,6 +257,11 @@ export default function MyHouse() {
                 <div className="flex flex-wrap gap-2 items-center mt-3 text-xs">
                   <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
                   <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15">{house.hasPlan ? tr("换户型图", "Replace plan") : tr("📐 上传户型图", "📐 Upload floor plan")}</button>
+                  {planUrl && (
+                    <label className="flex items-center gap-1.5 opacity-80">{tr("户型图深浅", "Plan strength")}
+                      <input type="range" min={0.15} max={1} step={0.05} value={fade} onChange={(e) => setFade(Number(e.target.value))} className="w-24 accent-[#2e6b4f]" aria-label={tr("户型图深浅", "Plan strength")} />
+                    </label>
+                  )}
                   {adjusting ? (
                     <>
                       <span className="opacity-70">{tr("大门在图的：", "Door side:")}</span>
