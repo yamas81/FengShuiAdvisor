@@ -8,6 +8,8 @@ import ReactDOM from "react-dom/client";
 import "../index.css";
 import "./houseReport.css";
 import { zh } from "../lib/simplify";
+import YearLayoutMap, { PlacementList, placements, yearCells, YEAR_MAP_TERMS } from "../components/YearLayoutMap";
+import { WHY_NOTE, WHY_TERMS, whyInChinese, whyPalace } from "../lib/starWhy";
 import { getUser } from "../lib/auth";
 import {
   getExteriorCatalog, getHouseChart, getHouseReportAi, getMonthlyLayout, housePlanUrl, listHouses,
@@ -16,9 +18,10 @@ import {
 } from "../lib/api";
 import {
   computeFit, DEFAULT_OVERLAY, FIT_ICON, FIT_WORD, GT_OTHER, GT_TEXT, gridPlaceOf, PATTERN_PLAIN, PlanStage, ROOM_LABEL, roomChecks,
-  SEAT_LABEL, seatGuoTang, seatView, spotInfo, type Fit, type Layers, type Split,
+  roomsAt, SEAT_LABEL, seatGuoTang, seatView, spotInfo, type Fit, type Layers, type Split,
 } from "../components/MyHouse";
 
+whyInChinese();
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 document.documentElement.classList.toggle("ios", isIOS);
 document.documentElement.classList.remove("dark");
@@ -136,6 +139,26 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
   const tocIdx = pages.length;
   add(null, "一页看懂");
 
+  const ovs = floors.map((f) => f.overlay), placeList = <PlacementList reading={R} floors={ovs} split={split} zhOnly />;
+  /** picture + swap notes + list fit one page up to 7 rows of text (8 rows touched the footer); otherwise the list gets its own page */
+  const mapLong = yearCells(R, ovs, split).reduce((a, c) => a + c.swaps.length, 0) + Math.ceil(placements(R, ovs, split).length / 2) > 7;
+  // this year's simple picture (owner 2027-01-02), same component as the page
+  add(<>
+    <div className="kicker">{R.year} AT A GLANCE</div><div className="title">{R.year} 年布局<em>一图看懂</em></div>
+    <p className="lead">只管今年：照图摆就好，{R.year + 1} 年立春（2 月 4 日前后）换掉。绿色是好星，红色要小心{multi ? "；每层楼都照同样的方位摆" : ""}。原因看后面「九个方位逐一看」。</p>
+    <div className="ymap"><YearLayoutMap reading={R} floors={floors.map((f) => f.overlay)} split={split} zhOnly />
+      {!mapLong && <div style={{ marginTop: "4mm" }}>{placeList}</div>}</div>
+    <div className="terms">{z(YEAR_MAP_TERMS)}</div>
+  </>, `${R.year} 年布局 · 一图看懂`);
+  if (mapLong) add(<><div className="kicker">{R.year} AT A GLANCE</div><div className="title">今年摆设<em>逐样看</em></div><div style={{ marginTop: "4mm" }}>{placeList}</div></>);
+  // the same objects on each floor's plan
+  floors.filter((f) => f.planUrl).forEach((f) => add(<>
+    <div className="kicker">{R.year} ON YOUR PLAN</div><div className="title">今年摆设<em>放在哪里</em>{multi ? `（${f.name}）` : ""}</div>
+    <p className="lead">深红色标签是今年要摆的东西，标在它该在的那一宫；放在这一宫里方便的位置就可以，不用刚好压在标签上。</p>
+    <div className="plan"><PlanStage reading={R} planUrl={f.planUrl} fade={PLAN_OPACITY} overlay={f.overlay} setOverlay={noop} adjusting={false} autoFit={false} onFitted={noop} layers={{ ...PLAN_LAYERS, stars: false, items: true }}
+      selected={null} onSelect={noop} split={split} mark={null} who={0} placing={null} sel={null} setSel={noop} linking={false} onCommit={noop} locked /></div>
+  </>));
+
   // 3.. floor plans
   floors.forEach((f, i) => add(<>
     <div className="kicker">FLOOR PLAN</div><div className="title">户型图与<em>九宫</em>{multi ? `（${f.name}）` : ""}</div>
@@ -168,16 +191,25 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
 
   // palaces, 3 per page
   const order = [1, 8, 3, 4, 9, 2, 7, 6, 5];
-  const pd = (n: number) => { const p = P(n); const lr = p.remedies.filter((m) => m.scope === "long"), yr = p.remedies.filter((m) => m.scope === "year"); return (
+  /** 「为什么」 under each palace (owner 2027-01-02: 「不止在 portal，也要 update pdf 报告」): the page's own text (lib/starWhy.ts), rooms of every floor */
+  const whyOf = (n: number) => { const p = P(n), rooms = floors.flatMap((f) => roomsAt(R, f.overlay, split, n));
+    return p.remedies.map((m) => ({ m, lines: whyPalace(R, p, m, rooms).filter((w) => w.k !== "result") })).filter((x) => x.lines.length); };
+  const pd = (n: number) => { const p = P(n); const lr = p.remedies.filter((m) => m.scope === "long"), yr = p.remedies.filter((m) => m.scope === "year"), why = whyOf(n); return (
     <div key={n} className="pd"><div className="top"><b>{NAME[n]} · {DIR[n]}</b>{p.yearMarks.map((m) => <span key={m} className="tag r">今年{z(m)}</span>)}{p.goodFor.length > 0 && <span className="tag">对{p.goodFor.join("、")}好</span>}
       <span className="nums">山星 {p.mountain} · 向星 {p.water} · 今年 {p.year}</span></div>
       <div className="cols"><div><h4>长期 · 房子本身</h4>{p.lines.map((l, i) => <p key={i}>{z(l)}</p>)}<ul>{lr.map((m, i) => <li key={i}>{z(m.zh)}</li>)}{p.pairTips.map((t, i) => <li key={"t" + i}>{z(t)}</li>)}</ul></div>
         <div><h4>今年 · {R.year}</h4>{p.yearLines.map((l, i) => <p key={i}>{z(l)}</p>)}<ul>{yr.map((m, i) => <li key={i}><span className="tag y">今年</span>{z(m.zh)}</li>)}{p.yearTips.map((t, i) => <li key={"y" + i}>{z(t)}</li>)}{(p.yearPutAway ?? []).map((t, i) => <li key={"p" + i}>{z(t)}</li>)}</ul></div></div>
-      <div className="terms">{p.terms}</div></div>); };
-  const palWeight = (n: number) => { const p = P(n); return 260 + [...p.lines, ...p.yearLines, ...p.pairTips, ...p.yearTips, ...(p.yearPutAway ?? []), ...p.remedies.map((m) => m.zh)].join("").length; };
-  paginate(order, palWeight, 1700, 1500).forEach((grp, i) => add(<>
+      {why.length > 0 && <div className="why"><h4>为什么 · 对你家的影响</h4>{why.map(({ m, lines }, i) => <p key={i}><b className={m.action === "化" ? "h" : "c"}>{m.scope === "year" ? "今年 " : ""}{z(m.role)} {m.star} 要{m.action}</b>{lines.map((w, k) => <React.Fragment key={k}><b>{w.label}：</b>{w.text}</React.Fragment>)}</p>)}</div>}
+      <div className="terms">{p.terms}{z(why.length ? WHY_TERMS[0] : "")}</div></div>); };
+  /** card height in mm, from the line counts (columns ~26 / 22 characters a line, the 「为什么」 rows ~54) */
+  const palHeight = (n: number) => { const p = P(n); const ln = (t: string, c: number) => Math.ceil(t.length / c) * 4.75 + 1;
+    const sum = (ts: string[], c: number) => ts.reduce((a, t) => a + ln(t, c), 5.5);
+    const left = sum([...p.lines, ...p.remedies.filter((m) => m.scope === "long").map((m) => m.zh), ...p.pairTips], 26), right = sum([...p.yearLines, ...p.remedies.filter((m) => m.scope === "year").map((m) => "今年今" + m.zh), ...p.yearTips, ...(p.yearPutAway ?? [])], 22);
+    const why = whyOf(n);
+    return 26 + Math.max(left, right) + (why.length ? 8 + why.reduce((a, x) => a + ln("今年 向星 5 要化" + x.lines.map((w) => w.label + "：" + w.text).join(""), 54), 0) : 0); };
+  paginate(order, palHeight, 246, 222).forEach((grp, i) => add(<>
     <div className="kicker">NINE PALACES</div><div className="title">九个方位<em>逐一看</em></div>
-    {i === 0 && <p className="lead">每个方位分两栏：左边是房子本身的长期情况和摆法，右边只管今年，明年立春后要换。</p>}
+    {i === 0 && <p className="lead">每个方位分两栏：左边是房子本身的长期情况和摆法，右边只管今年，明年立春后要换。下面说明为什么要化或催、对你家的人和房间有什么影响。化解是减轻，不是完全消失；不催也不会有坏事。{WHY_NOTE[0]}</p>}
     {grp.map(pd)}
   </>, i === 0 ? "九个方位逐一看" : undefined));
 
@@ -232,19 +264,20 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
   </>, "三元纳气 · 龙门八局 · 五鬼运财");
 
   // residents
-  if (R.residents.length) add(<>
+  // six cards a page; the table goes after the last ones
+  if (R.residents.length) paginate(R.residents, () => 1, 6).forEach((grp, gi, all) => add(<>
     <div className="kicker">RESIDENTS</div><div className="title">家人：<em>吉方、财位、财库</em></div>
     <p className="lead">床头、书桌、常坐的位置尽量朝自己的吉方。财位、禄位放聚宝盆或保险箱，不放水（水看飞星）。八字里已经有大财库的人，不用再补。</p>
-    <div className="grid2">{R.residents.map((r, i) => <div key={i} className="card"><h3>{r.name} · 命卦 {r.gua}</h3>
+    <div className="grid2 res">{grp.map((r, i) => <div key={i} className="card"><h3>{r.name} · 命卦 {r.gua}</h3>
       <p><b className="ok">吉方：</b>{r.good.map((n) => `${DIR[n]}（${z(r.labels[n])}）`).join("、")}</p>
       <p><b className="no">少用：</b>{Object.keys(r.labels).map(Number).filter((n) => !r.good.includes(n)).map((n) => `${DIR[n]}（${z(r.labels[n])}）`).join("、")}</p>
       <p><b>财位：</b>{r.wealth.cai.join("")} · <b>禄位：</b>{r.wealth.lu}</p>
       <p><b>大财库：</b>{r.wealth.ownVault.length ? `八字里已有（${r.wealth.ownVault.join("、")}），不用另外补` : r.wealth.vaults.map((v) => `${v.branch}，放${z(v.object)}`).join("；")}</p></div>)}</div>
-    <div className="sec">谁住哪里比较好</div>
+    {gi === all.length - 1 && <><div className="sec">谁住哪里比较好</div>
     <table className="vt"><tbody><tr><th>方位</th><th>对谁好</th><th>方位</th><th>对谁好</th></tr>
       {[[1, 9], [8, 2], [3, 7], [4, 6]].map(([a, b]) => <tr key={a}><td><b>{NAME[a]} · {DIR[a]}</b></td><td>{P(a).goodFor.join("、") || "—"}</td><td><b>{NAME[b]} · {DIR[b]}</b></td><td>{P(b).goodFor.join("、") || "—"}</td></tr>)}</tbody></table>
-    <div className="terms">八宅 命卦；財位 = 日主財的 24 山，祿位 = 日干祿（站長裁定 2026-12-30）；大財庫只在本命沒有時才補（辅导班問答）。</div>
-  </>, "家人：吉方、财位、财库");
+    <div className="terms">八宅 命卦；財位 = 日主財的 24 山，祿位 = 日干祿（站長裁定 2026-12-30）；大財庫只在本命沒有時才補（辅导班問答）。</div></>}
+  </>, gi === 0 ? "家人：吉方、财位、财库" : undefined));
 
   // rooms
   if (roomRows.length) paginate(roomRows, (r) => 90 + r.checks.map((c) => c.zh).join("").length, 2400, 2100).forEach((grp, i) => add(<>
@@ -277,7 +310,7 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
       <div className="card"><h3>太岁：{z(yf.taiSui.dir)}</h3><p>这一边今年不动土、不装修。</p></div>
       <div className="card"><h3>岁破：{z(yf.suiPo.dir)}</h3><p>对冲太岁，也不动土。</p></div>
       <div className="card"><h3>三煞：{z(yf.sanSha.dir)}</h3><p>不动土；座位不要背对这边。</p></div>
-      <div className="card"><h3 className="no">五黄：{z(yf.wuHuang.dir)}</h3><p>放铜钱或会响的金属风铃，少动这一区。</p></div>
+      <div className="card"><h3 className="no">五黄：{z(yf.wuHuang.dir)}</h3><p>放安忍水、铜钱或会响的金属风铃，少动这一区。</p></div>
       <div className="card"><h3>年星入中：{yf.annualCenter}</h3><p>看上面每一宫「今年」一栏。</p></div>
       <div className="card"><h3>明年立春</h3><p>所有标「今年」的摆设，{R.year + 1} 年立春（2 月 4 日前后）换掉。</p></div>
     </div>

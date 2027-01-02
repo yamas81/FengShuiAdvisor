@@ -403,6 +403,19 @@ every session.
   Fixed rules, no AI: star → family member p.112, body p.220, 山星 health / 向星 money p.113, what stirs each p.117 (bedroom, study, stove → 山星;
   water, doors, activity → 向星), 五黃 pp.146/204, resident's 命卦 vs the star pp.208-213. 5 has no family member: it affects whoever its partner star
   stands for (Day 4 recording). Who sleeps where is unknown, so write 「如果…」. Soften harsh predictions and keep the 「不是医学诊断」 note.
+  The 风水报告 prints the same lines under each palace (`whyInChinese()`; rooms of all floors via `roomsAt`). `palHeight` in `houseReport/main.tsx` estimates
+  each card in mm for the page breaks: re-calibrate it if card text or font size changes. Star numbers (`data-star`) move off icons inside their own palace.
+- **今年一图 (owner 2027-01-02, the teacher's 2022 + 2027 流年佈局 sheets):** `portal/src/components/YearLayoutMap.tsx`, panel 「今年一图」 in 我的房子 and a page in the 风水报告
+  (same component). Object goes by the year STAR: 1 流水, 2 铜钱, 3 红布, 4 书籍 + 水培植物, 5 铜钱, 6 印章, 7 注意门户, 8 流水 + 干净明亮, 9 干净明亮; 太歲/歲破/三煞/五黃 no renovation.
+  本站综合: where the home's own rules forbid water or red, the object is swapped and the reason shown (「按你家调整过」). Front of the house at the bottom.
+  **摆在你家哪里** (owner: 「所有摆设对比家里宫位」): `placements()` checks each object against the rooms marked in its palace (✓ / ✗ / ? not marked); flowing water never in a
+  bedroom, toilet or kitchen (swapped); which furniture it goes on is everyday advice, not a course rule. Plan layer 「今年摆设」 (`layers.items`; hides the star numbers while open); report: one plan page per floor.
+  **年星 2 = always 病符, 化 with metal (`yearStrength` in `houseReading.ts`)**, per those sheets; a 宅盤 2 stays 生氣 in 九運 (补习班 recording). Before, 年星 2 was 催 with red.
+- **安忍水 (owner question 2027-01-02, Day 4 + 高级风水补习班 recordings):** for 5 and 二黑: ceramic bowl, half coarse/sea salt, 阴阳水 (rain, or hot + cold), 6 (or 5) coins; still, so fine in
+  a bedroom; no cupboard; top up when dry; no date needed. Not in a toilet (hang a bronze/metal piece). 7 = plain salt water without coins. Centre 5 = 龍銀 first, 安忍水 if it can't be buried. In all 5 remedy texts (owner OK 2027-01-02).
+- **Year star vs long-term (owner question 2027-01-02, 坎 宅6/9 + 年5):** the year's 5 is always 化; meanwhile a 向星 that is normally 催 with water rests for that year (`yearPutAway`; 5 + moving water is the worst
+  case in the recordings; 年星 3 the same, as water feeds it). A 宅盤 山星 5 next to a strong 向星 (outside the centre): 化 5 only, no water 催 at all. Year 2 on a 宅盤 3 = 斗牛煞 → red, not coins (p.145). A long-term 化 whose element the year star must not see is put away for the year. Checked by a sweep of
+  24 facings × 3 periods × 9 years (5,832 palaces): no contradiction left. Repeat such a sweep after any change to the remedy rules.
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,
   portal `MonthlyLayoutCard.tsx` under 我的房子 (📍 marks the palace on the plan). A short 奇門 布局 (about 2 weeks, set up inside the
   時辰, local time). Decoded rule (4/4 teacher samples: 2024-06-28 巳, 2025-01-19 午, 2025-01-22 辰, 2025-02-22 未): direction = the 時盤

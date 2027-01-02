@@ -8,7 +8,12 @@
 //  - resident's 命卦 element against the star pp.208-213, and Day 6 recording (土 / 金 people feel 二黑五黄 less, but still 化).
 // Toilet and dining (short stays) are 本站综合 from the p.117 rule. Who sleeps where is not known, so people are always 「如果…」.
 import type { HousePalace, HouseReading, HouseRemedy, RoomType } from "./api";
-import { tr } from "./i18n";
+import { tr as trLang } from "./i18n";
+
+/** the printed 风水报告 is Chinese only, whatever language the site is in */
+let zhOnly = false;
+export const whyInChinese = () => { zhOnly = true; };
+const tr = (zh: string, en: string) => (zhOnly ? zh : trLang(zh, en));
 
 type T2 = [string, string];
 const WX: Record<number, string> = { 1: "水", 2: "土", 3: "木", 4: "木", 5: "土", 6: "金", 7: "金", 8: "土", 9: "火" };

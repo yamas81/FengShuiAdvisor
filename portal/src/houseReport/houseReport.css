@@ -50,6 +50,7 @@ body.member .terms { display: none; }
 .card { background: #fff; border: .3mm solid var(--line); border-radius: 2.5mm; padding: 3.5mm; }
 .card h3 { font-size: 10.5pt; margin-bottom: 1.5mm; }
 .page .card p, .card li { font-size: 9pt; line-height: 1.6; }
+.page .res .card p { margin: 0 0 .8mm; }
 .card ul { margin: 0; padding-left: 4mm; list-style: disc; }
 .well { background: var(--well); border-radius: 2mm; padding: 3mm 4mm; font-size: 9.5pt; line-height: 1.65; }
 .chip { display: inline-block; padding: .4mm 2mm; border-radius: 10mm; font-size: 8.5pt; background: var(--goldSoft); color: #6d5426; margin: 0 1mm 1mm 0; }
@@ -87,6 +88,9 @@ table.vt td.v { white-space: nowrap; font-weight: 700; width: 24mm; }
 .pd .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 3mm; }
 .pd h4 { margin: 0 0 1mm; font-size: 8.5pt; color: var(--gold); letter-spacing: .1em; }
 .page .pd p, .pd li { font-size: 8.6pt; line-height: 1.55; margin: 0 0 1mm; }
+.pd .why { border-top: .2mm dashed var(--line); margin-top: 1.5mm; padding-top: 1.5mm; }
+.pd .why p > b { font-weight: 700; } .pd .why p > b:not(:first-child) { margin-left: 1mm; }
+.pd .why p > b.h, .pd .why p > b.c { margin-right: 1mm; color: var(--jade); } .pd .why p > b.h { color: var(--seal); }
 .pd ul { margin: 0; padding-left: 3.8mm; list-style: disc; }
 .tag { display: inline-block; font-size: 7pt; border-radius: 1mm; padding: 0 1.2mm; margin-right: 1mm; background: var(--goldSoft); color: #6d5426; }
 .tag.y { background: #e6e9f5; color: var(--indigo); } .tag.r { background: #f6e1dd; color: var(--seal); }

@@ -108,9 +108,11 @@ function remedyOf(star: number, role: Remedy["role"], s: Strength): Remedy | nul
   }
   if (s === "五黃" || (s === "衰" && [2, 3, 5, 7].includes(star))) {
     const el = MAKES[wx];
-    const extra = star === 5 ? "金属要会摇动碰响（风铃、五帝钱）；睡房在这里可在床褥下放铜片或五帝钱。" : "";
+    // 安忍水 for every 5 (owner OK 2027-01-02; Day 4 + 高级风水补习班 recordings). In a toilet hang bronze instead.
+    if (star === 5) return { star, role, action: "化", element: el, objects: `安忍水，或${WX_OBJ[el]}`, colours: WX_COLOUR[el], avoid: MADE_BY[wx],
+      zh: `${role}5（属土，五黄）要化：用金泄土。最好用安忍水：陶瓷碗里放半碗粗盐，加阴阳水（雨水，或热水加冷水）和六个铜钱，放在通风、不显眼的地方，水干了再加；它是静水，睡房也可以放。也可以放铜钱（六个）、五帝钱、铁风铃（要会碰响），睡房可在床褥下放铜片。厕所不放安忍水，改挂铜制品。不要放火的东西。` };
     return { star, role, action: "化", element: el, objects: WX_OBJ[el], colours: WX_COLOUR[el], avoid: MADE_BY[wx],
-      zh: `${role}${star}（属${wx}，${star === 5 ? "五黄" : "凶星失运"}）要化：用${el}泄${wx}，放${WX_OBJ[el]}，或用${WX_COLOUR[el]}色；${extra}不要放${MADE_BY[wx]}的东西。` };
+      zh: `${role}${star}（属${wx}，凶星失运）要化：用${el}泄${wx}，放${WX_OBJ[el]}，或用${WX_COLOUR[el]}色；不要放${MADE_BY[wx]}的东西。` };
   }
   return null;
 }
@@ -140,6 +142,10 @@ export interface HouseInput {
   year: number;
   residents?: { name: string; birthDatetime: string; isMale: boolean; birthOrder?: number }[];
 }
+
+/** The YEARLY 2 is always 病符, also in 九運 where a 宅盤 2 is 生氣: the teacher's yearly sheets (2022, 2027) put coins there to drain it,
+ *  and the owner marks it as a 凶年星 (2027-01-01). Before 2027-01-02 the 年星 2 got a 催 with red, the opposite. */
+const yearStrength = (star: number, period: number): Strength => (star === 2 && period !== 2 ? "衰" : strengthOf(star, period));
 
 export function houseReading(h: HouseInput) {
   const { mountain, offset } = mountainOf(h.faceDeg);
@@ -188,11 +194,11 @@ export function houseReading(h: HouseInput) {
     const pair = PAIR[pairKey(p.mountain, p.water)];
     if (pair) lines.push(pair);
     const y = yearMarks[p.n] ?? [];
-    if (yearStar[p.n] && yearStar[p.n] !== 5) yearLines.push(`今年飞来的年星是 ${yearStar[p.n]}（${STRENGTH_ZH[strengthOf(yearStar[p.n], now)]}）。`);
+    if (yearStar[p.n] && yearStar[p.n] !== 5) yearLines.push(`今年飞来的年星是 ${yearStar[p.n]}（${yearStar[p.n] === 2 ? "病符，留意健康" : STRENGTH_ZH[yearStrength(yearStar[p.n], now)]}）。`);
     if (y.length) yearLines.push(`今年${y.join("、")}在这里：这一年不要在这一区动土、装修或大搬动。`);
     if (yearStar[p.n] === 5 && !y.includes("五黃")) yearLines.push("今年五黄飞到这里：留意健康，避免动工。");
     const res = residents.filter((r) => r.good.includes(p.n)).map((r) => r.name);
-    const ys = yearStar[p.n] ? strengthOf(yearStar[p.n], now) : null;
+    const ys = yearStar[p.n] ? yearStrength(yearStar[p.n], now) : null;
     const raw = [remedyOf(p.water, "向星", ws), remedyOf(p.mountain, "山星", ms), yearStar[p.n] && ys ? remedyOf(yearStar[p.n], "年星", ys) : null]
       .filter((r): r is Remedy => !!r);
     // same star and action twice (e.g. 向星7 and 年星7) → one line; a 催 whose element would feed a star being calmed here
@@ -228,6 +234,28 @@ export function houseReading(h: HouseInput) {
       }
       remedies.splice(i, 1);
     }
+    // This year's 5 on a 向星 that is normally stirred with water (owner 2027-01-02, 坎 宅6/9 + 年5: 「哪为什么坎·北还需要化5号星？」):
+    // moving water stirs 五黃 (一眼斷 Day 3: 「5 如果遇到大水是大凶」; 补习班: with 5 and 9 together only 化 5, don't 催 9 with water),
+    // so the long-term water rests for the year.
+    // The house's own 山星 5 next to a strong 向星: 化 5 only, never 催 with water (same recording), whatever the year.
+    if (p.mountain === 5 && p.n !== 5) {
+      const i = remedies.findIndex((r) => r.action === "催" && r.role === "向星");
+      if (i >= 0) remedies.splice(i, 1);
+    }
+    const wet = remedies.find((r) => r.action === "催" && r.role.includes("向星")), ys5 = yearStar[p.n];
+    if (wet && (ys5 === 5 || ys5 === 3)) yearPutAway.push(`这里长期要催的向星${wet.star}今年先休息：${ys5 === 5 ? "五黄怕流动的水" : "水会助长今年来的3"}，流水、鱼缸这一年先关掉或收起来，只化${ys5}、不用水催${wet.star}。明年立春后再恢复放水。`);
+    // Two 化 that pull against each other: what a long-term 化 uses is what this year's star must not see.
+    for (const y of remedies.filter((r) => r.action === "化" && r.role === "年星")) {
+      const clash = () => remedies.find((r) => r.action === "化" && r.role !== "年星" && r.element === y.avoid);
+      let long = clash();
+      if (!long) continue;
+      if (y.star === 2 && long.star === 3) { // 斗牛煞 (講義 p.145): 2 with 3 is settled with red, so red stays and no coins here
+        Object.assign(y, { element: "火", objects: "红布、红色灯罩", colours: WX_COLOUR["火"], avoid: "水",
+          zh: `年星2（病符）碰上这里的${long.role}3，成了「斗牛煞」（容易争吵、留意肠胃）：用红色化解，放红布或红色灯罩。长期化3的红色照放，两样一起顾到；这里今年不用放铜钱。` });
+        long = clash(); // the red now has its own "avoid" (水), e.g. a long-term 7 next to it
+      }
+      if (long) yearPutAway.push(`今年先把长期化${long.star}的${long.element}（${long.objects}）收起来：今年年星${y.star}在这里，见${y.avoid}会更凶。明年立春后再放回去。`);
+    }
     // 5 in the centre (owner 2027-01-01 「5入中宫必须化煞」 / 「这个5入中宫就不需要化，因为这是局」): the teacher's fixed remedy
     // replaces the generic 化 for that star, unless the chart is 合十 or an 8運 special chart
     if (p.n === 5 && five) {
@@ -243,13 +271,13 @@ export function houseReading(h: HouseInput) {
           : `中宫虽然有${five.role} 5，但这是八运的特别格局，老师说不用理，不用化。`);
       } else {
         remedies.unshift({ star: 5, role: five.role, action: "化", element: "金", objects: "龙银一枚 + 铜钱 60 个", colours: "", avoid: "火",
-          zh: `${five.role}5 入中宫（${five.role === "向星" ? "钱财上的困扰、纠纷、官非" : "健康"}），必须化：在房子太极中心点起一片砖，中间埋一枚龙银，周围围上 60 个铜钱；选庚日或辛日（金旺的日子）做，永久有效。中心点是厕所就不要埋那里；租的房子不能挖地，效果会打折扣。` });
+          zh: `${five.role}5 入中宫（${five.role === "向星" ? "钱财上的困扰、纠纷、官非" : "健康"}），必须化：在房子太极中心点起一片砖，中间埋一枚龙银，周围围上 60 个铜钱；选庚日或辛日（金旺的日子）做，永久有效。中心点是厕所就不要埋那里；没办法埋（例如租的房子），就改在中宫放一碗安忍水（粗盐＋水＋六个铜钱）。` });
       }
     }
     const longKey = pairKey(p.mountain, p.water);
     const pairTips = PAIR_ADVICE[longKey] && !(p.n === 5 && five?.exempt && longKey.includes("5")) ? [PAIR_ADVICE[longKey]] : [];
     const yearTips = [yearStar[p.n] ? pairKey(p.water, yearStar[p.n]) : "", yearStar[p.n] ? pairKey(p.mountain, yearStar[p.n]) : ""]
-      .filter((k, i, a) => k && k !== longKey && a.indexOf(k) === i && PAIR_ADVICE[k])
+      .filter((k, i, a) => k && !(k === "23" && remedies.some((r) => r.role === "年星" && r.element === "火")) && k !== longKey && a.indexOf(k) === i && PAIR_ADVICE[k])
       .map((k) => `年星${yearStar[p.n]}碰上${k === pairKey(p.water, yearStar[p.n]) ? `向星${p.water}` : `山星${p.mountain}`}，今年组成「${PAIR_ADVICE[k].replace(/：/, "」：")}`);
     // page refs belong in the 術語 line, not in member text (membership plan): 「…（p.141）」 → text + terms
     const REF = /（(p\.\d+)）/;
