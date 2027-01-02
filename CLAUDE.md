@@ -411,6 +411,13 @@ every session.
   **摆在你家哪里** (owner: 「所有摆设对比家里宫位」): `placements()` checks each object against the rooms marked in its palace (✓ / ✗ / ? not marked); flowing water never in a
   bedroom, toilet or kitchen (swapped); which furniture it goes on is everyday advice, not a course rule. Plan layer 「今年摆设」 (`layers.items`; hides the star numbers while open); report: one plan page per floor.
   **年星 2 = always 病符, 化 with metal (`yearStrength` in `houseReading.ts`)**, per those sheets; a 宅盤 2 stays 生氣 in 九運 (补习班 recording). Before, 年星 2 was 催 with red.
+- **缺角 + 玄关 + still water (owner 2027-01-02):** 缺角 = `overlay.env.que` (house-level), set by 「▨ 标缺角」 on the plan or the 居家外局 checklist (same data, item `quejiao`); hatched on its
+  九宫格 square in both splits (the course judges 缺角 by the grid). `missingAt()` in `MyHouse.tsx`: a 缺角 palace with no room marked gets no objects, no water, no remedy tags (page, 今年一图, 布局总览, report); with a room
+  marked only part is missing, so objects stay. Course advice: strengthen other good palaces / own 財位; a 財庫 in a 缺角 → the spouse's (創富營 Day 2, 21天 Day 19). Threshold kept at 1/3 (小貼士 p.36 says 2/3, recordings 1/2).
+  `noWater()` (`YearLayoutMap.tsx`) and 布局总览 must agree: both also block a palace whose long-term 化 avoids 水. **Still water is not 流水:** 水培植物 is allowed on 得運 / 正神 palaces (补习班 recording, 2027 sheet), swapped for soil only on a
+  宅盤 5 or a water-fearing star. 「常年」 items: 聚寶盆 on the 庫池 (no water), 觀音竹 6 stalks for 宅盤 1+4, 4 for 1+6 (合十). Plants and flowing water never in a bedroom; 安忍水, coins and a dry 聚寶盆 may be. Room type `foyer` 玄关.
+  **宅盤 6+9 (火燒天門):** 化 with 土 (soil plant / ceramic), and a door already there may be used when 向星 9 is 旺; the 土 waits in a year with 年星 2 / 5 or a 年星 that avoids 土 (`yearPutAway`, 本站推理). 年星 5 / 2 on an outside door → the placement says it must be 化 (安忍水 or
+  coins just inside the door). A metal wind chime is for the 5 star only (讲义 p.216): a year 5 = one year, not permanent; recordings disagree about hanging one at the front door.
 - **安忍水 (owner question 2027-01-02, Day 4 + 高级风水补习班 recordings):** for 5 and 二黑: ceramic bowl, half coarse/sea salt, 阴阳水 (rain, or hot + cold), 6 (or 5) coins; still, so fine in
   a bedroom; no cupboard; top up when dry; no date needed. Not in a toilet (hang a bronze/metal piece). 7 = plain salt water without coins. Centre 5 = 龍銀 first, 安忍水 if it can't be buried. In all 5 remedy texts (owner OK 2027-01-02).
 - **Year star vs long-term (owner question 2027-01-02, 坎 宅6/9 + 年5):** the year's 5 is always 化; meanwhile a 向星 that is normally 催 with water rests for that year (`yearPutAway`; 5 + moving water is the worst

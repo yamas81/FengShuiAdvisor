@@ -79,6 +79,12 @@ function roomLine(t: RoomType, star: number, good: boolean, hill: boolean, water
   if (t === "study") return good
     ? tr("读书、工作时间长，能直接用上这股好气。", "Long hours of study or work make direct use of this good energy.")
     : tr(hill ? "坐在这里的时间长，容易分心、疲倦、压力大。" : "在这里工作、谈生意，容易卡住或出错，重要决定换个地方做。", hill ? "Long hours here can bring distraction, tiredness and stress." : "Work done here stalls or goes wrong more easily; make important decisions elsewhere.");
+  // 玄关 = 大门进来的第一关 (一眼斷 p.210): people pass through, nobody stays; the door stirs the money star
+  if (t === "foyer") return water
+    ? good ? tr("每天进出都经过这里，门一开就带动这股财气；保持明亮、宽敞、干净。", "Everyone passes here and the door stirs this money energy; keep it bright, open and clean.")
+      : tr("每天开门进出都会带动它，影响钱财；保持明亮干净，鞋子收进柜里。", "Coming and going stirs it, which touches money; keep it bright and clean, with shoes put away.")
+    : good ? tr("只是经过、不久留，对健康的好处用得不多。", "People only pass through, so the health benefit is small.")
+      : tr("只是经过、不久留，对健康影响较轻；保持明亮、不堆杂物。", "People only pass through, so the health effect is light; keep it bright and uncluttered.");
   if (t === "toilet" || t === "store") return good
     ? water ? tr("很少在这里停留，这股财气用不上，有点可惜；有空多开门窗、多走动。", "Little time is spent here, so this money energy goes unused; air it and use it when you can.")
       : tr("很少在这里停留，好处不明显；放高而实的柜子在这里正好，能稳住这股好气。", "Little time is spent here, so the gain is small; tall, solid cabinets suit this spot and steady the energy.")
@@ -87,7 +93,7 @@ function roomLine(t: RoomType, star: number, good: boolean, hill: boolean, water
 }
 const ROOM_NAME: Record<RoomType, T2> = {
   living: ["客厅", "Living room"], master: ["主人房", "Master bedroom"], bedroom: ["卧室", "Bedroom"], kids: ["小孩房", "Child's room"], kitchen: ["厨房", "Kitchen"],
-  toilet: ["厕所", "Toilet"], study: ["书房", "Study"], altar: ["神台", "Altar"], dining: ["饭厅", "Dining room"], store: ["储藏室", "Store room"],
+  toilet: ["厕所", "Toilet"], study: ["书房", "Study"], altar: ["神台", "Altar"], dining: ["饭厅", "Dining room"], store: ["储藏室", "Store room"], foyer: ["玄关", "Entrance hall"],
 };
 
 /** One palace's reasons, without repeating 「做了有什么分别」 for a second remedy of the same kind. */

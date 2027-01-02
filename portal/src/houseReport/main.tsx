@@ -17,7 +17,7 @@ import {
   type HousePalace, type HouseReading, type MonthlyLayout,
 } from "../lib/api";
 import {
-  computeFit, DEFAULT_OVERLAY, FIT_ICON, FIT_WORD, GT_OTHER, GT_TEXT, gridPlaceOf, PATTERN_PLAIN, PlanStage, ROOM_LABEL, roomChecks,
+  computeFit, DEFAULT_OVERLAY, FIT_ICON, FIT_WORD, GT_OTHER, GT_TEXT, gridPlaceOf, missingAt, PATTERN_PLAIN, PlanStage, ROOM_LABEL, roomChecks,
   roomsAt, SEAT_LABEL, seatGuoTang, seatView, spotInfo, type Fit, type Layers, type Split,
 } from "../components/MyHouse";
 
@@ -114,9 +114,10 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
   const QUE_WHO: Record<number, string> = { 6: "父亲、男主人", 2: "母亲、女主人", 3: "长子", 1: "次子", 8: "小儿子", 4: "长女", 9: "次女", 7: "小女儿" };
 
   // action lists
-  const longTodo = R.palaces.flatMap((p) => p.remedies.filter((m) => m.scope === "long").map((m) => ({ p, m })));
-  const yearTodo = R.palaces.flatMap((p) => p.remedies.filter((m) => m.scope === "year").map((m) => ({ p, m })));
-  const putAway = R.palaces.flatMap((p) => (p.yearPutAway ?? []).map((t) => ({ p, t })));
+  const goneN = missingAt(R, floors.map((f) => f.overlay), split, que), here = R.palaces.filter((p) => !goneN.includes(p.n));
+  const longTodo = here.flatMap((p) => p.remedies.filter((m) => m.scope === "long").map((m) => ({ p, m })));
+  const yearTodo = here.flatMap((p) => p.remedies.filter((m) => m.scope === "year").map((m) => ({ p, m })));
+  const putAway = here.flatMap((p) => (p.yearPutAway ?? []).map((t) => ({ p, t })));
   const strengths = R.palaces.filter((p) => p.tone === "good" && p.n !== 5);
   const toFix = R.palaces.filter((p) => p.tone === "bad");
 
@@ -139,14 +140,15 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
   const tocIdx = pages.length;
   add(null, "一页看懂");
 
-  const ovs = floors.map((f) => f.overlay), placeList = <PlacementList reading={R} floors={ovs} split={split} zhOnly />;
-  /** picture + swap notes + list fit one page up to 7 rows of text (8 rows touched the footer); otherwise the list gets its own page */
-  const mapLong = yearCells(R, ovs, split).reduce((a, c) => a + c.swaps.length, 0) + Math.ceil(placements(R, ovs, split).length / 2) > 7;
+  const ovs = floors.map((f) => f.overlay), placeList = <PlacementList reading={R} floors={ovs} split={split} que={que} zhOnly />;
+  /** picture + swap notes + list fit one page up to 7 rows of text (8 rows touched the footer; a 常年 line makes its square taller); otherwise the list gets its own page */
+  const yc = yearCells(R, ovs, split, que);
+  const mapLong = yc.reduce((a, c) => a + c.swaps.length + (c.long.length ? 0.5 + c.long.length / 2 : 0), 0) + Math.ceil(placements(R, ovs, split, que).length / 2) > 7;
   // this year's simple picture (owner 2027-01-02), same component as the page
   add(<>
     <div className="kicker">{R.year} AT A GLANCE</div><div className="title">{R.year} 年布局<em>一图看懂</em></div>
     <p className="lead">只管今年：照图摆就好，{R.year + 1} 年立春（2 月 4 日前后）换掉。绿色是好星，红色要小心{multi ? "；每层楼都照同样的方位摆" : ""}。原因看后面「九个方位逐一看」。</p>
-    <div className="ymap"><YearLayoutMap reading={R} floors={floors.map((f) => f.overlay)} split={split} zhOnly />
+    <div className="ymap"><YearLayoutMap reading={R} floors={floors.map((f) => f.overlay)} split={split} que={que} zhOnly />
       {!mapLong && <div style={{ marginTop: "4mm" }}>{placeList}</div>}</div>
     <div className="terms">{z(YEAR_MAP_TERMS)}</div>
   </>, `${R.year} 年布局 · 一图看懂`);
@@ -156,7 +158,7 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
     <div className="kicker">{R.year} ON YOUR PLAN</div><div className="title">今年摆设<em>放在哪里</em>{multi ? `（${f.name}）` : ""}</div>
     <p className="lead">深红色标签是今年要摆的东西，标在它该在的那一宫；放在这一宫里方便的位置就可以，不用刚好压在标签上。</p>
     <div className="plan"><PlanStage reading={R} planUrl={f.planUrl} fade={PLAN_OPACITY} overlay={f.overlay} setOverlay={noop} adjusting={false} autoFit={false} onFitted={noop} layers={{ ...PLAN_LAYERS, stars: false, items: true }}
-      selected={null} onSelect={noop} split={split} mark={null} who={0} placing={null} sel={null} setSel={noop} linking={false} onCommit={noop} locked /></div>
+      selected={null} onSelect={noop} split={split} mark={null} who={0} placing={null} sel={null} setSel={noop} linking={false} onCommit={noop} locked que={que} /></div>
   </>));
 
   // 3.. floor plans
@@ -165,7 +167,7 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
     <p className="lead">以户型图的中心（太极）为准分宫{split === "fan" ? "：按真实方位分成八个 45° 扇形，每格三个山" : "：按九宫格分"}。格子里是山星和向星；图上也标了你放的房间、门窗和立极点。</p>
     <div className="plan">{f.planUrl
       ? <PlanStage reading={R} planUrl={f.planUrl} fade={PLAN_OPACITY} overlay={f.overlay} setOverlay={noop} adjusting={false} autoFit={false} onFitted={noop} layers={PLAN_LAYERS}
-          selected={null} onSelect={noop} split={split} mark={null} who={0} placing={null} sel={null} setSel={noop} linking={false} onCommit={noop} locked />
+          selected={null} onSelect={noop} split={split} mark={null} who={0} placing={null} sel={null} setSel={noop} linking={false} onCommit={noop} locked que={que} />
       : <p className="muted" style={{ padding: "20mm 0", textAlign: "center" }}>这一层还没有上传户型图。</p>}</div>
     <p className="muted" style={{ fontSize: "8.5pt", marginTop: "2mm" }}>房间 {(f.overlay.rooms ?? []).length} 个 · 门窗 {(f.overlay.openings ?? []).length} 个 · 立极点 {(f.overlay.seats ?? []).length} 个</p>
     <div className="terms">分宫：{split === "fan" ? "八卦扇形（放射，由太極起）" : "九宮格"}；24 山各 15°；{R.sit}山{R.face}向 {R.faceDeg}°{R.ti ? "，替卦" : "，下卦"}。</div>
@@ -195,7 +197,7 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
   const whyOf = (n: number) => { const p = P(n), rooms = floors.flatMap((f) => roomsAt(R, f.overlay, split, n));
     return p.remedies.map((m) => ({ m, lines: whyPalace(R, p, m, rooms).filter((w) => w.k !== "result") })).filter((x) => x.lines.length); };
   const pd = (n: number) => { const p = P(n); const lr = p.remedies.filter((m) => m.scope === "long"), yr = p.remedies.filter((m) => m.scope === "year"), why = whyOf(n); return (
-    <div key={n} className="pd"><div className="top"><b>{NAME[n]} · {DIR[n]}</b>{p.yearMarks.map((m) => <span key={m} className="tag r">今年{z(m)}</span>)}{p.goodFor.length > 0 && <span className="tag">对{p.goodFor.join("、")}好</span>}
+    <div key={n} className="pd"><div className="top"><b>{NAME[n]} · {DIR[n]}</b>{que.includes(n) && <span className="tag r">{goneN.includes(n) ? "缺角 · 不用摆" : "缺角（一部分）"}</span>}{p.yearMarks.map((m) => <span key={m} className="tag r">今年{z(m)}</span>)}{p.goodFor.length > 0 && <span className="tag">对{p.goodFor.join("、")}好</span>}
       <span className="nums">山星 {p.mountain} · 向星 {p.water} · 今年 {p.year}</span></div>
       <div className="cols"><div><h4>长期 · 房子本身</h4>{p.lines.map((l, i) => <p key={i}>{z(l)}</p>)}<ul>{lr.map((m, i) => <li key={i}>{z(m.zh)}</li>)}{p.pairTips.map((t, i) => <li key={"t" + i}>{z(t)}</li>)}</ul></div>
         <div><h4>今年 · {R.year}</h4>{p.yearLines.map((l, i) => <p key={i}>{z(l)}</p>)}<ul>{yr.map((m, i) => <li key={i}><span className="tag y">今年</span>{z(m.zh)}</li>)}{p.yearTips.map((t, i) => <li key={"y" + i}>{z(t)}</li>)}{(p.yearPutAway ?? []).map((t, i) => <li key={"p" + i}>{z(t)}</li>)}</ul></div></div>
@@ -298,7 +300,7 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
     {(items.length > 0 || que.length > 0) && <><div className="sec">外面要注意的</div>
       <table className="vt"><tbody><tr><th>情况</th><th>影响</th><th>怎么办</th></tr>
         {items.filter((i) => i.key !== "quejiao").map((i) => <tr key={i.key}><td><b>{z(i.zh)}</b></td><td>{z(i.effZh)}</td><td>{i.fixZh ? z(i.fixZh) : "—"}</td></tr>)}
-        {que.map((n) => <tr key={"q" + n}><td><b>缺角：{DIR[n]}</b></td><td>对家里的{QUE_WHO[n] ?? "家人"}比较不利。</td><td>在缺的那一角补回来，或在那一格放对应的摆件。</td></tr>)}</tbody></table></>}
+        {que.map((n) => <tr key={"q" + n}><td><b>缺角：{DIR[n]}</b></td><td>对家里的{QUE_WHO[n] ?? "家人"}比较不利。</td><td>缺的那一角不用摆东西；改为催旺家里其他好的方位，或每个人自己的财位。</td></tr>)}</tbody></table></>}
     <div className="terms">{[...chosen.map((x) => x.o.ref), ...combos.map((c) => c.ref), ...items.map((i) => i.ref)].filter(Boolean).join("；")}</div>
   </>, "房子外面（居家外局）");
 

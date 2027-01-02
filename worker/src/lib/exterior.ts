@@ -153,7 +153,7 @@ const GROUPS: ExtGroup[] = [
     { key: "pets", zh: "宠物窝贴着房子建", en: "Pet shelters built against the house", tone: "warn", effZh: "噪音和气味会影响家人。", effEn: "Noise and smell bother the family.", fixZh: "宠物窝离房子远一点，保持干净。", fixEn: "Move them away and keep them clean.", ref: `${Y} p.203` },
   ] },
   { key: "shape", zh: "房子本身的外形", en: "The building's shape", items: [
-    { key: "quejiao", zh: "缺角（某一格缺了超过三分之一）", en: "A missing corner (over a third of a grid square)", tone: "bad", dirs: true, effZh: "缺哪一角，就影响那一位家人（下面选方向）；缺不到三分之一影响不大。阳台、车廊不算。", effEn: "The missing corner affects one family member (pick the direction below); under a third matters little. Balconies and car porches don't count.", ref: `${Y} p.191；${T} pp.35-37` },
+    { key: "quejiao", zh: "缺角（某一格缺了超过三分之一）", en: "A missing corner (over a third of a grid square)", tone: "bad", dirs: true, effZh: "缺哪一角，就影响那一位家人（下面选方向）；缺不到三分之一影响不大。阳台、车廊不算。", effEn: "The missing corner affects one family member (pick the direction below); under a third matters little. Balconies and car porches don't count.", fixZh: "缺的那一角屋里没有地方摆东西：改为催旺家里其他好的方位，或每个人自己的财位；谁的大财库落在缺角，就用另一位家人的财库。", fixEn: "There is nowhere to place anything in a missing corner: strengthen the home's other good sides or each person's own money spot; if someone's vault falls there, use another family member's.", ref: `${Y} p.191；${T} pp.35-37；創富學習營 Day 2；21天 Day 19` },
     { key: "lshape", zh: "L 形、U 形、T 形或十字形的房子", en: "L, U, T or cross-shaped building", tone: "bad", effZh: "缺角太多、中心乱：家人容易郁闷、争吵。", effEn: "Too many missing corners and a muddled centre: low moods and quarrels.", fixZh: "用植物挡住或隔开尖角。", fixEn: "Screen the sharp corners with plants.", ref: `${Y} pp.189-190；${T} p.30` },
     { key: "tianjing", zh: "天井在房子正中间", en: "A courtyard in the middle of the home", tone: "bad", effZh: "房子的中心空了：家人感情疏离、是非多。", effEn: "The heart of the home is empty: family drifts apart.", ref: `${Y} p.192；${T} p.24` },
     { key: "thin", zh: "又瘦又高、根基不稳的楼", en: "A thin, tall building with a narrow base", tone: "bad", effZh: "容易招风：家里多口角，越住越紧。", effEn: "Catches every wind: more arguments and money gets tight.", ref: `${Y} p.193；${T} p.24` },
@@ -202,6 +202,8 @@ export const QUE_WHO: Record<number, [string, string]> = {
   8: ["小儿子", "the youngest son"], 4: ["长女", "the eldest daughter"], 9: ["次女", "the middle daughter"], 7: ["小女儿", "the youngest daughter"],
 };
 
+const QUE_DIR: Record<number, string> = { 1: "正北", 2: "西南", 3: "正東", 4: "東南", 6: "西北", 7: "正西", 8: "東北", 9: "正南" };
+
 export const EXTERIOR_CATALOG: ExteriorCatalog = { sides: SIDES, combos: COMBOS, groups: GROUPS };
 
 export interface ExteriorResult {
@@ -228,6 +230,6 @@ export function exteriorFacts(a: ExteriorAnswers | undefined | null): string[] {
   const out = ["居家外局（住戶自己勾選的屋外情況；左右＝站在屋內面向大門往外看）："];
   for (const s of r.sides) out.push(`- ${s.zh}：${s.opt.zh}。${s.opt.effZh}${s.opt.fixZh ? "化解：" + s.opt.fixZh : ""}`);
   for (const c of r.combos) out.push(`- 組合 ${c.zh}：${c.effZh}${c.fixZh ? "化解：" + c.fixZh : ""}`);
-  for (const i of r.items) out.push(`- ${i.zh}：${i.effZh}${i.fixZh ? "化解：" + i.fixZh : ""}${i.key === "quejiao" && r.que.length ? "（缺 " + r.que.map((n) => QUE_WHO[n][0]).join("、") + " 的角）" : ""}`);
+  for (const i of r.items) out.push(`- ${i.zh}：${i.effZh}${i.fixZh ? "化解：" + i.fixZh : ""}${i.key === "quejiao" && r.que.length ? "（缺 " + r.que.map((n) => `${QUE_DIR[n]}（${QUE_WHO[n][0]}）`).join("、") + " 的角；這些方位若屋裡沒有房間，就不要建議在那裡擺放任何東西）" : ""}`);
   return out;
 }

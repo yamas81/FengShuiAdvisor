@@ -15,7 +15,7 @@ import { WHY_NOTE, WHY_TERMS, whyPalace } from "../lib/starWhy";
 import { tr } from "../lib/i18n";
 import { currentLiuNianYear } from "../lib/liuNian";
 import YearPicker from "./YearPicker";
-import YearLayoutMap, { planItems, PlacementList, YEAR_MAP_TERMS } from "./YearLayoutMap";
+import YearLayoutMap, { noWater, planItems, PlacementList, YEAR_MAP_TERMS } from "./YearLayoutMap";
 
 const MT = ["子", "癸", "丑", "艮", "寅", "甲", "卯", "乙", "辰", "巽", "巳", "丙", "午", "丁", "未", "坤", "申", "庚", "酉", "辛", "戌", "乾", "亥", "壬"];
 const TRI_OF: Record<string, number> = { 壬: 1, 子: 1, 癸: 1, 丑: 8, 艮: 8, 寅: 8, 甲: 3, 卯: 3, 乙: 3, 辰: 4, 巽: 4, 巳: 4, 丙: 9, 午: 9, 丁: 9, 未: 2, 坤: 2, 申: 2, 庚: 7, 酉: 7, 辛: 7, 戌: 6, 乾: 6, 亥: 6 };
@@ -50,6 +50,7 @@ const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10
 const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#2e6b4f]";
 
 const PALACE_ZH: Record<number, string> = { 1: "坎", 2: "坤", 3: "震", 4: "巽", 5: "中", 6: "乾", 7: "兌", 8: "艮", 9: "離" };
+const DIR_ZH: Record<number, string> = { 1: "正北", 2: "西南", 3: "正东", 4: "东南", 6: "西北", 7: "正西", 8: "东北", 9: "正南" };
 const LM_SHORT: Record<string, string> = { 先天水: "先天水", 後天水: "后天水·财", 賓位: "宾位", 客位: "客位", 天劫: "天劫·水去", 地刑: "地刑", 案劫: "明堂", 輔卦: "辅卦" };
 
 /** owner 2027-01-01 「把凶年星号码涂上红色」: the yearly 凶星 2 病符, 3 是非, 5 五黄, 7 破财 */
@@ -113,14 +114,14 @@ export type Split = "grid" | "fan";
 export const ROOM_LABEL: Record<RoomType, [string, string, string]> = {
   living: ["🛋", "客厅", "Living room"], master: ["🛏", "主人房", "Main bedroom"], bedroom: ["🛏", "卧室", "Bedroom"], kids: ["🧸", "小孩房", "Kids' room"],
   kitchen: ["🍳", "厨房", "Kitchen"], toilet: ["🚽", "厕所", "Toilet"], study: ["📚", "书房", "Study"], altar: ["🙏", "神台", "Altar"],
-  dining: ["🍽", "饭厅", "Dining"], store: ["📦", "储藏室", "Storeroom"],
+  dining: ["🍽", "饭厅", "Dining"], store: ["📦", "储藏室", "Storeroom"], foyer: ["👞", "玄关", "Entrance hall"],
 };
 export const SEAT_LABEL: Record<SeatType, [string, string, string]> = {
   bed: ["🛏", "床头（心口）", "Bed (heart)"], desk: ["🪑", "书桌", "Desk"], sofa: ["🛋", "沙发主位", "Main sofa seat"], stove: ["🔥", "灶头", "Stove"], altar: ["🙏", "神像", "Altar statue"],
 };
 const newId = () => Math.random().toString(36).slice(2, 8);
 /** 九宮格 cell of a spot: invert the bilinear map of the house outline (a few Newton steps), then the cell's palace */
-function gridPalace(reading: HouseReading, overlay: HouseOverlay, x: number, y: number): number | null {
+export function gridPalace(reading: HouseReading, overlay: HouseOverlay, x: number, y: number): number | null {
   const C = cornersOf(overlay);
   let u = 0.5, v = 0.5;
   for (let k = 0; k < 12; k++) {
@@ -156,6 +157,9 @@ export function roomsAt(reading: HouseReading, overlay: HouseOverlay, split: Spl
   if (seats.includes("desk") && !out.includes("study")) out.push("study");
   return out;
 }
+/** 缺角 palaces (ticked in 居家外局 or on the plan, `env.que`) where no floor has a room marked: nothing can be placed there.
+ *  If a room is marked, only part of the square is missing, so the objects go in the part that is left. */
+export const missingAt = (reading: HouseReading, floors: HouseOverlay[], split: Split, que: number[] = []) => que.filter((n) => !floors.some((o) => roomsAt(reading, o, split, n).length));
 /** bearing of a door/window seen from a 立極 point (bed, desk…), for the room's own 三元納氣 */
 export function seatView(reading: HouseReading, overlay: HouseOverlay, s: HouseSeat, o: HouseOpening) {
   const screen = (Math.atan2(o.x - s.x, -(o.y - s.y)) * 180) / Math.PI;
@@ -234,11 +238,18 @@ export function roomChecks(reading: HouseReading, room: HouseRoom, palace: numbe
   }
   if (room.t === "living" || room.t === "dining") {
     if (p.waterStrength === "旺" || p.waterStrength === "生") out.push({ tone: "good", zh: `钱财星（向星 ${p.water}）${p.waterStrength === "旺" ? "正当旺" : "快要旺"}：客厅多用、常开门窗，利财。`, en: "The money star is strong here: use the room a lot and let air in." });
-    if (dragon.some((d) => d.ok)) out.push({ tone: "good", zh: "金龙线在这里：可以在那条线上放鱼缸或水景。", en: "A golden-dragon line is here: a fish tank on it works." });
+    const dry = noWater(reading, palace);
+    if (dragon.some((d) => d.ok) && dry) out.push({ tone: "info", zh: `金龙线在这里，但${dry[0]}：只开门窗收气，不放水。`, en: `A golden-dragon line is here, but ${dry[1]}: use a door or window only, no water.` });
+    else if (dragon.some((d) => d.ok)) out.push({ tone: "good", zh: "金龙线在这里：可以在那条线上放鱼缸或水景。", en: "A golden-dragon line is here: a fish tank on it works." });
     // same water rule as the 布局总览 (正神 / 宅盘 5 / 三元纳气 得运 palace: door or window only)
     if (gate) out.push(gate.palace === reading.zhengLing.zheng || gate.houseFive || reading.naQi.good.includes(gate.palace)
       ? { tone: "info", zh: `城门线（${gate.mountain}山）经过这里：只宜开门开窗收气，不宜放水。`, en: `The city-gate line (${gate.mountain}) passes here: a door or window only, no water.` }
       : { tone: "good", zh: `城门在这里可以用：在${gate.mountain}山这条线放水或开门。`, en: `The city gate works here: water or a door on the ${gate.mountain} line.` });
+  }
+  // 玄关: 一眼斷 p.210, 龍門財富班 01 (bright, open, no smelly shoes)
+  if (room.t === "foyer") {
+    if (p.waterStrength === "旺" || p.waterStrength === "生") out.push({ tone: "good", zh: `钱财星（向星 ${p.water}）${p.waterStrength === "旺" ? "正当旺" : "快要旺"}：大门常开、进出都带动它，利财。`, en: "The money star is strong here: coming and going stirs it, which is good for money." });
+    out.push({ tone: "info", zh: "玄关是进门第一关：要明亮、宽敞，鞋子收好、不留异味，不挂猛兽画。", en: "First stop after the door: keep it bright and roomy, shoes put away, no fierce-animal pictures." });
   }
   if (room.t === "study" && (has(p, 1, 4) || has(p, 1, 6))) out.push({ tone: "good", zh: "文昌星组（1、4 或 1、6）：利读书、升职，很适合书房。", en: "A study star pair: great for a study." });
   if (five && !fiveOk && !BED.includes(room.t)) out.push({ tone: "warn", zh: "这一宫有五黄：保持安静，照「化解」放金属，少在这里久待。", en: "A 5 star here: keep it calm and use the metal remedy." });
@@ -250,7 +261,7 @@ export function roomChecks(reading: HouseReading, room: HouseRoom, palace: numbe
 const STRENGTH_ZH: Record<string, string> = { 旺: "正当旺", 生: "快要旺", 退: "退气", 衰: "力量弱", 五黃: "五黄" };
 /** mountain → palace */
 const PAL_OF_MT: Record<string, number> = Object.fromEntries(MT.map((m, i) => [m, Number(Object.entries(PAL_DEG).reduce((b, [n, d]) => { const x = Math.abs(((i * 15 - d + 540) % 360) - 180); return x < b[1] ? [n, x] as [string, number] : b; }, ["1", 999] as [string, number])[0])]));
-type Place = { kind: "door" | "window" } | { kind: "room"; t: RoomType } | { kind: "seat"; t: SeatType } | null;
+type Place = { kind: "door" | "window" } | { kind: "room"; t: RoomType } | { kind: "seat"; t: SeatType } | { kind: "que" } | null;
 type Sel = { kind: "op" | "room" | "seat"; i: number } | null;
 
 /** palace → [col, row] of the 3×3 grid, the same way PlanStage lays it over the plan (向 palace on the door side) */
@@ -261,7 +272,7 @@ export function gridPlaceOf(reading: HouseReading, overlay: HouseOverlay): Recor
   return place;
 }
 
-export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who, placing, sel, setSel, linking, onCommit, locked }: {
+export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusting, autoFit, onFitted, layers, selected, onSelect, split, mark, who, placing, sel, setSel, linking, onCommit, locked, que = [], onQue }: {
   reading: HouseReading; planUrl: string | null; fade: number; overlay: HouseOverlay; setOverlay: (o: HouseOverlay) => void;
   adjusting: boolean; autoFit: boolean; onFitted: () => void; layers: Layers; selected: number | null; onSelect: (n: number) => void;
   split: Split; mark: LayoutPick | null; who: number;
@@ -269,7 +280,10 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
   placing: Place; sel: Sel; setSel: (s: Sel) => void; linking: boolean; onCommit: () => void;
   /** owner 2027-01-01 「lock those door/windows once confirmed」: locked marks can be tapped but not dragged, and the page scrolls over the plan */
   locked: boolean;
+  /** 缺角 palaces (owner 2027-01-02): hatched on their 九宫格 square (the course judges 缺角 by the grid, also in the fan view) */
+  que?: number[]; onQue?: (n: number) => void;
 }) {
+  const gone = missingAt(reading, [overlay], split, que);
   const opDrag = useRef<{ kind: "op" | "room" | "seat"; i: number; moved: boolean } | null>(null);
   const pct = (e: React.PointerEvent | React.MouseEvent): Pt | null => {
     const box = boxRef.current?.getBoundingClientRect();
@@ -333,6 +347,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
     if (!placing || adjusting) return;
     const p = pct(e); if (!p) return;
     e.stopPropagation(); e.preventDefault();
+    if (placing.kind === "que") { const n = gridPalace(reading, overlay, p[0], p[1]); if (n && n !== 5) onQue?.(n); return; }
     if (placing.kind === "room") { setOverlay({ ...overlay, rooms: [...rooms, { t: placing.t, x: p[0], y: p[1] }] }); setSel({ kind: "room", i: rooms.length }); }
     else if (placing.kind === "seat") { setOverlay({ ...overlay, seats: [...seats, { t: placing.t, x: p[0], y: p[1], ops: [] }] }); setSel({ kind: "seat", i: seats.length }); }
     else { setOverlay({ ...overlay, openings: [...openings, { k: placing.kind, out: true, x: p[0], y: p[1], id: newId() }] }); setSel({ kind: "op", i: openings.length }); }
@@ -405,7 +420,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
   const at = ([x, y]: Pt): React.CSSProperties => ({ left: `${x}%`, top: `${y}%` });
   const palaces = split === "grid" ? Object.keys(place).map(Number) : [1, 8, 3, 4, 9, 2, 7, 6, 5];
   const clipId = "house-clip";
-  const yItems = layers.items ? planItems(reading, overlay, split) : [];
+  const yItems = layers.items ? planItems(reading, overlay, split, que) : [];
 
   // Keep the labels inside the plan and off each other (owner 2027-01-01: words cut off at the edge / under other tags).
   // Palace names ([data-lbl="1"]) are placed first, then the layer tags ([data-lbl="2"]); each is nudged inward if it
@@ -462,7 +477,8 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
       {planUrl && <img src={planUrl} alt={tr("户型图", "Floor plan")} onLoad={onImg} className="absolute inset-0 w-full h-full object-contain pointer-events-none dark:invert dark:hue-rotate-180" style={{ opacity: adjusting ? Math.max(fade, 0.7) : fade }} draggable={false} />}
       {!planUrl && <div className="absolute inset-x-0 bottom-1 text-[11px] opacity-50 text-center px-6">{tr("还没有户型图：先用下面的九宫看看，上传后再对齐。", "No floor plan yet: here is the nine-palace grid on its own; upload a plan to line it up.")}</div>}
       <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <defs><clipPath id={clipId}><polygon points={poly(C)} /></clipPath></defs>
+        <defs><clipPath id={clipId}><polygon points={poly(C)} /></clipPath>
+          <pattern id="que-hatch" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.8" height="1.8" fill="rgba(120,120,120,.16)" /><line x1="0" y1="0" x2="0" y2="1.8" stroke="#b3261e" strokeOpacity=".55" strokeWidth=".55" /></pattern></defs>
         {layers.lines && (<g className="pointer-events-none">
           {MT.map((_, i) => {
             const deg = i * 15 + 7.5, [x0, y0] = ray(deg, 7), [x, y] = ray(deg, 150), gua = (i + 2) % 3 === 0;
@@ -483,6 +499,10 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
               : <circle key={n} cx={cx} cy={cy} r={rCentre} vectorEffect="non-scaling-stroke" fill={fill === "rgba(255,255,255,.03)" ? "rgba(255,255,255,.55)" : fill} className={cls + " dark:fill-black/40"} strokeWidth={sw} strokeDasharray={dash} {...on} />;
           })}
         </g>
+        {(placing?.kind === "que" ? COMPASS : que).map((n) => (
+          <polygon key={"q" + n} data-que={que.includes(n) ? n : undefined} points={poly(cellPts(...place[n]))} vectorEffect="non-scaling-stroke" className="pointer-events-none"
+            fill={que.includes(n) ? "url(#que-hatch)" : "none"} stroke="#b3261e" strokeWidth={que.includes(n) ? 1.6 : 1} strokeDasharray={que.includes(n) ? undefined : "4 4"} />
+        ))}
         {layers.wealth && reading.residents[who] && (
           <g clipPath={`url(#${clipId})`} className="pointer-events-none">
             {wealthSpots(reading.residents[who]).map((w) => (
@@ -514,6 +534,8 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
         </g>)}
       </svg>
       {ring}
+      {que.map((n) => <span key={"q" + n} data-lbl="2" className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded px-1.5 py-0.5 whitespace-nowrap shadow text-white bg-[#b3261e]"
+        style={at(bil((place[n][0] + 0.5) / 3, (place[n][1] + 0.5) / 3))}>▨ {tr(`缺角·${DIR_ZH[n]}`, "Missing corner")}</span>)}
       {layers.wealth && reading.residents[who] && wealthSpots(reading.residents[who]).map((w, i) => (
         <span key={w.kind + w.m} data-lbl="2" className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow text-white"
           style={{ ...at(ray(w.deg, Math.min(edge(w.deg) * (0.62 + (i % 2) * 0.12), 44))), background: WEALTH_STROKE[w.kind], opacity: w.kind === "库" && w.own ? 0.6 : 1 }}>
@@ -550,7 +572,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
             {layers.sha && p.yearMarks.length > 0 && (
               <span data-lbl="2" className={"absolute flex flex-col gap-0.5 " + (a.centred ? "-translate-x-1/2 -translate-y-1/2 items-center" : "-translate-x-full items-end")} style={at(a.marks)}>{p.yearMarks.map((m) => <span key={m} className="text-[9px] sm:text-[10px] px-1 rounded-full bg-seal text-white whitespace-nowrap">{m}</span>)}</span>
             )}
-            {(layers.stars || (layers.fix && p.remedies.length > 0) || yItems.some((x) => x.n === n)) && (
+            {(layers.stars || (layers.fix && !gone.includes(n) && p.remedies.length > 0) || yItems.some((x) => x.n === n)) && (
               <span data-star={n} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={at(a.mid)}>
                 {layers.stars && (<>
                   <span className="flex gap-1.5 sm:gap-3 text-xl sm:text-3xl font-extrabold leading-none [paint-order:stroke] [-webkit-text-stroke:3px_rgba(255,255,255,.85)] dark:[-webkit-text-stroke:3px_rgba(0,0,0,.7)]">
@@ -564,7 +586,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
                     {yItems.filter((x) => x.n === n).map((x) => <span key={x.item.t[0]} data-yitem={n} className="text-[10px] sm:text-[11px] leading-tight px-1.5 py-0.5 rounded-full font-bold whitespace-nowrap text-white bg-[#7d1f1f] ring-1 ring-white/70">{x.item.icon}<span className="hidden sm:inline"> {tr(x.item.t[0], x.item.t[1])}</span></span>)}
                   </span>
                 )}
-                {layers.fix && p.remedies.length > 0 && (
+                {layers.fix && !gone.includes(n) && p.remedies.length > 0 && (
                   <span className="flex flex-wrap justify-center gap-0.5 mt-0.5 w-max" style={{ maxWidth: `${Math.max(60, a.width)}px` }}>
                     {p.remedies.map((rm, i) => (
                       <span key={i} className={"text-[9px] sm:text-[10px] leading-tight px-1 rounded font-semibold whitespace-nowrap text-white " + (rm.action === "催" ? "bg-[#2e7d32]" : "bg-[#b3261e]")}>
@@ -940,6 +962,10 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
   const mtStrong = (n: number) => { const p = pal(n); return !!p && n !== 5 && strong(p.mountainStrength) && !strong(p.waterStrength); };
   const rooms = (overlay.rooms ?? []).map((r) => ({ r, palace: spotInfo(reading, overlay, r.x, r.y, split).palace }));
   const roomsIn = (n: number) => rooms.filter((x) => x.palace === n).map((x) => x.r.t);
+  /** 缺角 with no room there / a weak star that water feeds: the same two reasons 「今年一图」 uses, so both pages agree (owner 2027-01-02) */
+  const missing = missingAt(reading, [overlay], split, env.que), gone = (n: number) => missing.includes(n);
+  const shy = (n: number) => !!pal(n)?.remedies.some((m) => m.action === "化" && m.scope === "long" && m.avoid === "水");
+  const GONE = "这一方缺角，屋里没有地方放", SHY = "这里有颗弱星怕水";
   const ops = (overlay.openings ?? []).map((o) => ({ o, ...openingInfo(reading, overlay, o) }));
   const opOn = (mt: string) => ops.find((x) => x.mountain === mt);
   const opWord = (x: { o: HouseOpening }): [string, string] => (x.o.k === "door" ? ["门", "door"] : ["窗", "window"]);
@@ -964,21 +990,22 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
     else {
       const use = d.spots.filter((s) => s.ok), lines: [string, string][] = [];
       for (const s of use) {
+        if (gone(s.palace) && !opOn(s.mountain)) { lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）：${GONE}，这条线用不上。`, `${s.mountain} line (${pal(s.palace)?.dir}): that corner of the home is missing, so it can't be used.`]); continue; }
         const bed = roomsIn(s.palace).filter((t) => BED.includes(t)).length > 0, wc = roomsIn(s.palace).includes("toilet"), o = opOn(s.mountain);
-        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ops.length ? (q.good.includes(s.palace) || mtStrong(s.palace) ? `；但你家这条线上现在没有门窗，这里又${q.good.includes(s.palace) ? "是三元纳气的旺气方（见水则凶）" : `是山星${pal(s.palace)?.mountain}当旺（见水伤人丁）`}，不宜放水，要用只能以后在这条线开窗` : "；你家这条线上现在没有门窗，要用就在这个方向放活水") : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}${pal(s.palace)?.year === 5 ? `；${reading.year} 年五黄在这一方，这一年先不放流水，明年立春后再放` : ""}。`,
-          `${s.mountain} line (${pal(s.palace)?.dir}) is usable${o ? "; your " + opWord(o)[1] + " is already on it" : ops.length ? "; no door or window there yet, so place living water in that direction" : ""}${bed ? "; keep water out of the bedroom" : ""}${pal(s.palace)?.year === 5 ? `; the ${reading.year} 5 star is here, so no moving water until next February` : ""}.`]);
+        lines.push([`${s.kind === "大金龍" ? "大金龙" : "小金龙"} ${s.mountain}山（${pname(s.palace)}）可以用${o ? `；你家的${opWord(o)[0]}已经在这条线上，已经收到了` : ops.length ? (q.good.includes(s.palace) || mtStrong(s.palace) || shy(s.palace) ? `；但你家这条线上现在没有门窗，这里又${q.good.includes(s.palace) ? "是三元纳气的旺气方（见水则凶）" : mtStrong(s.palace) ? `是山星${pal(s.palace)?.mountain}当旺（见水伤人丁）` : "有颗弱星怕水"}，不宜放水，要用只能以后在这条线开窗` : "；你家这条线上现在没有门窗，要用就在这个方向放活水") : ""}${bed ? "；这一宫有睡房，水要放在睡房外面" : ""}${wc ? "；这一宫有厕所，不要放在厕所里" : ""}${pal(s.palace)?.year === 5 ? `；${reading.year} 年五黄在这一方，这一年先不放流水，明年立春后再放` : ""}。`,
+          `${s.mountain} line (${pal(s.palace)?.dir}) is usable${o ? "; your " + opWord(o)[1] + " is already on it" : ops.length ? (noWater(reading, s.palace) ? "; no door or window there yet, and water doesn't suit that side" : "; no door or window there yet, so place living water in that direction") : ""}${bed ? "; keep water out of the bedroom" : ""}${pal(s.palace)?.year === 5 ? `; the ${reading.year} 5 star is here, so no moving water until next February` : ""}.`]);
       }
       for (const s of d.spots.filter((x) => !x.ok)) lines.push([`${s.mountain}山不能用：${s.noteZh}`, `${s.mountain} can't be used: ${s.noteEn}`]);
-      rows.push({ key: "dragon", title: ["九运金龙", "Golden dragon"], fit: use.length ? "ok" : "no", layer: "dragon", lines });
+      rows.push({ key: "dragon", title: ["九运金龙", "Golden dragon"], fit: use.some((s) => !gone(s.palace) || opOn(s.mountain)) ? "ok" : "no", layer: "dragon", lines });
     }
   }
   // 城门诀
   {
     const g = reading.chengMen.gates.filter((x) => x.ok);
     // 门窗 marked on the plan decide whether a usable gate is actually in use (owner 2027-01-01: 「庚山没有窗户呀」)
-    const st = g.map((x) => { const o = opOn(x.mountain); const qiGood = q.good.includes(x.palace), noWater = x.palace === z.zheng || x.houseFive || qiGood || mtStrong(x.palace);
+    const st = g.map((x) => { const o = opOn(x.mountain); const qiGood = q.good.includes(x.palace), noWater = x.palace === z.zheng || x.houseFive || qiGood || mtStrong(x.palace) || shy(x.palace) || gone(x.palace);
       // why water is not allowed here (owner 2027-01-01: 三元纳气 当运方见水则凶, so a 得运 palace takes doors/windows only)
-      const whyNo = x.palace === z.zheng ? "这里是正神方" : x.houseFive ? "宅盘这里有五黄" : qiGood ? "这里是三元纳气的旺气方（当运方进气吉、见水则凶）" : mtStrong(x.palace) ? `宅盘这里山星${pal(x.palace)?.mountain}当旺（山星要靠山，见水伤人丁健康）` : "";
+      const whyNo = gone(x.palace) ? GONE : x.palace === z.zheng ? "这里是正神方" : x.houseFive ? "宅盘这里有五黄" : qiGood ? "这里是三元纳气的旺气方（当运方进气吉、见水则凶）" : mtStrong(x.palace) ? `宅盘这里山星${pal(x.palace)?.mountain}当旺（山星要靠山，见水伤人丁健康）` : shy(x.palace) ? SHY : "";
       return { x, o, noWater, whyNo, state: o ? "has" : !ops.length ? "unk" : noWater ? "none" : "water" }; });
     const lines: [string, string][] = st.length
       ? st.map(({ x, o, state, whyNo }) => [
@@ -1042,6 +1069,7 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
       else if (hit?.key === "天劫") { fit = "no"; lines.push([`水路从${pname(env.lm)}来，这是「天劫」方：水应该从这里流走，不宜迎来，这家不宜做龙门收水；门前保持干净，多留意健康。`, "It comes from the side where water should leave: don't use this layout here."]); }
       else { fit = "part"; lines.push([`水路从${pname(env.lm)}来，不在收水的方位：外局帮助不大，库池 ${l.kuChi.mountain}山 放聚宝盆就好。`, "Not a water-receiving side: a treasure bowl is enough."]); }
     }
+    if (gone(PAL_OF_MT[l.kuChi.mountain])) lines.push([`库池 ${l.kuChi.mountain}山 在缺角那一方：屋里没有地方放聚宝盆，改放家人自己的财位。`, "The treasure-bowl spot falls in a missing corner: use a family member's own money spot instead."]);
     rows.push({ key: "longmen", title: ["龙门八局", "Dragon gate"], fit, layer: "longmen", lines });
   }
   // 五鬼运财 (needs the road/water on the 巨門 line)
@@ -1055,9 +1083,11 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
     // each indoor spot: no water / lamp on a palace with the house chart's 5 (老师：避开二黑五黄), not in a toilet, water not in a bedroom
     const spotNote = (m: string, what: "水" | "灯") => {
       const n = PAL_OF_MT[m], rs = roomsIn(n), why: string[] = [];
+      if (gone(n)) return [GONE];
       if (five(n)) why.push(what === "灯" ? "宅盘这一宫有五黄，灯（火）会生旺五黄" : "宅盘这一宫有五黄");
       if (what === "水" && q.good.includes(n)) why.push("这里是三元纳气的旺气方，见水则凶");
       if (what === "水" && mtStrong(n)) why.push(`宅盘山星${pal(n)?.mountain}当旺，见水伤人丁健康`);
+      if (what === "水" && shy(n)) why.push(SHY);
       if (rs.includes("toilet")) why.push("这一宫有厕所，不放在厕所里");
       if (what === "水" && rs.some((t) => BED.includes(t))) why.push("这一宫有睡房，水放在睡房外面");
       return why;
@@ -1077,8 +1107,9 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
     for (const r of reading.residents) {
       const ps = [...new Set(r.wealth.cai.map((m) => PAL_OF_MT[m]).concat(PAL_OF_MT[r.wealth.lu]))];
       const wc = ps.filter((n) => roomsIn(n).includes("toilet"));
-      if (wc.length) warn = true;
-      lines.push([`${r.name}：财位 ${r.wealth.cai.join("")}、禄位 ${r.wealth.lu}${wc.length ? `（${wc.map(pname).join("、")}有厕所：放在厕所外面）` : ""}。`, `${r.name}: wealth ${r.wealth.cai.join("")}, blessing ${r.wealth.lu}.`]);
+      const mc = ps.filter(gone), vc = r.wealth.vaults.map((v) => PAL_OF_MT[v.branch]).filter(gone);
+      if (wc.length || mc.length || vc.length) warn = true;
+      lines.push([`${r.name}：财位 ${r.wealth.cai.join("")}、禄位 ${r.wealth.lu}${wc.length ? `（${wc.map(pname).join("、")}有厕所：放在厕所外面）` : ""}${mc.length ? `（${mc.map(pname).join("、")}缺角，用另一个位置）` : ""}${vc.length ? `；大财库在缺角那一方（${[...new Set(vc)].map(pname).join("、")}），改用另一位家人的财库` : ""}。`, `${r.name}: wealth ${r.wealth.cai.join("")}, blessing ${r.wealth.lu}${mc.length ? " (a spot in the missing corner can't be used)" : ""}${vc.length ? "; the vault is in a missing corner, so use another family member's" : ""}.`]);
     }
     rows.push({ key: "wealth", title: ["财位・禄位・大财库", "Wealth spots"], fit: warn ? "part" : "ok", layer: "wealth", lines });
   }
@@ -1096,7 +1127,9 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
   q.good.forEach((n) => add(against, n, "旺气方宜开不宜水"));
   reading.palaces.forEach((p) => { if (mtStrong(p.n)) add(against, p.n, `山星${p.mountain}当旺不宜水`); });
   reading.palaces.forEach((p) => { if ((p.year === 5 || p.year === 3) && p.n !== 5) add(against, p.n, `${reading.year} 年${p.year === 5 ? "五黄" : "年星3"}在这里，明年立春后才放水`); });
-  if (env.wg === "out") reading.wuGui.juMen.forEach((m) => add(against, PAL_OF_MT[m.mountain], "巨门水流走"));
+  reading.palaces.forEach((p) => { if (p.n !== 5 && shy(p.n)) add(against, p.n, "这里有颗弱星怕水"); });
+  missing.forEach((n) => { against[n] = ["这一方缺角"]; });
+  if (env.wg === "out") reading.wuGui.juMen.forEach((m) => gone(PAL_OF_MT[m.mountain]) || add(against, PAL_OF_MT[m.mountain], "巨门水流走"));
   const spots = Object.keys(want).map(Number).filter((n) => n !== 5)
     .map((n) => ({ n, pro: want[n], con: against[n] ?? [], bed: roomsIn(n).some((t) => BED.includes(t)) }))
     .sort((a, b) => (b.pro.length - b.con.length * 2) - (a.pro.length - a.con.length * 2));
@@ -1300,6 +1333,12 @@ export default function MyHouse() {
     setHouses((hs) => hs.map((x) => (x.id === house.id ? { ...x, overlay: o } : x)));
     updateHouse(house.id, { overlay: o }).catch((err) => setError(err instanceof Error ? err.message : String(err)));
   };
+  /** 缺角 from the plan: the same answer as the 居家外局 checklist (item `quejiao` + its directions) */
+  const toggleQue = (n: number) => {
+    const q = (env.que ?? []).includes(n) ? env.que!.filter((x) => x !== n) : [...(env.que ?? []), n];
+    const ext = (env.ext ?? []).filter((k) => k !== "quejiao");
+    setEnv({ ...env, que: q, ext: q.length ? [...ext, "quejiao"] : ext });
+  };
   const putLevel = (hid: number, l: HouseLevelT) => setHouses((hs) => hs.map((x) => (x.id === hid ? { ...x, levels: x.levels.map((y) => (y.id === l.id ? l : y)) } : x)));
 
   useEffect(() => {
@@ -1449,6 +1488,9 @@ export default function MyHouse() {
                     {p.tone === "good" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-[#2e7d32] dark:text-[#81c784]">{tr("吉", "good")}</span>}
                     {p.tone === "bad" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-seal">{tr("要化解", "needs a remedy")}</span>}
                     {p.yearMarks.map((m) => <span key={m} className="ml-1 text-[10px] px-1.5 rounded-full bg-seal text-white">{m}</span>)}
+                    {(env.que ?? []).includes(p.n) && <span className="block mt-1 rounded-lg bg-seal/10 px-2 py-1 text-xs">▨ {missingAt(reading, [overlay], split, env.que).includes(p.n)
+                      ? tr("这一方缺角：屋里没有地方摆，下面的摆设都不用做；改为催旺家里其他好的方位。", "This corner is missing: there is nowhere to place anything, so skip the objects below and strengthen the home's other good sides instead.")
+                      : tr("这一方缺了一部分：摆设放在还有房间的那一边。", "Part of this corner is missing: place things in the part that still has a room.")}</span>}
                     <span className="block mt-1 rounded-lg border border-[#2e6b4f]/25 dark:border-[#a5d6a7]/25 px-2 py-1.5">
                       <span className="block text-[11px] font-semibold text-[#2e6b4f] dark:text-[#a5d6a7]">{tr("长期 · 房子本身（换运或大装修之前都不变）", "Long-term · the house itself (until the period changes or a big renovation)")}</span>
                       {p.lines.map((l, i) => <span key={i} className="block">{l}</span>)}
@@ -1494,8 +1536,8 @@ export default function MyHouse() {
         <div className={card}>
           <h3 className="font-semibold mb-1">{tr(`${reading.year} 年布局 · 一图看懂`, `${reading.year} layout at a glance`)}</h3>
           <p className="text-xs opacity-70 mb-2">{tr(`只管今年：照图摆就好，${reading.year + 1} 年立春（2 月 4 日前后）换掉。绿色是好星，红色要小心。想知道原因，看「每一宫」。`, `For this year only: place what the picture shows, and change it around 4 February ${reading.year + 1}. Green is good, red needs care. For the reasons, see "Each palace".`)}</p>
-          <YearLayoutMap reading={reading} floors={[overlay]} split={split} />
-          <div className="mt-3"><PlacementList reading={reading} floors={[overlay]} split={split} /></div>
+          <YearLayoutMap reading={reading} floors={[overlay]} split={split} que={env.que} />
+          <div className="mt-3"><PlacementList reading={reading} floors={[overlay]} split={split} que={env.que} /></div>
           <button type="button" onClick={() => showLayer("items")} className="mt-2 text-xs px-3 py-1.5 rounded-full bg-[#2e6b4f] text-white">{tr("在户型图上看位置", "Show on the floor plan")}</button>
           <p className="text-[10px] opacity-40 mt-2">{tr("術語：", "Terms: ")}{YEAR_MAP_TERMS}</p>
         </div>
@@ -1578,7 +1620,7 @@ export default function MyHouse() {
               </div>
               <div ref={stageRef} />
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={(n) => { if (n === selected) { setSelected(null); if (rtab === "palace") setRtab("fit"); } else { setSelected(n); setRtab("palace"); } }} split={split} mark={mark} who={who}
-                placing={placing} sel={mk} setSel={setMk} linking={linking} onCommit={() => setOpenDirty((n) => n + 1)} locked={locked} />
+                placing={placing} sel={mk} setSel={setMk} linking={linking} onCommit={() => setOpenDirty((n) => n + 1)} locked={locked} que={env.que} onQue={toggleQue} />
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["items", "今年摆设", "This year's objects"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["longmen", "龙门八局", "Dragon gate"], ["wugui", "五鬼运财", "Five ghosts"], ["wealth", "财位・财库", "Money spots"], ["marks", "房间・门窗", "Rooms & openings"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => toggleLayer(k)}
@@ -1603,8 +1645,8 @@ export default function MyHouse() {
                   <div className="mt-2 rounded-xl border border-[#2e7d32]/30 dark:border-[#81c784]/30 px-3 py-2 text-xs space-y-2">
                     {placing ? (
                       <div className="flex flex-wrap gap-2 items-center">
-                        <span className="font-semibold">{placing.kind === "room" ? `${ROOM_LABEL[placing.t][0]} ${tr(ROOM_LABEL[placing.t][1], ROOM_LABEL[placing.t][2])}` : placing.kind === "seat" ? `${SEAT_LABEL[placing.t][0]} ${tr(SEAT_LABEL[placing.t][1], SEAT_LABEL[placing.t][2])}` : placing.kind === "door" ? tr("🚪 门", "🚪 Door") : tr("🪟 窗", "🪟 Window")}</span>
-                        <span className="opacity-70">{tr("在户型图上点一下位置就放好；可以连续放。", "Tap the plan to place; you can add several.")}</span>
+                        <span className="font-semibold">{placing.kind === "room" ? `${ROOM_LABEL[placing.t][0]} ${tr(ROOM_LABEL[placing.t][1], ROOM_LABEL[placing.t][2])}` : placing.kind === "seat" ? `${SEAT_LABEL[placing.t][0]} ${tr(SEAT_LABEL[placing.t][1], SEAT_LABEL[placing.t][2])}` : placing.kind === "que" ? tr("▨ 缺角", "▨ Missing corner") : placing.kind === "door" ? tr("🚪 门", "🚪 Door") : tr("🪟 窗", "🪟 Window")}</span>
+                        <span className="opacity-70">{placing.kind === "que" ? tr("点图上缺掉的那一格，再点一次取消。一格缺了超过三分之一才算；阳台、车廊不算。", "Tap the square that is missing; tap again to undo. It counts when over a third is missing; balconies and car porches don't.") : tr("在户型图上点一下位置就放好；可以连续放。", "Tap the plan to place; you can add several.")}</span>
                         <button type="button" onClick={() => { setPlacing(null); setLocked(true); }} className={btn(true)}>{tr("✓ 完成并锁定", "✓ Done (lock)")}</button>
                       </div>
                     ) : (<>
@@ -1623,6 +1665,11 @@ export default function MyHouse() {
                           {(Object.keys(ROOM_LABEL) as RoomType[]).map((k) => <option key={k} value={k}>{ROOM_LABEL[k][0]} {tr(ROOM_LABEL[k][1], ROOM_LABEL[k][2])}</option>)}
                         </select>
                         <button type="button" onClick={() => start({ kind: "room", t: roomType })} className={btn(false)}>{tr("🏷 放房间", "🏷 Add room")}</button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <span className="font-semibold w-14">{tr("缺角：", "Corners:")}</span>
+                        <button type="button" onClick={() => setPlacing({ kind: "que" })} className={btn(false)}>{tr("▨ 标缺角", "▨ Mark missing corner")}</button>
+                        <span className="opacity-70">{(env.que ?? []).length ? tr(`已标：${env.que!.map((n) => DIR_ZH[n]).join("、")}（和「居家外局」同步）`, `${env.que!.length} marked (same as the "Outside the home" list)`) : tr("房子不是方正的才要标", "Only if the home isn't a full rectangle")}</span>
                       </div>
                       <div className="flex flex-wrap gap-2 items-center">
                         <span className="font-semibold w-14">{tr("立极点：", "Spots:")}</span>

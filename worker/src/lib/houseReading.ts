@@ -120,7 +120,7 @@ function remedyOf(star: number, role: Remedy["role"], s: Strength): Remedy | nul
 const PAIR_ADVICE: Record<string, string> = {
   "23": "斗牛煞：用红色（火）通关，例如红灯罩、红桌布、红床单；最好少用这一区（p.145）。",
   "25": "二黑五黄：最凶的组合，用会碰响的金属化土，少待在这里；大门、灶、睡房最忌（p.146）。",
-  "69": "火烧天门：这里不要放灶或开大门，留意尖角形煞；家中男主人和孩子要多沟通（p.150）。",
+  "69": "火烧天门：这里最好不要放灶或开大门，留意尖角形煞；家中男主人和孩子要多沟通（p.150）。",
   "24": "风行地上：少把房间、灶或大门放在这里，家中女性容易争吵（p.152）。",
   "37": "穿心煞：容易有官非、盗劫、口舌，少用这一区，门户要小心（p.140）。",
   "67": "交剑煞：防口舌和盗贼，门户要小心（p.141）。",
@@ -276,6 +276,15 @@ export function houseReading(h: HouseInput) {
     }
     const longKey = pairKey(p.mountain, p.water);
     const pairTips = PAIR_ADVICE[longKey] && !(p.n === 5 && five?.exempt && longKey.includes("5")) ? [PAIR_ADVICE[longKey]] : [];
+    // 6 + 9 of the house itself: 土 in between (火生土、土生金), and a door already there may be used for the strong 9 (理氣班 Day 4, Day 3-2;
+    // owner 2027-01-02: main door in 坎 6/9). 土 would feed this year's 2 / 5 and hurt a year 催 that avoids 土, so it waits (本站推理).
+    if (longKey === "69") {
+      const door = p.water === 9 && ws === "旺" ? "大门已经开在这里也可以用，开门能带动当旺的财星9。" : "";
+      pairTips[0] += `用土在中间化解：放一盆泥土盆栽（土多、植物小），或陶瓷摆件。${door}`;
+      const ys = yearStar[p.n];
+      if (ys === 2 || ys === 5) yearPutAway.push(`化解火烧天门的土（盆栽、陶瓷摆件）今年先不放：土会助长今年来的${ys}。明年立春后再放。`);
+      else if (remedies.some((r) => r.role === "年星" && r.avoid === "土")) yearPutAway.push(`化解火烧天门的土（盆栽、陶瓷摆件）今年先不放：今年来的年星${ys}怕土。明年立春后再放。`);
+    }
     const yearTips = [yearStar[p.n] ? pairKey(p.water, yearStar[p.n]) : "", yearStar[p.n] ? pairKey(p.mountain, yearStar[p.n]) : ""]
       .filter((k, i, a) => k && !(k === "23" && remedies.some((r) => r.role === "年星" && r.element === "火")) && k !== longKey && a.indexOf(k) === i && PAIR_ADVICE[k])
       .map((k) => `年星${yearStar[p.n]}碰上${k === pairKey(p.water, yearStar[p.n]) ? `向星${p.water}` : `山星${p.mountain}`}，今年组成「${PAIR_ADVICE[k].replace(/：/, "」：")}`);

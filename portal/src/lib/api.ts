@@ -1109,7 +1109,7 @@ export async function getAnnualFlyingStars(year: number): Promise<AnnualFlyingSt
 /** a door or window the member placed on the plan (owner 2027-01-01, for 三元納氣); x/y in % of the square stage */
 export interface HouseOpening { k: "door" | "window"; out: boolean; x: number; y: number; id?: string }
 /** room labels and 立極 points (owner 2027-01-01): a room type at a spot; a seat (bed, desk…) with the doors/windows of its room */
-export type RoomType = "living" | "master" | "bedroom" | "kids" | "kitchen" | "toilet" | "study" | "altar" | "dining" | "store";
+export type RoomType = "living" | "master" | "bedroom" | "kids" | "kitchen" | "toilet" | "study" | "altar" | "dining" | "store" | "foyer";
 export interface HouseRoom { t: RoomType; x: number; y: number }
 export type SeatType = "bed" | "desk" | "sofa" | "stove" | "altar";
 export interface HouseSeat { t: SeatType; x: number; y: number; ops: string[]; /** facing on the plan, screen degrees (0 = up, clockwise), for 龍過堂 / 虎過堂 */ f?: number }
