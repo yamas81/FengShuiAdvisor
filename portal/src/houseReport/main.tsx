@@ -36,6 +36,8 @@ const TONE_ICON = { good: "✓", warn: "⚠", bad: "✗", info: "·" } as const;
 const PLAN_LAYERS: Layers = { stars: true, year: false, sha: false, people: false, ring: true, lines: true, fix: false, dragon: false, wealth: false, gate: false, naqi: false, longmen: false, wugui: false, marks: true };
 const noop = () => {};
 
+/** PlanStage's `fade` is the picture's opacity (0 = invisible). Same strength as the 「户型图深浅」 slider on the page, but never too faint to print. */
+const PLAN_OPACITY = Math.max(0.35, Number(localStorage.getItem("zgc_plan_fade") ?? 0.4) || 0.4);
 interface Floor { id: number; name: string; overlay: HouseOverlay; planUrl: string | null }
 interface Data { house: House; reading: HouseReading; floors: Floor[]; cat: ExteriorCatalog | null; ml: MonthlyLayout | null; split: Split }
 type AiState = [string, string][] | "wait" | string;
@@ -139,7 +141,7 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
     <div className="kicker">FLOOR PLAN</div><div className="title">户型图与<em>九宫</em>{multi ? `（${f.name}）` : ""}</div>
     <p className="lead">以户型图的中心（太极）为准分宫{split === "fan" ? "：按真实方位分成八个 45° 扇形，每格三个山" : "：按九宫格分"}。格子里是山星和向星；图上也标了你放的房间、门窗和立极点。</p>
     <div className="plan">{f.planUrl
-      ? <PlanStage reading={R} planUrl={f.planUrl} fade={0} overlay={f.overlay} setOverlay={noop} adjusting={false} autoFit={false} onFitted={noop} layers={PLAN_LAYERS}
+      ? <PlanStage reading={R} planUrl={f.planUrl} fade={PLAN_OPACITY} overlay={f.overlay} setOverlay={noop} adjusting={false} autoFit={false} onFitted={noop} layers={PLAN_LAYERS}
           selected={null} onSelect={noop} split={split} mark={null} who={0} placing={null} sel={null} setSel={noop} linking={false} onCommit={noop} locked />
       : <p className="muted" style={{ padding: "20mm 0", textAlign: "center" }}>这一层还没有上传户型图。</p>}</div>
     <p className="muted" style={{ fontSize: "8.5pt", marginTop: "2mm" }}>房间 {(f.overlay.rooms ?? []).length} 个 · 门窗 {(f.overlay.openings ?? []).length} 个 · 立极点 {(f.overlay.seats ?? []).length} 个</p>

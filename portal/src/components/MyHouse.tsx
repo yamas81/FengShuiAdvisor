@@ -5,12 +5,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   createHouse, type HouseEnv, createHouseLevel, houseChat, deleteHouse, deleteHouseLevel, getHouseChart, housePlanUrl, listHouses, listMembers, updateHouse, updateHouseLevel, uploadHousePlan,
-  type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOpening, type HouseOverlay, type HouseRoom, type HouseSeat, type RoomType, type SeatType, type HouseReading, type HouseResident, type LayoutPick,
+  type FamilyMember, type House, type HouseLevel as HouseLevelT, type HouseOpening, type HouseOverlay, type HouseRoom, type HouseSeat, type RoomType, type SeatType, type HousePalace, type HouseReading, type HouseRemedy, type HouseResident, type LayoutPick,
 } from "../lib/api";
 import MonthlyLayoutCard from "./MonthlyLayoutCard";
 import HouseExterior from "./HouseExterior";
 import { simplify } from "../lib/simplify";
 import { ChatText, nextSuggestions } from "../lib/chatText";
+import { WHY_NOTE, WHY_TERMS, whyPalace } from "../lib/starWhy";
 import { tr } from "../lib/i18n";
 import { currentLiuNianYear } from "../lib/liuNian";
 import YearPicker from "./YearPicker";
@@ -1391,6 +1392,23 @@ export default function MyHouse() {
   const inline = !isLg && (detailOpen || (rtab === "palace" && selected != null));
   const order = reading ? [...reading.palaces].sort((a, b) => ({ good: 0, bad: 1, info: 2 }[a.tone] - { good: 0, bad: 1, info: 2 }[b.tone])) : [];
   /** the explanation shown on the right (or under the chips on a phone) for the chosen panel */
+  /** the rooms marked in a palace on this floor; a bed / stove / desk spot counts as its room even without a room label */
+  const roomsIn = (n: number): RoomType[] => {
+    if (!reading) return [];
+    const at = (o: { x: number; y: number }) => spotInfo(reading, overlay, o.x, o.y, split).palace === n;
+    const out: RoomType[] = (overlay.rooms ?? []).filter(at).map((r) => r.t);
+    const seats = (overlay.seats ?? []).filter(at).map((x) => x.t);
+    if (seats.includes("bed") && !out.some((t) => BED.includes(t))) out.push("bedroom");
+    if (seats.includes("stove") && !out.includes("kitchen")) out.push("kitchen");
+    if (seats.includes("desk") && !out.includes("study")) out.push("study");
+    return out;
+  };
+  /** owner 2027-01-02: why a star needs 化 / 催, for this family and this room; only when one palace is open (the list stays short) */
+  const whyBox = (p: HousePalace, r: HouseRemedy) => sel && reading && (
+    <span className="block my-1.5 pl-2.5 border-l-2 border-black/15 dark:border-white/20 space-y-1">
+      {whyPalace(reading, p, r, roomsIn(p.n)).map((w, i) => <span key={i} className="block"><b className="font-semibold">{w.label}{tr("：", ": ")}</b>{w.text}</span>)}
+    </span>
+  );
   const palaceList = reading && (
             <div className={card}>
               <p className="text-base font-semibold mb-1">{sel ? `${sel.name}${sel.dir === "中" ? "" : " · " + sel.dir}` : tr("每一宫", "Each palace")}</p>
@@ -1412,7 +1430,7 @@ export default function MyHouse() {
                       {(p.remedies.some((r) => r.scope === "long") || p.pairTips.length > 0) && (
                         <span className="block mt-1 text-[13px]">
                           <span className="block text-xs font-semibold opacity-80">{tr("长期摆放：", "Keep in place:")}</span>
-                          {p.remedies.filter((r) => r.scope === "long").map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
+                          {p.remedies.filter((r) => r.scope === "long").map((r, i) => <span key={i} className="block"><span className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>{whyBox(p, r)}</span>)}
                           {p.pairTips.map((t, i) => <span key={"t" + i} className="block">{t.replace(/（p\.\d+）/, "")}</span>)}
                         </span>
                       )}
@@ -1425,7 +1443,7 @@ export default function MyHouse() {
                           <span className="block mt-1 text-[13px]">
                             <span className="block text-xs font-semibold opacity-80">{tr("今年摆放（明年立春后收起或换）：", "For this year (put away or change after next 立春):")}</span>
                             {p.yearPutAway?.map((t, i) => <span key={"p" + i} className="block text-seal">{t}</span>)}
-                            {p.remedies.filter((r) => r.scope === "year").map((r, i) => <span key={i} className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>)}
+                            {p.remedies.filter((r) => r.scope === "year").map((r, i) => <span key={i} className="block"><span className={"block " + (r.action === "化" ? "text-seal" : "")}>{r.zh}</span>{whyBox(p, r)}</span>)}
                           </span>
                         )}
                         {p.yearTips.length > 0 && (
@@ -1436,7 +1454,8 @@ export default function MyHouse() {
                         )}
                       </span>
                     )}
-                    <span className="block text-[10px] opacity-40">{tr("術語：", "Terms: ")}{p.terms}{p.remedies.length ? tr("；化解只用相生、相泄，不用相克（讲义 pp.216-217）", "") : ""}</span>
+                    {p.remedies.length > 0 && <span className="block text-[11px] opacity-60 mt-1">{sel ? tr(...WHY_NOTE) : tr("点开这一宫，看为什么要化／催、对家人和房间有什么影响 ›", "Tap to see why, and what it means for your family and this room ›")}</span>}
+                    <span className="block text-[10px] opacity-40">{tr("術語：", "Terms: ")}{p.terms}{p.remedies.length ? tr("；化解只用相生、相泄，不用相克（讲义 pp.216-217）", "") + (sel ? tr(...WHY_TERMS) : "") : ""}</span>
                   </span>
                 </button>
               ))}

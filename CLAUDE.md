@@ -399,6 +399,10 @@ every session.
   explains, never calculates; cached in D1 `translations` lang `zh-house-report`). Same print rules as the 八字报告 (iOS 282 mm); check the sheet
   count desktop + iOS and a two-floor house after any change (harness `C:\dev\fs-portal-build\hxr`, `#ios` / `#two`).
   双星到向 (理氣班 pp.104-105): a palace where 向星 and 山星 are both 旺/生 gets one 「有水也有山」 line (water near, something tall and solid further off).
+- **Why a star needs 化 / 催 (owner 2027-01-02):** `portal/src/lib/starWhy.ts` (`whyPalace`), shown under each remedy when one palace is open in 每一宫.
+  Fixed rules, no AI: star → family member p.112, body p.220, 山星 health / 向星 money p.113, what stirs each p.117 (bedroom, study, stove → 山星;
+  water, doors, activity → 向星), 五黃 pp.146/204, resident's 命卦 vs the star pp.208-213. 5 has no family member: it affects whoever its partner star
+  stands for (Day 4 recording). Who sleeps where is unknown, so write 「如果…」. Soften harsh predictions and keep the 「不是医学诊断」 note.
 - **每月好日子布局 (owner 2027-01-01, teacher's Life Momentum monthly 布局):** `worker/src/lib/monthlyLayout.ts`, `/api/tools/monthly-layout`,
   portal `MonthlyLayoutCard.tsx` under 我的房子 (📍 marks the palace on the plan). A short 奇門 布局 (about 2 weeks, set up inside the
   時辰, local time). Decoded rule (4/4 teacher samples: 2024-06-28 巳, 2025-01-19 午, 2025-01-22 辰, 2025-02-22 未): direction = the 時盤
