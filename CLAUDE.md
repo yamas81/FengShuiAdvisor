@@ -85,7 +85,7 @@ every session.
 - `pipeline/`, `schema/`, `worker/`, `portal/`, `data/` — proposed structure per
   `PROJECT_BRIEF.md` §8; created as implementation begins (not all exist yet).
 
-## Build & deploy (as of 2026-12-05)
+## Build & deploy (as of 2027-01-02)
 
 - **Never `npm install` inside this repo.** It lives in a live-synced Google Drive
   folder, and Drive's sync corrupts `node_modules` mid-install (EPERM/EBUSY).
@@ -106,7 +106,7 @@ every session.
   (rsync `worker/`/`portal/` without `node_modules`, `npm install` there), and copy the bumped `portal/version.json` back.
   Browser `wrangler login` times out here, so deploy with the API token stored as the Codespaces secret
   `FS_STSYS_CLOUDFLARE_IPAD_VSCODE` (expires 2027-12-16): `export CLOUDFLARE_API_TOKEN="$FS_STSYS_CLOUDFLARE_IPAD_VSCODE"` (if the
-  shell lacks it, read it from `/workspaces/.codespaces/shared/user-secrets-envs.json`; never print it). The branch is `main` here.
+  shell lacks it, read it from `/workspaces/.codespaces/shared/user-secrets-envs.json`; never print it). The local branch here is `main`, not `master`.
   fs.stsys.co shows the codespace a bot check, so verify a portal deploy on https://fengshui-advisor-portal.pages.dev
   (it can serve the old version for a minute or so: compare every live file with `dist` until they match).
   **Run `git fetch` and pull before reading or answering anything:** the owner also works from Windows, and on 2026-12-30 the
@@ -114,8 +114,10 @@ every session.
   from the worker's own handlers and a made-up birth date; WebKit does not start (missing system libraries).
 - **If wrangler fails with "Failed to fetch auth token: 400",** the OAuth login has
   expired. The owner must run `npx wrangler login`, since it's interactive.
-- **Git:** remote `origin` = GitHub `yamas81/FengShuiAdvisor`. Work on local `master`,
-  push with `git push origin master:main`. There is no Azure DevOps remote.
+- **Git:** remote `origin` = GitHub `yamas81/FengShuiAdvisor`. Work on a `dev-YYYY-MM-DD` branch started from an
+  up-to-date `main`, push it, and fast-forward `main` when the owner says to merge. On Windows the local branch may still be `master`
+  (`git push origin master:main`; pull first). There is no Azure DevOps remote. The repo must be private: check with
+  `gh repo view --json visibility`, and tell the owner if it is not.
 - **Workers AI models get retired.** The chat model (`CHAT_MODEL` in
   `worker/src/lib/ragGenerate.ts`, currently `@cf/qwen/qwen3.8-27b`) was force-changed
   once already, after a deprecation on 2026-11-20 caused a 500 on 八字全解. If AI tabs
@@ -236,7 +238,7 @@ every session.
   item (`dayScore` in `DateSelection.tsx`). Owner: judge by stars only (分 shown only in the 術語 line, for audits); 按推荐 = stars,
   then date; ignore the sheet's 「本命」 column (day = own 干支). Results list: no cap (「再显示」 button); 范围 includes
   「过去12个月（核对用）」 (portal sends the worker's `from`; past 流年 have no book, so 三合太歲 / general). Live since worker
-  74ec2232 / portal v1.0.113; current worker ad185cd3 / portal v1.0.115. **Yearly maintenance:** transcribe the new 通勝's 吉日課 pages (2027 book: 安床 pp.117-118, 豎招牌 p.122,
+  74ec2232 / portal v1.0.113; 推荐星 etc. in worker ad185cd3 / portal v1.0.115. **Yearly maintenance:** transcribe the new 通勝's 吉日課 pages (2027 book: 安床 pp.117-118, 豎招牌 p.122,
   開市 p.123, 入宅 pp.127-129) before 立春, validate, `pipeline/load_jike.py`, load the SQL into D1 (owner OK). Not yet transcribed:
   出國 pp.121-122, 開光 p.126, 購車 p.130.
 - **擇日 本命 bad items follow the 蔡炳圳 通書 p.113 notes (owner 2026-12-26, 「follow the book」):** each day is judged with
