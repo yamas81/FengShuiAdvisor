@@ -46,6 +46,15 @@ export const PATTERN_PLAIN: Record<string, [string, string]> = {
   山星入囚: ["当运的山星困在中宫：人丁健康方面要多留意。", "The period's people star is stuck in the centre: watch health and family matters."],
   向星入囚: ["当运的向星困在中宫：钱财方面会受影响。", "The period's money star is stuck in the centre: money is affected."],
 };
+/** One pattern in plain words for THIS chart. 5 in the centre (伏吟/反吟) says 「必须化」 only when the chart isn't exempt (`centreFive.exempt`);
+ *  page and report both use this (owner 2027-01-02: the report said 「必须化」 and 「不用化」 on one page). */
+export function patternPlain(reading: HouseReading, p: string): [string, string] | undefined {
+  const ex = reading.centreFive?.exempt;
+  if (!/吟$/.test(p) || !ex) return PATTERN_PLAIN[p];
+  return ex === "合十"
+    ? ["五黄入中宫，但这个盘是合十局，5 被合十了，不用化（屋外有路冲、大水冲着房子时才会引动一点）。", "The 5 is in the centre, but the whole chart adds up to ten, so it is neutralised: no remedy needed (only a road or big water aimed at the house stirs it a little)."]
+    : ["五黄入中宫，但这是八运的特别格局，不用化。", "The 5 is in the centre, but this is a special period-8 layout: no remedy needed."];
+}
 const card = "bg-white dark:bg-panel border border-black/10 dark:border-white/10 rounded-2xl p-4";
 const input = "w-full bg-paper text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#2e6b4f]";
 
@@ -1799,11 +1808,7 @@ export default function MyHouse() {
                 <div className="rounded-xl bg-paper dark:bg-ink p-2"><span className="opacity-60">{tr("现在最旺", "Strongest now")}</span><b className="block text-sm leading-tight text-[#2e7d32] dark:text-[#81c784]">{tr("钱财", "Money")} {reading.bestMoney.join("、") || "—"}<br />{tr("人丁", "People")} {reading.bestPeople.join("、") || "—"}</b></div>
               </div>
               {reading.patterns.map((p) => PATTERN_PLAIN[p] && (
-                <p key={p} className="text-sm mt-2"><b className={p === "旺山旺向" || p.endsWith("合十") ? "text-[#2e7d32] dark:text-[#81c784]" : p === "上山下水" || (/吟$/.test(p) && !reading.centreFive?.exempt) ? "text-seal" : ""}>{p}</b>：{/吟$/.test(p) && reading.centreFive?.exempt
-                  ? (reading.centreFive.exempt === "合十"
-                    ? tr("五黄入中宫，但这是合十局，5 被合十了，不用化（屋外有路冲、大水冲着房子时才会引动一点）。", "The 5 is in the centre, but the whole chart adds up to ten, so it is neutralised: no remedy needed (only a road or big water aimed at the house stirs it a little).")
-                    : tr("五黄入中宫，但这是八运的特别格局，老师说不用理，不用化。", "The 5 is in the centre, but this is a special period-8 layout: the teacher says to leave it, no remedy needed."))
-                  : tr(...PATTERN_PLAIN[p])}</p>
+                <p key={p} className="text-sm mt-2"><b className={p === "旺山旺向" || p.endsWith("合十") ? "text-[#2e7d32] dark:text-[#81c784]" : p === "上山下水" || (/吟$/.test(p) && !reading.centreFive?.exempt) ? "text-seal" : ""}>{p}</b>：{tr(...patternPlain(reading, p)!)}</p>
               ))}
               <p className="text-[11px] opacity-50 mt-2">{tr("格局按入伙那一运看；「现在最旺」按现在这一运看。", "The layout is judged for the period you moved in; \"strongest now\" uses the current period.")}</p>
             </div>

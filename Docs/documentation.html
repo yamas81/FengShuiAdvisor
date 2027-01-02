@@ -793,6 +793,10 @@
       <div class="ho-block">
         <h3>📝 Change log</h3>
         <div class="log-entry">
+          <div class="date">2027-01-02 — 风水报告: 5 in the centre no longer says 「必须化」 when the chart is exempt (合十 / 八运特别格局) — LOCAL ONLY, not committed or deployed (next: portal v1.0.159 + a worker deploy)</div>
+          <p style="margin:4px 0 0;">Owner: 「不是好格局不需要化吗？」. The page checked <code>centreFive.exempt</code>, the report printed the general text. Both now use <code>patternPlain()</code> in <code>MyHouse.tsx</code>; the report shows the centre 5 once, in its own card. 「老师说」 removed from the member text. Checked: 72 charts (24 facings × 3 periods), reports for each case on desktop and iOS print.</p>
+        </div>
+        <div class="log-entry">
           <div class="date">2027-01-02 — <code>raw-material</code> and <code>dev-2027-01-02</code> merged into <code>main</code> (fast-forward, owner OK); docs, CLAUDE.md and handover brought up to date; no code change</div>
         </div>
         <div class="log-entry">

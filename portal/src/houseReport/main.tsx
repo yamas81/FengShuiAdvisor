@@ -17,7 +17,7 @@ import {
   type HousePalace, type HouseReading, type MonthlyLayout,
 } from "../lib/api";
 import {
-  computeFit, DEFAULT_OVERLAY, FIT_ICON, FIT_WORD, GT_OTHER, GT_TEXT, gridPlaceOf, missingAt, queOf, PATTERN_PLAIN, PlanStage, ROOM_LABEL, roomChecks,
+  computeFit, DEFAULT_OVERLAY, FIT_ICON, FIT_WORD, GT_OTHER, GT_TEXT, gridPlaceOf, missingAt, queOf, patternPlain, PlanStage, ROOM_LABEL, roomChecks,
   roomsAt, SEAT_LABEL, seatGuoTang, seatView, spotInfo, type Fit, type Layers, type Split,
 } from "../components/MyHouse";
 
@@ -186,9 +186,10 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
         <div className="yr">今年 {p.year}</div></div>); })())}</div>
     <div className="sec">这个盘的特点</div>
     <div className="grid2">
-      {R.patterns.map((k) => PATTERN_PLAIN[k]).filter(Boolean).slice(0, 4).map((x, i) => <div key={i} className="card"><p>{z(x![0])}</p></div>)}
+      {/* 5 in the centre has its own card below, so its pattern isn't printed twice */}
+      {R.patterns.filter((k) => !/吟$/.test(k)).map((k) => patternPlain(R, k)).filter(Boolean).slice(0, 4).map((x, i) => <div key={i} className="card"><p>{z(x![0])}</p></div>)}
       {R.centreFive && <div className="card"><h3 className={R.centreFive.exempt ? "ok" : "no"}>中宫有五黄（{R.centreFive.role === "向星" ? "钱财" : "健康"}）</h3>
-        <p>{R.centreFive.exempt ? "这个盘的五黄已被化开，不用做化解。" : "要做一次固定的化解：在房子中心埋一枚龙银，周围放 60 个铜钱，选庚日或辛日做（可用「择日」页）。做一次就好。"}</p></div>}
+        <p>{R.centreFive.exempt ? z(patternPlain(R, `${R.centreFive.role}反吟`)![0]) : "要做一次固定的化解：在房子中心埋一枚龙银，周围放 60 个铜钱，选庚日或辛日做（可用「择日」页）。做一次就好。"}</p></div>}
       <div className="card"><h3>最旺的位置</h3><p>钱财：{z(R.bestMoney.join("、")) || "没有当旺的向星"}；人丁健康：{z(R.bestPeople.join("、")) || "没有当旺的山星"}。</p></div>
     </div>
     <div className="terms">{R.patterns.join("、")}；山星{R.mountainFlight}飛、向星{R.waterFlight}飛；{R.period}運盤，現在 {R.nowPeriod} 運；講義 pp.89-95、104-105、160。</div>
@@ -352,7 +353,7 @@ function Report({ d, aiOverview, aiSummary }: { d: Data; aiOverview: AiState; ai
     <ul className="toc">{tocItems.map((x) => <li key={x.no}>{x.t}<span>{x.no}</span></li>)}</ul>
     <div className="grid3" style={{ marginTop: "4mm" }}>
       <div className="card"><h3 className="ok">这个家的强项</h3>{strengths.length ? strengths.slice(0, 3).map((p) => <p key={p.n}>{DIR[p.n]}：{z(p.lines[0])}</p>) : <p>没有特别旺的方位，按每一宫的催旺做。</p>}</div>
-      <div className="card"><h3 className="no">要先处理的</h3>{R.centreFive && !R.centreFive.exempt && <p>中宫五黄：做一次龙银铜钱化解。</p>}{toFix.filter((p) => p.n !== 5).slice(0, 3).map((p) => <p key={p.n}>{DIR[p.n]}：{z(p.lines[0])}</p>)}{!toFix.length && !R.centreFive && <p>没有特别凶的方位。</p>}</div>
+      <div className="card"><h3 className="no">要先处理的</h3>{R.centreFive && !R.centreFive.exempt && <p>中宫五黄：做一次龙银铜钱化解。</p>}{toFix.filter((p) => p.n !== 5).slice(0, 3).map((p) => <p key={p.n}>{DIR[p.n]}：{z(p.lines[0])}</p>)}{!toFix.length && (!R.centreFive || R.centreFive.exempt) && <p>没有特别凶的方位。</p>}</div>
       <div className="card"><h3 className="mid">今年（{R.year}）</h3><p>五黄在{z(yf.wuHuang.dir)}，太岁在{z(yf.taiSui.dir)}，岁破在{z(yf.suiPo.dir)}，三煞在{z(yf.sanSha.dir)}：这几边不动土。</p></div>
     </div>
     <div style={{ marginTop: "4mm" }}><AiBox title="这个家的白话解读" state={aiOverview} /></div>

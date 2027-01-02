@@ -268,7 +268,7 @@ export function houseReading(h: HouseInput) {
         for (let k = lines.length - 1; k >= 1; k--) if (lines[k] === pair) lines.splice(k, 1);
         lines.push(five.exempt === "合十"
           ? `这是合十局：中宫的${five.role} 5 被合十了，不用化。只有屋外有路冲、大水冲着房子时，才会引动一点。`
-          : `中宫虽然有${five.role} 5，但这是八运的特别格局，老师说不用理，不用化。`);
+          : `中宫虽然有${five.role} 5，但这是八运的特别格局，不用化。`);
       } else {
         remedies.unshift({ star: 5, role: five.role, action: "化", element: "金", objects: "龙银一枚 + 铜钱 60 个", colours: "", avoid: "火",
           zh: `${five.role}5 入中宫（${five.role === "向星" ? "钱财上的困扰、纠纷、官非" : "健康"}），必须化：在房子太极中心点起一片砖，中间埋一枚龙银，周围围上 60 个铜钱；选庚日或辛日（金旺的日子）做，永久有效。中心点是厕所就不要埋那里；没办法埋（例如租的房子），就改在中宫放一碗安忍水（粗盐＋水＋六个铜钱）。` });
