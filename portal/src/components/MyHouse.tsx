@@ -157,9 +157,12 @@ export function roomsAt(reading: HouseReading, overlay: HouseOverlay, split: Spl
   if (seats.includes("desk") && !out.includes("study")) out.push("study");
   return out;
 }
-/** 缺角 palaces (ticked in 居家外局 or on the plan, `env.que`) where no floor has a room marked: nothing can be placed there.
+/** 缺角 palaces (ticked in 居家外局 or on the plan, `env.que`) that every given floor lacks, with no room marked: nothing can be placed there.
+ *  `que` = one list per floor, same order as `floors` (owner 2027-01-02: 「其他房子可能会有楼上楼下缺角不同」); a palace one floor still has is not missing.
  *  If a room is marked, only part of the square is missing, so the objects go in the part that is left. */
-export const missingAt = (reading: HouseReading, floors: HouseOverlay[], split: Split, que: number[] = []) => que.filter((n) => !floors.some((o) => roomsAt(reading, o, split, n).length));
+export const missingAt = (reading: HouseReading, floors: HouseOverlay[], split: Split, que: number[][] = []) => (que[0] ?? []).filter((n) => floors.every((o, i) => (que[i] ?? []).includes(n) && !roomsAt(reading, o, split, n).length));
+/** 缺角 of one floor: the first floor's list sits with the 居家外局 answers; an extra floor has its own, or follows the first floor until it is changed */
+export const queOf = (env: HouseEnv | undefined, level?: HouseOverlay | null) => level?.env?.que ?? env?.que ?? [];
 /** bearing of a door/window seen from a 立極 point (bed, desk…), for the room's own 三元納氣 */
 export function seatView(reading: HouseReading, overlay: HouseOverlay, s: HouseSeat, o: HouseOpening) {
   const screen = (Math.atan2(o.x - s.x, -(o.y - s.y)) * 180) / Math.PI;
@@ -283,7 +286,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
   /** 缺角 palaces: hatched as the plan is split, the 九宫格 square or the 八卦 wedge (owner 2027-01-02 「如果是以八卦线，怎么标缺角？」; the course allows both views, 創富營 Day 1) */
   que?: number[]; onQue?: (n: number) => void;
 }) {
-  const gone = missingAt(reading, [overlay], split, que);
+  const gone = missingAt(reading, [overlay], split, [que]);
   const opDrag = useRef<{ kind: "op" | "room" | "seat"; i: number; moved: boolean } | null>(null);
   const pct = (e: React.PointerEvent | React.MouseEvent): Pt | null => {
     const box = boxRef.current?.getBoundingClientRect();
@@ -952,7 +955,7 @@ export const FIT_WORD: Record<Fit, [string, string]> = { ok: ["适合", "Fits"],
 export interface FitRow { key: string; title: [string, string]; fit: Fit; lines: [string, string][]; layer?: keyof Layers }
 
 /** 布局总览 rows for one home (also used by the 风水报告, so the report says exactly what the page says). */
-export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: Split, env: HouseEnv) {
+export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: Split, env: HouseEnv, que: number[] = env.que ?? []) {
   const pal = (n: number) => reading.palaces.find((p) => p.n === n);
   const pname = (n: number) => `${pal(n)?.name ?? PALACE_ZH[n]} ${pal(n)?.dir ?? ""}`.trim();
   const five = (n: number) => { const p = pal(n); return !!p && (p.mountain === 5 || p.water === 5); };
@@ -963,7 +966,7 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
   const rooms = (overlay.rooms ?? []).map((r) => ({ r, palace: spotInfo(reading, overlay, r.x, r.y, split).palace }));
   const roomsIn = (n: number) => rooms.filter((x) => x.palace === n).map((x) => x.r.t);
   /** 缺角 with no room there / a weak star that water feeds: the same two reasons 「今年一图」 uses, so both pages agree (owner 2027-01-02) */
-  const missing = missingAt(reading, [overlay], split, env.que), gone = (n: number) => missing.includes(n);
+  const missing = missingAt(reading, [overlay], split, [que]), gone = (n: number) => missing.includes(n);
   const shy = (n: number) => !!pal(n)?.remedies.some((m) => m.action === "化" && m.scope === "long" && m.avoid === "水");
   const GONE = "这一方缺角，屋里没有地方放", SHY = "这里有颗弱星怕水";
   const ops = (overlay.openings ?? []).map((o) => ({ o, ...openingInfo(reading, overlay, o) }));
@@ -1137,8 +1140,8 @@ export function computeFit(reading: HouseReading, overlay: HouseOverlay, split: 
   return { rows, WHY, spots, best, pname };
 }
 
-function FitCard({ reading, overlay, split, env, setEnv, onShow }: { reading: HouseReading; overlay: HouseOverlay; split: Split; env: HouseEnv; setEnv: (e: HouseEnv) => void; onShow: (l: keyof Layers) => void }) {
-  const { rows, WHY, spots, best, pname } = computeFit(reading, overlay, split, env);
+function FitCard({ reading, overlay, split, env, que, setEnv, onShow }: { reading: HouseReading; overlay: HouseOverlay; split: Split; env: HouseEnv; que: number[]; setEnv: (e: HouseEnv) => void; onShow: (l: keyof Layers) => void }) {
+  const { rows, WHY, spots, best, pname } = computeFit(reading, overlay, split, env, que);
   const sel = "bg-white text-ink dark:bg-ink dark:text-paper border border-black/10 dark:border-white/15 rounded-lg px-2 py-1 text-sm";
   return simplify(<FitList rows={rows} WHY={WHY} sel={sel} reading={reading} env={env} setEnv={setEnv} onShow={onShow} pname={pname} spots={spots} best={best} />);
 }
@@ -1334,8 +1337,11 @@ export default function MyHouse() {
     updateHouse(house.id, { overlay: o }).catch((err) => setError(err instanceof Error ? err.message : String(err)));
   };
   /** 缺角 from the plan: the same answer as the 居家外局 checklist (item `quejiao` + its directions) */
+  const que = queOf(env, levelId ? overlay : null), ownQue = !!levelId && overlay.env?.que !== undefined;
+  const setLevelQue = (q: number[] | undefined) => { setOverlay({ ...overlay, env: q ? { ...overlay.env, que: q } : undefined }); setOpenDirty((n) => n + 1); };
   const toggleQue = (n: number) => {
-    const q = (env.que ?? []).includes(n) ? env.que!.filter((x) => x !== n) : [...(env.que ?? []), n];
+    const q = que.includes(n) ? que.filter((x) => x !== n) : [...que, n];
+    if (levelId) { setLevelQue(q); return; }
     const ext = (env.ext ?? []).filter((k) => k !== "quejiao");
     setEnv({ ...env, que: q, ext: q.length ? [...ext, "quejiao"] : ext });
   };
@@ -1488,7 +1494,7 @@ export default function MyHouse() {
                     {p.tone === "good" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-[#2e7d32] dark:text-[#81c784]">{tr("吉", "good")}</span>}
                     {p.tone === "bad" && <span className="ml-1 text-[10px] px-1.5 rounded-full border border-current text-seal">{tr("要化解", "needs a remedy")}</span>}
                     {p.yearMarks.map((m) => <span key={m} className="ml-1 text-[10px] px-1.5 rounded-full bg-seal text-white">{m}</span>)}
-                    {(env.que ?? []).includes(p.n) && <span className="block mt-1 rounded-lg bg-seal/10 px-2 py-1 text-xs">▨ {missingAt(reading, [overlay], split, env.que).includes(p.n)
+                    {que.includes(p.n) && <span className="block mt-1 rounded-lg bg-seal/10 px-2 py-1 text-xs">▨ {missingAt(reading, [overlay], split, [que]).includes(p.n)
                       ? tr("这一方缺角：屋里没有地方摆，下面的摆设都不用做；改为催旺家里其他好的方位。", "This corner is missing: there is nowhere to place anything, so skip the objects below and strengthen the home's other good sides instead.")
                       : tr("这一方缺了一部分：摆设放在还有房间的那一边。", "Part of this corner is missing: place things in the part that still has a room.")}</span>}
                     <span className="block mt-1 rounded-lg border border-[#2e6b4f]/25 dark:border-[#a5d6a7]/25 px-2 py-1.5">
@@ -1531,13 +1537,13 @@ export default function MyHouse() {
   );
   const panelBody = reading && (
     <>
-      {rtab === "fit" && <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={showLayer} />}
+      {rtab === "fit" && <FitCard reading={reading} overlay={overlay} split={split} env={env} que={que} setEnv={setEnv} onShow={showLayer} />}
       {rtab === "map" && (
         <div className={card}>
           <h3 className="font-semibold mb-1">{tr(`${reading.year} 年布局 · 一图看懂`, `${reading.year} layout at a glance`)}</h3>
           <p className="text-xs opacity-70 mb-2">{tr(`只管今年：照图摆就好，${reading.year + 1} 年立春（2 月 4 日前后）换掉。绿色是好星，红色要小心。想知道原因，看「每一宫」。`, `For this year only: place what the picture shows, and change it around 4 February ${reading.year + 1}. Green is good, red needs care. For the reasons, see "Each palace".`)}</p>
-          <YearLayoutMap reading={reading} floors={[overlay]} split={split} que={env.que} />
-          <div className="mt-3"><PlacementList reading={reading} floors={[overlay]} split={split} que={env.que} /></div>
+          <YearLayoutMap reading={reading} floors={[overlay]} split={split} que={[que]} />
+          <div className="mt-3"><PlacementList reading={reading} floors={[overlay]} split={split} que={[que]} /></div>
           <button type="button" onClick={() => showLayer("items")} className="mt-2 text-xs px-3 py-1.5 rounded-full bg-[#2e6b4f] text-white">{tr("在户型图上看位置", "Show on the floor plan")}</button>
           <p className="text-[10px] opacity-40 mt-2">{tr("術語：", "Terms: ")}{YEAR_MAP_TERMS}</p>
         </div>
@@ -1580,7 +1586,7 @@ export default function MyHouse() {
           ))}
         </div>
       )}
-      {house && !editing && view === "ext" && <HouseExterior reading={reading} env={env} setEnv={setEnv} chat={reading ? <HouseChat houseId={house.id} year={year} kind="ext" /> : undefined} />}
+      {house && !editing && view === "ext" && <HouseExterior reading={reading} env={env} setEnv={setEnv} firstFloor={house.levels?.length ? house.levelName ?? "1楼" : undefined} chat={reading ? <HouseChat houseId={house.id} year={year} kind="ext" /> : undefined} />}
 
       <div className={(house && !editing && view === "ext" ? "hidden " : "grid ") + "grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 mt-4"}>
         <div className="space-y-4 min-w-0">
@@ -1620,7 +1626,7 @@ export default function MyHouse() {
               </div>
               <div ref={stageRef} />
               <PlanStage reading={reading} planUrl={planUrl} fade={fade} overlay={overlay} setOverlay={setOverlay} adjusting={adjusting} autoFit={autoFit} onFitted={() => setAutoFit(false)} layers={layers} selected={selected} onSelect={(n) => { if (n === selected) { setSelected(null); if (rtab === "palace") setRtab("fit"); } else { setSelected(n); setRtab("palace"); } }} split={split} mark={mark} who={who}
-                placing={placing} sel={mk} setSel={setMk} linking={linking} onCommit={() => setOpenDirty((n) => n + 1)} locked={locked} que={env.que} onQue={toggleQue} />
+                placing={placing} sel={mk} setSel={setMk} linking={linking} onCommit={() => setOpenDirty((n) => n + 1)} locked={locked} que={que} onQue={toggleQue} />
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {([["stars", "宅盘飞星", "House stars"], ["year", `${year} 流年飞星（红＝凶）`, `${year} year stars (red = unlucky)`], ["sha", "太岁 · 岁破 · 三煞 · 五黄", "Year hazards"], ["people", "家人吉方", "Family's good spots"], ["ring", "24山", "24 mountains"], ["lines", "24山虚线", "24-mountain lines"], ["fix", "化解・催旺", "Remedies"], ["items", "今年摆设", "This year's objects"], ["dragon", "九运金龙", "Golden dragon"], ["gate", "城门・正零神", "City gate"], ["naqi", "三元纳气", "Air intake"], ["longmen", "龙门八局", "Dragon gate"], ["wugui", "五鬼运财", "Five ghosts"], ["wealth", "财位・财库", "Money spots"], ["marks", "房间・门窗", "Rooms & openings"]] as [keyof Layers, string, string][]).map(([k, zh, en]) => (
                   <button key={k} type="button" onClick={() => toggleLayer(k)}
@@ -1669,7 +1675,10 @@ export default function MyHouse() {
                       <div className="flex flex-wrap gap-2 items-center">
                         <span className="font-semibold w-14">{tr("缺角：", "Corners:")}</span>
                         <button type="button" onClick={() => setPlacing({ kind: "que" })} className={btn(false)}>{tr("▨ 标缺角", "▨ Mark missing corner")}</button>
-                        <span className="opacity-70">{(env.que ?? []).length ? tr(`已标：${env.que!.map((n) => DIR_ZH[n]).join("、")}（和「居家外局」同步）`, `${env.que!.length} marked (same as the "Outside the home" list)`) : tr("房子不是方正的才要标", "Only if the home isn't a full rectangle")}</span>
+                        <span className="opacity-70">{que.length ? tr(`已标：${que.map((n) => DIR_ZH[n]).join("、")}`, `${que.length} marked`) : tr("房子不是方正的才要标", "Only if the home isn't a full rectangle")}
+                          {levelId ? (ownQue ? tr("（只算这一层）", " (this floor only)") : tr(`（和${house.levelName ?? "1楼"}一样；这一层不同就直接标）`, " (same as the first floor; mark here if this floor differs)"))
+                            : que.length ? tr("（和「居家外局」同步）", " (same as the \"Outside the home\" list)") : ""}</span>
+                        {ownQue && <button type="button" onClick={() => setLevelQue(undefined)} className="underline decoration-dotted opacity-70">{tr(`改回和${house.levelName ?? "1楼"}一样`, "Same as first floor again")}</button>}
                       </div>
                       <div className="flex flex-wrap gap-2 items-center">
                         <span className="font-semibold w-14">{tr("立极点：", "Spots:")}</span>
@@ -1809,7 +1818,7 @@ export default function MyHouse() {
               )}
             </div>
           )}
-          {reading && !editing && (inline ? <FitCard reading={reading} overlay={overlay} split={split} env={env} setEnv={setEnv} onShow={showLayer} /> : panelBody)}
+          {reading && !editing && (inline ? <FitCard reading={reading} overlay={overlay} split={split} env={env} que={que} setEnv={setEnv} onShow={showLayer} /> : panelBody)}
           {reading && editing && palaceList}
         </div>
       </div>

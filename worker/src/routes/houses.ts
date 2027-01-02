@@ -174,13 +174,21 @@ export async function handleGetPlan(c: C) {
 /** The 宅盤 reading. Either a saved house (house_id) or ad-hoc values (face_deg, move_in_year / period), for a 流年. */
 type ChartBody = { house_id?: number; face_deg?: number; move_in_year?: number; period?: number; ti?: boolean | null; year?: number; resident_ids?: number[] };
 /** the 宅盤 reading for a saved house (or loose numbers); a string is an error message */
-async function readingFor(c: C, b: ChartBody): Promise<{ reading: HouseReading; name: string; env?: HouseEnvRow } | { error: string; status: 400 | 404 }> {
+async function readingFor(c: C, b: ChartBody): Promise<{ reading: HouseReading; name: string; env?: HouseEnvRow; levelQue?: string[] } | { error: string; status: 400 | 404 }> {
   let face = b.face_deg, moveIn = b.move_in_year, period = b.period, ti = b.ti ?? undefined, ids = b.resident_ids, name = "";
-  let env: HouseEnvRow | undefined;
+  let env: HouseEnvRow | undefined, levelQue: string[] | undefined;
   if (b.house_id) {
     const row = await own(c, b.house_id); if (!row) return { error: "not found", status: 404 };
     face = row.face_deg; moveIn = row.move_in_year ?? undefined; period = row.period ?? undefined; name = row.name;
     try { env = row.overlay ? (JSON.parse(row.overlay) as { env?: HouseEnvRow }).env : undefined; } catch { env = undefined; }
+    // 缺角 of the extra floors that have their own list (the first floor's is in env, via exteriorFacts)
+    const { results: lv } = await c.env.DB.prepare("SELECT name, overlay FROM house_levels WHERE house_id = ? ORDER BY id").bind(row.id).all<{ name: string; overlay: string | null }>();
+    levelQue = lv.flatMap((l) => {
+      let q: unknown; try { q = l.overlay ? (JSON.parse(l.overlay) as { env?: { que?: unknown } } | null)?.env?.que : undefined; } catch { q = undefined; }
+      if (!Array.isArray(q)) return [];
+      const dirs = q.filter((n): n is number => typeof n === "number" && n !== 5 && !!PALACE_NAME_ZH[n]).map((n) => PALACE_NAME_ZH[n]);
+      return [`${l.name}：${dirs.length ? "缺 " + dirs.join("、") : "不缺角"}`];
+    });
     ti = row.ti_override === null ? undefined : !!row.ti_override; ids = ids ?? (row.resident_ids ? JSON.parse(row.resident_ids) : []);
   }
   if (typeof face !== "number" || face < 0 || face >= 360) return { error: "face_deg must be 0-359.9", status: 400 };
@@ -192,7 +200,7 @@ async function readingFor(c: C, b: ChartBody): Promise<{ reading: HouseReading; 
       .bind(userOf(c).id, ...ids.slice(0, 10)).all<{ name: string; birth_datetime: string; is_male: number; birth_order: number | null; is_twin_second: number | null }>();
     residents = results.map((r) => ({ name: r.name, birthDatetime: r.birth_datetime, isMale: !!r.is_male, birthOrder: memberBirthOrder(r) }));
   }
-  return { reading: houseReading({ faceDeg: face, moveInYear: moveIn, period, ti, year, residents }), name, env };
+  return { reading: houseReading({ faceDeg: face, moveInYear: moveIn, period, ti, year, residents }), name, env, levelQue };
 }
 /** the member's answers about the outside (布局总览 questions + 居家外局), kept in the house row's overlay */
 type HouseEnvRow = ExteriorAnswers & { lm?: number | "none" | "unk"; wg?: "in" | "out" | "none" | "unk" };
@@ -211,7 +219,7 @@ export async function handleHouseChart(c: C) {
 // 问 AI about one house (owner 2027-01-01): the chart is recomputed here and the model gets only a fact sheet of computed
 // results (宅盤, palace readings, remedies, this year's marks, residents' good directions, the month's 好日子布局).
 // It explains, never calculates (same rule as 八字 白話詳解 / 奇門 chat). No handout text is sent.
-function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayout, env?: HouseEnvRow): string {
+function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayout, env?: HouseEnvRow, levelQue?: string[]): string {
   const out: string[] = [];
   out.push(`房子：${name || "（未命名）"}；${r.period}運 ${r.sit}山${r.face}向（${r.faceDeg}°）；現在是${r.nowPeriod}運；查詢流年 ${year}。`);
   if (r.patterns.length) out.push(`格局：${r.patterns.join("、")}。`);
@@ -244,6 +252,7 @@ function houseFacts(name: string, r: HouseReading, year: number, ml: MonthlyLayo
   if (env?.lm !== undefined && env.lm !== "unk") out.push(env.lm === "none" ? "屋外看不到明顯的水路（住戶回答）。" : `屋外的路或水主要從${PALACE_NAME_ZH[env.lm as number]}來（住戶回答）。`);
   if (env?.wg && env.wg !== "unk") out.push(`巨門方（五鬼運財）外面：${env.wg === "in" ? "有路或水朝家裡來（可用五鬼運財）" : env.wg === "out" ? "路或水從家裡流走（不可做五鬼運財，也不要在這方放水）" : "沒有路也沒有水（只能半局）"}（住戶回答）。`);
   out.push(...exteriorFacts(env));
+  if (levelQue?.length) out.push(`各樓層缺角不同：上面若有「缺角」，說的是第一層；${levelQue.join("；")}。缺角的那一層不要建議在那一方擺東西，沒缺的樓層照擺。`);
   out.push("化解原則：只用相生、相泄，不用相克。");
   return out.join("\n");
 }
@@ -256,7 +265,7 @@ export async function handleHouseChat(c: C) {
   const r = await readingFor(c, { house_id: b.house_id, year: b.year });
   if ("error" in r) return c.json({ error: r.error }, r.status);
   const now = new Date();
-  const facts = houseFacts(r.name, r.reading, b.year ?? currentLiuNianYear(), monthlyLayout(now.getFullYear(), now.getMonth() + 1), r.env);
+  const facts = houseFacts(r.name, r.reading, b.year ?? currentLiuNianYear(), monthlyLayout(now.getFullYear(), now.getMonth() + 1), r.env, r.levelQue);
   const system = `你是家居風水助手。只根據下面「房子事實」回答使用者關於這間房子的問題，用親切的白話中文（簡體），先說結論，再說為什麼、具體怎麼擺。
 規則：不可改動或新增結論，不可自己重新排盤、推算飛星或引用其他流派的規則，不可提到講義、課程、老師或軟體名稱。事實裡沒有的就直說不知道，建議請專業人士到現場看。
 化解只能用事實裡寫的方法（相生、相泄），不要建議相克的東西。術語要先解釋成白話；吉凶的說法要溫和，提醒「僅供參考」。回答 150 到 400 字。` + (lang === "en" ? ENGLISH_ANSWER : "");
@@ -314,7 +323,7 @@ export async function handleHouseReportAi(c: C) {
   if ("error" in r) return c.json({ error: r.error }, r.status);
   const now = new Date();
   const extra = typeof b.extra === "string" ? b.extra.slice(0, 3000) : "";
-  const facts = houseFacts(r.name, r.reading, year, monthlyLayout(now.getFullYear(), now.getMonth() + 1), r.env) + (extra ? `\n布局總覽與房間檢查（根據戶型圖上的標記）：\n${extra}` : "");
+  const facts = houseFacts(r.name, r.reading, year, monthlyLayout(now.getFullYear(), now.getMonth() + 1), r.env, r.levelQue) + (extra ? `\n布局總覽與房間檢查（根據戶型圖上的標記）：\n${extra}` : "");
   const key = `house-report:${part}:v1:${await sha(facts)}`;
   try {
     const row = await c.env.DB.prepare("SELECT body FROM translations WHERE key = ? AND lang = 'zh-house-report'").bind(key).first<{ body: string }>();

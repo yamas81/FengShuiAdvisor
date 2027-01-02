@@ -58,7 +58,7 @@ const roomsOf = (r: HouseReading, floors: HouseOverlay[], split: Split) => (n: n
 const WET_OK: RoomType[] = ["living", "dining", "study", "altar", "store", "foyer"];
 const has = (p: { mountain: number; water: number }, a: number, b: number) => (p.mountain === a && p.water === b) || (p.mountain === b && p.water === a);
 
-export function yearCells(r: HouseReading, floors: HouseOverlay[] = [], split: Split = "fan", que: number[] = []): YearCell[] {
+export function yearCells(r: HouseReading, floors: HouseOverlay[] = [], split: Split = "fan", que: number[][] = []): YearCell[] {
   const missing = missingAt(r, floors, split, que);
   const roomsIn = roomsOf(r, floors, split);
   return r.palaces.map((p) => {
@@ -112,7 +112,7 @@ const WHERE: Record<string, { rooms: RoomType[]; t: Two }> = {
   印章: { rooms: ["study", "living", "master", "bedroom", "dining", "kids", "store", "altar", "foyer"], t: ["放在书桌、书架或柜面上", "on a desk, shelf or cabinet"] },
 };
 export interface Placement { n: number; item: Item; state: "ok" | "no" | "ask"; where: Two }
-export function placements(r: HouseReading, floors: HouseOverlay[], split: Split, que: number[] = []): Placement[] {
+export function placements(r: HouseReading, floors: HouseOverlay[], split: Split, que: number[][] = []): Placement[] {
   const roomsIn = roomsOf(r, floors, split), marked = floors.some((o) => (o.openings ?? []).length);
   const out: Placement[] = [];
   for (const c of yearCells(r, floors, split, que)) for (const item of [...c.items, ...c.long]) {
@@ -141,10 +141,10 @@ export function placements(r: HouseReading, floors: HouseOverlay[], split: Split
   return out;
 }
 /** objects to draw on the floor plan, per palace */
-export const planItems = (r: HouseReading, o: HouseOverlay, split: Split, que: number[] = []) => placements(r, [o], split, que).filter((x) => x.item !== I.door && x.state !== "no");
+export const planItems = (r: HouseReading, o: HouseOverlay, split: Split, que: number[] = []) => placements(r, [o], split, [que]).filter((x) => x.item !== I.door && x.state !== "no");
 
 const STATE = { ok: ["✓", "text-[#2e7d32] dark:text-[#81c784]"], no: ["✗", "text-seal"], ask: ["?", "text-[#4a5a9a] dark:text-[#9fa8da]"] } as const;
-export function PlacementList({ reading, floors, split, que, zhOnly }: { reading: HouseReading; floors: HouseOverlay[]; split: Split; que?: number[]; zhOnly?: boolean }) {
+export function PlacementList({ reading, floors, split, que, zhOnly }: { reading: HouseReading; floors: HouseOverlay[]; split: Split; /** 缺角 per floor, same order as floors */ que?: number[][]; zhOnly?: boolean }) {
   const L = (x: Two) => (zhOnly ? x[0] : tr(x[0], x[1]));
   const list = placements(reading, floors, split, que), n = (s: Placement["state"]) => list.filter((x) => x.state === s).length;
   return (
@@ -168,7 +168,7 @@ const PAL: Record<string, number> = { 壬: 1, 子: 1, 癸: 1, 丑: 8, 艮: 8, �
 
 export const YEAR_MAP_TERMS = "紫白流年飛星（星定物件，年年通用：補習班錄音、2022／2027 流年佈局圖）；不放水：三元納氣得運方、正神、宅盤 5、當旺山星、怕水的弱星（小瓶靜水不算）；常年：庫池聚寶盆（頂級理氣 作業參考 pp.10、35）、四一／六一觀音竹取合十（Day5-1、Day2-PM-1 錄音）；顯示與替換為本站綜合";
 
-export default function YearLayoutMap({ reading, floors, split, que, zhOnly }: { reading: HouseReading; floors: HouseOverlay[]; split: Split; que?: number[]; zhOnly?: boolean }) {
+export default function YearLayoutMap({ reading, floors, split, que, zhOnly }: { reading: HouseReading; floors: HouseOverlay[]; split: Split; /** 缺角 per floor, same order as floors */ que?: number[][]; zhOnly?: boolean }) {
   const L = (x: Two) => (zhOnly ? x[0] : tr(x[0], x[1]));
   const cells = yearCells(reading, floors, split, que);
   const face = RING.indexOf(PAL[reading.face] ?? 9);

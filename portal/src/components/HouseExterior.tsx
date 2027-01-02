@@ -36,7 +36,7 @@ function Row({ tone, title, eff, fix, tag }: { tone: ExtTone; title: string; eff
 // just tapped, the summary and 问 AI. Tapping an option or item ON opens its explanation, OFF closes it; on phones the
 // explanation floats at the bottom of the screen, so nobody scrolls up and down to read it.
 type Focus = { kind: "opt"; side: ExtSide; key: string } | { kind: "combo"; key: string } | { kind: "item"; key: string } | null;
-export default function HouseExterior({ reading, env, setEnv, chat }: { reading: HouseReading | null; env: HouseEnv; setEnv: (e: HouseEnv) => void; chat?: ReactNode }) {
+export default function HouseExterior({ reading, env, setEnv, chat, firstFloor }: { /** name of the first floor when the home has more than one */ firstFloor?: string; reading: HouseReading | null; env: HouseEnv; setEnv: (e: HouseEnv) => void; chat?: ReactNode }) {
   const [focus, setFocus] = useState<Focus>(null);
   const [cat, setCat] = useState<ExteriorCatalog | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -155,6 +155,7 @@ export default function HouseExterior({ reading, env, setEnv, chat }: { reading:
                       {on && i.dirs && (
                         <div className="flex flex-wrap gap-1 mt-1 pl-[26px]">
                           {COMPASS.map((p) => <button key={p} type="button" onClick={() => toggleQue(p)} className={"text-xs px-2 py-0.5 rounded-full border " + (que.includes(p) ? "bg-seal text-white border-seal" : "border-black/15 dark:border-white/20")}>{pname(p)}</button>)}
+                          {firstFloor && <span className="basis-full text-[11px] opacity-60">{tr(`这里标的是${firstFloor}；其他楼层在「户型 · 宅盘」选那一层，按「▨ 标缺角」。`, "This is for the first floor; for other floors, choose the floor on the plan tab and mark it there.")}</span>}
                         </div>
                       )}
                     </div>

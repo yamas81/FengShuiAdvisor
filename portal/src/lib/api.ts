@@ -1117,7 +1117,7 @@ export interface HouseOverlay { x: number; y: number; w: number; h: number; side
   /** 屋外 answers for the 布局总览 (house-level, kept on the first floor's overlay): lm = palace the outside water/road comes from, wg = road/water on the 巨門 line */
   env?: HouseEnv }
 export interface HouseEnv { lm?: number | "none" | "unk"; wg?: "in" | "out" | "none" | "unk";
-  /** 居家外局 (worker lib/exterior.ts): the 四獸 options ticked per side, checklist item keys, 缺角 palaces */
+  /** 居家外局 (worker lib/exterior.ts): the 四獸 options ticked per side, checklist item keys, 缺角 palaces (on an extra floor's own overlay only `que` is used: that floor's 缺角; absent = same as the first floor) */
   beasts?: Partial<Record<ExtSide, string[]>>; ext?: string[]; que?: number[] }
 // 居家外局 catalogue (owner 2027-01-01; worker lib/exterior.ts serves it, own words with page refs)
 export type ExtSide = "back" | "left" | "right" | "front";
