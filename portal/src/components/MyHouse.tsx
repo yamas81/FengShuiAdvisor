@@ -280,7 +280,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
   placing: Place; sel: Sel; setSel: (s: Sel) => void; linking: boolean; onCommit: () => void;
   /** owner 2027-01-01 「lock those door/windows once confirmed」: locked marks can be tapped but not dragged, and the page scrolls over the plan */
   locked: boolean;
-  /** 缺角 palaces (owner 2027-01-02): hatched on their 九宫格 square (the course judges 缺角 by the grid, also in the fan view) */
+  /** 缺角 palaces: hatched as the plan is split, the 九宫格 square or the 八卦 wedge (owner 2027-01-02 「如果是以八卦线，怎么标缺角？」; the course allows both views, 創富營 Day 1) */
   que?: number[]; onQue?: (n: number) => void;
 }) {
   const gone = missingAt(reading, [overlay], split, que);
@@ -347,7 +347,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
     if (!placing || adjusting) return;
     const p = pct(e); if (!p) return;
     e.stopPropagation(); e.preventDefault();
-    if (placing.kind === "que") { const n = gridPalace(reading, overlay, p[0], p[1]); if (n && n !== 5) onQue?.(n); return; }
+    if (placing.kind === "que") { const n = split === "grid" ? gridPalace(reading, overlay, p[0], p[1]) : spotInfo(reading, overlay, p[0], p[1], split).palace; if (n && n !== 5) onQue?.(n); return; }
     if (placing.kind === "room") { setOverlay({ ...overlay, rooms: [...rooms, { t: placing.t, x: p[0], y: p[1] }] }); setSel({ kind: "room", i: rooms.length }); }
     else if (placing.kind === "seat") { setOverlay({ ...overlay, seats: [...seats, { t: placing.t, x: p[0], y: p[1], ops: [] }] }); setSel({ kind: "seat", i: seats.length }); }
     else { setOverlay({ ...overlay, openings: [...openings, { k: placing.kind, out: true, x: p[0], y: p[1], id: newId() }] }); setSel({ kind: "op", i: openings.length }); }
@@ -500,7 +500,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
           })}
         </g>
         {(placing?.kind === "que" ? COMPASS : que).map((n) => (
-          <polygon key={"q" + n} data-que={que.includes(n) ? n : undefined} points={poly(cellPts(...place[n]))} vectorEffect="non-scaling-stroke" className="pointer-events-none"
+          <polygon key={"q" + n} data-que={que.includes(n) ? n : undefined} points={poly(shapeOf(n)!)} clipPath={`url(#${clipId})`} vectorEffect="non-scaling-stroke" className="pointer-events-none"
             fill={que.includes(n) ? "url(#que-hatch)" : "none"} stroke="#b3261e" strokeWidth={que.includes(n) ? 1.6 : 1} strokeDasharray={que.includes(n) ? undefined : "4 4"} />
         ))}
         {layers.wealth && reading.residents[who] && (
@@ -535,7 +535,7 @@ export function PlanStage({ reading, planUrl, fade, overlay, setOverlay, adjusti
       </svg>
       {ring}
       {que.map((n) => <span key={"q" + n} data-lbl="2" className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded px-1.5 py-0.5 whitespace-nowrap shadow text-white bg-[#b3261e]"
-        style={at(bil((place[n][0] + 0.5) / 3, (place[n][1] + 0.5) / 3))}>▨ {tr(`缺角·${DIR_ZH[n]}`, "Missing corner")}</span>)}
+        style={at(split === "grid" ? bil((place[n][0] + 0.5) / 3, (place[n][1] + 0.5) / 3) : ray(PAL_DEG[n], edge(PAL_DEG[n]) * 0.68))}>▨ {tr(`缺角·${DIR_ZH[n]}`, "Missing corner")}</span>)}
       {layers.wealth && reading.residents[who] && wealthSpots(reading.residents[who]).map((w, i) => (
         <span key={w.kind + w.m} data-lbl="2" className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[10px] sm:text-[11px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap shadow text-white"
           style={{ ...at(ray(w.deg, Math.min(edge(w.deg) * (0.62 + (i % 2) * 0.12), 44))), background: WEALTH_STROKE[w.kind], opacity: w.kind === "库" && w.own ? 0.6 : 1 }}>
@@ -1646,7 +1646,7 @@ export default function MyHouse() {
                     {placing ? (
                       <div className="flex flex-wrap gap-2 items-center">
                         <span className="font-semibold">{placing.kind === "room" ? `${ROOM_LABEL[placing.t][0]} ${tr(ROOM_LABEL[placing.t][1], ROOM_LABEL[placing.t][2])}` : placing.kind === "seat" ? `${SEAT_LABEL[placing.t][0]} ${tr(SEAT_LABEL[placing.t][1], SEAT_LABEL[placing.t][2])}` : placing.kind === "que" ? tr("▨ 缺角", "▨ Missing corner") : placing.kind === "door" ? tr("🚪 门", "🚪 Door") : tr("🪟 窗", "🪟 Window")}</span>
-                        <span className="opacity-70">{placing.kind === "que" ? tr("点图上缺掉的那一格，再点一次取消。一格缺了超过三分之一才算；阳台、车廊不算。", "Tap the square that is missing; tap again to undo. It counts when over a third is missing; balconies and car porches don't.") : tr("在户型图上点一下位置就放好；可以连续放。", "Tap the plan to place; you can add several.")}</span>
+                        <span className="opacity-70">{placing.kind === "que" ? tr("点图上缺掉的那一方（按你现在选的分宫：九宫格或八卦扇形），再点一次取消。那一方缺了超过三分之一才算；阳台、车廊不算。", "Tap the side that is missing (square or wedge, as the plan is split now); tap again to undo. It counts when over a third is missing; balconies and car porches don't.") : tr("在户型图上点一下位置就放好；可以连续放。", "Tap the plan to place; you can add several.")}</span>
                         <button type="button" onClick={() => { setPlacing(null); setLocked(true); }} className={btn(true)}>{tr("✓ 完成并锁定", "✓ Done (lock)")}</button>
                       </div>
                     ) : (<>
